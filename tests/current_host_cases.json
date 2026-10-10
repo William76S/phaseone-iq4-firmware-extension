@@ -239,7 +239,102 @@
       ],
       [
         "cold_de_priority"
+      ],
+      [
+        "replay_busy_both"
+      ],
+      [
+        "replay_busy_only"
+      ],
+      [
+        "replay_busy_sd_only"
+      ],
+      [
+        "replay_busy_archive"
+      ],
+      [
+        "replay_retry_refused"
+      ],
+      [
+        "replay_identity_changed"
+      ],
+      [
+        "replay_cleanup_busy"
+      ],
+      [
+        "replay_native8"
+      ],
+      [
+        "replay_after_rgb7"
+      ],
+      [
+        "format_dialog_gate"
+      ],
+      [
+        "replay_after_rgb_fail7"
+      ],
+      [
+        "legacy_mode_gate"
       ]
+    ],
+    "c_sources": [
+      "tools/firmware/stock_storage_router_55/plan.c"
+    ]
+  },
+  {
+    "name": "jpeg_receipt_retry",
+    "cxx": true,
+    "defines": [],
+    "sources": [
+      "tools/firmware/jpeg_only_retire_75/test_receipt.cpp"
+    ]
+  },
+  {
+    "name": "de_core_output",
+    "cxx": true,
+    "defines": [],
+    "sources": [
+      "tools/firmware/double_exposure_core_75/test_core.cpp",
+      "tools/firmware/double_exposure_74/retention.cpp"
+    ],
+    "c_sources": [
+      "tools/firmware/double_exposure_mix_74/mix.c"
+    ]
+  },
+  {
+    "name": "de_core_contention",
+    "cxx": true,
+    "defines": [],
+    "sources": [
+      "tools/firmware/double_exposure_core_75/test_contention.cpp"
+    ],
+    "c_sources": [
+      "tools/firmware/double_exposure_mix_74/mix.c"
+    ],
+    "c_defines": [
+      "-Diq4_double_mix_rgb24_74=iq4_de_review_real_mix_74"
+    ]
+  },
+  {
+    "name": "de_core_draw",
+    "cxx": true,
+    "defines": [],
+    "sources": [
+      "tools/firmware/double_exposure_core_75/test_draw_contention.cpp"
+    ],
+    "c_sources": [
+      "tools/firmware/double_exposure_mix_74/mix.c"
+    ]
+  },
+  {
+    "name": "capture_mode_output",
+    "cxx": true,
+    "defines": [
+      "-DIQ4_MODE_COUPLING_HOST79"
+    ],
+    "sources": [
+      "tools/firmware/capture_mode_coupling_79/runtime.cpp",
+      "tools/firmware/capture_mode_coupling_79/test_runtime.cpp"
     ],
     "c_sources": [
       "tools/firmware/stock_storage_router_55/plan.c"

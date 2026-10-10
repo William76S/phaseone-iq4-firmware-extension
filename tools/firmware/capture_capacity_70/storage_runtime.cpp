@@ -19,6 +19,7 @@
 #include "../stock_storage_router_55/router_pins_55.h"
 #include "../stock_jpeg_gallery_55/gallery.h"
 #include "../stock_new_raw_receipt_55/receipt.h"
+#include "../capture_mode_coupling_79/policy.h"
 #include <string.h>
 #include "capacity.h"
 #include <stdlib.h>
@@ -45,10 +46,10 @@ extern "C" int iq4_stock_jpeg_last_failure_55(uint32_t*stage,uint32_t*detail){
 }
 static struct DeleteScope55 {uintptr_t node;uint32_t index,active,applied;uint64_t tid;} deleting;
 static Iq4StoragePlan55 job_plan;
-static uint32_t publishing_card,jpeg_published_mask;
+static uint32_t publishing_card,jpeg_published_mask,job_rgb_seen;
 static struct DerivedJob74 {
  Iq4DeCapture74 capture;Iq4DeOutcome74 outcome;
- unsigned active,observed;uint8_t*jpeg;uint32_t bytes;char base[9];
+ unsigned ready,active,observed;uint8_t*jpeg;uint32_t bytes;char base[9];
 } derived74;
 /* An uncertain extra file affects only future extra publication, not a
  * known successful ordinary photo. No extra card lease can escape this owner. */
@@ -64,6 +65,7 @@ static void*derived_allocate74(size_t bytes){
 #endif
 }
 static void derived_finish74(int original_ok){
+ derived74.ready=0;
  if(!derived74.active)return;
  derived74.active=0;
  free(derived74.jpeg);derived74.jpeg=nullptr;derived74.bytes=0;
@@ -224,7 +226,8 @@ extern "C" int iq4_stock_xqd_format_get_55(uint32_t*out){
 }
 extern "C" int iq4_stock_xqd_format_set_55(uint32_t value){
  if(value>2||!iq4_stock_jpeg_bound_01()||!viewmodel_shape()||!receipt_bound||
-    (value==1&&!iq4_stock_jpeg_only_gallery_bound_55())||!capture_idle()||!iq4_new_raw_settings_enter_55())return 0;
+    (value==1&&!iq4_stock_jpeg_only_gallery_bound_55())||!capture_idle()||
+    !iq4_capture_format_allowed_79(value)||!iq4_new_raw_settings_enter_55())return 0;
  /* Exact pending-256 count is the original 8e2590/49746c query. An Off
   * notification clears pending JPEG work, so a nonempty queue is busy. */
  uint32_t zero=0;if(!__atomic_compare_exchange_n(&active,&zero,2,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){iq4_new_raw_settings_leave_55();return 0;}
@@ -267,7 +270,22 @@ extern "C" int iq4_de_storage_eligible_on_ui_74(void){
 }
 extern "C" int iq4_stock_jpeg_size_get_01(uint32_t*out){if(!out||!iq4_stock_jpeg_bound_01())return 0;try{uint32_t v=(uint32_t)call(0x5e7350,binding.group[0]+0x2a8);if(v!=1)return 0;*out=v;return 1;}catch(...){__atomic_store_n(&held,1,__ATOMIC_RELEASE);return 0;}}
 static int set_native(uintptr_t event,uintptr_t getter,uintptr_t setter,uint32_t value){if(!iq4_stock_jpeg_bound_01())return 0;uint32_t zero=0;if(!__atomic_compare_exchange_n(&active,&zero,2,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return 0;int ok=0;if(!leases_clear()){__atomic_store_n(&active,0,__ATOMIC_RELEASE);return 0;}try{call(setter,event,value);ok=call(getter,event)==value;}catch(...){__atomic_store_n(&held,1,__ATOMIC_RELEASE);}__atomic_store_n(&active,0,__ATOMIC_RELEASE);return ok;}
-extern "C" int iq4_stock_jpeg_mode_set_01(uint32_t v){return v<=2&&set_native(binding.group[0]+0xe8,0x5e8c20,0x5e8c54,v);}
+extern "C" int iq4_stock_jpeg_mode_set_01(uint32_t v){
+ if(v>2||!iq4_stock_jpeg_bound_01()||!receipt_bound||!capture_idle()||
+    !iq4_new_raw_settings_enter_55())return 0;
+ uint32_t zero=0;if(!__atomic_compare_exchange_n(&active,&zero,2,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){
+  iq4_new_raw_settings_leave_55();return 0;
+ }
+ int ok=0;try{
+  /* Off clears the original pending256 queue. Only the shared format
+   * setter may select Off while JPEG output is part of the capture plan. */
+  if((v||__atomic_load_n(&format_choice,__ATOMIC_ACQUIRE)==0)&&capture_idle()&&
+     !iq4_new_raw_active_55()&&leases_clear()&&call(0x8e2590,binding.ifm)==0){
+   call(0x5e8c54,binding.group[0]+0xe8,v);ok=call(0x5e8c20,binding.group[0]+0xe8)==v;
+  }
+ }catch(...){__atomic_store_n(&held,1,__ATOMIC_RELEASE);}
+ __atomic_store_n(&active,0,__ATOMIC_RELEASE);iq4_new_raw_settings_leave_55();return ok;
+}
 extern "C" int iq4_stock_jpeg_size_set_01(uint32_t v){return v==1&&set_native(binding.group[0]+0x2a8,0x5e7350,0x5e7384,v);}
 extern "C" int iq4_stock_jpeg_extended_size_get_02(uint32_t*out){
  if(!out||!iq4_stock_jpeg_bound_01())return 0;uint32_t native;
@@ -475,6 +493,7 @@ class Job {bool installed,returned;public:
  bool start(uintptr_t task,int index,uintptr_t original_pc){uint32_t zero=0;if(task!=binding.task||!iq4_stock_jpeg_bound_01()||!__atomic_compare_exchange_n(&active,&zero,1,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return false;
   __atomic_store_n(&last_failure,UINT64_C(0),__ATOMIC_RELEASE);job_node=0;
   job_thread=iq4_native_current_tid_01();if(!job_thread){__atomic_store_n(&active,0,__ATOMIC_RELEASE);return false;}installed=true;
+  derived74={};job_rgb_seen=0;
   uintptr_t photo;char base[33]={};if(!catalog_photo(index,&photo,base))return false;job_node=photo;job_index=(uint32_t)index;
   const bool captured=iq4_new_raw_policy_55(photo,(uint32_t)index,&job_policy)==1;
   if(!captured&&!receipt_policy(&binding,&job_policy))return false;
@@ -496,8 +515,9 @@ class Job {bool installed,returned;public:
     derived74.capture.ticket=raw_ticket.serial;derived74.capture.format=format;
     derived74.capture.jpeg_mask=job_plan.jpeg_mask;derived74.capture.generation=job_policy.generation;
     memcpy(derived74.capture.base,base,sizeof base);
-    try{derived74.active=iq4_de_capture_begin_worker_74(&derived74.capture)==1;}
-    catch(...){__atomic_store_n(&derived_hold74,1,__ATOMIC_RELEASE);}
+    /* Replay uses the same native IFM render buffer. A busy render has not
+     * supplied RGB and must not begin/end (cancel) a two-shot observation. */
+    derived74.ready=1;
    }
   }else if(format==1)return false;
   return true;
@@ -522,6 +542,18 @@ static int job(uintptr_t pc,uintptr_t task,int index){
  if(!__atomic_load_n(&bound,__ATOMIC_ACQUIRE))return (int)call(pc,task,(uintptr_t)index);
  Job scope;if(!scope.start(task,index,pc)){if(own_job()&&job_node&&!held)(void)failed_pending_retire();scope.finish();return 3;}
  try{int r=(int)call(pc,task,(uintptr_t)index);
+  /* 8e1940/8e1954: native IFM try-lock/render wait can return7 before
+   * encode_write. Preserve its pending256 work and admitted RAW receipt:
+   * the original dispatcher retries, then its 600ms timer wraps to index0.
+   * Never retry partial publication, borrowed RGB or uncertain cleanup. */
+  if(pc==0x8e17c8&&r==7&&!held&&!job_rgb_seen&&!derived74.observed&&!derived74.active&&
+     !jpeg_published_mask&&raw_ticket.serial&&leases_clear()){
+   uintptr_t actual;char base[33]={};
+   if(catalog_photo(index,&actual,base)&&actual==job_node&&
+      !strcmp(base,derived74.capture.base)&&iq4_new_raw_retry_55(raw_ticket)==1){
+    raw_ticket={};derived74={};scope.finish();return 7;
+   }
+  }
   r=retire_raw_ticket(r,1);if(r>=2){if(held)failure(IQ4_JPEG_FAILURE_HOLD55,0);
    else if(!failed_pending_retire())failure(IQ4_JPEG_FAILURE_PENDING55,0);}
   derived_finish74(r==0&&!held&&!raw_ticket.serial&&leases_clear());scope.finish();return r;}
@@ -645,7 +677,12 @@ static int publish_buffer(uintptr_t task,const char*base,uint32_t count){
 }
 extern "C" int iq4_stock_jpeg_encode_write_01(uintptr_t task,const char*base,const void*rgb,uint32_t w,uint32_t h){
  if(!__atomic_load_n(&bound,__ATOMIC_ACQUIRE))return(int)call(0x8e1d70,task,(uintptr_t)base,(uintptr_t)rgb,w,h);
+ if(own_job())job_rgb_seen=1;
  if(task!=binding.task||!base||!rgb||!w||!h||w>7680||h>7680||!write_guard())return 0;
+ if(derived74.ready){derived74.ready=0;
+  try{derived74.active=iq4_de_capture_begin_worker_74(&derived74.capture)==1;}
+  catch(...){__atomic_store_n(&derived_hold74,1,__ATOMIC_RELEASE);}
+ }
  try{uintptr_t encoder,vt,fn;if(!word(task+0x1f0,&encoder)||!word(encoder,&vt)||vt!=0xdce100||!word(vt+0x20,&fn)||fn!=0x98d8a8)return 0;
   const uintptr_t pixels=task+0x1f8;int count=(int)call(fn,encoder,(uintptr_t)rgb,w,h,100,pixels,104857600u);
   unsigned char marker[2];

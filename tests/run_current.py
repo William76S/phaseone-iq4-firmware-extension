@@ -29,7 +29,7 @@ def main():
             c_args=[os.environ.get('CC','clang')]
             if sdk: c_args+=['-isysroot',sdk]
             c_args+=['-O2','-Wall','-Wextra','-Werror','-UNDEBUG','-std=c11','-I',str(ROOT)]
-            c_args+=case['defines']+['-c',source,'-o',str(obj)]
+            c_args+=case['defines']+case.get('c_defines',[])+['-c',source,'-o',str(obj)]
             c_commands.append(c_args)
             c_result=subprocess.run(c_args,cwd=ROOT,capture_output=True,text=True)
             c_results.append(c_result)

@@ -16,6 +16,8 @@ extern "C" void iq4_de_test_free74(void*p){if(p)freed.fetch_add(1);free(p);}
 extern "C" void iq4_de_test_yield74(){yield_count.fetch_add(1);std::this_thread::yield();}
 extern "C" int iq4_de_test_identity74(uintptr_t node,uint32_t number){last_identity_number=number;return node>=4096&&!identity_fail;}
 extern "C" int iq4_de_storage_eligible_on_ui_74(){return 1;}
+static uint32_t effective_format=2;
+extern "C" int iq4_stock_storage_effective_output_79(uint32_t*f,uint32_t*p,uint32_t*s){*f=effective_format;*p=2;*s=1;return 1;}
 extern "C" int iq4_de_retention_available_74(){return 0;}
 extern "C" int iq4_de_retire_pair_on_ui_74(const Iq4DeCapture74*,const Iq4DeCapture74*,unsigned,unsigned){return 0;}
 extern "C" Iq4DeConfigResult74 iq4_de_config_load_74(Iq4DeConfig74*){return IQ4_DE_CONFIG_ABSENT74;}
@@ -26,7 +28,7 @@ static uint8_t pixels[192];
 static void arm(unsigned kind){entered=0;proceed=0;finished=0;pause_kind=kind;}
 static void wait_for(std::atomic<unsigned>&v){for(unsigned n=0;n<10000000;++n){if(v.load())return;std::this_thread::yield();}assert(!"interleaving fixture timed out");}
 static void wait_yield(unsigned before){for(unsigned n=0;n<10000000;++n){if(yield_count.load()>before)return;std::this_thread::yield();}assert(!"completion did not yield under contention");}
-static void reset(bool save){iq4_de_cancel_on_ui_74();iq4_de_test_reset74();assert(allocated==freed);identity_fail=0;if(save)assert(iq4_de_setting_on_ui_74(IQ4_DE_SAVE74,1));assert(iq4_de_toggle_on_ui_74());}
+static void reset(bool save){iq4_de_cancel_on_ui_74();iq4_de_test_reset74();assert(allocated==freed);identity_fail=0;effective_format=2;if(save)assert(iq4_de_setting_on_ui_74(IQ4_DE_SAVE74,1));assert(iq4_de_toggle_on_ui_74());}
 static void submit(uintptr_t node,uint32_t number,uint32_t index){iq4_de_capture_submit_native_74(node,number);iq4_de_capture_policy_native_74(node,number,1);iq4_de_preview_rgb_native_74(node,pixels,8,8,24);iq4_de_capture_ready_native_74(node,index);}
 static Iq4DeCapture74 ticket(uintptr_t n,uint32_t index,uint64_t serial){Iq4DeCapture74 c={};c.node=n;c.ticket=serial;c.index=index;c.format=2;c.jpeg_mask=2;c.generation=1;strcpy(c.base,"IMG0001");return c;}
 static Iq4DeCapture74 first(){submit(0x1000,1,1);auto c=ticket(0x1000,1,1);assert(iq4_de_capture_begin_worker_74(&c));Iq4DeDerived74 out={};assert(!iq4_de_capture_rgb_worker_74(&c,pixels,8,8,&out));Iq4DeOutcome74 o={};iq4_de_capture_end_worker_74(&c,1,&o);assert(iq4_de_test_full_bytes74()==sizeof pixels);return c;}
@@ -95,6 +97,28 @@ int main(){unsigned groups=0;
  reset(true);first();submit(0x2000,2,2);c2=ticket(0x2000,2,2);assert(iq4_de_capture_begin_worker_74(&c2));arm(2);
  std::thread mix_cancel([&]{Iq4DeDerived74 d={};assert(!iq4_de_capture_rgb_worker_74(&c2,pixels,8,8,&d)&&!d.rgb);});wait_for(entered);f=freed.load();
  iq4_de_cancel_on_ui_74();assert(freed==f);proceed=1;mix_cancel.join();iq4_de_capture_end_worker_74(&c2,1,&empty);
+ assert(!iq4_de_test_full_bytes74()&&allocated==freed);groups++;
+ // RAW-only takes effect while the first full copy owns its allocation. Keep
+ // the preview and borrowed memory until that actual copy returns.
+ reset(true);submit(0x1000,1,1);c1=ticket(0x1000,1,1);assert(iq4_de_capture_begin_worker_74(&c1));arm(1);
+ std::thread raw_copy([&]{Iq4DeDerived74 d={};assert(!iq4_de_capture_rgb_worker_74(&c1,pixels,8,8,&d)&&!d.rgb);});wait_for(entered);
+ f=freed.load();effective_format=0;assert(iq4_de_view_74(&view)&&!view.save&&view.overlay&&freed==f);
+ assert(iq4_de_test_full_bytes74()==sizeof pixels);proceed=1;raw_copy.join();
+ iq4_de_capture_end_worker_74(&c1,1,&empty);
+ assert(!iq4_de_test_full_bytes74()&&iq4_de_view_74(&view)&&view.overlay&&!view.error);
+ iq4_de_capture_submit_native_74(0x2000,2);iq4_de_capture_policy_native_74(0x2000,2,0);iq4_de_capture_ready_native_74(0x2000,2);
+ assert(allocated==freed);groups++;
+ // A format change during real mixing withdraws the output after the mix
+ // returns. The source buffer stays live throughout the computation.
+ reset(true);first();submit(0x2000,2,2);c2=ticket(0x2000,2,2);assert(iq4_de_capture_begin_worker_74(&c2));arm(2);
+ std::thread raw_mix([&]{Iq4DeDerived74 d={};assert(!iq4_de_capture_rgb_worker_74(&c2,pixels,8,8,&d)&&!d.rgb);});wait_for(entered);
+ f=freed.load();effective_format=0;assert(iq4_de_view_74(&view)&&!view.save&&freed==f);proceed=1;raw_mix.join();
+ iq4_de_capture_end_worker_74(&c2,1,&empty);assert(!iq4_de_test_full_bytes74()&&allocated==freed);groups++;
+ // Native encoding may already own a returned composite pointer. Dynamic
+ // Save off cannot free it before the owning worker's completion callback.
+ reset(true);first();submit(0x2000,2,2);c2=ticket(0x2000,2,2);assert(iq4_de_capture_begin_worker_74(&c2));assert(iq4_de_capture_rgb_worker_74(&c2,pixels,8,8,&output));
+ f=freed.load();effective_format=0;assert(iq4_de_view_74(&view)&&!view.save&&freed==f);
+ still_live=output.rgb[0];(void)still_live;iq4_de_capture_end_worker_74(&c2,1,&good);
  assert(!iq4_de_test_full_bytes74()&&allocated==freed);groups++;
  iq4_de_cancel_on_ui_74();assert(allocated==freed);
  printf("{\"groups\":%u,\"allocations\":%u,\"frees\":%u,\"completion_yields\":%u,\"actual_threads\":true,\"device_ports_mocked\":true}\n",groups,allocated.load(),freed.load(),yield_count.load());

@@ -7,10 +7,14 @@
 #include <chrono>
 
 static unsigned video_mode,eligible=1,allocation_fail,config_fail,identical=1;
+static unsigned effective_known=1,effective_format=2,config_present,config_flags=6,config_writes;
 static std::atomic<size_t> live_bytes{0};
 struct Allocation {size_t bytes;};
 extern "C" unsigned iq4_de_test_video74(){return video_mode;}
 extern "C" int iq4_de_storage_eligible_on_ui_74(){return eligible;}
+extern "C" int iq4_stock_storage_effective_output_79(uint32_t*f,uint32_t*p,uint32_t*s){
+    if(!effective_known)return 0;*f=effective_format;*p=2;*s=1;return 1;
+}
 extern "C" int iq4_de_test_identity74(uintptr_t,uint32_t){return identical;}
 extern "C" void iq4_de_test_yield74(){std::this_thread::yield();}
 extern "C" void *iq4_de_test_alloc74(size_t n){
@@ -19,11 +23,12 @@ extern "C" void *iq4_de_test_alloc74(size_t n){
 }
 extern "C" void iq4_de_test_free74(void*p){if(!p)return;auto*h=(Allocation*)p-1;
     live_bytes.fetch_sub(h->bytes);free(h);}
-extern "C" Iq4DeConfigResult74 iq4_de_config_load_74(Iq4DeConfig74*c){*c={6,50,1};return IQ4_DE_CONFIG_ABSENT74;}
-extern "C" Iq4DeConfigResult74 iq4_de_config_save_74(const Iq4DeConfig74*){return config_fail?IQ4_DE_CONFIG_IO74:IQ4_DE_CONFIG_OK74;}
+extern "C" Iq4DeConfigResult74 iq4_de_config_load_74(Iq4DeConfig74*c){*c={config_flags,50,1};return config_present?IQ4_DE_CONFIG_OK74:IQ4_DE_CONFIG_ABSENT74;}
+extern "C" Iq4DeConfigResult74 iq4_de_config_save_74(const Iq4DeConfig74*){++config_writes;return config_fail?IQ4_DE_CONFIG_IO74:IQ4_DE_CONFIG_OK74;}
 static unsigned groups;
 static void reset(){iq4_de_test_reset74();assert(live_bytes==0&&iq4_de_test_full_bytes74()==0);
-    video_mode=0;eligible=1;allocation_fail=config_fail=0;identical=1;++groups;}
+    video_mode=0;eligible=1;allocation_fail=config_fail=0;identical=1;
+    effective_known=1;effective_format=2;config_present=0;config_flags=6;config_writes=0;++groups;}
 static Iq4DeView74 view(){Iq4DeView74 v={};assert(iq4_de_view_74(&v)==1);return v;}
 static void enabled(bool save=false){assert(iq4_de_toggle_on_ui_74()==1);if(save)assert(iq4_de_setting_on_ui_74(IQ4_DE_SAVE74,1)==1);}
 static Iq4DeCapture74 capture(uintptr_t node,uint32_t index,uint64_t ticket){
@@ -94,8 +99,51 @@ static void names_survive_reboot(){
     for(unsigned i=2;i<8;++i)assert((other[i]>='0'&&other[i]<='9')||(other[i]>='A'&&other[i]<='F'));
     assert(guarded[0]==0x5a&&guarded[10]==0x5a&&other[8]==0);
 }
+static void raw_only_output(){
+    // A remembered Save1 cannot block reference mode on a known RAW-only route.
+    reset();effective_format=0;eligible=0;config_present=1;config_flags=7;
+    assert(iq4_de_toggle_on_ui_74());assert(view().enabled&&!view().save);
+    assert(!iq4_de_setting_on_ui_74(IQ4_DE_SAVE74,1)&&!view().save&&!config_writes);
+    iq4_de_capture_submit_native_74(0x60000,1);iq4_de_capture_policy_native_74(0x60000,1,0);
+    iq4_de_preview_rgb_native_74(0x60000,preview,3,2,9);iq4_de_capture_ready_native_74(0x60000,1);
+    assert(view().overlay&&view().phase==IQ4_DE_REFERENCE74);
+    iq4_de_capture_invalidated_native_74(0x60000);assert(view().overlay);
+    auto c=capture(0x60000,1,1);assert(!iq4_de_capture_begin_worker_74(&c));
+    assert(!iq4_de_test_full_bytes74());
+    // The second ordinary shot may reuse the first native node allocation.
+    iq4_de_capture_submit_native_74(0x60000,2);iq4_de_capture_policy_native_74(0x60000,2,0);
+    iq4_de_capture_ready_native_74(0x60000,2);assert(view().enabled&&!view().overlay&&live_bytes==0);
+    effective_format=2;eligible=1;assert(!view().save); // Both does not restore Save1.
+
+    // A new classified shot also proves node reuse when detach notification
+    // was not delivered. A ready guide survives; incomplete identity does not.
+    reset();effective_format=0;eligible=0;enabled();first(0x60000,1,1);
+    iq4_de_capture_submit_native_74(0x60000,2);assert(view().overlay);
+    iq4_de_capture_policy_native_74(0x60000,2,0);iq4_de_capture_ready_native_74(0x60000,2);
+    assert(view().enabled&&!view().overlay&&live_bytes==0);
+    reset();effective_format=0;eligible=0;enabled();iq4_de_capture_submit_native_74(0x60000,1);
+    iq4_de_capture_invalidated_native_74(0x60000);assert(view().error==E_IDENTITY&&!view().overlay);
+
+    // Changing the effective route downgrades a waiting pair, preserving its guide.
+    reset();enabled(true);first(0x61000,1,1);c=capture(0x61000,1,1);
+    assert(iq4_de_capture_begin_worker_74(&c));uint8_t rgb[18]={};Iq4DeDerived74 d={};Iq4DeOutcome74 o={};
+    assert(!iq4_de_capture_rgb_worker_74(&c,rgb,3,2,&d));iq4_de_capture_end_worker_74(&c,1,&o);
+    assert(iq4_de_test_full_bytes74()==18);unsigned writes=config_writes;
+    effective_format=0;eligible=0;assert(!view().save&&view().overlay&&!iq4_de_test_full_bytes74());
+    assert(config_writes==writes&&view().keep_first&&view().keep_second);
+    iq4_de_capture_submit_native_74(0x61100,2);iq4_de_capture_policy_native_74(0x61100,2,0);
+    iq4_de_capture_ready_native_74(0x61100,2);assert(view().enabled&&!view().overlay&&live_bytes==0);
+
+    // An unavailable snapshot preserves known settings, but cannot authorize Save.
+    reset();enabled(true);effective_known=0;eligible=unsigned(-1);
+    assert(view().save&&!iq4_de_setting_on_ui_74(IQ4_DE_SAVE74,1));
+    iq4_de_cancel_on_ui_74();assert(!iq4_de_toggle_on_ui_74());
+    reset();effective_known=0;eligible=1;enabled();
+    assert(!iq4_de_setting_on_ui_74(IQ4_DE_SAVE74,1)&&!view().save);
+}
 int main(){
     names_survive_reboot();
+    raw_only_output();
     reference_only();reset();enabled(true);for(unsigned n=0;n<20;++n)complete_pair(n);
     reset();enabled(true);complete_pair(0,1);complete_pair(1);complete_pair(2,2);complete_pair(3);
     reset();eligible=0;assert(!iq4_de_setting_on_ui_74(IQ4_DE_SAVE74,1));assert(!view().save);

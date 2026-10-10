@@ -1,0 +1,21 @@
+# RAW capture modes and the selected output format
+
+This adapter couples the output policy to the original Frame Averaging and Dual EXP tools. These tools depend on the original RAW capture sequence. When the current final output is JPEG Only, opening either tool displays a translated explanation instead of changing the capture configuration. A native message dialog provides the explanation and its original close button returns to the previous screen.
+
+The adapter also refuses a switch to JPEG Only while either RAW tool remains open, including when a settings popup covers that tool. IIQ Only and IIQ+JPEG remain available. Ordinary capture, Black Ref, calibration and unrecognised original dialogs keep their original dispatch. The extension does not change RAW pixels, compression or bit depth.
+
+`policy.h` exposes `iq4_stock_storage_effective_output_79`. It validates the current storage binding, reads the shared output format, card presence and original SD mode twice, and evaluates the existing storage plan. SD-only, XQD-only, primary storage, archive and overflow therefore use the same policy as the capture owner. An unknown or changing snapshot returns no decision. The query does not acquire a catalog lease, scan files, allocate memory or perform card I/O. The two-shot overlay uses this query separately: its live guide is allowed for RAW output, while saving its JPEG composite requires a JPEG output policy.
+
+Three instruction hooks cover both opening the tools and starting capture after a slow card has become ready. The show bridge at `0x4e12f8` receives the original manager, dialog and delegate. The Frame Averaging start at `0x79f8a4` rejects JPEG Only before the original idle handler changes sequence state. The capture-manager event bridge at `0x792d4c` clears only a pending native Dual EXP start when the original tool is active, sensor mode is Dual EXP and the output is known JPEG Only; it then delegates every original event. It deliberately does not require an already-true Ready flag: the original manager can receive a node-ready event, become ready and start capture within the same callback.
+
+A rejected worker-side start posts an owned original `OsEvent` to a verified original UI queue. The observer constructs and shows the explanation only on that queue's recorded UI thread. No recording or live-view initialization is needed. A worker never constructs or shows a dialog. The event and observer remain resident for the process lifetime so native queued references cannot outlive their storage.
+
+`pins.h` checks the original ABI windows and excludes its three patched instructions and the existing RAW-receipt enqueue hook at `0x79d300`. The complete input application is bound to P1Linux 6.03.21 by the production build. Do not transplant these addresses to another version.
+
+For verification:
+
+- Run the repository's `python3 tests/run_current.py`; the `capture_mode_output` case exercises 54 output/card/SD-mode combinations, changing snapshots, active dialogs beneath popups, late card readiness, the Dual pending-start/node-ready case, native warning reuse and closing, worker and wrong-queue refusal, bilingual explanations, and unchanged Black Ref dispatch and exceptions.
+- Run `python3 tools/firmware/capture_mode_coupling_79/check_original.py path/to/P1Linux_6.03.21.bin` to verify the original dispatches, tool launch/start boundaries, node-ready behavior, typed Dual sensor mode, bool setter ordering, intrusive lists and message/event sizes against the exact original hash.
+- Build with the current source recipe. The adapter is compiled as a new AArch64 object; a historical object is not an input.
+
+These are static and host checks. Current firmware still needs camera acceptance for the warning, repeated mode changes, card insertion and removal, late card readiness, and ordinary/Black Ref capture. The bridges cover the original on-camera model paths; they do not claim to intercept unknown external SDK or service commands. An absent card or uninitialised backend remains unknown rather than being guessed as JPEG Only.

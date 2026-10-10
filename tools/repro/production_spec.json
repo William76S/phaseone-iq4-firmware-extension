@@ -1550,6 +1550,12 @@
       "old_hex": "20e1fa97",
       "original_target": 4279080,
       "target_symbol": "iq4_capacity_read_wrapper_70"
+    },
+    {
+      "va": 7993508,
+      "old_hex": "7d010094",
+      "original_target": 7995032,
+      "target_symbol": "iq4_capture_frame_start_79"
     }
   ],
   "auxiliary_hooks": [
@@ -1686,6 +1692,18 @@
       "old_hex": "ff4300d1",
       "branch_kind": "B",
       "target_symbol": "iq4_l10n_language_wrapper_70"
+    },
+    {
+      "va": 5116664,
+      "old_hex": "40003fd6",
+      "branch_kind": "BL",
+      "target_symbol": "iq4_capture_mode_show_79"
+    },
+    {
+      "va": 7941452,
+      "old_hex": "40003fd6",
+      "branch_kind": "BL",
+      "target_symbol": "iq4_capture_manager_event_79"
     }
   ],
   "compile": [
@@ -1898,7 +1916,14 @@
     "iq4_l10n_title_bind_70",
     "iq4_l10n_copy_70",
     "iq4_l10n_chinese_70",
-    "iq4_l10n_text_70"
+    "iq4_l10n_text_70",
+    "iq4_stock_storage_effective_output_79",
+    "iq4_stock_storage_jpeg_only_79",
+    "iq4_capture_format_allowed_79",
+    "iq4_capture_mode_show_79",
+    "iq4_new_raw_retry_55",
+    "iq4_capture_frame_start_79",
+    "iq4_capture_manager_event_79"
   ],
   "custom_F3_pipeline_removed": true,
   "stock_JPEG_reused": true,
@@ -2008,5 +2033,36 @@
   },
   "source_manifests": [],
   "receipts": [],
-  "expected_hook_count": 67
+  "expected_hook_count": 70,
+  "delta_from79": {
+    "new_hooks": [
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 5116664,
+          "old_hex": "40003fd6",
+          "branch_kind": "BL",
+          "target_symbol": "iq4_capture_mode_show_79"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 7993508,
+          "old_hex": "7d010094",
+          "original_target": 7995032,
+          "target_symbol": "iq4_capture_frame_start_79"
+        }
+      },
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 7941452,
+          "old_hex": "40003fd6",
+          "branch_kind": "BL",
+          "target_symbol": "iq4_capture_manager_event_79"
+        }
+      }
+    ]
+  }
 }

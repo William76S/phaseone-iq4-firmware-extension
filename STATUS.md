@@ -1,21 +1,19 @@
 # 当前状态
 
-更新日期：**2026-10-11**。当前修订：**7.0.1**；P1Linux/IQ **7.00.1**、System **9.00.1**。
+日期 **2026-10-11**，当前修订 **7.0.2**；P1Linux/IQ **7.00.2**、System **9.00.2**。
 
 | 项目 | 当前结果 |
 | --- | --- |
-| 当前源码与安装物 | 7.0.1 安装包已生成，14,238,100 字节；身份见 [SHA256SUMS](deploy/iq4_7.0.1/SHA256SUMS)，构建/测试汇总见 [FINAL_VERIFICATION.json](deploy/iq4_7.0.1/FINAL_VERIFICATION.json)。未连接设备，机内冷启动验收待完成。 |
-| 回放恢复 | 用户确认卡上 JPEG 与 DE 合成文件仍在、重启后回放列表消失；静态确认原厂扫描依赖同名 IIQ，一次启动补扫可能漏登记，存储路由重扫也会清 JPEG 回放标记。7.0.1 在绑定成功后由原厂 JPEG 工作线程空闲补扫当前 DCIM 照片目录，并在路由重扫后请求重新登记；卡忙/缺目录保留重试，缺卡等待原厂事件。本版实机验证待完成。 |
-| 7.0.1 源码构建 | macOS arm64 同一源码目录的两个全新输出目录分别完成开发与默认构建，均重编译全部 166 个对象；逐对象、User 和 FWP 一致，见 [SOURCE_BUILD.json](docs/verification_7.0.1/SOURCE_BUILD.json)。本版独立源码克隆复现未验证。 |
-| 本版主机与静态检查 | [13 组主机回归](docs/verification_7.0.1/CURRENT_HOST_TESTS.json)全部通过，含 30 个冷启动图库、20 个删除身份、15 个同次开机回放和 20 个工作线程等待/发布场景，以及 768 个 Black Ref 分类；[16 处 JPEG 原厂指令](docs/verification_7.0.1/NATIVE_JPEG_SCAN.json)核对与[全包原指令检查](docs/verification_7.0.1/ORIGINAL_PIN_CHECK.json)通过。模拟端口不能替代实机结果。 |
-| 容量显示与中文/标题 | 7.0 已完成静态和主机检查；7.0.1 设备回归待完成。 |
-| 比例遮罩、JPEG、Dual EXP、叠加与录像 | 此前版本已有实际 IQ4 成功反馈；7.0.1 组合回归仍需测试。 |
-| RAW 与 Black Ref | 新功能与原厂处理边界经过源码/字节和主机审查；动态范围及本版 Black Ref 实拍未完成。 |
-| 7.0 历史独立构建 | 7.0 源码构建修订的 166 个对象从源码重编译，链接、异常展开和完整性检查通过；User 仅在扩展校验区域内有 59 字节变化。macOS arm64 三个目录（含普通 Git 克隆）逐对象、User 和 FWP 完全匹配；这是 7.0 的历史结果，不能替代 7.0.1 复现。 |
-| 资料清理 | 个人路径、旧产物、无效试验资料和旧 Git 历史已清理；7.0 历史发布与验证记录保留。历史尝试已整理成独立研究记录；持有清理前历史的克隆应重新获取。 |
+| 安装物 | 精确大小、哈希和日期见 [SHA256SUMS](deploy/iq4_7.0.2/SHA256SUMS) 与 [FINAL_VERIFICATION.json](deploy/iq4_7.0.2/FINAL_VERIFICATION.json)。本轮未连接设备，实机验收待完成。 |
+| 拍后立即回放的JPEG保存 | 静态确认原厂4K渲染忙返回7被旧封装当成永久失败。只在编码前、未发布、JPEG任务租用释放、同一拍摄/目录身份仍成立时保留原任务，由原厂工作线程重试。主机连续忙20次后第21次保存成功；失败保留RAW。 |
+| 格式联动 | 当前有效JPEG Only拒绝原厂帧平均和Dual EXP，已打开RAW模式时先退出再改JPEG Only；使用原厂中英提示。Black Ref保持原厂路径。 |
+| 两张叠加 | 三种格式均可参考预览；IIQ Only强制关闭合成JPEG。已复制首张参考跨原厂缓冲回收保留，第二张结束；借用缓冲与合成身份的线程交错检查通过。 |
+| 主机检查 | [18组正式回归](docs/verification_7.0.2/CURRENT_HOST_TESTS.json)通过，包括32个JPEG worker场景、51组RAW收据、叠加与54种卡/格式组合；Black Ref分类768例。原厂传感器/卡/UI端口为测试替身。 |
+| 静态检查 | [JPEG重试27条指令](docs/verification_7.0.2/NATIVE_JPEG_RETRY.json)、[模式派发ABI](docs/verification_7.0.2/NATIVE_MODE_COUPLING.json)、冷扫描16条指令与[全部原指令窗口](docs/verification_7.0.2/ORIGINAL_PIN_CHECK.json)核对。 |
+| 源码构建 | 两个全新输出目录重编译全部167个对象，逐对象、User与FWP一致，见 [SOURCE_BUILD.json](docs/verification_7.0.2/SOURCE_BUILD.json)。只有一个源码根；当前独立源码克隆/Linux未验证。 |
+| RAW与Black Ref | 原厂像素、校准、位深、压缩和热保护保持原流程；主机分类与清理检查通过。本版动态范围及Black Ref实拍未完成。 |
+| 历史与未完成项 | 7.0.1冷启动JPEG登记修复、7.0三目录构建证据保留原版本含义。先前用户成功反馈不代表当前全部格式/卡/机身组合已通过。 |
 
-当前只提供原厂 **4K JPEG** 和 **764p/480p H.264 MP4**。更大 JPEG、1080p60 内录、LUT 和无卡 Capture One JPEG 未提供。XQD 开机 Ready 较慢的原因尚未查实。
+当前只提供原厂4K JPEG及764p/480p H.264 MP4。更大JPEG、LUT、1080p60内录、专用硬件编码、无卡Capture One JPEG、机内视频回放和XF全部实体快门未完成；XQD慢Ready原因未查实。独立应用启动失败恢复未验证。
 
-补扫只处理当前 DCIM 照片目录，候选与分批上限见 `docs/RELEASE_7.0.1.md`。XQD 长时间忙可能延迟 SD 补扫，当前未保证双卡补扫的公平调度。
-
-功能使用见 `README.md` 和 `docs/RELEASE_7.0.1.md`。源码构建见 `BUILD.md`，开发入口见 `docs/DEVELOPMENT.md`，研究取舍见 `docs/RESEARCH_HISTORY.md`，设备与恢复限制见 `docs/KNOWN_ISSUES.md`。
+本版设备待验收：拍后立即六宫格补写JPEG；两类RAW模式与JPEGOnly限制；IIQOnly的两张参考叠加、合成保存关闭；重启回放、首张、双卡、卡慢就绪/移除、BlackRef和普通RAW。用法见 [RELEASE_7.0.2.md](docs/RELEASE_7.0.2.md)，限制见 [KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)。

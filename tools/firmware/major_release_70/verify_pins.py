@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Original pin windows; inherited77 and exact new78 registered branches only."""
+"""Original pin windows; Exact registered branches and original-byte windows."""
 from pathlib import Path
 import argparse, hashlib, importlib.util, json, struct, sys
 R=Path(__file__).resolve().parents[3]
@@ -13,7 +13,7 @@ def main():
  assert row(R/b['User']['path'])==b['User'] and row(R/b['stock']['path'])==b['stock']
  backend=module('pin77_elf','tools/firmware/f1_user_elf_append_03/elf_append.py');parser=module('pin77_parser','tools/firmware/f1_f3_f4_user_integration_05/verify_runtime_pins.py')
  elf=backend.Elf((R/b['User']['path']).read_bytes(),2);stock=backend.Elf((R/b['stock']['path']).read_bytes(),2)
- hooks={h['va']:h for h in r['hooks']+r['auxiliary_hooks']};expected={h['va']:h for h in s['BL_hooks']+s['auxiliary_hooks']};registered={x['hook']['va'] for delta in ['delta_from75','delta_from77','delta_from78'] for x in s[delta]['new_hooks']};new={va:expected[va]for va in registered}
+ hooks={h['va']:h for h in r['hooks']+r['auxiliary_hooks']};expected={h['va']:h for h in s['BL_hooks']+s['auxiliary_hooks']};registered={x['hook']['va'] for delta in ['delta_from75','delta_from77','delta_from78','delta_from79'] for x in s[delta]['new_hooks']};new={va:expected[va]for va in registered}
  exceptions={}
  for va,h in new.items():
   linked=hooks[va];assert linked['symbol']==h['target_symbol'] and linked['old_bytes']==h['old_hex']
@@ -38,7 +38,7 @@ def main():
     adjusted.append(dict(header=header,va=hex(va),bytes=len(original),only_registered_branch_bytes=[hex(x)for x in local]))
    off=elf.va_offset(va,len(wanted));windows.append(dict(va=hex(va),bytes=len(wanted),matches=elf.data[off:off+len(wanted)]==wanted))
   groups.append(dict(header=row(p),windows=windows))
- report=dict(User=b['User'],groups=groups,total_windows=sum(len(g['windows'])for g in groups),all_match=all(w['matches']for g in groups for w in g['windows']),adjusted_windows=adjusted,registered77_78_70_hooks_verified=list(map(hex,new)),all_other_pin_bytes_original=True,static_only=True,target_executed=False)
+ report=dict(User=b['User'],groups=groups,total_windows=sum(len(g['windows'])for g in groups),all_match=all(w['matches']for g in groups for w in g['windows']),adjusted_windows=adjusted,registered_extension_hooks_verified=list(map(hex,new)),all_other_pin_bytes_original=True,static_only=True,target_executed=False)
  (out/'ORIGINAL_PIN_CHECK.json').write_text(json.dumps(report,indent=2)+'\n');assert report['all_match']
- print(report['total_windows'],'original windows and exact registered77/78 branches pass')
+ print(report['total_windows'],'original windows and exact registered extension branches pass')
 if __name__=='__main__':main()

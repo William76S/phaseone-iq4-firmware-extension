@@ -96,5 +96,32 @@ int main(){
  init();requested.format=2;capture(2);beforeBackup=backupEnqueues;iq4_new_raw_backup_enqueue_55((void*)0xabc000,3);assert(backupEnqueues==beforeBackup+1);cleanup();
  init();policyThrows=1;unsigned beforeQueue=enqueues;capture(2);assert(enqueues==beforeQueue+1&&!iq4_new_raw_active_55()&&de_submits==1);cleanup();
  init();assert(iq4_new_raw_settings_enter_55());assert(!iq4_new_raw_settings_enter_55());iq4_new_raw_settings_leave_55();capture(2);assert(iq4_new_raw_active_55()==1&&!iq4_new_raw_settings_enter_55());iq4_new_raw_node_event_55(node.data());assert(iq4_new_raw_settings_enter_55());iq4_new_raw_settings_leave_55();cleanup();
+ // Immediate Replay can hold the original IFM render mutex across more
+ // than one stock 15-attempt pass. An unpublished ticket remains retryable
+ // without losing the exact open inode needed for JPEG-only retirement.
+ for(unsigned fmt:{1u,2u}){init();requested.format=fmt;requested.size=0;capture(2);assert(store(2));
+  t=acquire(2);const uint64_t serial=t.serial;const unsigned before=removes;struct stat original{};assert(!stat(currentPath.c_str(),&original));
+  for(unsigned attempt=0;attempt<20;++attempt){assert(iq4_new_raw_retry_55(t)==1&&iq4_new_raw_active_55()==1&&removes==before);
+   Iq4NewRawPolicy55 saved{};assert(iq4_new_raw_policy_55(uintptr_t(node.data()),3,&saved)==1&&saved.format==fmt&&!saved.jpeg_mask&&!saved.raw_mask);
+   assert(!iq4_new_raw_publication_55(t,2));struct stat still{};assert(!stat(currentPath.c_str(),&still)&&still.st_ino==original.st_ino&&still.st_size==original.st_size);
+   t=acquire(2);assert(t.serial==serial);
+  }
+  assert(iq4_new_raw_publication_55(t,2)&&!iq4_new_raw_retry_55(t));
+  assert(iq4_new_raw_end_55(t,1)==(fmt==1?IQ4_NEW_RAW_OK55:IQ4_NEW_RAW_KEPT55));
+  assert((access(currentPath.c_str(),F_OK)!=0)==(fmt==1));cleanup();
+ }
+ init();requested.size=0;capture(6);assert(store(2)&&store(4));t=acquire(6,6);const unsigned beforePartial=removes;
+ assert(iq4_new_raw_publication_55(t,2)&&!iq4_new_raw_retry_55(t)&&iq4_new_raw_end_55(t,0)==IQ4_NEW_RAW_KEPT55);
+ assert(removes==beforePartial&&!access((rootDir+"/xqd/CAPTURE.IIQ").c_str(),F_OK)&&!access((rootDir+"/sd/CAPTURE.IIQ").c_str(),F_OK));cleanup();
+ for(unsigned conflict=0;conflict<6;++conflict){init();requested.size=0;capture(2);assert(store(2));t=acquire(2);const unsigned before=removes;
+  if(conflict==0)identityMismatch=1;
+  if(conflict==1)put(node,0xd8,uint32_t(4));
+  if(conflict==2)put(payload,0xb8,uint32_t(1));
+  if(conflict==3)nativeflags=0;
+  if(conflict==4)iq4_new_raw_node_event_55(node.data());
+  if(conflict==5)assert(enter());
+  assert(!iq4_new_raw_retry_55(t)&&removes==before&&!access(currentPath.c_str(),F_OK));
+  if(conflict==5)leave();assert(iq4_new_raw_end_55(t,0)==IQ4_NEW_RAW_KEPT55&&removes==before);cleanup();
+ }
  std::printf("PASS %u focused groups; actual host inode/files, native objects/ABI/pixel/JPEG data are fixtures; camera not accessed\n",groups);
 }

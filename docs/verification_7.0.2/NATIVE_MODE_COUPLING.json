@@ -1,0 +1,59 @@
+{
+  "level": "static",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "original_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "dispatch": {
+    "va": "0x4e12f8",
+    "old_hex": "40003fd6",
+    "new_kind": "BL",
+    "target": "iq4_capture_mode_show_79",
+    "arguments": [
+      "x0 manager",
+      "x1 dialog",
+      "x2 original method"
+    ]
+  },
+  "start_dispatches": [
+    {
+      "va": "0x79f8a4",
+      "old_hex": "7d010094",
+      "new_kind": "BL",
+      "target": "iq4_capture_frame_start_79",
+      "original": "0x79fe98",
+      "arguments": [
+        "x0 FrameAveragingEventHandler"
+      ]
+    },
+    {
+      "va": "0x792d4c",
+      "old_hex": "40003fd6",
+      "new_kind": "BL",
+      "target": "iq4_capture_manager_event_79",
+      "original": "0x79cb08",
+      "arguments": [
+        "x0 CaptureManager",
+        "x1 event",
+        "x2 original method"
+      ]
+    }
+  ],
+  "raw_modes": [
+    "original Frame Averaging",
+    "original Dual EXP"
+  ],
+  "boundary": "reject before original dialog.open changes capture configuration",
+  "format_change": "refuse JPEG Only while either RAW dialog remains in either native dialog stack",
+  "warning": "reuse original 536-byte MessageDialog; original close button with tap observer",
+  "late_ready": "Frame idle Start refused; pending Dual Start cleared before node-ready processing; every CM event delegated",
+  "worker_warning": "owned 184-byte native event posts to verified original UI queue; worker never constructs or shows UI",
+  "unchanged": [
+    "ordinary capture",
+    "Black Ref",
+    "calibration",
+    "unknown factory dialogs",
+    "RAW pixel processing",
+    "RAW bit depth",
+    "original exception behavior"
+  ]
+}

@@ -35,7 +35,7 @@ int iq4_de_view_74(Iq4DeView74 *);
 int iq4_de_toggle_on_ui_74(void);
 int iq4_de_setting_on_ui_74(uint32_t key, uint32_t value);
 void iq4_de_cancel_on_ui_74(void);
-/* Current normalized JPEG/Both mode and actual card presence; final
+/* Current effective JPEG/Both output and actual card presence; final
  * writeability is checked by the owning job. 1=eligible, 0=IIQ-only,
  * -1=unavailable. Does not change storage settings. */
 int iq4_de_storage_eligible_on_ui_74(void);

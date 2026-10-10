@@ -193,6 +193,29 @@ extern "C" void iq4_new_raw_backup_enqueue_55(void*ifm,uint32_t index){uint64_t 
 }
 extern "C" int iq4_new_raw_backup_suppressed_55(uintptr_t node,uint32_t index){if(!enter())return 0;int ok=0;for(const auto&e:entries)if(e.state&&e.epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&e.id.node==node&&e.index==index&&e.policy.format==1&&e.policy.sd_mode==4&&e.expected==Xqd&&e.backup_suppressed){ok=1;break;}leave();return ok;}
 extern "C" int iq4_new_raw_publication_55(Iq4NewRawTicket55 t,uint32_t mask){if(!enter())return 0;int r=0;auto*e=bySerial(t.serial);if(e&&e->state==2&&!(mask&~e->policy.jpeg_mask)){e->published|=mask;r=1;}leave();return r;}
+extern "C" int iq4_new_raw_retry_55(Iq4NewRawTicket55 t){
+ if(!t.serial||!enter())return 0;Entry copy{};Identity current{};uint32_t index=UINT32_MAX;
+ auto*e=bySerial(t.serial);
+ const bool ready=e&&e->state==2&&!e->published&&!e->retire_started&&e->sealed&&
+  e->epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&
+  inspect(e->id.pool,e->id.node,current)&&same(current,e->id)&&
+  read(e->id.node+0xd8,&index,4)&&index==e->index;
+ if(ready)copy=*e;leave();if(!ready)return 0;
+ char base[64]{};
+ if(copy.policy.format==1){for(const auto&f:copy.files)if(f.base[0]){std::strcpy(base,f.base);break;}}
+ else if(!read(copy.id.node+0x25,base,17)||!std::memchr(base,0,17))return 0;
+ char*dot=std::strrchr(base,'.');if(dot)*dot=0;
+ int matched=0;try{if(base[0])matched=ops.catalog(ops.context,copy.id.node,copy.index,base,copy.expected,0);}catch(...){return 0;}
+ if(matched!=1||!enter())return 0;e=bySerial(t.serial);current={};index=UINT32_MAX;
+ const bool unchanged=e&&e->state==2&&!e->published&&!e->retire_started&&e->sealed&&
+  e->epoch==copy.epoch&&e->epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&
+  e->expected==copy.expected&&same(e->id,copy.id)&&
+  !std::memcmp(&e->policy,&copy.policy,sizeof copy.policy)&&
+  inspect(e->id.pool,e->id.node,current)&&same(current,e->id)&&
+  read(e->id.node+0xd8,&index,4)&&index==e->index&&e->index==copy.index;
+ if(unchanged){e->policy.jpeg_mask=e->policy.raw_mask=0;e->state=1;}
+ leave();return unchanged?1:0;
+}
 extern "C" int iq4_new_raw_end_55(Iq4NewRawTicket55 t,int jobOk){if(!enter())return 0;Entry copy{};auto*e=bySerial(t.serial);if(!e||(e->state!=2&&e->state!=3&&e->state!=5)){leave();return 0;}if(__atomic_load_n(&e->retire_ready,__ATOMIC_ACQUIRE)){int r=e->retire_result;releaseEntry(*e);leave();return r;}if(e->retire_started){leave();return 0;}copy=*e;e->state=3;e->retire_started=1;leave();int result=2;
  char base[64]{};for(const auto&f:copy.files)if(f.base[0]){std::strcpy(base,f.base);break;}char*dot=std::strrchr(base,'.');if(dot)*dot=0;
  try{if(copy.policy.format==1&&copy.state==2&&copy.epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&jobOk==1&&copy.published==copy.policy.jpeg_mask&&ops.catalog(ops.context,copy.id.node,copy.index,base,copy.policy.raw_mask,1)==1){result=1;for(auto&f:copy.files)if(copy.policy.raw_mask&f.card){int r=cleanupFile(f,copy.serial);if(r!=1){result=r;break;}if(ops.removed(ops.context,copy.id.node,copy.index,f.card)!=1){result=-1;break;}}}}

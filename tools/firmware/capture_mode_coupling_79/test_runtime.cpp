@@ -1,0 +1,246 @@
+#include "policy.h"
+#include <cassert>
+#include <cstdio>
+#include <cstring>
+#include <cstdint>
+#include <vector>
+#include <stdexcept>
+
+namespace {
+struct Region {uintptr_t p;size_t n;};
+static std::vector<Region> regions;
+static unsigned char vm[0x400],sd[0x1400],xqd[0x1400],manager[0x800];
+static unsigned char frame[0x500],dual[0x500],blackref[0x500],popup[0x500];
+static unsigned char button[0xa0],event[16];
+static unsigned char queue[0xa00],other_queue[0xa00],registration[0x88],frame_handler[0x200];
+static unsigned char cm[0x9000],core[0x700],dual_group[0x200],sensor_group[0x1000],sensor_mode[0x200];
+static uint32_t format,mode,presence=2;
+static unsigned pin_ok=1,bound=1,reads=0,flip=0,delegates=0,throw_delegate=0,throw_getter=0;
+static unsigned ui_ctors=0,shows=0,closes=0,hidden=0,binds=0,zh=0;
+static void *message,*observer;static const char *text;static unsigned observer_tag;
+static void *native_event,*native_observer;static uintptr_t current_queue=(uintptr_t)queue;
+static uint64_t tid=1;static unsigned posts=0,starts=0,throw_start=0,locks=0;
+static unsigned cm_events=0,cm_starts=0,bool_sets=0,throw_bool_after_store=0,throw_cm=0;
+template<class T>static void put(void *p,size_t o,T v){memcpy((char*)p+o,&v,sizeof v);}
+template<class T>static T get(void *p,size_t o=0){T v;memcpy(&v,(char*)p+o,sizeof v);return v;}
+static void empty_list(size_t offset){void *h=manager+offset;put(h,16,(uintptr_t)h);put(h,8,(uintptr_t)h);}
+static void append(void *dialog){
+    void *head=manager+0x78,*node=(char*)dialog+0x88;
+    uintptr_t tail=get<uintptr_t>(head,16);
+    put(node,16,tail);put(node,8,(uintptr_t)head);put(node,24,(uintptr_t)dialog);
+    put((void*)tail,8,(uintptr_t)node);put(head,16,(uintptr_t)node);
+}
+static void remove(void *dialog){
+    void *node=(char*)dialog+0x88;uintptr_t prev=get<uintptr_t>(node,16),next=get<uintptr_t>(node,8);
+    put((void*)prev,8,next);put((void*)next,16,prev);put(node,16,(uintptr_t)node);put(node,8,(uintptr_t)node);
+}
+static void tap(){
+    assert(observer);put(event,0,(uint32_t)1);
+    uintptr_t *table=get<uintptr_t*>(observer);
+    ((void(*)(void*,void*,void*,unsigned))table[2])(observer,button,event,observer_tag);
+}
+static void reset_queries(){reads=flip=throw_getter=0;}
+static void expect_unknown(){uint32_t f=42,p=43,m=44;
+    assert(!iq4_stock_storage_effective_output_79(&f,&p,&m));assert(f==42&&p==43&&m==44);
+    assert(iq4_stock_storage_jpeg_only_79()==-1);
+}
+static void pump(){assert(native_observer&&native_event);
+    uintptr_t *vt=get<uintptr_t*>(native_observer);
+    ((void(*)(void*,void*))vt[2])(native_observer,native_event);
+}
+}
+extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void*out,size_t n){
+    if(p==0xf553d0&&n==4){uint32_t kind=1;memcpy(out,&kind,n);return 1;}
+    if(p==0xf553a8&&n==8){uintptr_t engine=0x123000;memcpy(out,&engine,n);return 1;}
+    for(const auto &r:regions)if(p>=r.p&&n<=r.n&&p-r.p<=r.n-n){memcpy(out,(void*)p,n);return 1;}return 0;
+}
+extern "C" int iq4_stock_storage_capture_format_55(uint32_t*out){
+    if(!bound)return 0;++reads;*out=format;
+    if(flip==1&&reads>1)*out=(format+1)%3;return 1;
+}
+extern "C" int iq4_capacity_storage_binding_70(uintptr_t*a,uintptr_t*b,uintptr_t*c){
+    if(!bound)return 0;*a=(uintptr_t)vm;*b=(uintptr_t)sd;*c=(uintptr_t)xqd;return 1;
+}
+extern "C" uintptr_t iq4_mode_test_call_79(uintptr_t fn,uintptr_t p){
+    if(throw_getter)throw std::runtime_error("original getter fixture");
+    if(fn==0x495448){assert(p==(uintptr_t)vm+0x1d8);return mode+(flip==2&&reads>1);}
+    if(fn==0x41497c){
+        uint32_t present=presence;if(flip==3&&reads>1)present^=2;
+        if(p==(uintptr_t)sd+0x468)return present&1;
+        if(p==(uintptr_t)xqd+0x468)return !!(present&2);
+        if(p==(uintptr_t)dual_group+0xe0)return get<uint8_t>(dual_group,0x1a0);
+        if(p==(uintptr_t)cm+0x8c0)return get<uint8_t>(cm,0x980);
+    }
+    if(fn==0x58fb7c){assert(p==(uintptr_t)sensor_mode);return get<uint32_t>(sensor_mode,0xc0);}
+    assert(!"unexpected native call");return 0;
+}
+extern "C" int iq4_mode_test_pins_79(){return pin_ok;}
+extern "C" uint64_t iq4_f4_native_tid_02(){return tid;}
+extern "C" int iq4_f4_native_current_02(uintptr_t *out){*out=current_queue;return 1;}
+extern "C" int iq4_f4_native_event_construct_02(void *p,const char *name){
+    assert(tid==1&&!native_event&&strstr(name,"Warning79"));native_event=p;
+    regions.push_back({(uintptr_t)p,0xb8});put(p,0,(uintptr_t)0xc237a0);return 1;
+}
+extern "C" int iq4_f4_native_construct_observer_02(void *p,const char *name,uintptr_t q){
+    assert(tid==1&&q==(uintptr_t)queue&&!native_observer&&strstr(name,"Policy79"));
+    native_observer=p;regions.push_back({(uintptr_t)p,32});put(p,8,q);put(p,16,(uintptr_t)name);return 1;
+}
+extern "C" int iq4_f4_native_subscribe_02(void *p,uintptr_t e){
+    assert(tid==1&&p==native_observer&&e==(uintptr_t)native_event);
+    void *head=queue+0x78,*node=registration+0x68;
+    put(registration,8,e);put(registration,0x30,(uintptr_t)queue);put(registration,0x40,(uintptr_t)p);
+    put(node,0,(uintptr_t)0xc23cb8);put(node,8,(uintptr_t)head);put(node,16,(uintptr_t)head);
+    put(node,24,(uintptr_t)registration);put(head,8,(uintptr_t)node);put(head,16,(uintptr_t)node);return 1;
+}
+extern "C" int iq4_f4_native_queue_lock_05(uintptr_t p){assert(tid==1&&p==0xf553c0);++locks;return 1;}
+extern "C" int iq4_f4_native_mutex_unlock_02(uintptr_t p,int *out){assert(tid==1&&p==0xf553c0);*out=0;return 1;}
+extern "C" int iq4_f4_native_event_notify_02(void *p){assert(p==native_event);++posts;return 1;}
+extern "C" void iq4_mode_test_frame_start_79(void *p){
+    assert(p==frame_handler);++starts;if(throw_start)throw std::runtime_error("original start fixture");
+    put(p,0x158,(uint32_t)1);
+}
+extern "C" void iq4_mode_test_bool_set_79(void *p,int value){
+    assert(p==cm+0x8c0&&value==0);++bool_sets;put(cm,0x980,(uint8_t)0);
+    if(throw_bool_after_store)throw std::runtime_error("native notify after stored false");
+}
+extern "C" void iq4_mode_test_capture_event_79(void *p,void *e,uintptr_t original){
+    assert(p==cm&&e==event&&(original==0x79cb08||original==0x12345));++cm_events;
+    if(throw_cm)throw std::runtime_error("native CM delegate fixture");
+    /* A node-ready notification can transition false -> ready and start in
+     * this same native callback, without a separate Start event. */
+    put(cm,0x8a8,(uint8_t)1);if(get<uint8_t>(cm,0x980))++cm_starts;
+}
+extern "C" const char *iq4_l10n_text_70(const char *s){
+    if(!zh)return s;
+    return strstr(s,"Close")?"选择仅 JPEG 前，请先退出 RAW 拍摄模式":"此模式需要 IIQ 或 IIQ+JPEG；当前为仅 JPEG";
+}
+extern "C" void iq4_mode_test_delegate_79(void *m,void*d,uintptr_t original){
+    assert(m==manager);assert(original==0x4e28f8||original==0x12345);++delegates;
+    if(throw_delegate)throw std::runtime_error("original show fixture");append(d);
+}
+extern "C" void iq4_mode_test_ui_call_79(uintptr_t fn,void*p,uintptr_t a,uintptr_t b,uintptr_t c){
+    assert(tid==1);
+    switch(fn){
+    case 0x522788:
+        assert(!a&&b==(uintptr_t)manager&&!message);++ui_ctors;message=p;
+        regions.push_back({(uintptr_t)p,0x218});put(p,0,(uintptr_t)0xb9b598);put(p,0xf8,(uintptr_t)button);return;
+    case 0x522f3c:case 0x522ffc:
+        assert(p==message&&(int32_t)a==-1);++hidden;return;
+    case 0x4ac6a0:
+        assert(p==button&&b==0x100);observer=(void*)a;observer_tag=(unsigned)c;++binds;return;
+    case 0x522e44:assert(p==message);text=(const char*)a;return;
+    case 0x4e28f8:assert(p==manager&&a==(uintptr_t)message);++shows;append(message);return;
+    case 0x4e1320:assert(p==message);++closes;remove(message);return;
+    }assert(!"unexpected native UI call");
+}
+int main(){
+    for(const auto &r:{Region{(uintptr_t)vm,sizeof vm},Region{(uintptr_t)sd,sizeof sd},
+        Region{(uintptr_t)xqd,sizeof xqd},Region{(uintptr_t)manager,sizeof manager},
+        Region{(uintptr_t)frame,sizeof frame},Region{(uintptr_t)dual,sizeof dual},
+        Region{(uintptr_t)blackref,sizeof blackref},Region{(uintptr_t)popup,sizeof popup},
+        Region{(uintptr_t)button,sizeof button},Region{(uintptr_t)event,sizeof event},
+        Region{(uintptr_t)queue,sizeof queue},Region{(uintptr_t)other_queue,sizeof other_queue},
+        Region{(uintptr_t)registration,sizeof registration},Region{(uintptr_t)frame_handler,sizeof frame_handler},
+        Region{(uintptr_t)cm,sizeof cm},Region{(uintptr_t)core,sizeof core},
+        Region{(uintptr_t)dual_group,sizeof dual_group},Region{(uintptr_t)sensor_group,sizeof sensor_group},
+        Region{(uintptr_t)sensor_mode,sizeof sensor_mode}})regions.push_back(r);
+    put(vm,0,(uintptr_t)0xbbd068);put(vm,0x1c8,(uintptr_t)sd+8);put(vm,0x1c0,(uintptr_t)xqd+8);
+    put(sd,0,(uintptr_t)0xbca228);put(xqd,0,(uintptr_t)0xbca228);
+    sd[0x13f3]=4;xqd[0x13f3]=2;put(sd,0x468,(uintptr_t)0x9f18e0);put(xqd,0x468,(uintptr_t)0x9f18e0);
+    put(manager,0,(uintptr_t)0xb8f358);empty_list(0x50);empty_list(0x78);
+    put(queue,0,(uintptr_t)0xb91f48);put(queue,0x1c8,(uintptr_t)manager);put(manager,8,(uintptr_t)queue);
+    put(queue,0x80,(uintptr_t)queue+0x78);put(queue,0x88,(uintptr_t)queue+0x78);
+    put(other_queue,0,(uintptr_t)0xb91f48);put(other_queue,0x1c8,(uintptr_t)manager);
+    put(frame_handler,0,(uintptr_t)0xd74a78);
+    put(manager,0x790,(uintptr_t)core);put(core,0x2a0,(uintptr_t)dual_group);
+    put(core,0x28,(uintptr_t)sensor_group);put(sensor_group,0xef0,(uintptr_t)sensor_mode);
+    put(dual_group,0,(uintptr_t)0xbffb50);put(dual_group,0xe0,(uintptr_t)0x9f18e0);
+    put(sensor_mode,0,(uintptr_t)0xbb33f8);put(sensor_mode,0xc0,(uint32_t)3);
+    put(cm,0,(uintptr_t)0xd73008);put(cm,0x8c0,(uintptr_t)0x9f18e0);
+    put(frame,0,(uintptr_t)0xba1d98);put(dual,0,(uintptr_t)0xba2608);
+    put(blackref,0,(uintptr_t)0xbaf318);put(popup,0,(uintptr_t)0xb9aa00);
+    unsigned plans=0;
+    for(format=0;format!=3;++format)for(mode=0;mode!=6;++mode)for(presence=1;presence!=4;++presence){
+        uint32_t f=99,p=99,m=99;reset_queries();
+        assert(iq4_stock_storage_effective_output_79(&f,&p,&m)==1);
+        assert(f==format&&p==presence&&m==mode);assert(iq4_stock_storage_jpeg_only_79()==(format==1));++plans;
+    }
+    format=1;mode=0;presence=0;expect_unknown();presence=2;
+    format=3;expect_unknown();format=1;mode=6;expect_unknown();mode=0;
+    bound=0;expect_unknown();bound=1;pin_ok=0;expect_unknown();pin_ok=1;
+    for(flip=1;flip!=4;++flip){reads=0;uint32_t f=99,p=99,m=99;assert(!iq4_stock_storage_effective_output_79(&f,&p,&m));assert(f==99&&p==99&&m==99);}
+    reset_queries();throw_getter=1;expect_unknown();throw_getter=0;
+    put(xqd,0x468,(uintptr_t)1);expect_unknown();put(xqd,0x468,(uintptr_t)0x9f18e0);
+    assert(!iq4_stock_storage_effective_output_79(nullptr,&presence,&mode));
+    assert(iq4_capture_format_allowed_79(1));
+    iq4_capture_mode_show_79(manager,frame,0x4e28f8);
+    assert(!delegates&&ui_ctors==1&&shows==1&&hidden==2&&binds==1);
+    assert(strstr(text,"IIQ"));iq4_capture_mode_show_79(manager,dual,0x4e28f8);
+    assert(!delegates&&ui_ctors==1&&shows==1);tap();assert(closes==1);
+    zh=1;iq4_capture_mode_show_79(manager,dual,0x4e28f8);assert(shows==2&&strstr(text,"此模式"));tap();
+    /* Original Black Ref/unknown dialogs, including their thrown exceptions,
+     * stay on their native path even when only JPEG is requested. */
+    iq4_capture_mode_show_79(manager,blackref,0x4e28f8);assert(delegates==1);remove(blackref);
+    throw_delegate=1;try{iq4_capture_mode_show_79(manager,blackref,0x4e28f8);assert(false);}catch(const std::runtime_error&){}throw_delegate=0;assert(delegates==2);
+    iq4_capture_mode_show_79(manager,dual,0x12345);assert(delegates==3);remove(dual);
+    presence=0;iq4_capture_mode_show_79(manager,dual,0x4e28f8);assert(delegates==4);remove(dual);presence=2;
+    for(uint32_t f:{0u,2u}){
+        format=f;iq4_capture_mode_show_79(manager,frame,0x4e28f8);append(popup);
+        assert(!iq4_capture_format_allowed_79(1));assert(strstr(text,"退出 RAW"));
+        assert(iq4_capture_format_allowed_79(0)&&iq4_capture_format_allowed_79(2));tap();
+        remove(popup);remove(frame);assert(iq4_capture_format_allowed_79(1));
+        iq4_capture_mode_show_79(manager,dual,0x4e28f8);
+        assert(!iq4_capture_format_allowed_79(1));tap();remove(dual);
+    }
+    /* A malformed list never authorizes switching a hidden active mode to
+     * JPEG Only. Other formats and native Black Ref remain usable. */
+    put(manager,0x80,(uintptr_t)0);assert(!iq4_capture_format_allowed_79(1));
+    assert(iq4_capture_format_allowed_79(0)&&iq4_capture_format_allowed_79(2));empty_list(0x78);
+    assert(!iq4_capture_format_allowed_79(3));
+    /* Opening while the backend is unavailable preserves factory behavior.
+     * Once the card becomes ready, a worker Start must be refused before any
+     * native sequence side effect and its warning marshalled onto the UI. */
+    format=1;presence=0;iq4_capture_mode_show_79(manager,frame,0x4e28f8);presence=2;
+    assert(native_event&&native_observer&&locks==2);unsigned before=shows;
+    tid=2;put(frame_handler,0x158,(uint32_t)0);iq4_capture_frame_start_79(frame_handler);
+    assert(starts==0&&posts==1&&shows==before&&get<uint32_t>(frame_handler,0x158)==0);
+    pump();assert(shows==before);tid=1;current_queue=(uintptr_t)other_queue;
+    pump();assert(shows==before);current_queue=(uintptr_t)queue;pump();assert(shows==before+1);tap();
+    /* Repeated starts coalesce their UI warning and remain idle. */
+    tid=2;iq4_capture_frame_start_79(frame_handler);iq4_capture_frame_start_79(frame_handler);
+    assert(starts==0&&posts==3);tid=1;pump();pump();assert(shows==before+2);tap();remove(frame);
+    for(uint32_t f:{0u,2u}){format=f;put(frame_handler,0x158,(uint32_t)0);
+        iq4_capture_frame_start_79(frame_handler);assert(get<uint32_t>(frame_handler,0x158)==1);}
+    assert(starts==2);format=1;presence=0;put(frame_handler,0x158,(uint32_t)0);
+    iq4_capture_frame_start_79(frame_handler);assert(starts==3);presence=2;
+    put(frame_handler,0x158,(uint32_t)1);iq4_capture_frame_start_79(frame_handler);assert(starts==4);
+    put(frame_handler,0x158,(uint32_t)0);format=0;throw_start=1;
+    try{iq4_capture_frame_start_79(frame_handler);assert(false);}catch(const std::runtime_error&){}throw_start=0;
+    assert(starts==5);
+    format=1;put(dual_group,0x1a0,(uint8_t)1);put(cm,0x980,(uint8_t)1);put(cm,0x8a8,(uint8_t)0);
+    unsigned before_posts=posts;tid=2;iq4_capture_manager_event_79(cm,event,0x79cb08);
+    assert(bool_sets==1&&cm_events==1&&cm_starts==0&&posts==before_posts+1);
+    assert(get<uint8_t>(cm,0x980)==0&&get<uint8_t>(cm,0x8a8)==1);tid=1;pump();tap();
+    /* All events, including a Black Ref/pool-ready event, keep the original
+     * CM processing. A true CM start is blocked only for active native Dual. */
+    for(unsigned kind=0;kind!=6;++kind){put(cm,0x980,(uint8_t)1);
+        if(kind==0)put(dual_group,0x1a0,(uint8_t)0);
+        if(kind==1)put(sensor_mode,0xc0,(uint32_t)0);
+        if(kind==2)format=0;if(kind==3)format=2;if(kind==4)presence=0;
+        iq4_capture_manager_event_79(cm,event,kind==5?0x12345:0x79cb08);
+        assert(get<uint8_t>(cm,0x980)==1);put(dual_group,0x1a0,(uint8_t)1);
+        put(sensor_mode,0xc0,(uint32_t)3);format=1;presence=2;
+    }
+    assert(bool_sets==1&&cm_events==7&&cm_starts==6);
+    put(cm,0x980,(uint8_t)0);iq4_capture_manager_event_79(cm,event,0x79cb08);
+    assert(bool_sets==1&&cm_events==8&&cm_starts==6);
+    /* The native setter stores false before an observer notification can
+     * throw; the original callback still runs and must not start capture. */
+    put(cm,0x980,(uint8_t)1);throw_bool_after_store=1;
+    iq4_capture_manager_event_79(cm,event,0x79cb08);throw_bool_after_store=0;
+    assert(bool_sets==2&&cm_events==9&&cm_starts==6);pump();tap();
+    format=0;throw_cm=1;try{iq4_capture_manager_event_79(cm,event,0x79cb08);assert(false);}catch(const std::runtime_error&){}throw_cm=0;
+    assert(cm_events==10);
+    printf("PASS mode/output runtime: %u card/primary/archive/overflow plans; torn/unknown snapshots; native Frame/Dual mode and format gates; late-ready Frame idle start; Dual pending/node-ready consume gate; every CM event retained; safe native UI event warning; ordinary Black Ref dispatch and exceptions\n",plans);
+    return 0;
+}

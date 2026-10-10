@@ -15,6 +15,7 @@ extern "C" void iq4_de_test_free74(void*p){if(p)++freed;free(p);}
 extern "C" void iq4_de_test_yield74(){++yields;std::this_thread::yield();}
 extern "C" int iq4_de_test_identity74(uintptr_t,uint32_t){return 1;}
 extern "C" int iq4_de_storage_eligible_on_ui_74(){return 1;}
+extern "C" int iq4_stock_storage_effective_output_79(uint32_t*f,uint32_t*p,uint32_t*s){*f=2;*p=2;*s=1;return 1;}
 extern "C" int iq4_de_retention_available_74(){return 0;}
 extern "C" Iq4DeConfigResult74 iq4_de_config_load_74(Iq4DeConfig74*){return IQ4_DE_CONFIG_ABSENT74;}
 extern "C" Iq4DeConfigResult74 iq4_de_config_save_74(const Iq4DeConfig74*){return IQ4_DE_CONFIG_OK74;}

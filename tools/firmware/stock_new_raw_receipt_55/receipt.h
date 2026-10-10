@@ -39,6 +39,11 @@ int iq4_new_raw_acquire_55(uintptr_t catalog_node,uint32_t index,
  struct Iq4NewRawTicket55*);
 int iq4_new_raw_backup_suppressed_55(uintptr_t catalog_node,uint32_t index);
 int iq4_new_raw_publication_55(struct Iq4NewRawTicket55,uint32_t fsynced_mask);
+/* Return an unpublished acquired receipt to its admitted state after the
+ * original renderer's temporary busy result. Caller must first release its
+ * native consumers. Exact live capture/catalog identity is checked again;
+ * no descriptor, RAW file or pending bit is retired by this operation. */
+int iq4_new_raw_retry_55(struct Iq4NewRawTicket55);
 /* Call after original JPEG cleanup AND native tokens/consumers have ended.
  * Failure/unknown preserves RAW. Return OK means every owned source inode was
  * removed and its containing directory synced; native catalog was updated. */

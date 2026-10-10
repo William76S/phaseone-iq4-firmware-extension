@@ -46,3 +46,5 @@ This project extends the IQ4's proprietary Linux User application with source-bu
 ## 许可
 
 保留 OpenH264、libjpeg-turbo 和 Independent JPEG Group 的第三方声明及许可原文。项目自有源码目前未另授开源许可证；公开可读与授予再分发许可是不同事项。This software is based in part on the work of the Independent JPEG Group.
+
+仓库结构和清理范围见[结构说明](docs/REPOSITORY_LAYOUT.md)。早期尝试已整理成[研究记录](docs/RESEARCH_HISTORY.md)，保留方法、证据边界和撤回原因，便于未参与过项目的开发者继续研究。

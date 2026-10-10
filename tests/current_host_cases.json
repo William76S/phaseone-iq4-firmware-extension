@@ -1,0 +1,90 @@
+[
+  {
+    "name": "ratio_persistence",
+    "cxx": false,
+    "defines": [
+      "-DIQ4_RATIO_SETTINGS_HOST"
+    ],
+    "sources": [
+      "src/runtime/ratio_mask_settings.c",
+      "tests/runtime/test_ratio_mask_settings.c"
+    ]
+  },
+  {
+    "name": "dual_exp",
+    "cxx": true,
+    "defines": [],
+    "sources": [
+      "tests/display/test_dual_exposure.cpp"
+    ]
+  },
+  {
+    "name": "capacity",
+    "cxx": false,
+    "defines": [],
+    "sources": [
+      "tools/firmware/capture_capacity_70/capacity.c",
+      "tools/firmware/stock_storage_router_55/plan.c",
+      "tools/firmware/capture_capacity_70/test_capacity.c"
+    ]
+  },
+  {
+    "name": "storage_plan",
+    "cxx": false,
+    "defines": [],
+    "sources": [
+      "tools/firmware/stock_storage_router_55/plan.c",
+      "tools/firmware/stock_storage_router_55/test_plan.c"
+    ]
+  },
+  {
+    "name": "storage_settings",
+    "cxx": false,
+    "defines": [
+      "-DIQ4_STORAGE55_SETTINGS_HOST"
+    ],
+    "sources": [
+      "tools/firmware/stock_storage_router_55/settings.c",
+      "tools/firmware/stock_storage_router_55/test_settings.c"
+    ]
+  },
+  {
+    "name": "localization_catalog",
+    "cxx": false,
+    "defines": [
+      "-DIQ4_L10N_HOST"
+    ],
+    "sources": [
+      "tools/firmware/localization_70/localization.c",
+      "tools/firmware/localization_70/test_catalog.c"
+    ]
+  },
+  {
+    "name": "localization_language",
+    "cxx": false,
+    "defines": [],
+    "sources": [
+      "tools/firmware/localization_70/localization.c",
+      "tools/firmware/localization_70/test_language.c"
+    ]
+  },
+  {
+    "name": "ratio_landscape_grid",
+    "cxx": false,
+    "defines": [
+      "-DIQ4_F1_DISPLAY16_HOST"
+    ],
+    "sources": [
+      "tools/firmware/ratio_landscape_78/display.c",
+      "tests/display/test_ratio_mask_landscape_grid.c"
+    ]
+  },
+  {
+    "name": "black_ref",
+    "cxx": true,
+    "defines": [],
+    "sources": [
+      "tools/firmware/raw_safety_70/test_black_ref.cpp"
+    ]
+  }
+]

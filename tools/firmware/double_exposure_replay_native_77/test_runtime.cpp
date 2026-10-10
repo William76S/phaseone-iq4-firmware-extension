@@ -1,0 +1,203 @@
+/* Actual production runtime; native camera, codec, cards and pairing core are
+ * explicit host fixtures. This never accesses a camera or real card path. */
+#include "../f3_stock_jpeg_xqd_01/stock.h"
+#include "../stock_storage_router_55/settings.h"
+#include "../stock_storage_router_55/status.h"
+#include "../stock_storage_router_55/router.h"
+#include "../stock_new_raw_receipt_55/receipt.h"
+#include "../double_exposure_74/core.h"
+#include "../double_exposure_gallery_77/gallery.h"
+extern "C" uintptr_t iq4_de_replay_wait_77(uintptr_t,uint32_t);
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+#include <vector>
+#include <string>
+#include <stdexcept>
+struct Range{uintptr_t a;size_t n;};struct Seg{uintptr_t va;size_t n,off;};
+static std::vector<Range> ranges;static std::vector<Seg> segments;static std::vector<unsigned char> image;
+static uintptr_t task,group[2],power[2],fs[2],ifm,encoder,sp,array,catalog,node,map_entry,viewmodel,sequence_group;
+static unsigned present[2]={0,1},catalog_flags=2,sd_mode,backup_mode=1,mode=1,size_mode=1,pending;
+static unsigned ordinary_encodes,derived_encodes,ordinary_publishes,derived_publishes,requests,releases,pending_clears;
+static unsigned replay_pending,replay_offers,replay_drains,wait_calls,video_mode,selfreads;
+static unsigned receipt_active,receipt_retired,reported_mask,ended_ok,cleanup_done;
+static unsigned begin_calls,rgb_calls,end_calls,end_ok,encoded_at_end,published_at_end,unknown_at_end,mask_at_end;
+static Iq4Storage55Settings format_saved={2,65,1};static Iq4DeCapture74 current_capture;
+static uint8_t source_rgb[8*6*3],extra_rgb[8*6*3];
+static const char*scenario;static unsigned cycle=1;
+static bool is(const char*s){return !strcmp(scenario,s)||(!strcmp(scenario,"repeat_unknown")&&!strcmp(s,"derived_unknown"));}
+static uintptr_t alloc(size_t n){void*p=calloc(1,n);assert(p);ranges.push_back({(uintptr_t)p,n});return(uintptr_t)p;}
+static void put(uintptr_t p,uintptr_t v,size_t n=8){memcpy((void*)p,&v,n);}static uintptr_t get(uintptr_t p,size_t n=8){uintptr_t v=0;memcpy(&v,(void*)p,n);return v;}
+extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void*out,size_t n){++selfreads;
+ for(auto s:segments)if(p>=s.va&&n<=s.n&&p-s.va<=s.n-n){memcpy(out,image.data()+s.off+p-s.va,n);if(p==0xf55e18&&n==32)memcpy((char*)out+16,fs,8);if(p==0xf55e38&&n==32)memcpy((char*)out+16,fs+1,8);return 1;}
+ for(auto r:ranges)if(p>=r.a&&n<=r.n&&p-r.a<=r.n-n){memcpy(out,(void*)p,n);return 1;}return 0;
+}
+extern "C" uint64_t iq4_native_current_tid_01(void){return 77;}
+extern "C" void*iq4_de_test_allocate_74(size_t n){assert(n==104857600u);return is("allocation_fail")?nullptr:malloc(n);}
+extern "C" int iq4_stock_jpeg_probe_mount_01(const char*,int(*guard)(void)){return guard();}
+extern "C" int iq4_stock_jpeg_publish_01(const char*root,const char*name,const void*p,uint32_t n,int(*guard)(void)){
+ assert(!strcmp(root,"/run/media/xqdcard/")||!strcmp(root,"/run/media/sdcard/"));assert(n==24&&guard()==1);
+ const unsigned char*bytes=(const unsigned char*)p;assert(bytes[0]==255&&bytes[1]==216&&bytes[22]==255&&bytes[23]==217);
+ if(!strcmp(name,"DCIM/100PHASE/IMG0001.JPG")){assert(p==(void*)(task+0x1f8)&&bytes[2]==0x41);++ordinary_publishes;if(is("ordinary_write_fail"))return 0;return 1;}
+ assert(!strcmp(name,"DCIM/100PHASE/DE000001.JPG")&&p!=(void*)(task+0x1f8)&&bytes[2]==0x42);++derived_publishes;
+ assert(ordinary_publishes==derived_publishes); /* Additional file follows its ordinary file on each card. */
+ if(is("derived_write_fail")||is("collision"))return 0;
+ if(is("derived_unknown")||is("archive_derived_unknown"))return -1;
+ if(is("derived_write_throw"))throw std::runtime_error("derived publisher fixture");return 1;
+}
+extern "C" Iq4Storage55SettingsResult iq4_storage55_settings_load_01(Iq4Storage55Settings*out){*out=format_saved;return IQ4_STORAGE55_SETTINGS_OK;}
+extern "C" Iq4Storage55SettingsResult iq4_storage55_settings_save_01(const Iq4Storage55Settings*in){format_saved=*in;return IQ4_STORAGE55_SETTINGS_OK;}
+extern "C" int iq4_stock_storage_normalize_sd_55(uintptr_t,uintptr_t,uintptr_t){return 1;}
+extern "C" unsigned iq4_de_replay_test_video_77(){return video_mode;}
+extern "C" unsigned iq4_de_gallery_pending_77(){return replay_pending;}
+extern "C" int iq4_de_gallery_offer_77(uintptr_t cat,uint32_t card,const char*base,const char*relative){
+ assert(cat==catalog&&card==iq4_stock_jpeg_destination_get_01()&&!cleanup_done&&receipt_active);
+ assert(!strcmp(base,"DE000001")&&!strcmp(relative,"DCIM/100PHASE/DE000001.JPG"));++replay_offers;replay_pending=1;return 1;
+}
+extern "C" int iq4_de_gallery_drain_77(){
+ assert(cleanup_done&&!receipt_active&&!pending&&!get(power[0]+0x17c,4)&&!get(power[1]+0x17c,4)&&!video_mode);
+ ++replay_drains;if(is("wait_card")&&replay_drains==1)return 3;replay_pending=0;return 2;
+}
+extern "C" int iq4_stock_jpeg_gallery_bind_55(uintptr_t cat){assert(cat==catalog);return 1;}
+extern "C" int iq4_stock_jpeg_gallery_prepare_retire_55(uintptr_t,uintptr_t,uint32_t,uint32_t){return 1;}
+extern "C" int iq4_stock_jpeg_gallery_commit_retire_55(uintptr_t,uintptr_t,uint32_t,uint32_t){return 1;}
+extern "C" int iq4_stock_jpeg_only_gallery_bound_55(){return 1;}
+extern "C" int iq4_new_raw_bind_55(const Iq4NewRawOps55*p){assert(p->xqd_fs==fs[1]&&p->sd_fs==fs[0]&&p->read&&p->policy&&p->catalog&&p->removed);return 1;}
+extern "C" int iq4_new_raw_settings_enter_55(){return !receipt_active;}
+extern "C" void iq4_new_raw_settings_leave_55(){}
+extern "C" int iq4_new_raw_backup_suppressed_55(uintptr_t,uint32_t){return 1;}
+extern "C" uint32_t iq4_new_raw_active_55(){return receipt_active;}
+extern "C" int iq4_new_raw_policy_55(uintptr_t n,uint32_t index,Iq4NewRawPolicy55*out){assert(n==node&&index==1);*out={format_saved.mode,0,sd_mode,0,0,1};return !is("manual_all");}
+extern "C" int iq4_new_raw_acquire_55(uintptr_t n,uint32_t index,const Iq4NewRawPolicy55*p,uint32_t raw,uint32_t jpeg,Iq4NewRawTicket55*t){assert(n==node&&index==1&&raw==catalog_flags&&p->format==format_saved.mode&&(jpeg&6));if(is("unacquired"))return 0;t->serial=8+cycle;receipt_active=1;return 1;}
+extern "C" int iq4_new_raw_publication_55(Iq4NewRawTicket55 t,uint32_t mask){assert(t.serial==8+cycle);reported_mask=mask;return 1;}
+extern "C" int iq4_new_raw_end_55(Iq4NewRawTicket55 t,int ok){assert(t.serial==8+cycle&&cleanup_done);ended_ok=(unsigned)ok;++receipt_retired;receipt_active=0;return ok&&format_saved.mode==1?IQ4_NEW_RAW_OK55:IQ4_NEW_RAW_KEPT55;}
+extern "C" int iq4_de_capture_begin_worker_74(const Iq4DeCapture74*c){++begin_calls;assert(c&&c->node==node&&c->index==1&&c->ticket==8+cycle&&c->format==format_saved.mode&&c->generation==1&&!strcmp(c->base,"IMG0001"));current_capture=*c;if(is("begin_throw"))throw std::runtime_error("begin fixture");return !is("inactive");}
+extern "C" int iq4_de_capture_rgb_worker_74(const Iq4DeCapture74*c,const void*rgb,uint32_t w,uint32_t h,Iq4DeDerived74*out){++rgb_calls;assert(!memcmp(c,&current_capture,sizeof*c)&&rgb==source_rgb&&w==8&&h==6&&!cleanup_done);if(is("rgb_throw"))throw std::runtime_error("RGB fixture");if(is("first_reference"))return 0;
+ *out={extra_rgb,sizeof extra_rgb,w,h,w*3,{0}};memcpy(out->base,"DE000001",9);
+ if(is("bad_stride"))++out->stride;if(is("bad_size"))--out->bytes;if(is("bad_geometry"))++out->width;
+ if(is("borrowed_derived"))out->rgb=source_rgb;if(is("bad_name"))out->base[7]='.';if(is("unterminated"))out->base[8]='X';
+ if(is("same_name")){memcpy(out->base,"IMG0001",8);out->base[8]=0;}return 1;
+}
+extern "C" void iq4_de_capture_end_worker_74(const Iq4DeCapture74*c,int ok,const Iq4DeOutcome74*out){
+ ++end_calls;assert(!memcmp(c,&current_capture,sizeof*c)&&cleanup_done&&receipt_retired==cycle&&!receipt_active);
+ assert(!get(power[0]+0x17c,4)&&!get(power[1]+0x17c,4));end_ok=(unsigned)ok;encoded_at_end=out->encoded;published_at_end=out->published;unknown_at_end=out->unknown;mask_at_end=out->published_mask;
+ if(is("end_throw"))throw std::runtime_error("end fixture");
+}
+extern "C" uintptr_t iq4_stock_jpeg_test_call(uintptr_t pc,uintptr_t a,uintptr_t b,uintptr_t c,uintptr_t d,uintptr_t e,uintptr_t f,uintptr_t g){
+ if(pc==0x71384c){++wait_calls;assert(a==task||is("wait_wrong"));
+  if((is("wait_timeout")||is("wait_pending")||is("wait_card"))&&wait_calls==1){assert(b==600&&replay_pending);video_mode=0;pending=0;return 0;}
+  if(is("wait_event")&&wait_calls==1)assert(b==600&&replay_pending&&video_mode);
+  else assert(b==0);
+  return 0x12345678;
+ }
+ if(pc==0x8e0928){assert(a==task&&b==group[0]&&c==ifm&&d==power[0]&&e==power[1]&&f==fs[0]);put(task,0xdbce40);put(task+0x1b0,fs[0]);put(task+0x1b8,16,4);put(task+0x1c8,b);put(task+0x1d0,c);put(task+0x1d8,d);put(task+0x1e0,e);put(task+0x1e8,0,4);put(task+0x1ec,0,4);put(task+0x1f0,encoder);put(power[0]+0x70,0xdbc878);put(power[1]+0x70,0xdbc878);return 0;}
+ if(pc==0x74e454){assert(b==11&&c==1);return fs[1];}
+ if(pc==0x8ca3ec){assert((a==power[1]||a==power[0])&&get(a+0x78)==0);put(a+0x78,b);return 1;}
+ if(pc==0x8ca888){unsigned i=a==power[1];assert(a==power[i]&&b<2&&c==6000);++requests;put(a+0x17c,get(a+0x17c,4)|(1u<<b),4);put(a+0x320,1,4);return 0;}
+ if(pc==0x8ca708){assert(a==power[0]||a==power[1]);++releases;put(a+0x17c,get(a+0x17c,4)&~(1u<<b),4);return 1;}
+ if(pc==0x411bc0){assert(b==catalog+0x1c0);return 0;}if(pc==0x411bf4)return 0;
+ if(pc==0x493994){assert(a==catalog&&b==16);catalog_flags&=~16u;return 0;}
+ if(pc==0x493598){assert(a==catalog&&b==0xb7e920&&c==1024&&d==16);return 0;}
+ if(pc==0x5e8c20){assert(a==group[0]+0xe8);return mode;}if(pc==0x5e8c54){assert(a==group[0]+0xe8&&b<=2);mode=(unsigned)b;return 0;}
+ if(pc==0x5e7350){assert(a==group[0]+0x2a8);return size_mode;}if(pc==0x5e7384){assert(a==group[0]+0x2a8&&b<=1);size_mode=(unsigned)b;return 0;}
+ if(pc==0x41497c){if(a==sequence_group+0x298)return 0;assert(a==group[0]+0x468||a==group[1]+0x468);return present[a==group[1]+0x468];}
+ if(pc==0x495448){assert(a==viewmodel+0x1d8);return sd_mode;}
+ if(pc==0x5e7fb8){assert(a==group[0]+0x1c8);return backup_mode;}
+ if(pc==0x5e7fec){assert(a==group[0]+0x1c8&&b<=2);backup_mode=(unsigned)b;return 0;}
+ if(pc==0x8e3d38){assert(a==ifm);return 0;}
+ if(pc==0x8e2590){assert(a==ifm);return pending;}
+ if(pc==0x8e25b0){assert(a==ifm&&b==1);return iq4_stock_jpeg_pending_clear_guard_55(catalog,(uint32_t)b,256);}
+ if(pc==0x48793c){assert(a==catalog&&b==1&&c==256);++pending_clears;pending=0;return 0;}
+ if(pc==0x496df4){assert(a==ifm&&b==1);return catalog_flags;}
+ if(pc==0x525034){assert(a==group[1]+0xdc8||a==group[0]+0xdc8);return 1024*1024*1024;}
+ if(pc==0x48f4f0){assert(a==catalog+0x100&&b==1);return map_entry;}
+ if(pc==0x98d8a8){assert(a==encoder&&b&&c==8&&d==6&&e==100&&g==104857600);const bool extra=f!=task+0x1f8;
+  if(extra){assert(b==(uintptr_t)extra_rgb);++derived_encodes;if(is("derived_encode_fail"))return 0;if(is("derived_encode_throw"))throw std::runtime_error("extra codec fixture");}
+  else{assert(b==(uintptr_t)source_rgb);++ordinary_encodes;if(is("ordinary_encode_fail"))return 0;}
+  unsigned char*p=(unsigned char*)f;memset(p,0,24);p[0]=255;p[1]=216;p[2]=extra?0x42:0x41;p[22]=255;p[23]=217;
+  if(extra&&is("derived_bad_jpeg"))p[23]=0;return 24;
+ }
+ if(pc==0x827348){assert(a==fs[1]||a==fs[0]);strcpy((char*)c,(char*)(a+0x15));strcat((char*)c,(char*)b);return 1;}
+ if(pc==0x8e1f7c){assert(a==task&&!strcmp((char*)b,"IMG0001"));strcpy((char*)(task+0x64001f8),"DCIM/100PHASE/IMG0001.JPG");return 1;}
+ if(pc==0x8e17c8||pc==0x8e1264){const unsigned out=get(task+0x1d8)==power[1],source=get(task+0x1e0)==power[1];assert(a==task&&b==1&&get(task+0x1b0)==fs[out]&&get(task+0x1e8,4)==(out?1u:0u));
+  assert(iq4_stock_jpeg_presence_01(group[0]+0x468)==1&&iq4_stock_jpeg_free_space_01(group[0]+0xdc8)>1048575);
+  for(unsigned i=0;i<2;++i)put(power[i]+0x17c,0,4);
+  put(power[out]+0x17c,1u<<(out?1u:0u),4);put(power[source]+0x17c,get(power[source]+0x17c,4)|(1u<<(source?0u:1u)),4);put(power[out]+0x320,1,4);put(power[source]+0x320,1,4);
+  if(is("native_exception")){for(unsigned i=0;i<2;++i)put(power[i]+0x17c,0,4);cleanup_done=1;throw std::runtime_error("native unwind fixture");}
+  char base[33]="IMG0001";int result=iq4_stock_jpeg_encode_write_01(task,base,source_rgb,8,6);
+  for(unsigned i=0;i<2;++i)put(power[i]+0x17c,0,4);cleanup_done=1;return result?0:5;
+ }
+ assert(!"unexpected native fixture call");return 0;
+}
+static void setup(){
+ FILE*f=fopen("analysis/firmware/extracted/P1Linux_6.03.21.bin","rb");assert(f);fseek(f,0,SEEK_END);long n=ftell(f);rewind(f);image.resize((size_t)n);assert(fread(image.data(),1,image.size(),f)==image.size());fclose(f);
+ uint64_t phoff;uint16_t esz,count;memcpy(&phoff,image.data()+32,8);memcpy(&esz,image.data()+54,2);memcpy(&count,image.data()+56,2);for(unsigned i=0;i<count;++i){const unsigned char*p=image.data()+phoff+i*esz;uint32_t type;uint64_t off,va,bytes;memcpy(&type,p,4);memcpy(&off,p+8,8);memcpy(&va,p+16,8);memcpy(&bytes,p+32,8);if(type==1)segments.push_back({(uintptr_t)va,(size_t)bytes,(size_t)off});}
+ task=alloc(0x64003f0);ifm=alloc(0x1000);catalog=alloc(0x800);put(ifm,0xb7f960);put(ifm+0xfa8,catalog);put(catalog,0xb7ece0);put(catalog+0x328,ifm);node=alloc(0x100);strcpy((char*)(node+0x25),"IMG0001.IIQ");map_entry=alloc(40);put(map_entry+0x20,node);put(catalog+0x1b8,2,4);put(catalog+0x1b0,catalog+0x100);encoder=alloc(0x480);put(encoder,0xdce100);sp=alloc(0x2100);viewmodel=alloc(0x400);put(viewmodel,0xbbd068);put(sp+0x1af0,viewmodel);sequence_group=alloc(0x500);put(sequence_group,0xbd0a38);put(sequence_group+0x298,0x9f18e0);put(sp+0x1c88,sequence_group);array=alloc(24);put(sp+0x460,0x1234);put(sp+0x1b00,array);
+ for(unsigned i=0;i<2;++i){group[i]=alloc(0x1400);put(group[i],0xbca228);put(group[i]+0x13f3,i?2:4,1);if(i==0)put(group[i]+0x1c8,0xbca8c8);power[i]=alloc(0x400);put(power[i],0xdb6628);put(power[i]+0x80,0xdbcf98);put(power[i]+0x68,i?0x9f3fe8:0x9f4000);fs[i]=alloc(0x218);put(fs[i],0xd91450);strcpy((char*)(fs[i]+0x15),i?"/run/media/xqdcard/":"/run/media/sdcard/");}put(array+8,group[1]);put(array+16,group[0]);put(catalog+0x7a0,fs[0]);put(catalog+0x7d0,fs[1]);
+ put(viewmodel+0x1c8,group[0]+8);put(viewmodel+0x2b8,group[0]+0xe8);put(viewmodel+0x2c8,group[0]+0x1c8);
+ if(is("sd_only")){present[0]=1;present[1]=0;catalog_flags=4;sd_mode=5;}
+ if(is("archive")||is("archive_derived_unknown")){present[0]=present[1]=1;catalog_flags=6;sd_mode=4;}
+ if(is("jpeg_only"))format_saved.mode=1;
+ if(!present[0])put(power[0]+0x178,1,1);
+ iq4_stock_jpeg_ctor_01(task,group[0],ifm,power[0],power[1],fs[0],sp);assert(iq4_stock_jpeg_bound_01());
+}
+int main(int argc,char**argv){assert(argc==2);scenario=argv[1];setup();
+ if(is("wait_inactive")){unsigned reads=selfreads;assert(iq4_de_replay_wait_77(task,0)==0x12345678&&wait_calls==1&&selfreads==reads&&!replay_drains);for(auto r:ranges)free((void*)r.a);printf("PASS wait77 %s offers=%u drain=%u waits=%u\n",scenario,replay_offers,replay_drains,wait_calls);return 0;}
+ if(!strncmp(scenario,"wait_",5)){
+  assert(iq4_stock_jpeg_4k_01(task,1)==0&&replay_offers==1&&replay_pending==1&&cleanup_done&&!receipt_active);
+  if(is("wait_timeout")||is("wait_event"))video_mode=1;
+  if(is("wait_pending"))pending=1;
+  if(is("wait_wrong")){assert(iq4_de_replay_wait_77(task+8,0)==0x12345678&&replay_pending==1&&!replay_drains);}
+  else {assert(iq4_de_replay_wait_77(task,0)==0x12345678);
+   if(is("wait_event")){assert(replay_pending==1&&!replay_drains);video_mode=0;assert(iq4_de_replay_wait_77(task,0)==0x12345678);}
+   assert(!replay_pending&&replay_drains==(is("wait_card")?2u:1u));}
+  for(auto r:ranges)free((void*)r.a);printf("PASS wait77 %s offers=%u drain=%u waits=%u\n",scenario,replay_offers,replay_drains,wait_calls);return 0;
+ }
+
+#ifndef IQ4_DE_BASELINE74
+ assert(iq4_de_storage_eligible_on_ui_74()==1);
+ if(is("eligibility")){unsigned req=requests,rel=releases;mode=0;assert(iq4_de_storage_eligible_on_ui_74()==0);mode=1;size_mode=0;assert(iq4_de_storage_eligible_on_ui_74()==-1);size_mode=1;present[0]=present[1]=0;assert(iq4_de_storage_eligible_on_ui_74()==-1);present[1]=2;assert(iq4_de_storage_eligible_on_ui_74()==-1);present[1]=1;assert(iq4_stock_xqd_format_set_55(0));assert(iq4_de_storage_eligible_on_ui_74()==0);assert(req==requests&&rel==releases);puts("PASS eligibility explicit presence/4K/no storage side effects");for(auto r:ranges)free((void*)r.a);return 0;}
+#endif
+ int result=0;try{result=is("thumbnail")?iq4_stock_jpeg_thumbnail_01(task,1):iq4_stock_jpeg_4k_01(task,1);}catch(const std::runtime_error&){assert(is("native_exception"));result=-9;}
+ const bool nativefail=is("native_exception"),ordinaryfail=is("ordinary_encode_fail")||is("ordinary_write_fail");
+ assert(result==(nativefail?-9:ordinaryfail?5:0));
+ assert(reported_mask==(nativefail||ordinaryfail?0u:present[0]&&present[1]?6u:present[1]?2u:4u)||is("manual_all")||is("unacquired"));
+ assert(!receipt_active&&receipt_retired==(is("manual_all")||is("unacquired")?0u:1u));
+ assert(!get(power[0]+0x17c,4)&&!get(power[1]+0x17c,4));
+ assert(requests==releases&&requests==(present[0]&&present[1]?2u:1u));
+ assert(pending_clears==(ordinaryfail?1u:0u));
+#ifndef IQ4_DE_BASELINE74
+ const bool no_begin=is("thumbnail")||is("manual_all")||is("unacquired");
+ assert(begin_calls==(no_begin?0u:1u));assert(end_calls==(no_begin||is("inactive")||is("begin_throw")?0u:1u));
+ assert(!end_calls||end_ok==(unsigned)(!nativefail&&!ordinaryfail));
+ const bool invalid=is("bad_stride")||is("bad_size")||is("bad_geometry")||is("borrowed_derived")||is("bad_name")||is("unterminated")||is("same_name");
+ const bool observed=!no_begin&&!is("inactive")&&!is("begin_throw")&&!nativefail&&!is("ordinary_encode_fail");
+ assert(rgb_calls==(observed?1u:0u));
+ const bool encode=observed&&!is("first_reference")&&!is("rgb_throw")&&!invalid&&!is("allocation_fail");
+ assert(derived_encodes==(encode?1u:0u));
+ const bool encoded=encode&&!is("derived_encode_fail")&&!is("derived_encode_throw")&&!is("derived_bad_jpeg");
+ assert(encoded_at_end==(encoded?1u:0u));
+ const unsigned want=encoded&&!ordinaryfail?(present[0]&&present[1]&&!is("archive_derived_unknown")?2u:1u):0u;
+ assert(derived_publishes==want);
+ const bool uncertain=is("rgb_throw")||is("derived_encode_throw")||is("derived_unknown")||is("archive_derived_unknown")||is("derived_write_throw");
+ assert(unknown_at_end==(uncertain?1u:0u));
+ if(uncertain||is("end_throw")||is("begin_throw"))assert(iq4_de_storage_eligible_on_ui_74()==-1);
+ if(!nativefail){assert(iq4_stock_jpeg_bound_01());uint32_t stage,detail;assert(iq4_stock_jpeg_last_failure_55(&stage,&detail));if(!ordinaryfail)assert(stage==0&&detail==0);}
+ const bool saved=want&&!uncertain&&!is("derived_write_fail")&&!is("collision");assert(published_at_end==(saved?1u:0u));
+ if(saved)assert(mask_at_end==(present[0]&&present[1]?3u:present[1]?2u:1u));
+#endif
+ if(is("repeat")||is("repeat_unknown")){cycle=2;cleanup_done=0;
+  assert(iq4_stock_jpeg_4k_01(task,1)==0&&receipt_retired==2&&!receipt_active&&
+    ordinary_encodes==2&&ordinary_publishes==2&&requests==1&&releases==1&&
+    !pending_clears&&iq4_stock_jpeg_bound_01());
+#ifndef IQ4_DE_BASELINE74
+  assert(begin_calls==2&&rgb_calls==2&&end_calls==2&&end_ok==1);
+  assert(derived_encodes==(is("repeat_unknown")?1u:2u)&&derived_publishes==(is("repeat_unknown")?1u:2u));
+  assert(encoded_at_end==(is("repeat_unknown")?0u:1u)&&unknown_at_end==(is("repeat_unknown")?1u:0u));
+#endif
+ }
+ printf("{\"case\":\"%s\",\"ordinary_result\":%d,\"ordinary_encodes\":%u,\"ordinary_publishes\":%u,\"receipt_mask\":%u,\"receipt_retired\":%u,\"receipt_success\":%u,\"pending_clears\":%u,\"requests\":%u,\"releases\":%u,\"ordinary_bound\":%d}\n",scenario,result,ordinary_encodes,ordinary_publishes,reported_mask,receipt_retired,ended_ok,pending_clears,requests,releases,iq4_stock_jpeg_bound_01());
+ for(auto r:ranges)free((void*)r.a);
+}

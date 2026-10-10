@@ -1,0 +1,17 @@
+#ifndef IQ4_LOCALIZATION_70_H
+#define IQ4_LOCALIZATION_70_H
+#include <stdint.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+enum { IQ4_L10N_RATIO70=1252,IQ4_L10N_OPACITY70,IQ4_L10N_VIDEO70,
+ IQ4_L10N_DE70,IQ4_L10N_DE_OPACITY70,IQ4_L10N_JPEG_SIZE70,IQ4_L10N_XQD70 };
+int iq4_l10n_chinese_70(void);
+const char *iq4_l10n_text_70(const char *);
+char *iq4_l10n_copy_70(char *,int32_t,const char *);
+void iq4_l10n_title_bind_70(void *,uint32_t);
+const char *iq4_l10n_title_text_70(void *,uint32_t);
+#ifdef __cplusplus
+}
+#endif
+#endif

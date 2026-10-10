@@ -1,0 +1,48 @@
+# Phase One IQ4 功能扩展
+
+这个项目为 Phase One IQ4 数码后背增加构图遮罩、4K JPEG 保存、曝光差调节、双重曝光叠加和机内录像。功能接入后背的原厂菜单、Live View 和存储服务，尽量保留原有的拍摄体验。
+
+**当前固件：7.0 · 2026-10-11**。机内显示 P1Linux **7.00.0**、IQ **7.00.0**、System **9.00.0**。
+
+[English overview](docs/README.en.md) · [固件下载](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.0) · [使用说明](docs/RELEASE_7.0.md) · [更新日志](docs/CHANGELOG.md) · [构建说明](BUILD.md) · [开发指南](docs/DEVELOPMENT.md) · [研究过程与取舍](docs/RESEARCH_HISTORY.md)
+
+## 项目如何工作
+
+IQ4 的原厂固件由多个组件组成。本项目修改的是后背运行在 Linux 上的 **User 应用**，其中包括菜单、显示和部分拍摄流程的协调代码。原厂应用没有完整源码公开，因此我们编写扩展模块，再将它们链接到经过版本和原指令检查的原厂应用中。
+
+发布的 `.fwp` 是相机原厂更新程序可读取的安装包。本项目的包只携带修改后的 User 应用，所以比包含内核、文件系统、FPGA 和机身固件的完整原厂更新包小。7.0 是本项目的版本号，不代表 Phase One 官方发布了同名版本。
+
+精确原厂基线为 **XFSystem 8.02.0 中的 P1Linux 6.03.21**。补丁不应套用到不同原件上；构建程序必须先检查 SHA-256 和每个修改位置的原字节。
+
+## 当前功能
+
+| 功能 | 使用与范围 |
+| --- | --- |
+| 比例遮罩 | LV 右侧图标短按开关，开启显示蓝点；长按选择比例和透明度。支持 XPan 65:24、16:9、3:2、1:1、横向 5:4、横向 7:6、21:9；构图辅助线适配遮罩，配置保存，支持 LV 放大。只改变显示。 |
+| 4K JPEG | 复用原厂 JPEG 渲染。XQD 可选 IIQ Only、JPEG Only、IIQ+JPEG；SD 的主存储、归档和溢出策略联动。质量为 100；删除照片时处理同名 RAW/JPEG。 |
+| Dual EXP | 在原厂 Dual Exposure 页面用加减按钮调整曝光差，最大 +5 EV。继续使用原厂两次拍摄和融合流程，长曝光受已有快门条件及 1 秒上限约束。 |
+| 叠加双重曝光 | 两张一轮：第一张拍完作为 LV 参考，第二张拍完结束。可保存 4K 合成 JPEG，加入机内回放。原片保留，比例遮罩优先显示。 |
+| 机内录像 | LV 右侧图标切换录像模式，快门开始和停止，录制时显示红框。默认 XQD，H.264/MP4，无音轨，可选 764p 或 480p；帧率取决于实际处理速度。 |
+| 容量与中文界面 | 剩余拍摄张数考虑 JPEG 保存模式和卡路由；新增菜单、状态和三个 LV 设置页面标题跟随相机语言。 |
+
+Dual EXP 是原厂多次曝光融合，叠加双重曝光是本项目的两张照片合成；两者是不同功能。JPEG Only 仍经过正常 RAW 成像流程，JPEG 成功保存后才清理该次拍摄的临时 RAW，失败时保留 RAW。
+
+## 已知边界
+
+更大尺寸的 JPEG、LUT、无卡 Capture One JPEG 传输、1080p60 内录均未提供。曾尝试的 50%、Sensor+ 和 24MP JPEG 路径已撤回。录像目前使用 CPU 编码，没有已验证的专用硬件编码接口。
+
+7.0 的新增容量显示、中文与标题通过静态和主机检查，仍待本版实机验收。此前用户确认过多个功能可以在 IQ4 上工作，这不等于所有卡组合、旋转状态、XF 实体快门和长期录制都已经验收。RAW 动态范围和 Black Ref 的实际回归仍需设备测试。详见[已知问题](docs/KNOWN_ISSUES.md)。
+
+## 从源码构建和继续开发
+
+仓库提供扩展源码、测试、构建入口和开发约束；原厂固件、SDK、设备备份和私人照片不随源码分发。完整固件构建需要合法取得并匹配哈希的原厂输入。独立构建入口为 `tools/repro/bootstrap.py` 和 `tools/repro/build.py`，已在 macOS arm64 的两个不同源码目录完成从源码构建，166 个对象全部重编译，User 与 FWP 逐字节一致。无需旧对象或旧构建收据；准确命令和输入要求见 [BUILD.md](BUILD.md)。
+
+本轮的 **7.0 源码构建修订** 去除旧对象中的个人调试路径，建立新的构建基线。机内仍显示 7.00.0，但安装物哈希与旧包不同，具体差异和校验值见 BUILD.md。Linux 和本修订的设备验收尚未验证。
+
+其他开发者或 agent 应先读 [AGENTS.md](AGENTS.md)、[HANDOFF.md](HANDOFF.md) 和[开发指南](docs/DEVELOPMENT.md)。这些文档说明当前模块位置、如何证明修改有效，以及哪些历史尝试不能当作已实现功能。
+
+This project extends the IQ4's proprietary Linux User application with source-built modules. It is not the original camera firmware source. See the build guide for the exact stock input, reproducibility status, and device-validation limits.
+
+## 许可
+
+保留 OpenH264、libjpeg-turbo 和 Independent JPEG Group 的第三方声明及许可原文。项目自有源码目前未另授开源许可证；公开可读与授予再分发许可是不同事项。This software is based in part on the work of the Independent JPEG Group.

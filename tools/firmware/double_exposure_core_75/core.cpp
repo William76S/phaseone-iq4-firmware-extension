@@ -1,0 +1,320 @@
+#include "../double_exposure_74/internal.h"
+#include "../double_exposure_mix_74/mix.h"
+#include "../double_exposure_74/config.h"
+#include <stdlib.h>
+#include <string.h>
+
+/* Fixed identity slots bound to the NEW ordinary observer. Catalog indices
+ * alone are never admission tokens. No factory buffer survives a callback. */
+enum { PAIRS=4, PREVIEW_LIMIT=921600, FULL_LIMIT=67108864 };
+enum { E_BUSY=1,E_CAPACITY=2,E_IDENTITY=3,E_PREVIEW=4,E_STORAGE=5,
+       E_SOURCE=6,E_ALLOC=7,E_MIX=8,E_WRITE=9,E_UNKNOWN=10,E_CONFIG=11,
+       E_KEEP_UNAVAILABLE=12,E_VIDEO=13 };
+struct Shot {
+    uintptr_t node;uint32_t number,index,ready,submitted,worker,ended,ok,invalid;
+    Iq4DeCapture74 capture;
+};
+struct Pair {
+    uint64_t sequence;uint32_t epoch,used,closed,cancelled,save,keep[2],opacity;
+    Shot shot[2];uint8_t *preview,*full;uint32_t pw,ph,ps,w,h;
+    size_t full_bytes;uint32_t full_ready,preview_lease,full_lease,composite,retention;
+};
+static struct State {
+    uint32_t lock,abort,enabled,epoch,initialized,error;
+    uint32_t opacity,save,keep[2];uint64_t next_sequence,display_sequence;
+    size_t full_bytes;Pair pair[PAIRS];
+} state={0,0,0,1,0,0,50,0,{1,1},0,0,0,{}};
+
+#ifdef IQ4_DE_CORE_HOST74
+extern "C" unsigned iq4_de_test_video74(void);
+extern "C" void *iq4_de_test_alloc74(size_t);
+extern "C" void iq4_de_test_free74(void*);
+extern "C" void iq4_de_test_yield74(void);
+extern "C" int iq4_de_test_identity74(uintptr_t,uint32_t);
+#define alloc74 iq4_de_test_alloc74
+#define free74 iq4_de_test_free74
+static unsigned video(){return iq4_de_test_video74();}
+static void yield74(){iq4_de_test_yield74();}
+static int identity(uintptr_t node,uint32_t number){return iq4_de_test_identity74(node,number);}
+#else
+extern "C" unsigned iq4_f4_mode_enabled_62(void);
+extern "C" long iq4_f3_original_syscall_03(long,...);
+extern "C" int iq4_de_capture_read_74(uintptr_t,void*,size_t);
+#define alloc74 malloc
+#define free74 free
+static unsigned video(){return iq4_f4_mode_enabled_62();}
+static void yield74(){(void)iq4_f3_original_syscall_03(124); /* A64 SYS_sched_yield */}
+static int identity(uintptr_t node,uint32_t number){
+    uintptr_t meta=0,payload=0;uint32_t n=0,r=0,black=0;uint8_t first=1;
+    return node>=4096&&node<=UINTPTR_MAX-0x9000&&
+        iq4_de_capture_read_74(node+0x90,&meta,8)==1&&meta>=4096&&meta<=UINTPTR_MAX-0x500&&
+        iq4_de_capture_read_74(meta+0x40,&payload,8)==1&&payload>=4096&&payload<=UINTPTR_MAX-0x500&&
+        iq4_de_capture_read_74(payload+0xb8,&n,4)==1&&n==number&&
+        iq4_de_capture_read_74(payload+0x18,&r,4)==1&&r==0&&
+        iq4_de_capture_read_74(payload+0x484,&black,4)==1&&black<=4&&
+        iq4_de_capture_read_74(payload+0x490,&first,1)==1&&!first;
+}
+#endif
+static int take(unsigned attempts=1){
+    for(unsigned n=0;n<attempts;++n){uint32_t zero=0;
+        if(__atomic_compare_exchange_n(&state.lock,&zero,1,0,__ATOMIC_ACQUIRE,__ATOMIC_RELAXED))return 1;
+    }return 0;
+}
+static void release(){__atomic_store_n(&state.lock,0,__ATOMIC_RELEASE);}
+static void free_pair(Pair &p){
+    if(p.preview_lease||p.full_lease){p.cancelled=1;return;}
+    free74(p.preview);free74(p.full);
+    if(p.full_bytes<=state.full_bytes)state.full_bytes-=p.full_bytes;
+    memset(&p,0,sizeof p);
+}
+static void cancel(uint32_t error){
+    ++state.epoch;if(!state.epoch)++state.epoch;
+    state.display_sequence=0;state.error=error;
+    for(auto &p:state.pair)free_pair(p);
+}
+static void pending_abort(){if(__atomic_exchange_n(&state.abort,0,__ATOMIC_ACQ_REL))cancel(E_BUSY);}
+static int worker_take(){
+    /* An ordinary capture event must survive a concurrent reference draw.
+     * UI visitors hold only this lock and never wait for a producer/native
+     * mutex. Yield while that bounded draw completes; dropping the event
+     * would cancel the whole two-shot identity chain as E_BUSY. */
+    while(!take(256))yield74();
+    pending_abort();return 1;
+}
+static void finish_take(){
+    /* Completion cannot be dropped: its owned buffer may still be lent to the
+     * synchronous native encoder. No core lock holder waits for this worker,
+     * and the UI visitor calls no native/core callback. Give UI time to finish
+     * its bounded draw; then retire or publish the protected owner exactly once. */
+    while(!take(256))yield74();pending_abort();
+}
+static void derived_base74(const char source[33],char out[9]){
+    size_t n=0;while(n<32&&source[n])++n;
+    bool numeric=n>=6;
+    if(numeric)for(size_t i=n-6;i<n;++i)if(source[i]<'0'||source[i]>'9')numeric=false;
+    if(n==8&&source[0]=='D'&&source[1]=='E')numeric=false;
+    out[0]='D';out[1]='E';out[8]=0;
+    /* The original photo number survives reboot. Boot-local ticket/pair
+     * counters do not. The real publisher still refuses every collision. */
+    if(numeric){memcpy(out+2,source+n-6,6);return;}
+    uint32_t code=2166136261u;
+    for(size_t i=0;i<n;++i){code^=(uint8_t)source[i];code*=16777619u;}
+    static const char hex[]="0123456789ABCDEF";
+    for(unsigned i=0;i<6;++i)out[7-i]=hex[(code>>(4*i))&15];
+    if(n==8&&!memcmp(out,source,8))out[7]=hex[(code+1)&15];
+}
+static void initialize(){
+    if(state.initialized)return;state.initialized=1;
+    Iq4DeConfig74 c={6,50,1};int r=iq4_de_config_load_74(&c);
+    if(r==IQ4_DE_CONFIG_OK74){state.save=c.flags&1;state.keep[0]=(c.flags>>1)&1;
+        state.keep[1]=(c.flags>>2)&1;state.opacity=c.opacity;
+        /* Older settings cannot silently authorize unavailable retirement. */
+        if(!iq4_de_retention_available_74())state.keep[0]=state.keep[1]=1;
+    }else if(r!=IQ4_DE_CONFIG_ABSENT74)state.error=E_CONFIG;
+}
+static Pair *find_node(uintptr_t node,unsigned *role){
+    for(auto &p:state.pair)if(p.used&&!p.cancelled&&p.epoch==state.epoch)
+        for(unsigned n=0;n<2;++n)if(p.shot[n].submitted&&p.shot[n].node==node){*role=n;return &p;}
+    return nullptr;
+}
+static Pair *find_capture(const Iq4DeCapture74 *c,unsigned *role){
+    if(!c||!c->node||!c->ticket||c->format<1||c->format>2||!c->jpeg_mask||c->jpeg_mask>3||
+       !memchr(c->base,0,sizeof c->base)||!c->base[0])return nullptr;
+    for(auto &p:state.pair){
+        if(p.used)for(unsigned n=0;n<2;++n){const Shot &s=p.shot[n];
+            if(s.worker&&s.capture.node==c->node&&s.capture.index==c->index&&
+               s.capture.ticket==c->ticket&&s.capture.generation==c->generation&&
+               s.capture.format==c->format&&s.capture.jpeg_mask==c->jpeg_mask&&
+               !memcmp(s.capture.base,c->base,sizeof c->base)){*role=n;return &p;}
+        }
+    }
+    return nullptr;
+}
+static Pair *reference(){
+    for(auto &p:state.pair){
+        if(p.used&&!p.cancelled&&!p.closed&&p.epoch==state.epoch&&
+           p.sequence==state.display_sequence&&p.shot[0].ready)return &p;
+    }
+    return nullptr;
+}
+extern "C" int iq4_de_view_74(Iq4DeView74 *out){
+    if(!out||!take())return 0;pending_abort();
+    if(state.enabled&&video()){state.enabled=0;cancel(E_VIDEO);}
+    *out={state.enabled,state.opacity,state.save,state.keep[0],state.keep[1],
+          state.enabled?IQ4_DE_FIRST74:IQ4_DE_OFF74,state.error,0,0,0};
+    if(state.enabled){Pair *p=reference();
+        if(p){out->phase=IQ4_DE_REFERENCE74;out->overlay=p->preview?1u:0u;
+            out->first_index=p->shot[0].index;out->second_index=p->shot[1].index;}
+        else for(auto &v:state.pair)if(v.used&&!v.cancelled&&v.save&&v.shot[1].ready&&!v.shot[1].ended)
+            out->phase=IQ4_DE_SECOND74;
+    }
+    release();return 1;
+}
+extern "C" int iq4_de_toggle_on_ui_74(){
+    if(!take())return 0;pending_abort();initialize();
+    if(!state.enabled&&video()){state.error=E_VIDEO;release();return 0;}
+    if(state.enabled){state.enabled=0;cancel(0);release();return 1;}
+    if(state.save&&iq4_de_storage_eligible_on_ui_74()!=1){state.error=E_STORAGE;release();return 0;}
+    cancel(0);state.enabled=1;release();return 1;
+}
+extern "C" void iq4_de_cancel_on_ui_74(){
+    if(!take()){__atomic_store_n(&state.abort,1,__ATOMIC_RELEASE);return;}
+    state.enabled=0;cancel(0);release();
+}
+extern "C" int iq4_de_setting_on_ui_74(uint32_t key,uint32_t value){
+    if(!take())return 0;pending_abort();initialize();
+    uint32_t opacity=state.opacity,save=state.save,k0=state.keep[0],k1=state.keep[1];
+    if(key==IQ4_DE_OPACITY74&&value<=100)opacity=value;
+    else if(key==IQ4_DE_SAVE74&&value<=1){
+        if(value&&iq4_de_storage_eligible_on_ui_74()!=1){state.error=E_STORAGE;release();return 0;}save=value;
+    }else if((key==IQ4_DE_KEEP_FIRST74||key==IQ4_DE_KEEP_SECOND74)&&value<=1){
+        if(!value&&(!save||!iq4_de_retention_available_74())){state.error=E_KEEP_UNAVAILABLE;release();return 0;}
+        if(key==IQ4_DE_KEEP_FIRST74)k0=value;else k1=value;
+    }else{release();return 0;}
+    /* Changes apply to the next pair; the active pair's save/retention is frozen
+     * at its first ordinary submission. Opacity remains live for the guide. */
+    Iq4DeConfig74 c={save|(k0<<1)|(k1<<2),opacity,1};
+    uint32_t epoch=state.epoch;release();
+    if(iq4_de_config_save_74(&c)!=IQ4_DE_CONFIG_OK74){if(take()){state.error=E_CONFIG;release();}return 0;}
+    if(!take(4096))return 0;
+    if(state.epoch!=epoch){release();return 0;}
+    state.opacity=opacity;state.save=save;state.keep[0]=k0;state.keep[1]=k1;state.error=0;
+    if(key==IQ4_DE_OPACITY74)for(auto &p:state.pair)
+        if(p.used&&!p.cancelled&&!p.composite&&!p.full_lease)p.opacity=opacity;
+    release();return 1;
+}
+extern "C" void iq4_de_capture_submit_native_74(uintptr_t node,uint32_t number){
+    if(!node||!worker_take())return;
+    if(!state.enabled){release();return;}
+    if(video()){state.enabled=0;cancel(E_VIDEO);release();return;}
+    unsigned role=0;if(Pair*old=find_node(node,&role)){
+        if(old->shot[role].number==number&&!old->shot[role].invalid){release();return;}
+        cancel(E_IDENTITY);
+        role=0;
+    }
+    Pair *p=nullptr;
+    for(auto &v:state.pair)if(v.used&&!v.cancelled&&v.epoch==state.epoch&&
+        v.shot[0].submitted&&!v.shot[1].submitted){p=&v;role=1;break;}
+    if(!p){for(auto &v:state.pair)if(!v.used){p=&v;break;}
+        if(!p){cancel(E_CAPACITY);release();return;}
+        *p={};p->used=1;p->epoch=state.epoch;p->sequence=++state.next_sequence;
+        p->save=state.save;p->keep[0]=state.keep[0];p->keep[1]=state.keep[1];p->opacity=state.opacity;
+    }
+    p->shot[role].node=node;p->shot[role].number=number;p->shot[role].submitted=1;
+    release();
+}
+extern "C" void iq4_de_capture_policy_native_74(uintptr_t node,uint32_t number,unsigned expected){
+    if(!node)return;finish_take();unsigned role;Pair*p=find_node(node,&role);
+    if(p&&p->shot[role].number==number&&p->save&&expected!=1){
+        p->save=0;state.error=E_STORAGE;
+        if(!p->full_lease){free74(p->full);p->full=nullptr;
+            if(p->full_bytes<=state.full_bytes)state.full_bytes-=p->full_bytes;
+            p->full_bytes=0;p->full_ready=0;}
+        if(p->closed)free_pair(*p);
+    }release();
+}
+extern "C" void iq4_de_capture_invalidated_native_74(uintptr_t node){
+    if(!node||!worker_take())return;unsigned role;Pair*p=find_node(node,&role);
+    /* Native receipt cleanup can retire a worker's node after successful JPEG
+     * publication. Our copy and matching positive ticket remain independent. */
+    if(p){p->shot[role].invalid=1;
+        if(!p->shot[role].worker){cancel(E_IDENTITY);}}
+    release();
+}
+extern "C" void iq4_de_preview_rgb_native_74(uintptr_t node,const void *rgb,
+                                           uint32_t w,uint32_t h,uint32_t stride){
+    if(!rgb||!w||!h||w>640||h>640||stride!=w*3||uint64_t(stride)*h>PREVIEW_LIMIT||!worker_take())return;
+    unsigned role;Pair*p=find_node(node,&role);
+    if(!p||role||p->closed||p->preview){release();return;}
+    const uint32_t bytes=stride*h;p->preview_lease=1;const uint32_t epoch=p->epoch;release();
+    uint8_t *owned=(uint8_t*)alloc74(bytes);if(owned)memcpy(owned,rgb,bytes);
+    finish_take();
+    p->preview_lease=0;
+    if(p->cancelled||p->closed||epoch!=state.epoch){free74(owned);if(p->cancelled||!p->save)free_pair(*p);release();return;}
+    if(owned){p->preview=owned;p->pw=w;p->ph=h;p->ps=stride;}
+    else state.error=E_ALLOC;
+    release();
+}
+extern "C" void iq4_de_capture_ready_native_74(uintptr_t node,uint32_t index){
+    if(!node||!worker_take())return;unsigned role;Pair*p=find_node(node,&role);
+    if(!p||p->shot[role].ready){release();return;}
+    p->shot[role].index=index;p->shot[role].ready=1;
+    if(!role){if(!p->closed&&p->sequence>=state.display_sequence)state.display_sequence=p->sequence;
+        if(!p->preview)state.error=E_PREVIEW;
+    }else{p->closed=1;if(state.display_sequence<=p->sequence)state.display_sequence=0;
+        free74(p->preview);p->preview=nullptr;
+        if(!p->save)free_pair(*p);
+    }
+    release();
+}
+extern "C" int iq4_de_capture_begin_worker_74(const Iq4DeCapture74*c){
+    if(!c||!worker_take())return 0;unsigned role;Pair*p=find_node(c->node,&role);
+    if(!p||!p->save||!p->shot[role].ready||p->shot[role].index!=c->index||p->shot[role].worker||p->shot[role].invalid||
+       !c->ticket||c->format<1||c->format>2||!c->jpeg_mask||c->jpeg_mask>3||
+       !c->generation||!c->base[0]||!memchr(c->base,0,sizeof c->base)||
+       !identity(c->node,p->shot[role].number)){
+        release();return 0;
+    }
+    if(role&&(!p->shot[0].ended||!p->shot[0].ok||!p->full_ready)){
+        state.error=E_SOURCE;free_pair(*p);release();return 0;
+    }
+    p->shot[role].worker=1;p->shot[role].capture=*c;release();return 1;
+}
+extern "C" int iq4_de_capture_rgb_worker_74(const Iq4DeCapture74*c,const void *rgb,
+                                           uint32_t w,uint32_t h,Iq4DeDerived74*out){
+    if(out)*out={};if(!out||!rgb||!w||!h||w>3840||h>3840||uint64_t(w)*h*3>FULL_LIMIT||!worker_take())return 0;
+    unsigned role;Pair*p=find_capture(c,&role);
+    if(!p||p->cancelled||p->epoch!=state.epoch||p->shot[role].ended||p->full_lease){release();return 0;}
+    const size_t bytes=size_t(w)*h*3;
+    if(!role){
+        if(p->full||state.full_bytes+bytes>FULL_LIMIT){state.error=E_CAPACITY;release();return 0;}
+        p->full_lease=1;p->full_bytes=bytes;state.full_bytes+=bytes;
+        const uint32_t epoch=p->epoch;release();
+        uint8_t *owned=(uint8_t*)alloc74(bytes);if(owned)memcpy(owned,rgb,bytes);
+        finish_take();p->full_lease=0;
+        if(p->cancelled||epoch!=state.epoch){free74(owned);free_pair(*p);release();return 0;}
+        if(owned){p->full=owned;p->w=w;p->h=h;p->full_ready=1;}
+        else{state.error=E_ALLOC;state.full_bytes-=p->full_bytes;p->full_bytes=0;}
+        release();return 0;
+    }
+    if(!p->full_ready||w!=p->w||h!=p->h||bytes!=p->full_bytes){state.error=E_SOURCE;release();return 0;}
+    /* Never hold the guide/UI lock during full-resolution computation or
+     * encoding. Cancellation marks this owned allocation until end_worker. */
+    p->full_lease=1;uint8_t*first=p->full;uint32_t opacity=p->opacity,epoch=p->epoch;
+    release();
+    Iq4DoubleRgb24Input74 a={first,bytes,size_t(w)*3,w,h},b={(const uint8_t*)rgb,bytes,size_t(w)*3,w,h};
+    Iq4DoubleRgb24Output74 d={first,bytes,size_t(w)*3,w,h};
+    const int mixed=iq4_double_mix_rgb24_74(&a,&b,&d,opacity);
+    finish_take();
+    if(!mixed||p->cancelled||epoch!=state.epoch){p->full_lease=0;state.error=mixed?E_IDENTITY:E_MIX;free_pair(*p);release();return 0;}
+    out->rgb=first;out->bytes=bytes;out->width=w;out->height=h;out->stride=w*3;
+    derived_base74(c->base,out->base);
+    p->composite=1;release();return 1;
+}
+extern "C" void iq4_de_capture_end_worker_74(const Iq4DeCapture74*c,int original_ok,
+                                           const Iq4DeOutcome74*o){
+    if(!c)return;finish_take();unsigned role;Pair*p=find_capture(c,&role);
+    if(!p){release();return;}p->shot[role].ended=1;p->shot[role].ok=original_ok==1;
+    if(!role){if(!original_ok||!p->full_ready){state.error=E_SOURCE;free_pair(*p);}}
+    else{
+        p->full_lease=0;
+        const bool complete=original_ok==1&&o&&o->requested==1&&o->encoded==1&&o->published==1&&
+            !o->unknown&&o->published_mask==c->jpeg_mask&&p->composite&&!p->cancelled&&p->epoch==state.epoch;
+        if(complete){state.error=0;p->retention=(!p->keep[0]||!p->keep[1]);
+            if(!p->retention)free_pair(*p);
+        }else{state.error=o&&o->unknown?E_UNKNOWN:E_WRITE;free_pair(*p);}
+    }
+    release();
+}
+extern "C" int iq4_de_preview_visit_on_ui_74(
+    int(*visit)(void*,const uint8_t*,uint32_t,uint32_t,uint32_t,uint32_t),void *context){
+    if(!visit||!take())return 0;pending_abort();Pair*p=state.enabled?reference():nullptr;int result=0;
+    if(state.enabled&&video()){state.enabled=0;cancel(E_VIDEO);p=nullptr;}
+    if(p&&p->preview&&state.opacity)
+        result=visit(context,p->preview,p->pw,p->ph,p->ps,state.opacity);
+    release();return result;
+}
+#ifdef IQ4_DE_CORE_HOST74
+extern "C" void iq4_de_test_reset74(){if(take()){state.enabled=0;cancel(0);state.initialized=0;state.save=0;state.opacity=50;state.keep[0]=state.keep[1]=1;release();}}
+extern "C" size_t iq4_de_test_full_bytes74(){return state.full_bytes;}
+#endif

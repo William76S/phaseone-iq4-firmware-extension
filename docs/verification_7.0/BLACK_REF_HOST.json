@@ -1,0 +1,91 @@
+{
+  "schema": "iq4_current_raw_blackref_host_regression",
+  "level": "host",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "native_sensor_ABI_ports_are_fixtures": true,
+  "inputs": [
+    {
+      "path": "tools/firmware/raw_safety_70/test_black_ref.cpp",
+      "bytes": 2633,
+      "sha256": "b9e1eecd9d140c5790b5aaacb66ca944ad9f5c2589a857b0feba96b96aa59da3"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
+      "bytes": 16560,
+      "sha256": "18c0879fd990c4f5596740daf86486f255d2b249f66b4f4d09f88c0a79f09d70"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+      "bytes": 22697,
+      "sha256": "f32aa6789f25d6853f0d0ee8a11cfaec86980ff87bfa16168b65a11e496167b9"
+    },
+    {
+      "path": "tools/firmware/stock_new_raw_receipt_55/receipt.h",
+      "bytes": 2452,
+      "sha256": "307eba507d8473ab9ec709252dd3178bbfa9a80f8db40f80b4a5fb864cbb263b"
+    },
+    {
+      "path": "tools/firmware/stock_new_raw_receipt_55/pins.h",
+      "bytes": 49504,
+      "sha256": "8088fa45862af6740626c15fde757399373b459e0d9f398bb8b16054a864f141"
+    }
+  ],
+  "results": [
+    {
+      "mode": "normal",
+      "compile_argv": [
+        "/usr/bin/clang++",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-isystem",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1",
+        "-std=c++17",
+        "-O1",
+        "-g",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-pthread",
+        "-UNDEBUG",
+        "tools/firmware/raw_safety_70/test_black_ref.cpp",
+        "-o",
+        "${HOST_TEST_OUTPUT}"
+      ],
+      "compile_exit": 0,
+      "compile_output": "",
+      "run_exit": 0,
+      "stdout": "PASS 768 classification cases; 15 ordinary, 753 excluded; original enqueue once, caller memory unchanged, native backup retained, RAW-only file preserved. Native sensor/catalog/IO are explicit fixtures.\n",
+      "stderr": ""
+    },
+    {
+      "mode": "asan_ubsan",
+      "compile_argv": [
+        "/usr/bin/clang++",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-isystem",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1",
+        "-std=c++17",
+        "-O1",
+        "-g",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-pthread",
+        "-UNDEBUG",
+        "-fsanitize=address,undefined",
+        "-fno-sanitize-recover=all",
+        "-fno-omit-frame-pointer",
+        "tools/firmware/raw_safety_70/test_black_ref.cpp",
+        "-o",
+        "${HOST_TEST_OUTPUT}"
+      ],
+      "compile_exit": 0,
+      "compile_output": "",
+      "run_exit": 0,
+      "stdout": "PASS 768 classification cases; 15 ordinary, 753 excluded; original enqueue once, caller memory unchanged, native backup retained, RAW-only file preserved. Native sensor/catalog/IO are explicit fixtures.\n",
+      "stderr": ""
+    }
+  ]
+}

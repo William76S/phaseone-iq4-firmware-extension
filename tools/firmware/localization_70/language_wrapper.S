@@ -1,0 +1,22 @@
+.text
+.p2align 2
+.global iq4_l10n_language_wrapper_70
+.type iq4_l10n_language_wrapper_70,%function
+iq4_l10n_language_wrapper_70:
+.cfi_startproc
+ cmp w1,#1252
+ b.lo .Lfactory70
+ cmp w1,#1258
+ b.hi .Lfactory70
+ /* AAPCS64 const char* GetText(Language*, int): tail return, x0/x1 and
+  * caller LR unchanged. Only our seven positive title IDs are admitted. */
+ b iq4_l10n_title_text_70
+.Lfactory70:
+ /* Exact overwritten original instruction; continue inside the factory
+  * function with all original argument registers and stack layout intact. */
+ sub sp,sp,#0x10
+.cfi_def_cfa_offset 16
+ b iq4_stock_language_resume_70
+.cfi_endproc
+.size iq4_l10n_language_wrapper_70,.-iq4_l10n_language_wrapper_70
+.section .note.GNU-stack,"",%progbits

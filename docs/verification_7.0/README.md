@@ -2,7 +2,7 @@
 
 这些记录描述当前发布物的静态与主机验证，不包含本轮相机安装或画质验收。
 
-- `SOURCE_BUILD.json`：两个不同源码目录生成相同 User/FWP 的结果。
+- `SOURCE_BUILD.json`：三个不同源码目录生成相同 User/FWP 的结果。
 - `COMPILE.json`：166 个对象均重新编译，并与当前发布基线匹配。
 - `SOURCE_LOCK.json`、`VENDOR_LOCK.json`：实际编译依赖与下载/生成输入的身份。
 - `REPRODUCIBILITY.json`：默认构建的精确安装包身份。

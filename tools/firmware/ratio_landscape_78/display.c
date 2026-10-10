@@ -186,7 +186,7 @@ static enum F1Reason16 plan77(const F1Facts16 *f,unsigned mode,F1Plan16 *p,Iq4Gr
     if(f->roi.x==0&&f->roi.y==0&&f->roi.w==f->engine_w&&
        f->roi.h==f->engine_h&&f->scale_bits==f->normal_scale_bits&&
        xskip==0&&yskip==0){
-        /* Preserve the user-accepted normal-view pixel boundaries exactly. */
+        /* Preserve the existing normal-view projected pixel boundaries exactly. */
         kw=pw;kh=ph;
         if((int64_t)pw*rd>(int64_t)ph*rn)kw=(int32_t)((int64_t)ph*rn/rd);
         else kh=(int32_t)((int64_t)pw*rd/rn);

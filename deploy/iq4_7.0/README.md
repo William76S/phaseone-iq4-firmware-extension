@@ -11,7 +11,7 @@
 | 大小 | 14,215,220 字节 |
 | SHA-256 | `ee4c77b8c6ed48c4b8514a02656b238e1f8b936906a142ade6b718f8e1fbbf94` |
 
-机内版本仍为 7.00.0，不能仅凭版本号区分原发布包与源码构建修订。166 个对象从源码重编译，核实新 User 仅扩展校验区域内的 59 字节不同，区域外与旧版相同。macOS arm64 的两个独立源码目录均从源码重编译全部 166 个对象，User 与 FWP 逐字节一致；下载包必须匹配以上新修订哈希。此结果不能替代设备安装与恢复验收。
+机内版本仍为 7.00.0，不能仅凭版本号区分原发布包与源码构建修订。166 个对象从源码重编译，核实新 User 仅扩展校验区域内的 59 字节不同，区域外与旧版相同。macOS arm64 的三个独立源码目录均从源码重编译全部 166 个对象，User 与 FWP 逐字节一致；下载包必须匹配以上新修订哈希。此结果不能替代设备安装与恢复验收。
 
 从 [7.0 Release](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.0) 下载安装包和校验文件。不要混用不同版本的 User 或原厂组件。功能用法见 [使用说明](../../docs/RELEASE_7.0.md)。
 
@@ -49,6 +49,6 @@
 
 ## 构建与第三方声明
 
-其他开发者可按 [BUILD.md](../../BUILD.md) 准备匹配原厂输入并运行新的源码构建入口；macOS arm64 已在两个独立源码目录复现相同产物，需要 Python 3.12+；Linux 和设备验收未验证。只提供 4K JPEG 与 764p/480p 录像，全部限制见 [KNOWN_ISSUES.md](../../docs/KNOWN_ISSUES.md)。
+其他开发者可按 [BUILD.md](../../BUILD.md) 准备匹配原厂输入并运行新的源码构建入口；macOS arm64 已在三个独立源码目录复现相同产物，需要 Python 3.12+；Linux 和设备验收未验证。只提供 4K JPEG 与 764p/480p 录像，全部限制见 [KNOWN_ISSUES.md](../../docs/KNOWN_ISSUES.md)。
 
 This software is based in part on the work of the Independent JPEG Group. OpenH264 和 libjpeg-turbo/IJG 的许可随附；原厂文件、字体、照片、安全记录和设备备份不作为源码附件公开。

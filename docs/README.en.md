@@ -34,7 +34,7 @@ python3 tools/repro/bootstrap.py --firmware /path/to/XFSystem8.02.0.fwp
 python3 tools/repro/build.py --jobs 4
 ```
 
-The independent source build has been verified on macOS arm64 in two different source directories. Python 3.12 or newer is required. Both directories compiled all 166 objects without preloading old object files, historical receipts or a modified User. Every object matched the new baseline; the User and FWP files were byte-identical across directories. Linux has not been verified.
+The independent source build has been verified on macOS arm64 in three different source directories. Python 3.12 or newer is required. All three directories compiled all 166 objects without preloading old object files, historical receipts or a modified User. Every object matched the new baseline; the User and FWP files were byte-identical across directories. Linux has not been verified.
 
 Old OpenH264 objects contained personal absolute paths in debug information. The source-build revision maps these paths to relative paths and establishes a new baseline, rather than claiming the old firmware hashes. The new User differs from the original 7.0 by exactly 59 bytes, entirely within the project-owned read-only contract/seal area; outside that area the files are byte-identical. The camera version remains 7.00.0, so distinguish packages by their checksums.
 
@@ -43,7 +43,7 @@ The new FWP SHA-256 is `ee4c77b8c6ed48c4b8514a02656b238e1f8b936906a142ade6b718f8
 
 Run `python3 tests/run_current.py` for the current-module host regressions. They cover settings, Dual EXP, capacity/storage rules, language and geometry; mocked camera/card/UI ports do not prove device acceptance. Core 83 and display 50 host checks also passed in the independent directory.
 
-Privacy cleanup rewrites the Git history and retains only the current 7.0 Release. Existing users should save their own changes and re-clone; do not merge the old history or republish old private paths/logs.
+Privacy cleanup has rewritten the Git history and retains only the current 7.0 Release. Existing users should save their own changes and re-clone; do not merge the old history or republish old private paths/logs.
 
 Read [AGENTS.md](../AGENTS.md), [HANDOFF.md](../HANDOFF.md), [DEVELOPMENT.md](DEVELOPMENT.md) and [RESEARCH_HISTORY.md](RESEARCH_HISTORY.md) before changing code. The latter documents explain active modules, previous failures and why the current implementation uses these interfaces.
 

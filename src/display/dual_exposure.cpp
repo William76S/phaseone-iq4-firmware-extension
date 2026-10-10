@@ -140,7 +140,7 @@ static bool graph(uintptr_t d,Graph &g) {
         load<uintptr_t>(g.property) == 0x9f8508;
 }
 /* The factory renderer centers font metrics, rather than the visible +/- ink.
- * Apply the user's small upward visual adjustment only to our two glyph boxes.
+ * Apply a three-pixel upward offset only to the two added glyph boxes.
  * Three pixels are a visual tuning value, not a measured font-ink correction.
  * Flags3 fills horizontally but retains the local y and height on every native
  * layout. The original arrow button, touch rectangle, font and paint stay stock. */

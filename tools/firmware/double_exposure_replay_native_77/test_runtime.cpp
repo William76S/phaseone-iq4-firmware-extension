@@ -7,6 +7,7 @@
 #include "../stock_new_raw_receipt_55/receipt.h"
 #include "../double_exposure_74/core.h"
 #include "../double_exposure_gallery_77/gallery.h"
+#include "../stock_storage_router_55/gallery_lease.h"
 extern "C" uintptr_t iq4_de_replay_wait_77(uintptr_t,uint32_t);
 #include <assert.h>
 #include <stdio.h>
@@ -22,6 +23,8 @@ static uintptr_t task,group[2],power[2],fs[2],ifm,encoder,sp,array,catalog,node,
 static unsigned present[2]={0,1},catalog_flags=2,sd_mode,backup_mode=1,mode=1,size_mode=1,pending;
 static unsigned ordinary_encodes,derived_encodes,ordinary_publishes,derived_publishes,requests,releases,pending_clears;
 static unsigned replay_pending,replay_offers,replay_drains,wait_calls,video_mode,selfreads;
+static unsigned cold_pending,cold_drains,cold_dirty_calls;
+static std::string idle_work_order;
 static unsigned receipt_active,receipt_retired,reported_mask,ended_ok,cleanup_done;
 static unsigned begin_calls,rgb_calls,end_calls,end_ok,encoded_at_end,published_at_end,unknown_at_end,mask_at_end;
 static Iq4Storage55Settings format_saved={2,65,1};static Iq4DeCapture74 current_capture;
@@ -50,15 +53,24 @@ extern "C" int iq4_stock_jpeg_publish_01(const char*root,const char*name,const v
 extern "C" Iq4Storage55SettingsResult iq4_storage55_settings_load_01(Iq4Storage55Settings*out){*out=format_saved;return IQ4_STORAGE55_SETTINGS_OK;}
 extern "C" Iq4Storage55SettingsResult iq4_storage55_settings_save_01(const Iq4Storage55Settings*in){format_saved=*in;return IQ4_STORAGE55_SETTINGS_OK;}
 extern "C" int iq4_stock_storage_normalize_sd_55(uintptr_t,uintptr_t,uintptr_t){return 1;}
+extern "C" void iq4_capacity_observe_jpeg_70(uint32_t bytes){assert(bytes==24&&ordinary_publishes);}
 extern "C" unsigned iq4_de_replay_test_video_77(){return video_mode;}
 extern "C" unsigned iq4_de_gallery_pending_77(){return replay_pending;}
+extern "C" unsigned iq4_stock_jpeg_gallery_cold_pending_55(){return cold_pending;}
+extern "C" void iq4_stock_jpeg_gallery_cold_dirty_55(uintptr_t cat){assert(cat==catalog);++cold_dirty_calls;if(!strncmp(scenario,"cold_",5))cold_pending=1;}
+extern "C" int iq4_stock_jpeg_gallery_cold_drain_55(){
+ assert(!video_mode&&!pending&&!receipt_active&&!get(power[0]+0x17c,4)&&!get(power[1]+0x17c,4));
+ ++cold_drains;idle_work_order+='C';
+ if((is("cold_busy")||is("cold_batch")||is("cold_long_timeout"))&&cold_drains==1)return 3;
+ cold_pending=0;return 0;
+}
 extern "C" int iq4_de_gallery_offer_77(uintptr_t cat,uint32_t card,const char*base,const char*relative){
  assert(cat==catalog&&card==iq4_stock_jpeg_destination_get_01()&&!cleanup_done&&receipt_active);
  assert(!strcmp(base,"DE000001")&&!strcmp(relative,"DCIM/100PHASE/DE000001.JPG"));++replay_offers;replay_pending=1;return 1;
 }
 extern "C" int iq4_de_gallery_drain_77(){
  assert(cleanup_done&&!receipt_active&&!pending&&!get(power[0]+0x17c,4)&&!get(power[1]+0x17c,4)&&!video_mode);
- ++replay_drains;if(is("wait_card")&&replay_drains==1)return 3;replay_pending=0;return 2;
+ ++replay_drains;idle_work_order+='D';if(is("wait_card")&&replay_drains==1)return 3;replay_pending=0;return 2;
 }
 extern "C" int iq4_stock_jpeg_gallery_bind_55(uintptr_t cat){assert(cat==catalog);return 1;}
 extern "C" int iq4_stock_jpeg_gallery_prepare_retire_55(uintptr_t,uintptr_t,uint32_t,uint32_t){return 1;}
@@ -86,7 +98,16 @@ extern "C" void iq4_de_capture_end_worker_74(const Iq4DeCapture74*c,int ok,const
  if(is("end_throw"))throw std::runtime_error("end fixture");
 }
 extern "C" uintptr_t iq4_stock_jpeg_test_call(uintptr_t pc,uintptr_t a,uintptr_t b,uintptr_t c,uintptr_t d,uintptr_t e,uintptr_t f,uintptr_t g){
- if(pc==0x71384c){++wait_calls;assert(a==task||is("wait_wrong"));
+ if(pc==0x71384c){++wait_calls;assert(a==task||is("wait_wrong")||is("cold_wrong"));
+  if(!strncmp(scenario,"cold_",5)){
+   if(is("cold_wrong")){assert(b==0);return 0x12345678;}
+   if(cold_pending){assert(b==600);
+    if(is("cold_event")){assert(video_mode&&!cold_drains);return 0x12345678;}
+    if(wait_calls==1){video_mode=0;pending=0;return 0;}
+    assert(!"unexpected pending cold wait");
+   }
+   assert(b==(is("cold_long_timeout")?9000u:0u));return 0x12345678;
+  }
   if((is("wait_timeout")||is("wait_pending")||is("wait_card"))&&wait_calls==1){assert(b==600&&replay_pending);video_mode=0;pending=0;return 0;}
   if(is("wait_event")&&wait_calls==1)assert(b==600&&replay_pending&&video_mode);
   else assert(b==0);
@@ -144,6 +165,29 @@ static void setup(){
  iq4_stock_jpeg_ctor_01(task,group[0],ifm,power[0],power[1],fs[0],sp);assert(iq4_stock_jpeg_bound_01());
 }
 int main(int argc,char**argv){assert(argc==2);scenario=argv[1];setup();
+ if(!strncmp(scenario,"cold_",5)){
+  const unsigned requests_before=requests,releases_before=releases;
+  assert(iq4_stock_jpeg_gallery_card_present_55(10)==0&&iq4_stock_jpeg_gallery_card_present_55(11)==1&&
+         requests==requests_before&&releases==releases_before);
+  if(is("cold_route_dirty")||is("cold_de_priority")){
+   assert(iq4_stock_jpeg_4k_01(task,1)==0&&cold_dirty_calls==1&&cold_pending&&cleanup_done&&!receipt_active);
+   if(is("cold_route_dirty"))replay_pending=0;
+  }else cold_pending=1;
+  if(is("cold_video")||is("cold_event"))video_mode=1;
+  if(is("cold_native_pending"))pending=1;
+  if(is("cold_wrong")){
+   assert(iq4_de_replay_wait_77(task+8,0)==0x12345678&&cold_pending&&!cold_drains);
+  }else{
+   assert(iq4_de_replay_wait_77(task,is("cold_long_timeout")?9000:0)==0x12345678);
+   if(is("cold_event")){
+    assert(cold_pending&&!cold_drains);video_mode=0;assert(iq4_de_replay_wait_77(task,0)==0x12345678);
+   }
+   assert(!cold_pending&&cold_drains==((is("cold_busy")||is("cold_batch")||is("cold_long_timeout"))?2u:1u));
+   if(is("cold_de_priority"))assert(idle_work_order=="DC");
+  }
+  for(auto r:ranges)free((void*)r.a);
+  printf("PASS cold worker %s dirty=%u drain=%u waits=%u order=%s; idle/card/native-event fixtures\n",scenario,cold_dirty_calls,cold_drains,wait_calls,idle_work_order.c_str());return 0;
+ }
  if(is("wait_inactive")){unsigned reads=selfreads;assert(iq4_de_replay_wait_77(task,0)==0x12345678&&wait_calls==1&&selfreads==reads&&!replay_drains);for(auto r:ranges)free((void*)r.a);printf("PASS wait77 %s offers=%u drain=%u waits=%u\n",scenario,replay_offers,replay_drains,wait_calls);return 0;}
  if(!strncmp(scenario,"wait_",5)){
   assert(iq4_stock_jpeg_4k_01(task,1)==0&&replay_offers==1&&replay_pending==1&&cleanup_done&&!receipt_active);

@@ -11,6 +11,9 @@ extern "C" {
 int iq4_stock_jpeg_gallery_card_enter_55(uint32_t card);
 int iq4_stock_jpeg_gallery_card_guard_55(uint32_t card);
 int iq4_stock_jpeg_gallery_card_leave_55(uint32_t card);
+/* Native card-present property: 1 present, 0 absent, -1 unavailable.
+ * Read only, without acquiring a requester or waiting for the card. */
+int iq4_stock_jpeg_gallery_card_present_55(uint32_t card);
 #ifdef __cplusplus
 }
 #endif

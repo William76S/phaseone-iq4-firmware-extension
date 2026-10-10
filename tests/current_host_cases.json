@@ -86,5 +86,163 @@
     "sources": [
       "tools/firmware/raw_safety_70/test_black_ref.cpp"
     ]
+  },
+  {
+    "name": "jpeg_cold_gallery",
+    "cxx": true,
+    "defines": [],
+    "sources": [
+      "tools/firmware/stock_jpeg_gallery_55/test_cold_scan.cpp"
+    ],
+    "c_sources": [
+      "tools/firmware/stock_jpeg_gallery_55/geometry.c"
+    ]
+  },
+  {
+    "name": "jpeg_gallery_identity",
+    "cxx": true,
+    "defines": [],
+    "sources": [
+      "tools/firmware/double_exposure_gallery_78/test_delete.cpp"
+    ],
+    "c_sources": [
+      "tools/firmware/stock_jpeg_gallery_55/geometry.c"
+    ]
+  },
+  {
+    "name": "jpeg_replay_paths",
+    "cxx": true,
+    "defines": [],
+    "sources": [
+      "tools/firmware/double_exposure_gallery_78/test_gallery.cpp"
+    ],
+    "runs": [
+      [
+        "preview"
+      ],
+      [
+        "busy"
+      ],
+      [
+        "badfile"
+      ],
+      [
+        "missing"
+      ],
+      [
+        "dedup"
+      ],
+      [
+        "ordinary_jpeg_only"
+      ],
+      [
+        "entropyfail"
+      ],
+      [
+        "thumb_then_fit"
+      ],
+      [
+        "fit_load"
+      ],
+      [
+        "zoom"
+      ],
+      [
+        "cancel"
+      ],
+      [
+        "raw_collision"
+      ],
+      [
+        "dir_changed"
+      ],
+      [
+        "bad_pool"
+      ],
+      [
+        "foreign_owner"
+      ]
+    ],
+    "c_sources": [
+      "tools/firmware/stock_jpeg_gallery_55/geometry.c"
+    ]
+  },
+  {
+    "name": "jpeg_worker_replay",
+    "cxx": true,
+    "defines": [
+      "-DIQ4_STOCK_JPEG_TEST",
+      "-DIQ4_DE_TEST_ALLOC74",
+      "-Itools/firmware/double_exposure_replay_native_77"
+    ],
+    "sources": [
+      "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+      "tools/firmware/double_exposure_replay_native_77/test_runtime.cpp"
+    ],
+    "runs": [
+      [
+        "wait_inactive"
+      ],
+      [
+        "wait_timeout"
+      ],
+      [
+        "wait_pending"
+      ],
+      [
+        "wait_card"
+      ],
+      [
+        "wait_event"
+      ],
+      [
+        "wait_wrong"
+      ],
+      [
+        "repeat"
+      ],
+      [
+        "jpeg_only"
+      ],
+      [
+        "archive"
+      ],
+      [
+        "ordinary_write_fail"
+      ],
+      [
+        "cold_idle"
+      ],
+      [
+        "cold_busy"
+      ],
+      [
+        "cold_batch"
+      ],
+      [
+        "cold_long_timeout"
+      ],
+      [
+        "cold_video"
+      ],
+      [
+        "cold_event"
+      ],
+      [
+        "cold_native_pending"
+      ],
+      [
+        "cold_wrong"
+      ],
+      [
+        "cold_route_dirty"
+      ],
+      [
+        "cold_de_priority"
+      ]
+    ],
+    "c_sources": [
+      "tools/firmware/stock_storage_router_55/plan.c"
+    ]
   }
 ]

@@ -7,6 +7,12 @@
 #include "../stock_storage_router_55/gallery_lease.h"
 #include "../native_runtime_01/self_read.h"
 #include <string.h>
+#ifndef IQ4_JPEG_GALLERY_TEST
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <sys/syscall.h>
+extern "C" long iq4_gallery_syscall_55(long,...);
+#endif
 
 /* The only records owned here have real .JPG names and JPEG presence 16.
  * The registry is independent of the native RAW/card flag byte. Sorting may
@@ -350,69 +356,9 @@ extern "C" int iq4_stock_jpeg_gallery_commit_retire_55(uintptr_t cat,uintptr_t n
   put<uint8_t>(node+0x24,0);e->state=1;return 1;
  }catch(...){setHeld();return -1;}
 }
-static int scan_guard(void*v){uint32_t card=*(uint32_t*)v;return !getHeld()&&iq4_stock_jpeg_gallery_card_guard_55(card)==1;}
-static int insert_jpeg(uintptr_t cat,uint32_t card,const char*name,
- uintptr_t file_entry){
- uintptr_t map,p;uint32_t count,max;char path[260];
- if(!resolved(cat,card,name,path))return 0;
- /* File probing never holds the native catalog mutex. */
- Iq4JpegDecodeResult55 meta={};int rc=iq4_stock_jpeg_probe_file_55(path,scan_guard,&card,&meta);
- uint32_t angle;if(rc< -1){setHeld();return 0;}if(rc!=1||!degrees(meta.source_orientation,&angle)||!scan_guard(&card))return 0;
- Lock55 lock(cat+0x1c0);
- if(!catalog_shape(cat,&map,&count)||!stable(cat+0x1a8,&max))return 0;
- /* Preserve any original RAW+JPEG record.  Its renderer, metadata and
-  * native filename/flags remain entirely original. */
- char raw[13];memcpy(raw,name,13);size_t n=strlen(raw);memcpy(raw+n-4,".IIQ",5);
- for(uint32_t i=0;i<count;++i){char existing[13];uint8_t flags;
-  p=call(0x48f4f0,map,i);if(!name13(p,existing)||!stable(p+0xe,&flags))return 0;
-  if(!memcmp(existing,raw,13)&&(flags&6))return 1;
-  if(!memcmp(existing,name,13)){
-   Entry55*e=find(cat,name);if(!e||e->card!=card||memcmp(e->path,path,260))return 0;
-   put<uint8_t>(p+0xe,(uint8_t)(flags|16));return 1;
-  }
- }
- Entry55*e=vacant();uint16_t attributes;uintptr_t node;
- if(!e||count>=max||count>=call(0x48f4bc,map))return 0;
- p=call(0x48f4f0,map,count);if(!p||!stable(p+0x10,&attributes)||attributes||
-    !stable(p+0x20,&node)||node)return 0;
- /* Only a verified real JPEG can become a genuine new catalog record. */
- Entry55 next={};next.catalog=cat;next.card=card;next.state=1;
- next.width=meta.source_width;next.height=meta.source_height;next.orientation=meta.source_orientation;
- memcpy(next.name,name,13);memcpy(next.path,path,260);
- uint32_t timestamp=(uint32_t)call(0x709be4,file_entry+0x110);
- uint32_t creation=(uint32_t)call(0x49037c,cat+0x4e0,0);
- /* Native's unused tail slot is already zeroed, so preserve unknown fields.
-  * Keep the stock 0x20 attribute; bit0 is the native prune eligibility mask
-  * (487990/48aef4), which must be unset for a real JPEG-only record. */
- memcpy((void*)p,name,13);put<uint8_t>(p+0xe,16);put<uint16_t>(p+0x10,0x20);
- put<uint32_t>(p+0x14,timestamp);put<uint32_t>(p+0x18,creation);*e=next;
- call(0x48ae68,cat,count+1);return 2;
-}
-static int scan_card(uintptr_t cat,uint32_t card){
- Lease55 lease(card);if(!lease.good())return 0;
- uintptr_t fs,dir,vt;char directory[220],wildcard[260];
- if(!card_fs(cat,card,&fs,&dir)||!rd(dir,directory,sizeof directory)||!memchr(directory,0,sizeof directory)||
-    !stable(fs,&vt)||vt!=0xd91450)return 0;
- size_t n=strlen(directory);if(n+5>sizeof wildcard)return 0;
- memcpy(wildcard,directory,n);memcpy(wildcard+n,"/*.*",5);
- alignas(8) unsigned char file[0x150]={};bool constructed=false,search=false;int added=0;
- try{call(0x48df80,(uintptr_t)file);constructed=true;
-  search=true;int next=(int)call(0x826010,fs,(uintptr_t)wildcard,(uintptr_t)file);
-  for(unsigned visits=0;next==1&&visits<65536&&lease.good();++visits){
-   char name[13];uint8_t isdir=file[0x108];uint32_t bytes;memcpy(&bytes,file+0x104,4);
-   if(!isdir&&bytes>64&&name13((uintptr_t)file,name)&&jpeg_name(name)){
-    int rc=insert_jpeg(cat,card,name,(uintptr_t)file);if(rc==2)++added;
-   }
-   next=(int)call(0x826080,fs,(uintptr_t)file);
-  }
-  call(0x826388,fs,(uintptr_t)file);search=false;
-  call(0x48f36c,(uintptr_t)file);constructed=false;
-  if(added){Lock55 lock(cat+0x1c0);call(0x48b828,cat);} /* native sort updates real node indices */
- }catch(...){setHeld();if(search)try{call(0x826388,fs,(uintptr_t)file);}catch(...){setHeld();}
-  if(constructed)try{call(0x48f36c,(uintptr_t)file);}catch(...){setHeld();}return -1;
- }
- return added;
-}
+/* Cold reconstruction is deferred to the existing JPEG worker's idle wait.
+ * The card notification itself must remain short and may precede binding. */
+#include "../stock_jpeg_gallery_55/cold_scan.inc"
 static int preview_pins78(){
  unsigned char data[64];for(const auto&p:PreviewPins78)for(size_t off=0;off<p.bytes;off+=sizeof data){
   size_t n=p.bytes-off;if(n>sizeof data)n=sizeof data;
@@ -444,9 +390,9 @@ extern "C" int iq4_stock_jpeg_gallery_bind_55(uintptr_t cat){
  try{Lock55 lock(cat+0x1c0);if(!catalog_shape(cat))return 0;
   if(catalog55()&&catalog55()!=cat)return 0;__atomic_store_n(&bound_catalog,cat,__ATOMIC_RELEASE);
  }catch(...){setHeld();return 0;}
- /* XQD is preferred when two cards contain the exact same JPEG basename.
-  * An SD-only camera retains a genuine SD JPEG record with card 10. */
- scan_card(cat,11);if(!getHeld())scan_card(cat,10);return !getHeld();
+ /* Binding does not imply that the native DCIM directory/card lease is
+  * ready. Keep the request until the original worker reaches an idle wait. */
+ cold_request55();return !getHeld();
 }
 extern "C" int iq4_stock_jpeg_only_gallery_bound_55(void){
  uintptr_t cat=__atomic_load_n(&bound_catalog,__ATOMIC_ACQUIRE);
@@ -454,7 +400,9 @@ extern "C" int iq4_stock_jpeg_only_gallery_bound_55(void){
  try{Lock55 lock(cat+0x1c0);return catalog_shape(cat);}catch(...){setHeld();return 0;}
 }
 extern "C" uintptr_t iq4_stock_jpeg_gallery_card_refresh_55(uintptr_t cat){
- if(cat==catalog55()&&!getHeld()){scan_card(cat,11);if(!getHeld())scan_card(cat,10);}
+ if(cat==catalog55()&&!getHeld())cold_request55();
+ /* 492d9c is after native enumeration/presence updates. The original type-4
+  * notification runs exactly once; no directory scan blocks this observer. */
  return call(0x487ab8,cat);
 }
 

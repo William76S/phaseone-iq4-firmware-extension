@@ -1,6 +1,16 @@
 # 更新日志
 
-本日志记录已交付固件的主要变化。某项进入安装包不代表所有硬件组合已经验收；当前限制见 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)，研究方法与撤回原因见 [RESEARCH_HISTORY.md](RESEARCH_HISTORY.md)。
+本日志记录当前修订与历史固件的主要变化。某项进入安装包不代表所有硬件组合已经验收；当前限制见 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)，研究方法与撤回原因见 [RESEARCH_HISTORY.md](RESEARCH_HISTORY.md)。
+
+## 7.0.1 — 2026-10-11
+
+- 修复目标是重启后 JPEG Only 和 `DExxxxxx.JPG` 合成照片从机内回放列表消失；用户确认这些文件仍保存在卡上。
+- 静态分析确认，原厂 JPEG 扫描只把文件附加到同名 IIQ；扩展的一次启动补扫遇到卡忙或目录尚未就绪后没有重试。
+- 回放接口绑定成功后，改由原厂 JPEG 工作线程在空闲时按卡补扫当前 DCIM 照片目录；卡忙或缺目录保留重试，缺卡等待后续原厂事件。补扫分批进行，不扫描所有历史目录，也不承诺大图库立即全部列出。
+- 原厂存储路由重新扫描会清除 JPEG 回放标记；修订在其后请求重新登记，避免首张拍摄或路由切换使条目再次消失。
+- 版本显示为 P1Linux/IQ 7.00.1、System 9.00.1，日期为 2026-10-11；安装物校验见 [SHA256SUMS](../deploy/iq4_7.0.1/SHA256SUMS)。
+- macOS arm64 同一源码目录的开发与默认构建使用两个全新输出目录，各自重编译全部 166 个对象，逐对象、User 和 FWP 一致，见 [SOURCE_BUILD.json](verification_7.0.1/SOURCE_BUILD.json)。本版独立源码克隆复现尚未验证。
+- 正式 [13 组主机回归](verification_7.0.1/CURRENT_HOST_TESTS.json)和原指令检查通过；未连接设备，本版冷启动、换卡、双卡、首张拍摄/路由切换及持久设备验收仍待完成。XQD 长时间忙可能延迟 SD 补扫。7.0 的三个源码目录复现结果继续作为历史证据保留。
 
 ## 7.0 源码构建修订（2026-10-11）
 
@@ -47,4 +57,3 @@
 - XQD 接通原厂 4K JPEG 保存，与 SD 存储策略联动；支持 IIQ Only、JPEG Only、IIQ+JPEG。
 - 增加同卡、同目录、同名 RAW/JPEG 配对删除。
 - 比例遮罩加入 LV 快捷图标、透明度和配置存储；Dual EXP 曝光差扩展至 +5 EV。
-

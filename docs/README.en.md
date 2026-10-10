@@ -2,7 +2,7 @@
 
 This project adds composition masks, 4K JPEG storage, adjustable Dual EXP, two-shot image overlay/compositing, and internal video recording to the Phase One IQ4 digital back. It reuses the camera's native menus, rendering and storage services.
 
-Current release: **7.0, 2026-10-11**. The camera reports P1Linux/IQ **7.00.0** and System **9.00.0**. These are project/package version numbers, not an official Phase One release.
+Current revision: **7.0.1, 2026-10-11**. The camera reports P1Linux/IQ **7.00.1** and System **9.00.1**. These are project/package version numbers, not an official Phase One release. See the [7.0.1 release notes](RELEASE_7.0.1.md), [installation guide](../deploy/iq4_7.0.1/README.md), and [checksums](../deploy/iq4_7.0.1/SHA256SUMS).
 
 ## Architecture
 
@@ -21,7 +21,11 @@ The `.fwp` update package replaces this User application only. It does not repla
 
 Larger JPEG experiments were withdrawn. 1080p source frames were obtained, but CPU encoding was too slow for reliable 30/60fps internal recording. No usable dedicated hardware encoder interface has been verified. LUT and cardless Capture One JPEG transfer are not implemented.
 
-The new 7.0 changes have static/host evidence; full device regression, RAW dynamic-range measurement and Black Ref testing remain pending. Earlier user confirmations do not prove every current card/body/format combination. XF physical-shutter integration requires separate testing.
+The user confirmed that standalone JPEG and `DExxxxxx.JPG` composite files remain on the card when they disappear from replay after reboot. Static analysis found that the factory JPEG scanner only attaches JPEGs to matching IIQ files, while the extension's previous one-time startup scan missed registration if a card was busy or a directory was not ready. Once replay interfaces are bound, revision 7.0.1 uses idle time in the factory JPEG worker to scan each card's current DCIM photo directory. Busy cards or missing directories retain a retry; an absent card yields until a later native event. A factory storage-route rescan also clears JPEG replay flags, so the revision requests registration again after that step.
+
+The scan collects at most 1024 JPEG candidates and performs at most four actual JPEG probes per batch. These file-count limits do not guarantee a batch duration. It does not scan every historical directory or promise that a large library appears immediately. A persistently busy XQD card can delay SD scanning; fair scheduling across both cards is not guaranteed. Cold-boot, slow-card, card-swap, dual-card, first-capture and storage-route-change acceptance on the camera remain pending.
+
+The 7.0 capacity and localization changes have historical static/host evidence. Full 7.0.1 device regression, RAW dynamic-range measurement and Black Ref testing remain pending. Earlier user confirmations do not prove every current card/body/format combination. XF physical-shutter integration requires separate testing.
 
 ## Build and develop
 
@@ -34,16 +38,18 @@ python3 tools/repro/bootstrap.py --firmware /path/to/XFSystem8.02.0.fwp
 python3 tools/repro/build.py --jobs 4
 ```
 
-The independent source build has been verified on macOS arm64 in three different source directories. Python 3.12 or newer is required. All three directories compiled all 166 objects without preloading old object files, historical receipts or a modified User. Every object matched the new baseline; the User and FWP files were byte-identical across directories. Linux has not been verified.
+Python 3.12 or newer is required. Default builds follow the current 7.0.1 baseline in `tools/repro/release.json`. On macOS arm64, development and default builds used two fresh output directories under the same source root, `build/repro7.00.1` and `build/repro7.0.1`. Both recompiled all 166 objects, with matching object hashes and byte-identical User/FWP files. See [SOURCE_BUILD.json](verification_7.0.1/SOURCE_BUILD.json) and [REPRODUCIBILITY.json](verification_7.0.1/REPRODUCIBILITY.json). These were not two independent source clones; a fresh-clone reproduction of 7.0.1 and Linux builds remain unverified. Use explicit newer versions for development, for example `--development --app-version 7.00.2 --system-version 9.00.2 --date YYYY-MM-DD`.
 
-Old OpenH264 objects contained personal absolute paths in debug information. The source-build revision maps these paths to relative paths and establishes a new baseline, rather than claiming the old firmware hashes. The new User differs from the original 7.0 by exactly 59 bytes, entirely within the project-owned read-only contract/seal area; outside that area the files are byte-identical. The camera version remains 7.00.0, so distinguish packages by their checksums.
+The historical 7.0 source-build revision was verified on macOS arm64 in three different source directories. All three compiled all 166 objects without preloading old object files, historical receipts or a modified User. Every object matched that revision's baseline; User and FWP files were byte-identical across directories. These results belong to 7.0 and do not establish fresh-clone reproducibility for 7.0.1.
 
-The new FWP SHA-256 is `ee4c77b8c6ed48c4b8514a02656b238e1f8b936906a142ade6b718f8e1fbbf94`. See [BUILD.md](../BUILD.md) for exact stock input hashes, verification records and development-mode arguments.
+Old OpenH264 objects contained personal absolute paths in debug information. The 7.0 source-build revision mapped these paths to relative paths and established a separate baseline. Its User differed from the original 7.0 by exactly 59 bytes, entirely within the project-owned read-only contract/seal area; outside that area the files were byte-identical. That historical FWP SHA-256 is `ee4c77b8c6ed48c4b8514a02656b238e1f8b936906a142ade6b718f8e1fbbf94`, with camera version 7.00.0. Keep those records separate from the [7.0.1 checksums](../deploy/iq4_7.0.1/SHA256SUMS). See [BUILD.md](../BUILD.md) for exact stock input hashes, verification records and development-mode arguments.
 
 
-Run `python3 tests/run_current.py` for the current-module host regressions. They cover settings, Dual EXP, capacity/storage rules, language and geometry; mocked camera/card/UI ports do not prove device acceptance. Core 83 and display 50 host checks also passed in the independent directory.
+The 7.0.1 User is 14,237,032 bytes and the FWP is 14,238,100 bytes. Current package checksums and the validation summary are in [SHA256SUMS](../deploy/iq4_7.0.1/SHA256SUMS) and [FINAL_VERIFICATION.json](../deploy/iq4_7.0.1/FINAL_VERIFICATION.json).
 
-Privacy cleanup has rewritten the Git history and retains only the current 7.0 Release. Existing users should save their own changes and re-clone; do not merge the old history or republish old private paths/logs.
+Run `python3 tests/run_current.py` for the current-module host regressions. All [13 groups passed](verification_7.0.1/CURRENT_HOST_TESTS.json), including 30 cold-gallery scenarios, 20 deletion-identity cases, 15 same-boot replay scenarios, 20 worker wait/publication scenarios (including ten new cold-start cases), and 768 Black Ref classification cases. Settings, Dual EXP, capacity/storage rules, language and geometry are also covered. [Sixteen factory JPEG instructions](verification_7.0.1/NATIVE_JPEG_SCAN.json) and [original instruction pins](verification_7.0.1/ORIGINAL_PIN_CHECK.json) were checked. No camera was accessed; mocked camera/card/UI ports do not establish cold-boot or device acceptance. The 83 core and 50 display host checks in an independent source directory belong to the historical 7.0 validation.
+
+Privacy cleanup previously rewrote the Git history. The 7.0 release and its verification records remain as historical evidence alongside the current 7.0.1 revision. Users with the history from before cleanup should save their own changes and re-clone; do not merge that old history or republish old private paths/logs.
 
 Read [AGENTS.md](../AGENTS.md), [HANDOFF.md](../HANDOFF.md), [DEVELOPMENT.md](DEVELOPMENT.md) and [RESEARCH_HISTORY.md](RESEARCH_HISTORY.md) before changing code. The latter documents explain active modules, previous failures and why the current implementation uses these interfaces.
 

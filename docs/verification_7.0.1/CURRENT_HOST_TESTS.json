@@ -1,0 +1,725 @@
+{
+  "level": "host",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "tests": [
+    {
+      "name": "ratio_persistence",
+      "compile_argv": [
+        "clang",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-std=c11",
+        "-I",
+        "${ROOT}",
+        "-DIQ4_RATIO_SETTINGS_HOST",
+        "src/runtime/ratio_mask_settings.c",
+        "tests/runtime/test_ratio_mask_settings.c",
+        "-o",
+        "${ROOT}/build/current-host-tests/ratio_persistence"
+      ],
+      "c_compile_commands": [],
+      "compile_exit": 0,
+      "compile_output": "",
+      "run_exit": 0,
+      "stdout": "PASS 481 groups: 168 save/reload pairs, 147 remembered-off states, 7 process reopen toggles, v1/v2 exact-byte backup migration, invalid/special-file preservation, UBIFS gate, stale temp preserved, identical-value durability retry, 34 update failures/interruptions + 34 migration failures/interruptions; host filesystem only\n",
+      "stderr": "",
+      "runs": [
+        {
+          "args": [],
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "name": "dual_exp",
+      "compile_argv": [
+        "clang++",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-isystem",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-std=c++17",
+        "-I",
+        "${ROOT}",
+        "-pthread",
+        "tests/display/test_dual_exposure.cpp",
+        "-o",
+        "${ROOT}/build/current-host-tests/dual_exp"
+      ],
+      "c_compile_commands": [],
+      "compile_exit": 0,
+      "compile_output": "",
+      "run_exit": 0,
+      "stdout": "{\"cases\":133,\"adapters\":\"native arrow numeric VT+60, ratio setter, physical shutter limits, post-native base clamp, original quantizer and requested EV\",\"hardware_executed\":false}\n",
+      "stderr": "",
+      "runs": [
+        {
+          "args": [],
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "name": "capacity",
+      "compile_argv": [
+        "clang",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-std=c11",
+        "-I",
+        "${ROOT}",
+        "tools/firmware/capture_capacity_70/capacity.c",
+        "tools/firmware/stock_storage_router_55/plan.c",
+        "tools/firmware/capture_capacity_70/test_capacity.c",
+        "-o",
+        "${ROOT}/build/current-host-tests/capacity"
+      ],
+      "c_compile_commands": [],
+      "compile_exit": 0,
+      "compile_output": "",
+      "run_exit": 0,
+      "stdout": "PASS native RAW passthrough, native zero gate, RAW staging, JPEG sample, DE budget, XQD/SD primary/overflow/mirror/archive and saturation\n",
+      "stderr": "",
+      "runs": [
+        {
+          "args": [],
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "name": "storage_plan",
+      "compile_argv": [
+        "clang",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-std=c11",
+        "-I",
+        "${ROOT}",
+        "tools/firmware/stock_storage_router_55/plan.c",
+        "tools/firmware/stock_storage_router_55/test_plan.c",
+        "-o",
+        "${ROOT}/build/current-host-tests/storage_plan"
+      ],
+      "c_compile_commands": [],
+      "compile_exit": 0,
+      "compile_output": "",
+      "run_exit": 0,
+      "stdout": "PASS 12 actual RAW-card route decisions; no FS/device fixture\n",
+      "stderr": "",
+      "runs": [
+        {
+          "args": [],
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "name": "storage_settings",
+      "compile_argv": [
+        "clang",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-std=c11",
+        "-I",
+        "${ROOT}",
+        "-DIQ4_STORAGE55_SETTINGS_HOST",
+        "tools/firmware/stock_storage_router_55/settings.c",
+        "tools/firmware/stock_storage_router_55/test_settings.c",
+        "-o",
+        "${ROOT}/build/current-host-tests/storage_settings"
+      ],
+      "c_compile_commands": [],
+      "compile_exit": 0,
+      "compile_output": "",
+      "run_exit": 0,
+      "stdout": "PASS format0/1/2 atomic config roundtrip; invalid choice/symlink refused in isolated temp directory\n",
+      "stderr": "",
+      "runs": [
+        {
+          "args": [],
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "name": "localization_catalog",
+      "compile_argv": [
+        "clang",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-std=c11",
+        "-I",
+        "${ROOT}",
+        "-DIQ4_L10N_HOST",
+        "tools/firmware/localization_70/localization.c",
+        "tools/firmware/localization_70/test_catalog.c",
+        "-o",
+        "${ROOT}/build/current-host-tests/localization_catalog"
+      ],
+      "c_compile_commands": [],
+      "compile_exit": 0,
+      "compile_output": "",
+      "run_exit": 0,
+      "stdout": "PASS exact private catalog; Chinese/English/Chinese; every byte capacity valid UTF8 with canary; technical tokens; isolated native title field\n12341 checks\n",
+      "stderr": "",
+      "runs": [
+        {
+          "args": [],
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "name": "localization_language",
+      "compile_argv": [
+        "clang",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-std=c11",
+        "-I",
+        "${ROOT}",
+        "tools/firmware/localization_70/localization.c",
+        "tools/firmware/localization_70/test_language.c",
+        "-o",
+        "${ROOT}/build/current-host-tests/localization_language"
+      ],
+      "c_compile_commands": [],
+      "compile_exit": 0,
+      "compile_output": "",
+      "run_exit": 0,
+      "stdout": "PASS production self-read owner chain; native Chinese family; dynamic EN/ZH/JP switching; read failure; no native writes\n",
+      "stderr": "",
+      "runs": [
+        {
+          "args": [],
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "name": "ratio_landscape_grid",
+      "compile_argv": [
+        "clang",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-std=c11",
+        "-I",
+        "${ROOT}",
+        "-DIQ4_F1_DISPLAY16_HOST",
+        "tools/firmware/ratio_landscape_78/display.c",
+        "tests/display/test_ratio_mask_landscape_grid.c",
+        "-o",
+        "${ROOT}/build/current-host-tests/ratio_landscape_grid"
+      ],
+      "c_compile_commands": [],
+      "compile_exit": 0,
+      "compile_output": "",
+      "run_exit": 0,
+      "stdout": "{\"groups\":120,\"passed\":true,\"target_executed\":false,\"camera_access\":false}\n{\"grid_groups\":268,\"bounds_calls\":5,\"dispatch_calls\":7}\n",
+      "stderr": "",
+      "runs": [
+        {
+          "args": [],
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "name": "black_ref",
+      "compile_argv": [
+        "clang++",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-isystem",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-std=c++17",
+        "-I",
+        "${ROOT}",
+        "-pthread",
+        "tools/firmware/raw_safety_70/test_black_ref.cpp",
+        "-o",
+        "${ROOT}/build/current-host-tests/black_ref"
+      ],
+      "c_compile_commands": [],
+      "compile_exit": 0,
+      "compile_output": "",
+      "run_exit": 0,
+      "stdout": "PASS 768 classification cases; 15 ordinary, 753 excluded; original enqueue once, caller memory unchanged, native backup retained, RAW-only file preserved. Native sensor/catalog/IO are explicit fixtures.\n",
+      "stderr": "",
+      "runs": [
+        {
+          "args": [],
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "name": "jpeg_cold_gallery",
+      "compile_argv": [
+        "clang++",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-isystem",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-std=c++17",
+        "-I",
+        "${ROOT}",
+        "-pthread",
+        "tools/firmware/stock_jpeg_gallery_55/test_cold_scan.cpp",
+        "${ROOT}/build/current-host-tests/jpeg_cold_gallery-c0.o",
+        "-o",
+        "${ROOT}/build/current-host-tests/jpeg_cold_gallery"
+      ],
+      "c_compile_commands": [
+        [
+          "clang",
+          "-isysroot",
+          "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Werror",
+          "-UNDEBUG",
+          "-std=c11",
+          "-I",
+          "${ROOT}",
+          "-c",
+          "tools/firmware/stock_jpeg_gallery_55/geometry.c",
+          "-o",
+          "${ROOT}/build/current-host-tests/jpeg_cold_gallery-c0.o"
+        ]
+      ],
+      "compile_exit": 0,
+      "compile_output": "",
+      "run_exit": 0,
+      "stdout": "PASS 30 cold gallery scenarios; production bind/refresh/idle drain, bounded batches, RAW/Black Ref untouched, scoped native/card/codec fixtures\n",
+      "stderr": "",
+      "runs": [
+        {
+          "args": [],
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "name": "jpeg_gallery_identity",
+      "compile_argv": [
+        "clang++",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-isystem",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-std=c++17",
+        "-I",
+        "${ROOT}",
+        "-pthread",
+        "tools/firmware/double_exposure_gallery_78/test_delete.cpp",
+        "${ROOT}/build/current-host-tests/jpeg_gallery_identity-c0.o",
+        "-o",
+        "${ROOT}/build/current-host-tests/jpeg_gallery_identity"
+      ],
+      "c_compile_commands": [
+        [
+          "clang",
+          "-isysroot",
+          "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Werror",
+          "-UNDEBUG",
+          "-std=c11",
+          "-I",
+          "${ROOT}",
+          "-c",
+          "tools/firmware/stock_jpeg_gallery_55/geometry.c",
+          "-o",
+          "${ROOT}/build/current-host-tests/jpeg_gallery_identity-c0.o"
+        ]
+      ],
+      "compile_exit": 0,
+      "compile_output": "",
+      "run_exit": 0,
+      "stdout": "PASS 20 finite gallery delete identity/forget cases; no catalog reads, native file or pixel calls\n",
+      "stderr": "",
+      "runs": [
+        {
+          "args": [],
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "name": "jpeg_replay_paths",
+      "compile_argv": [
+        "clang++",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-isystem",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-std=c++17",
+        "-I",
+        "${ROOT}",
+        "-pthread",
+        "tools/firmware/double_exposure_gallery_78/test_gallery.cpp",
+        "${ROOT}/build/current-host-tests/jpeg_replay_paths-c0.o",
+        "-o",
+        "${ROOT}/build/current-host-tests/jpeg_replay_paths"
+      ],
+      "c_compile_commands": [
+        [
+          "clang",
+          "-isysroot",
+          "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Werror",
+          "-UNDEBUG",
+          "-std=c11",
+          "-I",
+          "${ROOT}",
+          "-c",
+          "tools/firmware/stock_jpeg_gallery_55/geometry.c",
+          "-o",
+          "${ROOT}/build/current-host-tests/jpeg_replay_paths-c0.o"
+        ]
+      ],
+      "compile_exit": 0,
+      "compile_output": "",
+      "run_exit": 0,
+      "stdout": "PASS gallery preview, scoped native service/decoder fixtures, entered=2 left=2\nPASS gallery busy, scoped native service/decoder fixtures, entered=2 left=2\nPASS gallery badfile, scoped native service/decoder fixtures, entered=1 left=1\nPASS gallery missing, scoped native service/decoder fixtures, entered=1 left=1\nPASS gallery dedup, scoped native service/decoder fixtures, entered=3 left=3\nPASS gallery ordinary_jpeg_only, scoped native service/decoder fixtures, entered=3 left=3\nPASS gallery entropyfail, scoped native service/decoder fixtures, entered=2 left=2\nPASS gallery thumb_then_fit, scoped native service/decoder fixtures, entered=3 left=3\nPASS gallery fit_load, scoped native service/decoder fixtures, entered=3 left=3\nPASS gallery zoom, scoped native service/decoder fixtures, entered=3 left=3\nPASS gallery cancel, scoped native service/decoder fixtures, entered=2 left=2\nPASS gallery raw_collision, scoped native service/decoder fixtures, entered=1 left=1\nPASS gallery dir_changed, scoped native service/decoder fixtures, entered=1 left=1\nPASS gallery bad_pool, scoped native service/decoder fixtures, entered=3 left=3\nPASS gallery foreign_owner, scoped native service/decoder fixtures, entered=3 left=3\n",
+      "stderr": "",
+      "runs": [
+        {
+          "args": [
+            "preview"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "busy"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "badfile"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "missing"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "dedup"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "ordinary_jpeg_only"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "entropyfail"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "thumb_then_fit"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "fit_load"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "zoom"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "cancel"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "raw_collision"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "dir_changed"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "bad_pool"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "foreign_owner"
+          ],
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "name": "jpeg_worker_replay",
+      "compile_argv": [
+        "clang++",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-isystem",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-std=c++17",
+        "-I",
+        "${ROOT}",
+        "-pthread",
+        "-DIQ4_STOCK_JPEG_TEST",
+        "-DIQ4_DE_TEST_ALLOC74",
+        "-Itools/firmware/double_exposure_replay_native_77",
+        "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+        "tools/firmware/double_exposure_replay_native_77/test_runtime.cpp",
+        "${ROOT}/build/current-host-tests/jpeg_worker_replay-c0.o",
+        "-o",
+        "${ROOT}/build/current-host-tests/jpeg_worker_replay"
+      ],
+      "c_compile_commands": [
+        [
+          "clang",
+          "-isysroot",
+          "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Werror",
+          "-UNDEBUG",
+          "-std=c11",
+          "-I",
+          "${ROOT}",
+          "-DIQ4_STOCK_JPEG_TEST",
+          "-DIQ4_DE_TEST_ALLOC74",
+          "-Itools/firmware/double_exposure_replay_native_77",
+          "-c",
+          "tools/firmware/stock_storage_router_55/plan.c",
+          "-o",
+          "${ROOT}/build/current-host-tests/jpeg_worker_replay-c0.o"
+        ]
+      ],
+      "compile_exit": 0,
+      "compile_output": "",
+      "run_exit": 0,
+      "stdout": "PASS wait77 wait_inactive offers=0 drain=0 waits=1\nPASS wait77 wait_timeout offers=1 drain=1 waits=2\nPASS wait77 wait_pending offers=1 drain=1 waits=2\nPASS wait77 wait_card offers=1 drain=2 waits=2\nPASS wait77 wait_event offers=1 drain=1 waits=2\nPASS wait77 wait_wrong offers=1 drain=0 waits=1\n{\"case\":\"repeat\",\"ordinary_result\":0,\"ordinary_encodes\":2,\"ordinary_publishes\":2,\"receipt_mask\":2,\"receipt_retired\":2,\"receipt_success\":1,\"pending_clears\":0,\"requests\":1,\"releases\":1,\"ordinary_bound\":1}\n{\"case\":\"jpeg_only\",\"ordinary_result\":0,\"ordinary_encodes\":1,\"ordinary_publishes\":1,\"receipt_mask\":2,\"receipt_retired\":1,\"receipt_success\":1,\"pending_clears\":0,\"requests\":1,\"releases\":1,\"ordinary_bound\":1}\n{\"case\":\"archive\",\"ordinary_result\":0,\"ordinary_encodes\":1,\"ordinary_publishes\":2,\"receipt_mask\":6,\"receipt_retired\":1,\"receipt_success\":1,\"pending_clears\":0,\"requests\":2,\"releases\":2,\"ordinary_bound\":1}\n{\"case\":\"ordinary_write_fail\",\"ordinary_result\":5,\"ordinary_encodes\":1,\"ordinary_publishes\":1,\"receipt_mask\":0,\"receipt_retired\":1,\"receipt_success\":0,\"pending_clears\":1,\"requests\":1,\"releases\":1,\"ordinary_bound\":1}\nPASS cold worker cold_idle dirty=0 drain=1 waits=1 order=C; idle/card/native-event fixtures\nPASS cold worker cold_busy dirty=0 drain=2 waits=2 order=CC; idle/card/native-event fixtures\nPASS cold worker cold_batch dirty=0 drain=2 waits=2 order=CC; idle/card/native-event fixtures\nPASS cold worker cold_long_timeout dirty=0 drain=2 waits=2 order=CC; idle/card/native-event fixtures\nPASS cold worker cold_video dirty=0 drain=1 waits=2 order=C; idle/card/native-event fixtures\nPASS cold worker cold_event dirty=0 drain=1 waits=2 order=C; idle/card/native-event fixtures\nPASS cold worker cold_native_pending dirty=0 drain=1 waits=2 order=C; idle/card/native-event fixtures\nPASS cold worker cold_wrong dirty=0 drain=0 waits=1 order=; idle/card/native-event fixtures\nPASS cold worker cold_route_dirty dirty=1 drain=1 waits=1 order=C; idle/card/native-event fixtures\nPASS cold worker cold_de_priority dirty=1 drain=1 waits=2 order=DC; idle/card/native-event fixtures\n",
+      "stderr": "",
+      "runs": [
+        {
+          "args": [
+            "wait_inactive"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "wait_timeout"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "wait_pending"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "wait_card"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "wait_event"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "wait_wrong"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "repeat"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "jpeg_only"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "archive"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "ordinary_write_fail"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "cold_idle"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "cold_busy"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "cold_batch"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "cold_long_timeout"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "cold_video"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "cold_event"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "cold_native_pending"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "cold_wrong"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "cold_route_dirty"
+          ],
+          "exit": 0
+        },
+        {
+          "args": [
+            "cold_de_priority"
+          ],
+          "exit": 0
+        }
+      ]
+    }
+  ]
+}

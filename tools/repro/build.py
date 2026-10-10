@@ -5,9 +5,6 @@ import argparse, concurrent.futures, hashlib, importlib.util, json, os
 import subprocess, sys, tarfile, datetime, re
 from bootstrap import ROOT, download
 
-USER_SHA = '7141a5e6277cfe9e6bcffdffc85f4f551bb5fc2a8c7cce3894ac04eeefcb4956'
-FWP_SHA = 'ee4c77b8c6ed48c4b8514a02656b238e1f8b936906a142ade6b718f8e1fbbf94'
-
 def row(path):
     p = Path(path).resolve()
     data = p.read_bytes()
@@ -18,12 +15,16 @@ def write(path, value):
     path.write_text(json.dumps(value, indent=2) + '\n')
 
 def main():
+    published = json.loads((ROOT / 'tools/repro/release.json').read_text())
+    current_app = published['app_version']
+    current_system = published['system_version']
+    current_date = published['date']
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--jobs', type=int, default=4)
     ap.add_argument('--development', action='store_true', help='Build edited sources under an explicit new version')
-    ap.add_argument('--app-version', default='7.00.0')
-    ap.add_argument('--system-version', default='9.00.0')
-    ap.add_argument('--date', default='2026-10-11')
+    ap.add_argument('--app-version', default=current_app)
+    ap.add_argument('--system-version', default=current_system)
+    ap.add_argument('--date', default=current_date)
     a = ap.parse_args()
     if not 1 <= a.jobs <= 32:
         ap.error('--jobs must be 1..32')
@@ -34,14 +35,14 @@ def main():
         if major > 255 or minor > 255 or patch > 65535:
             ap.error('--' + name + ' exceeds the original U8/U8/U16 fields')
     if a.development:
-        if tuple(map(int, a.app_version.split('.'))) <= (7, 0, 0):
-            ap.error('Development builds need an app version newer than 7.00.0')
-        if tuple(map(int, a.system_version.split('.'))) <= (9, 0, 0):
-            ap.error('Development builds need a system version newer than 9.00.0')
-    elif (a.app_version, a.system_version, a.date) != ('7.00.0', '9.00.0', '2026-10-11'):
+        if tuple(map(int, a.app_version.split('.'))) <= tuple(map(int, current_app.split('.'))):
+            ap.error('Development builds need an app version newer than ' + current_app)
+        if tuple(map(int, a.system_version.split('.'))) <= tuple(map(int, current_system.split('.'))):
+            ap.error('Development builds need a system version newer than ' + current_system)
+    elif (a.app_version, a.system_version, a.date) != (current_app, current_system, current_date):
         ap.error('Use --development for a new release identity')
     datetime.date.fromisoformat(a.date)
-    version = '7.0' if not a.development else a.app_version
+    version = published.get('project_version', '7.0') if not a.development else a.app_version
     out = ROOT / ('build/repro' + version)
     linked = out / 'linked'
     package = ROOT / ('deploy/rebuilt' + version)
@@ -170,18 +171,17 @@ def main():
         args += ['--header', h]
     step('tools/firmware/major_release_70/verify_pins.py', *args)
     b = json.loads((linked / 'BUILD.json').read_text())
-    published = json.loads((ROOT/'tools/repro/release.json').read_text()) if (ROOT/'tools/repro/release.json').exists() else {}
-    if not a.development and b['User']['sha256'] != published.get('User_sha256', USER_SHA):
-        raise ValueError('Sealed User differs from published 7.0')
+    if not a.development and b['User']['sha256'] != published['User_sha256']:
+        raise ValueError('Sealed User differs from the published release')
     package.parent.mkdir(parents=True, exist_ok=True)
     step('tools/firmware/user_only_package_stock_wrapper_03/package.py', '--original-fwr', config['fwr'], '--user-payload', b['User']['path'], '--expected-user-sha256', b['User']['sha256'], '--release-version', a.app_version, '--app-version', a.app_version, '--system-version', a.system_version, '--release-date', a.date, '--emit-candidate-directory', package.relative_to(ROOT))
     fwp = package / ('IQ4_' + version + '.fwp'); (package / 'IQ4-user-only-candidate.fwp').rename(fwp)
-    if not a.development and row(fwp)['sha256'] != published.get('FWP_sha256', FWP_SHA):
-        raise ValueError('FWP differs from published 7.0')
+    if not a.development and row(fwp)['sha256'] != published['FWP_sha256']:
+        raise ValueError('FWP differs from the published release')
     (package / 'SHA256SUMS').write_text(row(fwp)['sha256'] + '  ' + fwp.name + '\n')
     # The intermediate FWR is contained verbatim in the FWP.
     (package / 'IQ4-user-only.fwr').unlink()
-    result = dict(schema='iq4_clean_source_build_7.0', compiled_objects=len(results), every_object_recompiled=True, objects_match_release=all(r['matches_release_reference'] for r in results), User=b['User'], FWP=row(fwp), exact_release_reproduced=not a.development, camera_accessed=False, hardware_acceptance=False)
+    result = dict(schema='iq4_clean_source_build_v1', app_version=a.app_version, system_version=a.system_version, date=a.date, compiled_objects=len(results), every_object_recompiled=True, objects_match_release=all(r['matches_release_reference'] for r in results), User=b['User'], FWP=row(fwp), exact_release_reproduced=not a.development, camera_accessed=False, hardware_acceptance=False)
     write(package / 'REPRODUCIBILITY.json', result)
     print(json.dumps(result, indent=2))
 

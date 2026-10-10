@@ -1,25 +1,28 @@
 {
-  "schema": "iq4_current_capabilities_7.0",
+  "schema": "iq4_current_capabilities_v1",
   "release": {
-    "schema": "iq4_clean_source_release_7.0",
-    "revision": "normalized-source-build",
-    "app_version": "7.00.0",
-    "system_version": "9.00.0",
+    "schema": "iq4_clean_source_release_v1",
+    "project_version": "7.0.1",
+    "revision": "cold-jpeg-replay-reconstruction",
+    "app_version": "7.00.1",
+    "system_version": "9.00.1",
     "date": "2026-10-11",
-    "User_bytes": 14214152,
-    "User_sha256": "7141a5e6277cfe9e6bcffdffc85f4f551bb5fc2a8c7cce3894ac04eeefcb4956",
-    "FWP_bytes": 14215220,
-    "FWP_sha256": "ee4c77b8c6ed48c4b8514a02656b238e1f8b936906a142ade6b718f8e1fbbf94",
+    "User_bytes": 14237032,
+    "User_sha256": "42625be77197560197cf4a684ce1ac5afa6b211b38e723c8d669b91e2b0140ff",
+    "FWP_bytes": 14238100,
+    "FWP_sha256": "93d57d57ed460f94eb1598dfc4c77b6d0c1bf3ced55a4ddd7123ed01c7dad480",
     "compiled_objects": 166,
     "hardware_acceptance": false
   },
   "source_build": {
     "level": "host_verified",
     "objects": 166,
-    "independent_directories": 3,
+    "source_directories": 1,
+    "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.0/SOURCE_BUILD.json",
-    "ordinary_git_clone_default_bootstrap_verified": true
+    "record": "docs/verification_7.0.1/SOURCE_BUILD.json",
+    "ordinary_git_clone_current_revision_verified": false,
+    "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json"
   },
   "features": {
     "ratio_mask_and_grid": {
@@ -66,6 +69,19 @@
       "implementation": "linked",
       "static_and_host": "verified",
       "current_release_hardware_acceptance": "pending"
+    },
+    "standalone_JPEG_cold_boot_replay": {
+      "implementation": "linked",
+      "static_and_host": "verified",
+      "cold_host_scenarios": 30,
+      "worker_host_scenarios": 10,
+      "reported_file_state": "Files survive restart; native replay entries were missing",
+      "current_release_hardware_acceptance": "pending",
+      "records": [
+        "docs/verification_7.0.1/NATIVE_JPEG_SCAN.json",
+        "docs/verification_7.0.1/CURRENT_HOST_TESTS.json"
+      ],
+      "scope": "Current native DCIM directory; at most 1024 JPEG candidates; XQD priority may delay SD while XQD remains busy"
     }
   },
   "unimplemented": [
@@ -88,7 +104,8 @@
   "RAW_and_Black_Ref": {
     "factory_pixel_and_compression_algorithms": "preserved",
     "current_dynamic_range_measurement": "not_performed",
-    "record": "docs/verification_7.0/CURRENT_HOST_TESTS.json"
+    "record": "docs/verification_7.0.1/CURRENT_HOST_TESTS.json"
   },
-  "camera_accessed_during_repository_cleanup": false
+  "camera_accessed_during_repository_cleanup": false,
+  "camera_accessed_during_this_revision": false
 }

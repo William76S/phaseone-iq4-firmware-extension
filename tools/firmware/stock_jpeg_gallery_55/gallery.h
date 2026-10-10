@@ -24,6 +24,16 @@ int iq4_stock_jpeg_gallery_commit_retire_55(uintptr_t catalog,uintptr_t node,
  uint32_t index,uint32_t card);
 /* Native common card-event refresh wrapper; original refresh executes once. */
 uintptr_t iq4_stock_jpeg_gallery_card_refresh_55(uintptr_t catalog);
+/* Cold/card-refresh work runs only at the original JPEG worker idle wait.
+ * Discovery visits the current native DCIM directory once; each drain probes
+ * at most four real JPEG files, closes its search, and releases the card.
+ * 3 = not ready/busy or more bounded work; 0 = finished; -1 = unknown/HOLD.
+ * Absent cards finish until a new native card event marks them dirty. */
+unsigned iq4_stock_jpeg_gallery_cold_pending_55(void);
+int iq4_stock_jpeg_gallery_cold_drain_55(void);
+/* Copy/atomic only. Native route preparation clears JPEG presence while its
+ * photo index is still live; request reconstruction after ordinary cleanup. */
+void iq4_stock_jpeg_gallery_cold_dirty_55(uintptr_t catalog);
 int iq4_stock_jpeg_gallery_metadata_55(uintptr_t catalog,uintptr_t node,
  uint32_t load_thumbnail);
 int iq4_stock_jpeg_gallery_is_photo_55(uintptr_t catalog,uintptr_t node);

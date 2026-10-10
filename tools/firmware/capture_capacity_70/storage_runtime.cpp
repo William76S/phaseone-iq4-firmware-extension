@@ -172,7 +172,11 @@ static int prepare_route(uint32_t card,uint32_t source){
    if(!held&&rescan_guard()){call(0x493598,catalog,0xb7e920,1024,16);ok=!held&&rescan_guard();}
   }
   if(!release_probe(i,token))__atomic_store_n(&held,1,__ATOMIC_RELEASE);
-  if(ok&&!held)__atomic_store_n(&catalog_epoch,card,__ATOMIC_RELEASE);
+  if(ok&&!held){__atomic_store_n(&catalog_epoch,card,__ATOMIC_RELEASE);
+   /* 493994 cleared bit16 even on standalone JPEG records. Do not scan or
+    * sort while the ordinary capture still holds its photo index. */
+   iq4_stock_jpeg_gallery_cold_dirty_55(catalog);
+  }
  }}catch(...){__atomic_store_n(&held,1,__ATOMIC_RELEASE);}
  if(mutated&&!ok)__atomic_store_n(&held,1,__ATOMIC_RELEASE);probe_card=0;return ok&&!held;
 }
@@ -298,6 +302,12 @@ extern "C" int iq4_stock_storage_normalize_idle_55(void){
   iq4_new_raw_active_55()==0&&leases_clear()&&call(0x8e2590,binding.ifm)==0&&
   capture_idle();
  }catch(...){__atomic_store_n(&held,1,__ATOMIC_RELEASE);return 0;}
+}
+extern "C" int iq4_stock_jpeg_gallery_card_present_55(uint32_t card){
+ if((card!=10&&card!=11)||!iq4_stock_jpeg_bound_01())return -1;
+ try{const uintptr_t present=call(0x41497c,binding.group[card==11]+0x468);
+  return present<=1?(int)present:-1;
+ }catch(...){__atomic_store_n(&held,1,__ATOMIC_RELEASE);return -1;}
 }
 extern "C" int iq4_stock_jpeg_gallery_card_guard_55(uint32_t card){
  try{if(__atomic_load_n(&gallery_lease.state,__ATOMIC_ACQUIRE)!=2||gallery_lease.card!=card||
@@ -664,7 +674,7 @@ static int replay_pins77(){
  return 1;
 }
 extern "C" uintptr_t iq4_de_replay_wait_77(uintptr_t task,uint32_t timeout){
- if(!iq4_de_gallery_pending_77())return call(0x71384c,task,timeout);
+ if(!iq4_de_gallery_pending_77()&&!iq4_stock_jpeg_gallery_cold_pending_55())return call(0x71384c,task,timeout);
  for(;;){
   if(task!=binding.task||!iq4_stock_jpeg_bound_01())return call(0x71384c,task,timeout);
 #ifdef IQ4_STOCK_JPEG_TEST
@@ -673,15 +683,19 @@ extern "C" uintptr_t iq4_de_replay_wait_77(uintptr_t task,uint32_t timeout){
   const unsigned video=iq4_f4_mode_enabled_62();
 #endif
   if(!video&&iq4_stock_storage_normalize_idle_55()){
-   if(iq4_de_gallery_drain_77()<0)return call(0x71384c,task,timeout);
+   if(iq4_de_gallery_pending_77()){
+    if(iq4_de_gallery_drain_77()<0)return call(0x71384c,task,timeout);
+   }else if(iq4_stock_jpeg_gallery_cold_pending_55()&&
+            iq4_stock_jpeg_gallery_cold_drain_55()<0)return call(0x71384c,task,timeout);
   }
-  if(!iq4_de_gallery_pending_77())return call(0x71384c,task,timeout);
+  if(!iq4_de_gallery_pending_77()&&!iq4_stock_jpeg_gallery_cold_pending_55())return call(0x71384c,task,timeout);
   /* Native wait has an existing millisecond timeout API. A zero timeout
    * result must not escape: stock caller logs event->name at70fdbc.
    * Real queued events always return unchanged and retain ordinary handling.
-   * Busy pending work therefore gets another idle chance without a third
-   * photo, queue injection, timer reschedule, or new thread. */
-  const uintptr_t event=call(0x71384c,task,timeout?timeout:600);
+   * Busy publication or a bounded cold batch gets another idle chance
+   * without a third photo, queue injection, timer reschedule, or new thread.
+   * Cap the yield at 600 ms, including callers with a longer native timeout. */
+  const uintptr_t event=call(0x71384c,task,timeout&&timeout<600?timeout:600);
   if(event)return event;
  }
 }

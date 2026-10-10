@@ -2,15 +2,15 @@
 
 这个项目为 Phase One IQ4 数码后背增加构图遮罩、4K JPEG 保存、曝光差调节、双重曝光叠加和机内录像。功能接入后背的原厂菜单、Live View 和存储服务，尽量保留原有的拍摄体验。
 
-**当前固件：7.0 · 2026-10-11**。机内显示 P1Linux **7.00.0**、IQ **7.00.0**、System **9.00.0**。
+**当前修订：7.0.1 · 2026-10-11**。机内显示 P1Linux **7.00.1**、IQ **7.00.1**、System **9.00.1**。本轮修复冷启动后 JPEG 与叠加合成 JPEG 回放条目消失的问题；源码构建和主机检查已通过，机内冷启动验收待完成，详见 [STATUS.md](STATUS.md)。
 
-[English overview](docs/README.en.md) · [固件下载](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.0) · [使用说明](docs/RELEASE_7.0.md) · [更新日志](docs/CHANGELOG.md) · [构建说明](BUILD.md) · [开发指南](docs/DEVELOPMENT.md) · [研究过程与取舍](docs/RESEARCH_HISTORY.md)
+[English overview](docs/README.en.md) · [安装与校验](deploy/iq4_7.0.1/README.md) · [使用说明](docs/RELEASE_7.0.1.md) · [更新日志](docs/CHANGELOG.md) · [构建说明](BUILD.md) · [开发指南](docs/DEVELOPMENT.md) · [研究过程与取舍](docs/RESEARCH_HISTORY.md)
 
 ## 项目如何工作
 
 IQ4 的原厂固件由多个组件组成。本项目修改的是后背运行在 Linux 上的 **User 应用**，其中包括菜单、显示和部分拍摄流程的协调代码。原厂应用没有完整源码公开，因此我们编写扩展模块，再将它们链接到经过版本和原指令检查的原厂应用中。
 
-发布的 `.fwp` 是相机原厂更新程序可读取的安装包。本项目的包只携带修改后的 User 应用，所以比包含内核、文件系统、FPGA 和机身固件的完整原厂更新包小。7.0 是本项目的版本号，不代表 Phase One 官方发布了同名版本。
+发布的 `.fwp` 是相机原厂更新程序可读取的安装包。本项目的包只携带修改后的 User 应用，所以比包含内核、文件系统、FPGA 和机身固件的完整原厂更新包小。7.x 为本项目的版本号，不代表 Phase One 官方发布了同名版本。
 
 精确原厂基线为 **XFSystem 8.02.0 中的 P1Linux 6.03.21**。补丁不应套用到不同原件上；构建程序必须先检查 SHA-256 和每个修改位置的原字节。
 
@@ -31,13 +31,15 @@ Dual EXP 是原厂多次曝光融合，叠加双重曝光是本项目的两张�
 
 更大尺寸的 JPEG、LUT、无卡 Capture One JPEG 传输、1080p60 内录均未提供。曾尝试的 50%、Sensor+ 和 24MP JPEG 路径已撤回。录像目前使用 CPU 编码，没有已验证的专用硬件编码接口。
 
-7.0 的新增容量显示、中文与标题通过静态和主机检查，仍待本版实机验收。此前用户确认过多个功能可以在 IQ4 上工作，这不等于所有卡组合、旋转状态、XF 实体快门和长期录制都已经验收。RAW 动态范围和 Black Ref 的实际回归仍需设备测试。详见[已知问题](docs/KNOWN_ISSUES.md)。
+用户确认过 JPEG 与 `DExxxxxx.JPG` 合成文件在卡上仍存在，但重启后从机内回放列表消失。静态分析确认，原厂 JPEG 扫描只把 JPEG 附加到同名 IIQ；扩展原先的一次启动补扫遇到卡忙或目录尚未就绪便会漏登记。7.0.1 在回放接口绑定成功后，借助原厂 JPEG 工作线程的空闲时间补扫当前 DCIM 照片目录，并在原厂存储路由重新扫描后请求恢复登记。卡忙或缺目录保留重试机会，缺卡时等待后续原厂事件；不会扫描全部历史目录，也不承诺大图库立即全部列出。XQD 长时间忙可能延迟 SD 补扫。本版冷启动、换卡与双卡实机验收仍待完成。
+
+7.0 的容量显示、中文与标题曾通过静态和主机检查。此前用户确认过多个功能可以在 IQ4 上工作，这不等于 7.0.1 的所有卡组合、旋转状态、XF 实体快门和长期录制都已经验收。RAW 动态范围和 Black Ref 的实际回归仍需设备测试。详见[已知问题](docs/KNOWN_ISSUES.md)。
 
 ## 从源码构建和继续开发
 
-仓库提供扩展源码、测试、构建入口和开发约束；原厂固件、SDK、设备备份和私人照片不随源码分发。完整固件构建需要合法取得并匹配哈希的原厂输入。独立构建入口为 `tools/repro/bootstrap.py` 和 `tools/repro/build.py`，已在 macOS arm64 的三个不同源码目录完成从源码构建，166 个对象全部重编译，User 与 FWP 逐字节一致。无需旧对象或旧构建收据；准确命令和输入要求见 [BUILD.md](BUILD.md)。
+仓库提供扩展源码、测试、构建入口和开发约束；原厂固件、SDK、设备备份和私人照片不随源码分发。完整固件构建需要合法取得并匹配哈希的原厂输入。构建入口为 `tools/repro/bootstrap.py` 和 `tools/repro/build.py`；默认构建跟随 `tools/repro/release.json` 的 7.0.1 基线。本轮在同一源码目录的两个全新输出目录分别完成开发和默认构建，全部 166 个对象重编译，逐对象、User 与 FWP 一致；[13 组主机回归](docs/verification_7.0.1/CURRENT_HOST_TESTS.json)全部通过。构建结果见 [SOURCE_BUILD.json](docs/verification_7.0.1/SOURCE_BUILD.json)，准确命令与输入要求见 [BUILD.md](BUILD.md)。
 
-本轮的 **7.0 源码构建修订** 去除旧对象中的个人调试路径，建立新的构建基线。机内仍显示 7.00.0，但安装物哈希与旧包不同，具体差异和校验值见 BUILD.md。Linux 和本修订的设备验收尚未验证。
+历史 **7.0 源码构建修订** 去除旧对象中的个人调试路径，曾在 macOS arm64 的三个不同源码目录重编译全部 166 个对象，User 与 FWP 逐字节一致。该结果只适用于 7.0，原哈希与验证资料继续保留；不能当作 7.0.1 已在独立源码克隆中复现或已通过设备验收的证据。
 
 其他开发者或 agent 应先读 [AGENTS.md](AGENTS.md)、[HANDOFF.md](HANDOFF.md) 和[开发指南](docs/DEVELOPMENT.md)。这些文档说明当前模块位置、如何证明修改有效，以及哪些历史尝试不能当作已实现功能。
 

@@ -1,0 +1,59 @@
+#ifndef IQ4_PERSPECTIVE_GEOMETRY90_H
+#define IQ4_PERSPECTIVE_GEOMETRY90_H
+/* Pinhole, zero-shift lens model. Coordinates: x right, y down, z forward.
+ * H = Rx(pitch) Rz(roll). Pitch and roll are degrees. A centred rectangle in
+ * the levelled plane is inscribed in the transformed source quadrilateral;
+ * its four inverse projections are the guide on the unmodified LV image.
+ * No pixels, resampling, files, lens correction or RAW metadata are handled. */
+typedef struct {float x,y;} Pc90Point;
+typedef struct {Pc90Point point[4];unsigned retained_percent;} Pc90Plan;
+static float pc90_abs(float v){return v<0?-v:v;}
+static int pc90_finite(float v){return v==v&&v>-1.0e20f&&v<1.0e20f;}
+/* Restricted +/-35 degrees. Taylor errors below 2e-7 within this interval;
+ * fixed work avoids adding a new vendor/libm ABI to the firmware. */
+static void pc90_sincos(float degrees,float *s,float *c){
+ float x=degrees*0.017453292519943295f,z=x*x;
+ *s=x*(1+z*(-1.0f/6+z*(1.0f/120+z*(-1.0f/5040+z/362880))));
+ *c=1+z*(-1.0f/2+z*(1.0f/24+z*(-1.0f/720+z*(1.0f/40320-z/3628800))));
+}
+static int pc90_project(const float m[9],Pc90Point p,Pc90Point *q){
+ float z=m[6]*p.x+m[7]*p.y+m[8];
+ if(!(z>0.15f))return 0;
+ q->x=(m[0]*p.x+m[1]*p.y+m[2])/z;
+ q->y=(m[3]*p.x+m[4]*p.y+m[5])/z;
+ return pc90_finite(q->x)&&pc90_finite(q->y);
+}
+static int pc90_plan(float roll,float pitch,float focal,float width,float height,Pc90Plan *plan){
+ if(!plan||!pc90_finite(roll)||!pc90_finite(pitch)||pc90_abs(roll)>30||pc90_abs(pitch)>35||
+    !(focal>=20&&focal<=250&&width>1&&width<60&&height>1&&height<60))return 0;
+ float sr,cr,sp,cp;pc90_sincos(roll,&sr,&cr);pc90_sincos(pitch,&sp,&cp);
+ float m[9]={cr,-sr,0,cp*sr,cp*cr,-sp,sp*sr,sp*cr,cp};
+ float inv[9]={cr,cp*sr,sp*sr,-sr,cp*cr,sp*cr,0,-sp,cp};
+ float ax=width/(2*focal),ay=height/(2*focal),aspect=width/height;
+ Pc90Point p[4]={{-ax,-ay},{ax,-ay},{ax,ay},{-ax,ay}},q[4],centre;
+ for(unsigned i=0;i<4;++i)if(!pc90_project(m,p[i],&q[i]))return 0;
+ if(!pc90_project(m,(Pc90Point){0,0},&centre))return 0;
+ float half=1.0e10f;
+ for(unsigned i=0;i<4;++i){
+  Pc90Point a=q[i],b=q[(i+1)%4];float A=a.y-b.y,B=b.x-a.x,C=a.x*b.y-b.x*a.y;
+  float inside=A*centre.x+B*centre.y+C,rate=pc90_abs(A)*aspect+pc90_abs(B);
+  if(!(inside>0&&rate>0))return 0;
+  float bound=inside/rate;if(bound<half)half=bound;
+ }
+ /* A visible 1% margin, including at zero tilt; never a claim of optimal crop. */
+ half*=0.98f;
+ if(!(half>0.005f&&half<10))return 0;
+ Pc90Point corrected[4]={{centre.x-half*aspect,centre.y-half},{centre.x+half*aspect,centre.y-half},
+  {centre.x+half*aspect,centre.y+half},{centre.x-half*aspect,centre.y+half}};
+ for(unsigned i=0;i<4;++i){
+  Pc90Point v;if(!pc90_project(inv,corrected[i],&v))return 0;
+  v.x=0.5f+v.x/(2*ax);v.y=0.5f+v.y/(2*ay);
+  if(v.x<0||v.x>1||v.y<0||v.y>1)return 0;
+  plan->point[i]=v;
+ }
+ float area=0;
+ for(unsigned i=0;i<4;++i){Pc90Point a=plan->point[i],b=plan->point[(i+1)%4];area+=a.x*b.y-b.x*a.y;}
+ if(!(area>0&&area<=2.001f))return 0;
+ plan->retained_percent=(unsigned)(area*50+0.5f);return 1;
+}
+#endif

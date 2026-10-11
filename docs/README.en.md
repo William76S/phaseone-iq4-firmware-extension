@@ -2,11 +2,13 @@
 
 Source-built extensions add manual white balance, composition masks, JPEG card storage, native Dual EXP adjustment, two-shot overlay/compositing and internal H.264/MP4 recording. This repository does not contain the proprietary camera source. Extensions link into the exact User binary from XFSystem 8.02.0 / P1Linux 6.03.21; the package replaces User only.
 
-**Current development candidate: 7.0.18 · 2026-10-12**, P1Linux/IQ 7.00.18 / System 9.00.18. This revision adds Manual → Step: temperature increments of 10 / 50 / 100 K and tint increments of 0.1 / 0.5 / 1. Fractional values reach the native conversion and verified Apply transaction. Changing the increment does not change WB. Last-eyedropper readout and existing features remain. See [release.json](../tools/repro/release.json) and [current receipts](verification_7.0.18/README.md). **No camera was connected; device acceptance is pending.**
+**Current test candidate: 7.0.19 · 2026-10-12**, P1Linux/IQ 7.00.19 / System 9.00.19. The left LV toolbar gains Perspective Guide: tap to toggle with the native blue dot, hold to set focal length. A guide follows cached native roll/pitch and respects the mask. The native Auto exposure-scale control retains its place. **This is an LV guide, not a saved-photo transformation; no camera was connected and device validation remains pending.** Manual WB increments and existing features remain. See [release.json](../tools/repro/release.json) and [receipts](verification_7.0.19/README.md).
 
-[Release](RELEASE_7.0.18.md) · [Installation and recovery](../deploy/iq4_7.0.18/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Manual WB guide](features/manual-white-balance.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
+[Release](RELEASE_7.0.19.md) · [Installation and recovery](../deploy/iq4_7.0.19/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Manual WB guide](features/manual-white-balance.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
 
 ## Features
+
+- Perspective Guide test: building icon on the left LV toolbar, tap to toggle, hold for lens focal length. Nominal 150MP sensor, normal landscape view and zero lens shift only; RAM-only settings reset at boot. No JPEG/RAW/video transformation.
 
 - Manual WB: existing left-side LV WB entry or IQ Settings → White Balance → Manual. Temperature 2500–10000 K in selectable 10 / 50 / 100 K steps; Tint −30 to +30 in selectable steps of 0.1 / 0.5 / 1. Edit a draft, then press Apply. The original Custom3 selection is labelled Manual, and its current-WB icon shows K. Requires a color sensor with a valid native conversion table.
 - Ratio Mask: LV toolbar toggle and blue enabled dot; long press for ratio/opacity. Includes landscape 17:6. Saved settings, zoom and adapted guides; display only.
@@ -52,7 +54,7 @@ After the 7.0.9 delivery, the user reported a working 24MP shot with 9781ms tota
 
 ## Verification and development
 
-The [current verification directory](verification_7.0.18/README.md) records the actual static, host and complete source-build results. Object/hook counts and User/FWP sizes and hashes come from [release.json](../tools/repro/release.json) and its receipts. Manual WB checks cover conversion, the Custom3 backend, private snapshot and both UI entries; earlier cold-directory negative controls, bilingual warnings and existing-feature regressions remain. Host fixtures do not execute the proprietary RAW pixel algorithm or camera WB processing. macOS builds from one source root do not establish Linux, independent-clone or device acceptance.
+The [current verification directory](verification_7.0.19/README.md) records the actual static, host and complete source-build results. Object/hook counts and User/FWP sizes and hashes come from [release.json](../tools/repro/release.json) and its receipts. Manual WB checks cover conversion, the Custom3 backend, private snapshot and both UI entries; earlier cold-directory negative controls, bilingual warnings and existing-feature regressions remain. Host fixtures do not execute the proprietary RAW pixel algorithm or camera WB processing. macOS builds from one source root do not establish Linux, independent-clone or device acceptance.
 
 Device acceptance must first check both WB entries, the K icon, bilingual numeric controls, Apply feedback, LV color, 4K/24MP JPEGs, new IIQ as-shot WB readback, auto/preset/manual switching and restart persistence. JPEG Only and DE replay after restart, complete bilingual warnings, actual dimensions/content, all orientations, repeated 24MP saves and timings, fresh 4K timing identity, JPEG Only success/failure RAW retention, dual-card failures, Black Ref and shutdown also remain to be checked. A legally obtained matching stock package is required for `tools/repro/bootstrap.py` and `tools/repro/build.py`.
 

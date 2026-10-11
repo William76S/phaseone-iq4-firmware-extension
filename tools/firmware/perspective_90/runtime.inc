@@ -1,0 +1,95 @@
+#include "perspective.h"
+#include "geometry.h"
+#include "sample.h"
+#ifndef IQ4_F1_DISPLAY16_HOST
+#include "../native_runtime_01/self_read.h"
+#include "pins.h"
+#endif
+static unsigned pc90_enabled,pc90_focal;
+static unsigned pc90_status,pc90_retained;
+static int pc90_roll,pc90_pitch;
+unsigned iq4_pc_enabled_90(void){return __atomic_load_n(&pc90_enabled,__ATOMIC_RELAXED);}
+unsigned iq4_pc_focal_90(void){return __atomic_load_n(&pc90_focal,__ATOMIC_RELAXED);}
+void iq4_pc_enable_90(unsigned v){
+ __atomic_store_n(&pc90_enabled,v==1,__ATOMIC_RELAXED);
+ __atomic_store_n(&pc90_status,v==1?PC90_WAIT:PC90_OFF,__ATOMIC_RELAXED);
+}
+void iq4_pc_set_focal_90(unsigned v){if(v>=20&&v<=250)__atomic_store_n(&pc90_focal,v,__ATOMIC_RELAXED);}
+Pc90View iq4_pc_view_90(void){return (Pc90View){__atomic_load_n(&pc90_status,__ATOMIC_RELAXED),
+ __atomic_load_n(&pc90_roll,__ATOMIC_RELAXED),__atomic_load_n(&pc90_pitch,__ATOMIC_RELAXED),
+ __atomic_load_n(&pc90_retained,__ATOMIC_RELAXED)};}
+static void pc90_state(unsigned state){__atomic_store_n(&pc90_status,state,__ATOMIC_RELAXED);}
+static int pc90_read(uintptr_t a,void *b,size_t n){
+#if defined(IQ4_PC_TEST_NATIVE)
+ extern int iq4_pc_test_read(uintptr_t,void*,size_t);return iq4_pc_test_read(a,b,n);
+#elif defined(IQ4_F1_DISPLAY16_HOST)
+ (void)a;(void)b;(void)n;return 0;
+#else
+ return a>=4096&&n<=512&&a<=UINTPTR_MAX-n&&iq4_native_self_read_01(0,a,b,n)==1;
+#endif
+}
+static int pc90_pins(void){
+#if defined(IQ4_PC_TEST_NATIVE)
+ extern int iq4_pc_test_pins(void);return iq4_pc_test_pins();
+#elif defined(IQ4_F1_DISPLAY16_HOST)
+ return 0;
+#else
+ static unsigned checked,valid;
+ if(!checked){unsigned char b[512];valid=1;
+  for(unsigned i=0;i<sizeof pc90_pins_table/sizeof *pc90_pins_table;++i){
+   const Pc90Pin *p=&pc90_pins_table[i];
+   if(p->n>sizeof b||!pc90_read(p->va,b,p->n)||memcmp(b,p->bytes,p->n)){valid=0;break;}
+  }checked=1;
+ }return valid;
+#endif
+}
+static void pc90_fill(uintptr_t surface,F1Rect16 *r,const F1Rect16 *clip){
+ const F1Color16 cyan={255,0,220,255};
+#ifdef IQ4_F1_DISPLAY16_HOST
+ iq4_f1_fixture_fill_16((void*)surface,r,clip,&cyan);
+#else
+ ((void(*)(void*,const F1Rect16*,const F1Rect16*,const F1Color16*))NATIVE_FILL)
+  ((void*)surface,r,clip,&cyan);
+#endif
+}
+/* Run-length rasterisation: one clipped native fill per horizontal/vertical
+ * run, not one per pixel. LCD drawing only; no image ownership is acquired. */
+static void pc90_line(uintptr_t surface,const F1Rect16 *clip,int x0,int y0,int x1,int y1){
+ int dx=x1>x0?x1-x0:x0-x1,dy=y1>y0?y1-y0:y0-y1;
+ int major=dx>=dy,n=major?dx:dy;if(n>800)return;
+ int beginx=x0,beginy=y0,oldx=x0,oldy=y0;
+ for(int i=1;i<=n+1;++i){
+  int x=i<=n?x0+(x1-x0)*i/(n?n:1):oldx,y=i<=n?y0+(y1-y0)*i/(n?n:1):oldy;
+  if(i>n||(major?y!=oldy:x!=oldx)){
+   F1Rect16 r={RECT_VT,beginx<oldx?beginx:oldx,beginy<oldy?beginy:oldy,
+    (beginx<oldx?oldx-beginx:beginx-oldx)+2,(beginy<oldy?oldy-beginy:beginy-oldy)+2};
+   pc90_fill(surface,&r,clip);beginx=x;beginy=y;
+  }oldx=x;oldy=y;
+ }
+}
+static void pc90_draw(uintptr_t lv,uintptr_t surface,const F1Facts16 *f,const Iq4GridGeometry77 *g){
+ if(!iq4_pc_enabled_90())return;
+ unsigned focal=iq4_pc_focal_90();float roll=0,pitch=0;Pc90Plan plan;
+ if(!focal){pc90_state(PC90_LENS);return;}
+ if(f->rotation||f->roi.x||f->roi.y||f->roi.w!=f->engine_w||f->roi.h!=f->engine_h||
+    f->scale_bits!=f->normal_scale_bits||f->animation_active){pc90_state(PC90_ZOOM);return;}
+ if(f->engine_w!=14204||f->engine_h!=10652){pc90_state(PC90_SENSOR);return;}
+ if(!pc90_pins()||!pc90_sample(pc90_read,lv,&roll,&pitch)){pc90_state(PC90_POSE);return;}
+ __atomic_store_n(&pc90_roll,(int)(roll*10+(roll<0?-0.5f:0.5f)),__ATOMIC_RELAXED);
+ __atomic_store_n(&pc90_pitch,(int)(pitch*10+(pitch<0?-0.5f:0.5f)),__ATOMIC_RELAXED);
+ /* Nominal 150MP active area. This is a zero-shift preview approximation,
+  * not a calibrated lens profile. Crop and focal length define the field. */
+ float width=53.4f*g->full.w/f->projected.w,height=40.0f*g->full.h/f->projected.h;
+ if(!pc90_plan(roll,pitch,(float)focal,width,height,&plan)){pc90_state(PC90_ANGLE);return;}
+ F1Rect16 clip=g->full;
+ int right=clip.x+clip.w,bottom=clip.y+clip.h;
+ if(clip.x<g->written.x)clip.x=g->written.x;if(clip.y<g->written.y)clip.y=g->written.y;
+ if(right>g->written.x+g->written.w)right=g->written.x+g->written.w;
+ if(bottom>g->written.y+g->written.h)bottom=g->written.y+g->written.h;
+ clip.w=right-clip.x;clip.h=bottom-clip.y;if(clip.w<=0||clip.h<=0){pc90_state(PC90_WAIT);return;}
+ for(unsigned i=0;i<4;++i){Pc90Point a=plan.point[i],b=plan.point[(i+1)%4];
+  pc90_line(surface,&clip,g->full.x+(int)(a.x*g->full.w),g->full.y+(int)(a.y*g->full.h),
+   g->full.x+(int)(b.x*g->full.w),g->full.y+(int)(b.y*g->full.h));
+ }
+ __atomic_store_n(&pc90_retained,plan.retained_percent,__ATOMIC_RELAXED);pc90_state(PC90_READY);
+}

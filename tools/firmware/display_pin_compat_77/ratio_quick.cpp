@@ -4,6 +4,10 @@
 #include <stdint.h>
 #include <string.h>
 #include <new>
+#include "../perspective_90/perspective.h"
+#ifndef IQ4_RATIO_QUICK_HOST
+#include "../perspective_90/pins.h"
+#endif
 
 /* P1Linux 6.03.21 native UI adapter. The original LV, toolbar controls,
  * properties and their virtual tables retain their stock identity. Only our
@@ -23,7 +27,7 @@ struct Quick {
     Quick *next;
     uintptr_t hold_session;
     uint32_t hold_start;
-    bool hold_seen,constructed,attached,destroying;
+    bool hold_seen,constructed,attached,destroying,perspective;
 };
 static Quick *first;
 /* 0xb84c28 contains the native offset-to-top/RTTI followed by 51 slots.
@@ -61,7 +65,7 @@ static uintptr_t immutable(uintptr_t p) {return quick_test_word(p);}
 static bool pins() {return quick_test_pins();}
 static void *allocate(size_t n) {return quick_test_new(n);}
 static void release(void *p) {quick_test_delete(p);}
-static void button_ctor(void *p) {quick_test_button_ctor(p,150,100,false);}
+static void button_ctor(void *p,int height) {quick_test_button_ctor(p,150,height,false);}
 static void button_dtor(void *p) {quick_test_button_dtor(p);}
 static Rect background(void *p,void *s,const Rect *d,const Rect *c) {return quick_test_background(p,s,d,c);}
 static void icon_ctor(void *p,void *r,uint32_t id,const Color *fg) {static const Color transparent={0,0,0,0};quick_test_icon_ctor(p,30,30,r,id,true,fg,&transparent);}
@@ -90,7 +94,7 @@ static bool pins() {
 }
 static void *allocate(size_t n) {return ::operator new(n);}
 static void release(void *p) {::operator delete(p);}
-static void button_ctor(void *p) {((void(*)(void*,int32_t,int32_t,bool))0x4aee7c)(p,150,100,false);}
+static void button_ctor(void *p,int height) {((void(*)(void*,int32_t,int32_t,bool))0x4aee7c)(p,150,height,false);}
 static void button_dtor(void *p) {((void(*)(void*))0x4aef54)(p);}
 static Rect background(void *p,void *s,const Rect *d,const Rect *c) {return ((Rect(*)(void*,void*,const Rect*,const Rect*))0x4af054)(p,s,d,c);}
 static void icon_ctor(void *p,void *r,uint32_t id,const Color *fg) {static const Color transparent={0,0,0,0};((void(*)(void*,int32_t,int32_t,void*,uint32_t,bool,const Color*,const Color*))0x4adc18)(p,30,30,r,id,true,fg,&transparent);}
@@ -146,7 +150,7 @@ static void dispose(Quick *q) {
 static void complete_dtor(void *p) {dispose((Quick*)p);}
 static void deleting_dtor(void *p) {dispose((Quick*)p);release(p);}
 static void observer_dtor(void*) {}
-static void refresh(Quick *q) {visible(q->check,iq4_f1_mode_get_01()!=0);}
+static void refresh(Quick *q) {visible(q->check,q->perspective?iq4_pc_enabled_90()!=0:iq4_f1_mode_get_01()!=0);}
 
 /* Native UiWidget paint returns a 24-byte Rectangle through A64 hidden x8.
  * This C++ return type intentionally preserves that ABI and the native clip. */
@@ -159,6 +163,19 @@ static Rect draw(void *p,void *s,const Rect *d,const Rect *c) {
      * Keep the 70px center glyph between them, including the border. */
     const int32_t x=d->x+(d->width-70)/2,y=d->y+(d->height-44)/2;
     const Color ink={255,224,224,224},shade={255,112,112,112};
+    if(q->perspective) {
+        /* Converging building edges, distinct from the rectangular ratio icon. */
+        Rect roof={0xb73b98,x+16,y,38,3},floor={0xb73b98,x+4,y+42,62,3};
+        fill(s,&roof,c,&ink);fill(s,&floor,c,&ink);
+        for(int row=0;row<14;++row){int step=12*row/13;
+            Rect left={0xb73b98,x+16-step,y+row*3,3,4};
+            Rect right={0xb73b98,x+51+step,y+row*3,3,4};
+            fill(s,&left,c,&ink);fill(s,&right,c,&ink);
+        }
+        const Rect grid[3]={{0xb73b98,x+33,y+3,3,39},{0xb73b98,x+14,y+14,44,2},{0xb73b98,x+10,y+28,52,2}};
+        for(const auto &line:grid)fill(s,&line,c,&shade);
+        return out;
+    }
     const Rect boxes[6]={{0xb73b98,x,y,70,2},{0xb73b98,x,y+42,70,2},
         {0xb73b98,x,y+2,2,40},{0xb73b98,x+68,y+2,2,40},
         {0xb73b98,x+2,y+2,66,9},{0xb73b98,x+2,y+33,66,9}};
@@ -172,7 +189,8 @@ static void notification(void *o,void *sender,void *event,unsigned tag) {
     if(kind==1) {
         /* Native Tap is released before350ms; Hold requires>500ms. The
          * factory recognizer therefore never emits Tap on Hold release. */
-        q->hold_seen=false;iq4_f1_toggle_on_ui_01();refresh(q);invalidate(q->button);
+        q->hold_seen=false;
+        if(q->perspective)iq4_pc_enable_90(!iq4_pc_enabled_90());else iq4_f1_toggle_on_ui_01();refresh(q);invalidate(q->button);
     } else if(kind==32) {
         const uintptr_t session=get<uintptr_t>(event,8);
         if(!pointer((void*)session))return;
@@ -180,7 +198,7 @@ static void notification(void *o,void *sender,void *event,unsigned tag) {
         if(q->hold_seen&&q->hold_session==session&&q->hold_start==start)return;
         q->hold_seen=true;q->hold_session=session;q->hold_start=start;
         if(popup_in_stack(q))return;
-        q->root=iq4_f1_quick_menu_root_on_ui_01();
+        q->root=q->perspective?iq4_pc_menu_root_90():iq4_f1_quick_menu_root_on_ui_01();
         if(!q->root)return;
         if(!q->popup) {
             void *p=allocate(0x4b8);
@@ -201,17 +219,26 @@ static void tables() {
 }
 }
 
-extern "C" void iq4_ratio_quick_append_on_ui_01(void *stack,void *stock,void *lv) {
+static void append_quick(void *stack,void *stock,void *lv,bool perspective) {
     if(!pins()||!pointer(stack)||!pointer(stock)||!pointer(lv))return;
     if(get<uintptr_t>(stack)!=0xb8b3f8||get<uintptr_t>(stock)!=0xb8c7b0||get<uintptr_t>(lv)!=0xb9a9d8)return;
     void *manager=(void*)get<uintptr_t>(lv,0xb0),*resource=(void*)get<uintptr_t>(stock,0xa0);
     if(!pointer(manager)||get<uintptr_t>(manager)!=0xb8f358||!pointer(resource))return;
-    for(Quick *p=first;p;p=p->next)if(p->lv==lv)return;
-    void *root=iq4_f1_quick_menu_root_on_ui_01();if(!root)return;
+    if(perspective) {
+        /* Native vertical stack reserves y = gap + sum(visible height + gap).
+         * With all three original 100px controls and our 80px control, gap<=20
+         * keeps the bottom <=480. The hidden exposure scale keeps its slot. */
+        int gap=get<int>(stack,0x224);if(gap<0||gap>20||get<void*>(lv,0x380)!=stock)return;
+#ifndef IQ4_RATIO_QUICK_HOST
+        for(const auto &pin:pc90_pins_table)if(memcmp((const void*)pin.va,pin.bytes,pin.n))return;
+#endif
+    }
+    for(Quick *p=first;p;p=p->next)if(p->lv==lv&&p->perspective==perspective)return;
+    void *root=perspective?iq4_pc_menu_root_90():iq4_f1_quick_menu_root_on_ui_01();if(!root)return;
     tables();Quick *q=(Quick*)allocate(sizeof(Quick));memset(q,0,sizeof *q);
-    q->lv=lv;q->stack=stack;q->manager=manager;q->root=root;
+    q->lv=lv;q->stack=stack;q->manager=manager;q->root=root;q->perspective=perspective;
     try {
-        button_ctor(q->button);q->constructed=true;
+        button_ctor(q->button,perspective?80:100);q->constructed=true;
         put<uintptr_t>(q->button,0,(uintptr_t)&button_table[2]);
         q->observer={observer_table,q};
         static const Color blue={255,0,174,239},gray={255,128,128,128};
@@ -226,6 +253,9 @@ extern "C" void iq4_ratio_quick_append_on_ui_01(void *stack,void *stock,void *lv
         q->next=first;first=q;
     } catch(...) {dispose(q);release(q);throw;}
 }
+
+extern "C" void iq4_ratio_quick_append_on_ui_01(void *stack,void *stock,void *lv) {append_quick(stack,stock,lv,false);}
+extern "C" void iq4_pc_quick_append_90(void *stack,void *stock,void *lv) {append_quick(stack,stock,lv,true);}
 
 extern "C" void iq4_ratio_quick_cleanup_on_ui_01(void *lv) {
     Quick *q=first;

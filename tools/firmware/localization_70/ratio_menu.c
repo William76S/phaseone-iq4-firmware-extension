@@ -250,6 +250,8 @@ void *iq4_f1_quick_menu_root_on_ui_01(void) {
     return ensure_menu(1);
 }
 
+#include "../perspective_90/menu.inc"
+
 void iq4_f1_before_native_menu_04(void *selector, void *root, uintptr_t return_pc) {
     uintptr_t s = (uintptr_t)selector, parent = (uintptr_t)root, manager;
     uint32_t title;

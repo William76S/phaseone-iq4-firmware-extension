@@ -427,6 +427,42 @@
         "The host .cube implementation has zero objects or hooks in the current production recipes.",
         "Camera LUT import, camera LUT menus and JPEG LUT application are unimplemented. Host parsing/interpolation tests do not establish a camera feature."
       ]
+    },
+    {
+      "id": "perspective-guide",
+      "title": "Perspective Guide test on the left Live View toolbar",
+      "scope": "production",
+      "summary": "Preview-only projected crop guide from cached native roll/pitch and manual focal length; no saved image transformation.",
+      "sources": [
+        "tools/firmware/ratio_landscape_78/display.c",
+        "tools/firmware/display_pin_compat_77/ratio_quick.cpp",
+        "tools/firmware/double_exposure_quick_74/quick_wrapper.S",
+        "tools/firmware/localization_70/ratio_menu.c"
+      ],
+      "headers": [
+        "tools/firmware/perspective_90/perspective.h",
+        "tools/firmware/perspective_90/geometry.h",
+        "tools/firmware/perspective_90/sample.h",
+        "tools/firmware/perspective_90/runtime.inc",
+        "tools/firmware/perspective_90/menu.inc",
+        "tools/firmware/perspective_90/pins.h"
+      ],
+      "tests": [
+        "tools/firmware/perspective_90/test_display.c",
+        "tools/firmware/perspective_90/test_menu.c",
+        "tools/firmware/perspective_90/test_quick.cpp"
+      ],
+      "symbol_prefixes": [
+        "iq4_pc_"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py"
+      ],
+      "limitations": [
+        "Test firmware; no current hardware acceptance.",
+        "Cached native pose without sensor timestamps; manual focal, nominal 150MP sensor, zero-shift model, normal landscape view only.",
+        "LV guide only; no photo correction, RAW metadata or automatic crop."
+      ]
     }
   ]
 }

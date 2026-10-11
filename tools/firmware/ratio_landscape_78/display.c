@@ -97,13 +97,13 @@ static int64_t map_unclipped_77(int32_t edge,int32_t base,int32_t complete,
     return q;
 }
 
-static enum F1Reason16 plan77(const F1Facts16 *f,unsigned mode,F1Plan16 *p,Iq4GridGeometry77 *g) {
+static enum F1Reason16 plan77(const F1Facts16 *f,unsigned mode,F1Plan16 *p,Iq4GridGeometry77 *g,int native_frame) {
     int32_t ow,oh,pw,ph,kx,ky,kw,kh,xskip,yskip;uint32_t rn,rd;
     float sx,sy,scale;F1Rect16 expected,written;uint64_t source_bytes,dest_bytes;
     int32_t sw,sh;
     if(g){g->full.w=0;g->full.h=0;}
     if(!p)return F1_SHAPE16;clear_plan(p);
-    if(mode==0)return F1_OFF16;
+    if(mode==0&&!native_frame)return F1_OFF16;
     if(mode>=IQ4_RATIO_MASK_MODE_COUNT)return F1_BAD_MODE16;
     if(!f||!shape(&f->destination)||!shape(&f->projected)||!shape(&f->clip)||
        !shape(&f->roi)||!shape(&f->surface_bounds))return F1_SHAPE16;
@@ -183,6 +183,7 @@ static enum F1Reason16 plan77(const F1Facts16 *f,unsigned mode,F1Plan16 *p,Iq4Gr
         return F1_COVERAGE16;
     rn=mode==1?65u:mode==2?16u:mode==3?3u:mode==4?1u:mode==5?5u:mode==6?7u:mode==7?21u:17u;
     rd=mode==1?24u:mode==2?9u:mode==3?2u:mode==4?1u:mode==5?4u:mode==6?6u:mode==7?9u:6u;
+    if(native_frame){rn=(uint32_t)f->source_w;rd=(uint32_t)f->source_h;}
     if(f->rotation==90||f->rotation==270){uint32_t t=rn;rn=rd;rd=t;}
     if(f->roi.x==0&&f->roi.y==0&&f->roi.w==f->engine_w&&
        f->roi.h==f->engine_h&&f->scale_bits==f->normal_scale_bits&&
@@ -260,9 +261,9 @@ static enum F1Reason16 plan77(const F1Facts16 *f,unsigned mode,F1Plan16 *p,Iq4Gr
     return F1_DRAW16;
 }
 
-enum F1Reason16 iq4_f1_plan_16(const F1Facts16 *f,unsigned m,F1Plan16 *p){return plan77(f,m,p,0);}
+enum F1Reason16 iq4_f1_plan_16(const F1Facts16 *f,unsigned m,F1Plan16 *p){return plan77(f,m,p,0,0);}
 int iq4_ratio_grid_geometry_77(const F1Facts16*f,unsigned m,Iq4GridGeometry77*g){
- F1Plan16 p;return g&&plan77(f,m,&p,g)==F1_DRAW16&&g->full.w>0&&g->full.h>0;
+ F1Plan16 p;return g&&plan77(f,m,&p,g,0)==F1_DRAW16&&g->full.w>0&&g->full.h>0;
 }
 static uint32_t u32(uintptr_t p) {uint32_t v;__builtin_memcpy(&v,(const void*)p,4);return v;}
 #ifdef IQ4_F1_DISPLAY16_HOST
@@ -293,12 +294,14 @@ static F1Rect16 rect(uintptr_t p) {F1Rect16 r;__builtin_memcpy(&r,(const void*)p
 /* Own-memory fixture only; never linked into target payload. */
 extern void iq4_f1_fixture_fill_16(void*,const F1Rect16*,const F1Rect16*,const F1Color16*);
 #endif
+#include "../perspective_90/runtime.inc"
 void iq4_f1_after_stock_draw_16(const F1Call16 *c) {
     unsigned mode=iq4_f1_mode_get_01(),opacity=iq4_f1_opacity_get_01(),i;uintptr_t s,lv,surface,engine,draw,manager,provider;
     F1Facts16 f;F1Plan16 plan;F1Color16 black={0,0,0,0};Iq4GridGeometry77 geometry;
     enum F1Reason16 reason;
     grid_clear77();
-    if(mode==0||mode>=IQ4_RATIO_MASK_MODE_COUNT||opacity>100u||!c){return;}
+    if(iq4_pc_enabled_90())pc90_state(PC90_WAIT);
+    if((mode==0&&!iq4_pc_enabled_90())||mode>=IQ4_RATIO_MASK_MODE_COUNT||opacity>100u||!c){return;}
     s=c->caller_sp;
     /* Exact BL provenance plus native on-stack objects. No fake external owner.
      * The stack belongs to the active original LV callback for this call only. */
@@ -333,8 +336,10 @@ void iq4_f1_after_stock_draw_16(const F1Call16 *c) {
     if(f.rotation!=u32(lv+0x1b0)){return;}
     f.scale_bits=u32(lv+0x190);f.normal_scale_bits=u32(lv+0x194);
     f.animation_active=*(const uint8_t*)(lv+0x138);f.countdown=u32(lv+0x1b8);
-    reason=plan77(&f,mode,&plan,&geometry);
+    reason=plan77(&f,mode,&plan,&geometry,mode==0);
     if(reason!=F1_DRAW16)return;
+    pc90_draw(lv,surface,&f,&geometry);
+    if(mode==0)return;
     if(geometry.full.w>0&&geometry.full.h>0){
         uintptr_t grid=ptr(lv+0xd48),parent=ptr(s+0x28);
         if(grid&&!(grid&7)&&ptr(grid)==0xba6540&&ptr(grid+8)==lv&&

@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.0.21",
-    "revision": "left-toolbar-native-type",
-    "app_version": "7.00.21",
-    "system_version": "9.00.21",
+    "project_version": "7.0.22",
+    "revision": "perspective-105mm",
+    "app_version": "7.00.22",
+    "system_version": "9.00.22",
     "date": "2026-10-12",
     "User_bytes": 14509696,
-    "User_sha256": "187dbafa9d9cb9b42d4d8a4e2ecded34d8f3f4ee0a5978133bdccf038430bb7c",
+    "User_sha256": "0ca3494acca83febf9b603a40c66fb1b731177d69f3103d4cbe66e36e29d6973",
     "FWP_bytes": 14510771,
-    "FWP_sha256": "332bd708f5a3b160fc93fa2a302ddc622f8e33bd553c78a9f7155ef20cef86db",
+    "FWP_sha256": "4943c4d2d894d14b6ed9a6ce6c8a98493f7b3dc4eddbdfb52811c563d142ee4b",
     "compiled_objects": 174,
     "hardware_acceptance": false
   },
@@ -20,7 +20,7 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.0.21/SOURCE_BUILD.json",
+    "record": "docs/verification_7.0.22/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
     "validation_status": "Development and default complete builds passed in two fresh macOS arm64 outputs; all 174 objects/User/FWP match; no independent clone/Linux/device acceptance claim",
@@ -408,7 +408,7 @@
     "perspective_guide_preview": {
       "implementation": "linked_test",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending; 7.0.20 user reports absent entry; 7.0.21 corrects actual left IconButton type and nested resource",
+      "current_release_hardware_acceptance": "pending for 105mm; prior user reports preview only and missing 105mm",
       "entry": "Left LV drawer alongside native WB/Auto/exposure scale; tap toggles with blue dot, hold opens focal settings",
       "settings": "RAM only; reboot disables and clears focal selection",
       "tilt_source": "Existing native level roll/pitch cache; typed bounded reads, double-read consistency; no independent freshness timestamp",
@@ -427,6 +427,7 @@
         80,
         90,
         100,
+        105,
         110,
         120,
         135,
@@ -446,8 +447,9 @@
         "Tilt sign and accuracy pending device test"
       ],
       "record": "docs/verification_7.0.19/PERSPECTIVE_GUIDE.json",
-      "left_UI_adapter_record": "docs/verification_7.0.21/NATIVE_LEFT_SHORTCUT.json",
-      "left_UI_negative_control": "docs/verification_7.0.21/PREVIOUS_LEFT_REJECTION.json"
+      "left_UI_adapter_record": "docs/verification_7.0.22/NATIVE_LEFT_SHORTCUT.json",
+      "left_UI_negative_control": "docs/verification_7.0.21/PREVIOUS_LEFT_REJECTION.json",
+      "live_image_warp": false
     },
     "LV_shortcut_runtime_pins": {
       "implementation": "linked",
@@ -455,7 +457,7 @@
       "current_release_hardware_acceptance": "pending",
       "root_cause": "Shared quick pin window at0x4e12c8 includes existing JPEG Only mode hook at0x4e12f8; old runtime validator only accepted grid hook.",
       "correction": "Accept only exact BL from bound original instruction to current linked iq4_capture_mode_show_79, other bytes unchanged",
-      "record": "docs/verification_7.0.21/LINKED_SHORTCUT_PINS.json",
+      "record": "docs/verification_7.0.22/LINKED_SHORTCUT_PINS.json",
       "negative_control": "docs/verification_7.0.20/PREVIOUS_USER_REJECTION.json",
       "device_feedback": {
         "evidence_level": "user_reported_device_failure",
@@ -513,14 +515,14 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "left_LV_IconButton_resource_adapter_host_verified_device_pending",
+    "status": "105mm_focal_added_host_verified_preview_only",
     "host_groups": 33,
-    "tool_tests": 57,
+    "tool_tests": 0,
     "production_objects": 174,
     "production_hooks": 101,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "hardware_observation": "User photo after 7.0.20 delivery: native WB and Auto only, no Perspective Guide; right drawer not established by this photo. 7.0.21 device confirmation pending.",
+    "hardware_observation": "User reports preview only and missing 105mm after 7.0.21 delivery. No current 7.0.22 hardware acceptance.",
     "diagnostic_tests": 0,
     "historical_diagnostic_tests": {
       "release": "7.0.7",
@@ -563,7 +565,8 @@
     "previous_release_user_reported_device_failure": true,
     "actual_linked_manual_WB_runtime_windows": 134,
     "native_UI_emulation": "docs/verification_7.0.14/NATIVE_UI_EMULATION.json",
-    "left_shortcut_native_emulation": "docs/verification_7.0.21/NATIVE_LEFT_SHORTCUT.json"
+    "left_shortcut_native_emulation": "docs/verification_7.0.22/NATIVE_LEFT_SHORTCUT.json",
+    "tool_tests_note": "Not rerun: build tools unchanged; 57 passed in 7.0.21."
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {

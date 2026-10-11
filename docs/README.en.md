@@ -2,9 +2,9 @@
 
 Source-built extensions add manual white balance, composition masks, JPEG card storage, native Dual EXP adjustment, two-shot overlay/compositing and internal H.264/MP4 recording. This repository does not contain the proprietary camera source. Extensions link into the exact User binary from XFSystem 8.02.0 / P1Linux 6.03.21; the package replaces User only.
 
-**Current fix candidate: 7.0.21 · 2026-10-12**, P1Linux/IQ 7.00.21 / System 9.00.21. Fixes the missing left-side Perspective Guide entry by checking the actual native IconButton type and obtaining its resource through the owned IconControl. Existing right-side features and the Auto exposure-scale layout remain. Native-constructor and linked-adapter emulation pass; **physical display and touch confirmation remain pending**. The guide only draws a preview, without transforming saved photos.
+**Current test build: 7.0.22 · 2026-10-12**, P1Linux/IQ 7.00.22 / System 9.00.22. Adds the missing 105mm focal setting and retains the left-toolbar fix. **Perspective Guide currently draws an LV guide only: neither the live image nor saved JPEGs are perspective-corrected.**
 
-[Release](RELEASE_7.0.21.md) · [Installation and recovery](../deploy/iq4_7.0.21/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Manual WB guide](features/manual-white-balance.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
+[Release](RELEASE_7.0.22.md) · [Installation and recovery](../deploy/iq4_7.0.22/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Manual WB guide](features/manual-white-balance.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
 
 ## Features
 

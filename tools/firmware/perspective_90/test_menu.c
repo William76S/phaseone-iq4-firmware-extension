@@ -18,9 +18,11 @@ enum Iq4RatioSettingsResult iq4_ratio_settings_load_01(struct Iq4RatioMaskSettin
 enum Iq4RatioSettingsResult iq4_ratio_settings_save_01(const struct Iq4RatioMaskSettings*v){(void)v;return 0;}
 static int chinese;
 int iq4_l10n_host_chinese_70(void){return chinese;}
-int main(void){char b[128];void*r=iq4_pc_menu_root_90();assert(r&&r==iq4_pc_menu_root_90()&&children==27);
+int main(void){char b[128];void*r=iq4_pc_menu_root_90();assert(r&&r==iq4_pc_menu_root_90()&&children==28);
  assert(*(uint32_t*)((char*)r+0x14)==IQ4_L10N_PERSPECTIVE90);
- for(unsigned i=0;i<22;++i){pc90_activate(pc90_lenses[i]);assert(focal==pc90_focals[i]);assert(!strcmp(pc90_value(pc90_lenses[i],b,sizeof b),"Selected"));}
+ for(unsigned i=0;i<PC90_FOCAL_COUNT;++i){pc90_activate(pc90_lenses[i]);assert(focal==pc90_focals[i]);assert(!strcmp(pc90_value(pc90_lenses[i],b,sizeof b),"Selected"));}
+ assert(!strcmp(pc90_name(pc90_lenses[14],b,sizeof b),"105 mm"));
+ pc90_activate(pc90_lenses[14]);assert(focal==105);
  pc90_activate(pc90_rows[0]);assert(enabled);pc90_activate(pc90_rows[0]);assert(!enabled);
  chinese=1;assert(!strcmp(pc90_name(r,b,sizeof b),"透视辅助"));assert(!strcmp(pc90_name(pc90_lens_menu,b,sizeof b),"镜头焦距"));
  view=(Pc90View){PC90_READY,-15,120,80};assert(!strcmp(pc90_value(pc90_rows[2],b,sizeof b),"-1.5 deg"));

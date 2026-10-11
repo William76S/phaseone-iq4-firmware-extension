@@ -2,7 +2,7 @@
 
 Source-built extensions add manual white balance, composition masks, JPEG card storage, native Dual EXP adjustment, two-shot overlay/compositing and internal H.264/MP4 recording. This repository does not contain the proprietary camera source. Extensions link into the exact User binary from XFSystem 8.02.0 / P1Linux 6.03.21; the package replaces User only.
 
-**Current diagnostic build: 7.0.24 · 2026-10-12**, P1Linux/IQ 7.00.24 / System 9.00.24. The user reports uncorrected JPEG Only replay in 7.0.23. This build distinguishes actual capture angle and zero-angle passthrough from a corrected save; the image-result problem is not yet resolved. The existing pitch-only JPEG transform remains, with RAW and roll unchanged.
+**Current version: 7.0.24 · 2026-10-12**, P1Linux/IQ 7.00.24 / System 9.00.24. The user confirms that JPEG straightening now works in this version. The [device feedback](verification_7.0.24/DEVICE_USER_REPORT.json) is recorded separately from host checks; the on-card JPEG and device package hash have not been independently inspected. This build also distinguishes the actual capture angle and zero-angle passthrough from a corrected save. Correction is pitch-only; RAW and roll remain unchanged.
 
 [Release](RELEASE_7.0.24.md) · [Installation and recovery](../deploy/iq4_7.0.24/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Manual WB guide](features/manual-white-balance.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
 

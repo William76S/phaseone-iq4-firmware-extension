@@ -17,13 +17,13 @@
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
 
-当前开发候选 **7.0.18**，P1Linux/IQ7.00.18、System9.00.18、日期2026-10-12。新增原WB菜单中的上次吸管色温/色调只读页面，原厂LV/回放完成事件的RGB值经原厂模型换算；本次开机尚未取样不读取预设冒充。实现和精确调用点见[吸管读数研究](../analysis/firmware/wb_pick_readout_88/README.md)。保留冷启动JPEG补扫和同名IIQ记录JPG标记修复。[原因与生产入口](../analysis/firmware/jpeg_cold_wakeup_87/README.md)、[当前验证](verification_7.0.18/README.md)。没有相机访问，设备验收待确认。保留7.0.15的17:6：配置ID8追加，降级至7.0.14前要先保存旧比例，再调整一次透明度，确保备份也兼容。
+当前版本 **7.0.24**，P1Linux/IQ7.00.24、System9.00.24、日期2026-10-12。用户已确认JPEG俯仰拉正工作，见[设备反馈](verification_7.0.24/DEVICE_USER_REPORT.json)与[当前验证](verification_7.0.24/README.md)。本版区分本张拍摄角度、零俯仰直通和后续LV读数，不混用实时姿态。其他参数和卡组合仍需分别验收。自动校正接入点在 `tools/firmware/perspective_90/`、`capture_capacity_70/storage_runtime.cpp` 与 `jpeg_only_retire_75/receipt.cpp`，先读[模块说明](../tools/firmware/perspective_90/README.md)。保留手动WB步进、吸管读数、JPEG冷启动补扫和17:6遮罩。构建身份以release.json为准，不用旧版设备反馈代替当前结果。
 
-先读[手动白平衡合同](features/manual-white-balance.md)：原Custom3枚举7显示Manual／手动，当前WB图标显示K。LV已有WB入口与IQ Settings各持有独立原厂菜单树，共用草稿／后端。色温2500–10000 K、100 K步进；色调−30至+30、步进1，按原厂内部−1000位移尺度映射，不承诺其他软件刻度等价。加减和长按不写设置，Apply经原厂SettingsHandlers队列执行，待设置事务完成并核对当前WB及Custom3的RAM读回。正在应用、已应用和失败要区分；已应用没有存储确认或重启持久化证明。写入前必须成功创建不可覆盖的私有原值快照。单色、未知或表不可用显示不可用，保留原厂WB控件。实现为 `tools/firmware/manual_white_balance_84/`，实际生产连接须用recipes、spec与本版链接收据交叉核对。
+先读[手动白平衡合同](features/manual-white-balance.md)：原Custom3枚举7显示Manual／手动，当前WB图标显示K。LV已有WB入口与IQ Settings各持有独立原厂菜单树，共用草稿／后端。色温2500–10000 K、步进10／50／100 K；色调−30至+30、步进0.1／0.5／1，按原厂内部−1000位移尺度映射，不承诺其他软件刻度等价。加减和长按不写设置，Apply经原厂SettingsHandlers队列执行，待设置事务完成并核对当前WB及Custom3的RAM读回。正在应用、已应用和失败要区分；已应用没有存储确认或重启持久化证明。写入前必须成功创建不可覆盖的私有原值快照。单色、未知或表不可用显示不可用，保留原厂WB控件。实现为 `tools/firmware/manual_white_balance_84/`，实际生产连接须用recipes、spec与本版链接收据交叉核对。
 
 普通JPEG仍仅4K/24MP（扩展值0/2），8K退役；经完整校验的旧v1值1只读加载为4K，后续成功setter才原子保存并备份。24MP一次完整RAW ROI走原厂小倍率，14204×10652目标5660×4245，长边≥11320准入，Sensor+及历史IIQ重新加载不支持。
 
-冷启动补扫接口先stat/opendir目录，不能传入带`/*.*`的路径；JPEG筛选由扩展负责。旧测试替身曾错误接受通配符并掩盖实机失败。本版需先读[冷启动扫描依据](../analysis/firmware/jpeg_cold_scan_83/README.md)和[本版说明](RELEASE_7.0.18.md)；实现是`stock_jpeg_gallery_55/cold_scan.inc`，实际接入源为`double_exposure_gallery_78/gallery.cpp`。核对真实枚举合同、搜索句柄、有效目录字符串、重试和范围。格式限制提示见`capture_mode_coupling_79`；使用原厂800×480逻辑canvas重排既有控件、显式换行并隐藏空错误编号，原厂RAW模式门控与确认关闭事件保持。
+冷启动补扫接口先stat/opendir目录，不能传入带`/*.*`的路径；JPEG筛选由扩展负责。旧测试替身曾错误接受通配符并掩盖实机失败。本版需先读[冷启动扫描依据](../analysis/firmware/jpeg_cold_scan_83/README.md)和[冷启动补扫唤醒说明](../analysis/firmware/jpeg_cold_wakeup_87/README.md)；实现是`stock_jpeg_gallery_55/cold_scan.inc`，实际接入源为`double_exposure_gallery_78/gallery.cpp`。核对真实枚举合同、搜索句柄、有效目录字符串、重试和范围。格式限制提示见`capture_mode_coupling_79`；使用原厂800×480逻辑canvas重排既有控件、显式换行并隐藏空错误编号，原厂RAW模式门控与确认关闭事件保持。
 
 7.0.10加入的优化保留：24MP的有界RGBA字节1/2/3打包、mono行复制及完整consumer fence后的无旋转描述符交换；旋转不走交换捷径。4K原厂像素packer、RAW解码、校准、Black Ref、native processing和质量100保持。JPEG耗时13行含RGB/mono打包，最近普通4K/24MP结果冻结mode；4K用准确新拍收据/原厂job只读匹配。渲染包含解码/缓存/处理/打包，父子项不能相加。
 
@@ -90,7 +90,7 @@ python3 tools/repro/build.py --jobs 4
 
 | 当前可继续修改的机内实现 | 还不能据此声称完成的功能 |
 | --- | --- |
-| Manual／手动WB原厂Custom3后端及两处UI、Ratio Mask、辅助线、原厂 Dual EXP 曝光差、XQD/SD 4K/24MP JPEG 与存储联动、两张叠加及合成 JPEG、764p/480p H.264 MP4、中文/容量显示。具体入口见模块地图。 | `src/core` 已有 LUT、重采样等主机算法，不代表机内 `.cube` 导入或历史IIQ/全部格式的大尺寸JPEG已接入；24MP新拍缓存路径有独立范围和待验收条件；旧8K已退出当前生产入口。 |
+| 拍摄后JPEG俯仰校正、Manual／手动WB原厂Custom3后端及两处UI、Ratio Mask、辅助线、原厂 Dual EXP 曝光差、XQD/SD 4K/24MP JPEG 与存储联动、两张叠加及合成 JPEG、764p/480p H.264 MP4、中文/容量显示。具体入口见模块地图。 | `src/core` 已有 LUT、重采样等主机算法，不代表机内 `.cube` 导入或历史IIQ/全部格式的大尺寸JPEG已接入；24MP新拍缓存路径有独立范围和待验收条件；旧8K已退出当前生产入口。 |
 | JPEG Only 成功发布后清理本次临时 RAW；回放与 JPEG worker 的重试/登记；RAW 模式与输出格式限制。 | Capture One 收到原厂 IIQ，不代表新增 JPEG 联机通知/下载或无卡 JPEG 输出已适配。 |
 | 原厂 RAW 与 Black Ref 流程保留，主机检查覆盖拍摄分类和删除条件。 | 主机模拟不能证明当前相机动态范围、Black Ref 实拍或某个 XF 实体快门路径已经验收。 |
 

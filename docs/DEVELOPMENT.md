@@ -16,6 +16,8 @@ IQ4 后背运行 Linux。原厂 **User 应用**负责菜单、显示、拍摄协
 
 | 功能 | 源码入口 | 关注点 |
 | --- | --- | --- |
+| JPEG俯仰校正 | `tools/firmware/perspective_90/`、`tools/firmware/jpeg_only_retire_75/receipt.cpp`、`tools/firmware/capture_capacity_70/storage_runtime.cpp` | 拍摄角度/开关/焦距冻结、独立RGB重采样、原厂JPEG编码前接入；RAW和滚转不改。 |
+| 手动白平衡与吸管读数 | `tools/firmware/manual_white_balance_84/`、`analysis/firmware/wb_pick_readout_88/` | 原厂Custom3后端、两处菜单、步进、Apply队列及实际取样记录。 |
 | 比例遮罩 | `tools/firmware/ratio_landscape_78/`、`tools/firmware/ratio_grid_77/`、`src/runtime/ratio_mask_settings.c` | 有效构图区域、LV 放大和配置保存；只修改显示。 |
 | Dual EXP | `src/display/dual_exposure.cpp` | 原厂曝光差配置、两次拍摄与融合、快门上限、按钮对齐；实际连接成员以构建清单为准。 |
 | JPEG 与存储 | `tools/firmware/jpeg_8k_80/`、`tools/firmware/jpeg_24_opt_82/pack.h`、`tools/firmware/capture_capacity_70/storage_runtime.cpp`、`tools/firmware/stock_storage_router_55/`、`tools/firmware/jpeg_only_retire_75/` | 4K原厂渲染及只读计时、24MP小倍率与有界打包、完整consumer fence后无旋转描述符交换、卡策略和成功发布后清理。 |
@@ -35,7 +37,7 @@ IQ4 后背运行 Linux。原厂 **User 应用**负责菜单、显示、拍摄协
 
 历史 7.0 源码构建修订将旧 OpenH264 对象中的个人调试目录映射为相对路径。该版新旧 User 已核实仅扩展校验区域内 59 字节不同，macOS arm64 的三个独立源码目录重编译全部 166 个对象，逐对象、User 和 FWP 一致；记录保存在 `docs/verification_7.0/`。
 
-当前候选 **7.0.11**，P1Linux/IQ7.00.11、System9.00.11，2026-10-12。本版只修冷启动JPEG回放补扫与中英文模式提示；开发与默认完整源码构建各170对象／88 hooks、各7检查通过，逐对象/User/FWP一致；25正式主机组及57工具测试通过，结果见[双构建](verification_7.0.11/SOURCE_BUILD.json)与[主机检查](verification_7.0.11/CURRENT_HOST_TESTS.json)。两全新输出来自同一macOS源码根，不是独立克隆或Linux验证。本轮只离线开发，7.0.11冷启动回放和提示布局尚无设备验收；7.0.9用户报告24MP成功/9781ms属于旧版反馈。
+当前版本 **7.0.24**，P1Linux/IQ7.00.24、System9.00.24，2026-10-12。34组正式主机检查通过；两次全新输出的完整构建各174对象、101 hooks、1045个原件窗口，逐对象/User/FWP一致，见[构建](verification_7.0.24/SOURCE_BUILD.json)与[主机检查](verification_7.0.24/CURRENT_HOST_TESTS.json)。这是同一macOS源码根的复建，不代表独立克隆或Linux验证。用户已确认JPEG拉正工作，[实机反馈](verification_7.0.24/DEVICE_USER_REPORT.json)与主机结果分别记录；其他功能组合未由此自动获得验收。
 
 冷启动补扫的原厂文件枚举合同是目录而非通配符路径：FindFirst先stat/opendir，不能传`目录/*.*`。扩展负责候选扩展名筛选。检查不能再用默许通配符的替身；应在真实目录或严格目录替身上验证旧调用失败、当前调用成功。补扫仍在原厂JPEG线程空闲时运行，卡忙/目录未就绪保留重试，只扫描当前照片目录。搜索句柄不存在时即使FindFirst返回非零也保留重试；只比较有效目录字符串及终止NUL，不依赖其后内存。实现由`double_exposure_gallery_78/gallery.cpp`接入`stock_jpeg_gallery_55/cold_scan.inc`，原厂与负对照依据见[jpeg_cold_scan_83](../analysis/firmware/jpeg_cold_scan_83/README.md)。中英文模式限制提示复用原厂800×480逻辑canvas，重新定位既有panel／label／128×128确认目标，显式换行并隐藏空错误编号；不重复attach、不改变RAW模式准入和原关闭事件。
 
@@ -79,7 +81,7 @@ IQ4 接 XF 的后背应用与机身 UI 是不同组件。本包可以描述它�
 
 运行 `python3 tests/run_current.py` 检查当前模块的主机回归；使用 Python 3.12+。结果保存在 `build/current-host-tests/RESULTS.json`，主机模拟端口不能当作设备验收。
 
-隐私清理已重写 Git 历史。已有克隆保存自有改动后重新克隆，不要把旧历史或旧个人路径合并回来。当前候选为7.0.11；旧版本的发布身份、设备反馈与验证记录作为历史保留，不应重写为当前验收。
+隐私清理已重写 Git 历史。已有克隆保存自有改动后重新克隆，不要把旧历史或旧个人路径合并回来。当前版本为7.0.24；旧版本的发布身份、设备反馈与验证记录作为历史保留，不应重写为当前验收。
 
 ## 设备与发布
 

@@ -473,7 +473,7 @@
     "saved_photo_perspective_correction": {
       "implementation": "linked_test",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending; preceding7.0.23 uncorrected JPEG-only replay reported",
+      "current_release_hardware_acceptance": "user reports JPEG straightening works in7.0.24; complete compatibility and persistence acceptance pending",
       "scope": "New ordinary4K/24MP JPEG before native quality100 encoding; Rx(pitch) only. No roll, RAW, video, existing-file or DE composite transformation.",
       "pose": "Native per-photo metadata payload+0x1c; copied from CaptureManager+0x2294 before existing raw enqueue; compared with native snapshot at admission.",
       "identity": "enabled/focal atomically read at admission; frozen with pitch in exact serial/epoch/node/index receipt, retained through native retry",
@@ -485,7 +485,8 @@
       "zero_pitch": "Exact0 uses original RGB without allocation or crop",
       "record": "docs/verification_7.0.24/NATIVE_CAPTURE_METADATA.json",
       "host_record": "docs/verification_7.0.24/CURRENT_HOST_TESTS.json",
-      "status_reporting": "Capture Pitch is the actual JPEG-worker receipt angle; zero passthrough, disabled at capture and no receipt have distinct outcomes"
+      "status_reporting": "Capture Pitch is the actual JPEG-worker receipt angle; zero passthrough, disabled at capture and no receipt have distinct outcomes",
+      "device_user_report": "docs/verification_7.0.24/DEVICE_USER_REPORT.json"
     }
   },
   "unimplemented": [
@@ -531,14 +532,14 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "capture_pitch_status_diagnostics_host_verified_image_issue_unresolved",
+    "status": "host_verified_user_reports_JPEG_straightening_resolved",
     "host_groups": 34,
     "tool_tests": 0,
     "production_objects": 174,
     "production_hooks": 101,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "hardware_observation": "User reports uncorrected JPEG Only replay in7.0.23, including after reopening and zooming; old status says corrected saved and old LV angle8.7deg. Actual on-card file not examined.7.0.24 has no device result.",
+    "hardware_observation": "User explicitly confirms7.0.24 resolves JPEG straightening. Exact device package hash and on-card pixels not independently examined; no additional settings or measurements supplied.",
     "diagnostic_tests": 0,
     "historical_diagnostic_tests": {
       "release": "7.0.7",
@@ -585,7 +586,10 @@
     "left_shortcut_native_emulation": "docs/verification_7.0.24/NATIVE_LEFT_SHORTCUT.json",
     "tool_tests_note": "Not rerun: build tools unchanged; 57 passed in 7.0.21.",
     "capture_metadata_native_emulation": "docs/verification_7.0.24/NATIVE_CAPTURE_METADATA.json",
-    "image_failure_user_report": "docs/verification_7.0.24/PREVIOUS_DEVICE_REPORT.json"
+    "image_failure_user_report": "docs/verification_7.0.24/PREVIOUS_DEVICE_REPORT.json",
+    "user_reported_perspective_success": true,
+    "current_device_user_report": "docs/verification_7.0.24/DEVICE_USER_REPORT.json",
+    "hardware_success_claimed_note": "The existing false flag denotes no independent full hardware acceptance; scoped user-reported feature success is recorded separately."
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {

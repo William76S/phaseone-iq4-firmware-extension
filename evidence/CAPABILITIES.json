@@ -117,7 +117,7 @@
     "8K_JPEG_native_RAW_ROI": {
       "implementation": "linked_candidate",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending_7_0_8_measurement",
+      "current_release_hardware_acceptance": "pending_full_device_regression",
       "long_edge_px": 7680,
       "aspect_ratio": "original",
       "quality": 100,
@@ -133,12 +133,13 @@
       "records": [
         "docs/verification_7.0.8/NATIVE_8K_CHECKS.json",
         "docs/verification_7.0.8/CURRENT_HOST_TESTS.json",
-        "docs/verification_7.0.8/PROFILE_ABI.json"
+        "docs/verification_7.0.8/PROFILE_ABI.json",
+        "docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json"
       ],
       "source_layout_validation": "Initialized native reader metadata; 16-bit decoded view, 32-byte row alignment, checked uint64 budget and native uint32 overflow",
       "previous_user_feedback": {
         "delivery_version": "7.0.5",
-        "reported_status": "8k\u6587\u4ef6\u6765\u6e90\u672a\u63a5\u901a",
+        "reported_status": "8k文件来源未接通",
         "failure_stage": 9,
         "failure_detail": 7,
         "device_package_hash_independently_read": false,
@@ -147,7 +148,7 @@
         "exact_rejection_subcondition": "7.0.5 submit rejects nonzero fileloader after exact RAW wrapper/request checks and before enqueue; not evidence of native file I/O or pixel rendering",
         "successful_8K_export_reported": false
       },
-      "current_fix": "7.0.8 retains 7.0.7 sixteen-ROI image correction and adds volatile, scoped wall-stage timing; prior user reports corrected images with 30-60 seconds export, current measurement not device-tested",
+      "current_fix": "7.0.8 retains 7.0.7 sixteen-ROI image correction and adds volatile scoped wall-stage timing; one user-transcribed device readout totals 43936 ms with 25992 ms RAW processing. Device image identity and full regression remain unverified.",
       "feedback_history": [
         {
           "delivery_version": "7.0.3",
@@ -167,7 +168,7 @@
         },
         {
           "delivery_version": "7.0.5",
-          "reported_status": "8k\u6587\u4ef6\u6765\u6e90\u672a\u63a5\u901a",
+          "reported_status": "8k文件来源未接通",
           "failure_stage": 9,
           "failure_detail": 7,
           "device_package_hash_independently_read": false,
@@ -215,6 +216,22 @@
           "new_original_JPEG_independently_checked": false,
           "remaining_acceptance": "Continuous shooting, orientation, RAW/Black Ref, shutdown and per-stage timing not verified",
           "camera_accessed_by_agent": false
+        },
+        {
+          "date": "2026-10-11",
+          "validation_level": "user_reported_device_measurement",
+          "candidate_version_from_conversation": "7.0.8",
+          "device_version_explicitly_reported_with_this_readout": false,
+          "device_version_independently_read": false,
+          "device_package_hash_independently_read": false,
+          "reported_total_ms": 43936,
+          "reported_RAW_processing_ms": 25992,
+          "render_unassigned_ms": 10186,
+          "reported_card_write_ms": 259,
+          "reported_tiles": 16,
+          "new_original_JPEG_independently_checked": false,
+          "camera_accessed_by_agent": false,
+          "record": "docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json"
         }
       ],
       "host_fixture_requirement": "16 even RAW tiles, all rotations, independent padded RGBA/mono, native conversion, first/second/last OOM outer false success, foreign 4K/log passthrough, cache ownership and late completion",
@@ -227,29 +244,31 @@
       },
       "file_only_supported": false,
       "current_user_feedback": {
-        "schema": "iq4_user_feedback_v1",
         "date": "2026-10-11",
-        "candidate_version_from_conversation": "7.0.7",
+        "validation_level": "user_reported_device_measurement",
+        "candidate_version_from_conversation": "7.0.8",
+        "device_version_explicitly_reported_with_this_readout": false,
         "device_version_independently_read": false,
         "device_package_hash_independently_read": false,
-        "source": "user report after receiving 7.0.7",
-        "image_correctness": "User reports the previous image corruption is resolved",
-        "export_duration_seconds_user_estimate": [
-          30,
-          60
-        ],
-        "timed_profile_available": false,
+        "reported_total_ms": 43936,
+        "reported_RAW_processing_ms": 25992,
+        "render_unassigned_ms": 10186,
+        "reported_card_write_ms": 259,
+        "reported_tiles": 16,
         "new_original_JPEG_independently_checked": false,
-        "remaining_acceptance": "Continuous shooting, orientation, RAW/Black Ref, shutdown and per-stage timing not verified",
-        "camera_accessed_by_agent": false
+        "camera_accessed_by_agent": false,
+        "record": "docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json"
       },
       "development_follow_up": {
-        "status": "candidate_built_and_reproduced_hardware_pending",
+        "status": "candidate_reproduced_user_timing_received_full_hardware_acceptance_pending",
         "new_FWP_generated": true,
         "new_candidate_version": "7.0.8",
-        "last_user_tested_version": "7.0.7",
-        "new_hardware_result": "Awaiting one new 8K capture and on-camera timing readout",
-        "host_checks": "docs/verification_7.0.8/NATIVE_8K_CHECKS.json"
+        "last_user_tested_version": "7.0.8 candidate inferred from conversation; not independently read",
+        "new_hardware_result": "User supplied one device timing page: 43936 ms total, 16 tiles; source/card/DE settings and saved file not reconfirmed",
+        "host_checks": "docs/verification_7.0.8/NATIVE_8K_CHECKS.json",
+        "timing_record": "docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json",
+        "static_performance_review": "analysis/firmware/jpeg_7680_80/PERFORMANCE_REVIEW.md",
+        "performance_code_changed_after_measurement": false
       },
       "workspace_failure_observation": {
         "native_processor_returns": "void",
@@ -263,7 +282,7 @@
     "8K_JPEG_stage_timing": {
       "implementation": "linked",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending",
+      "current_release_hardware_acceptance": "partial_user_reported_readout_full_acceptance_pending",
       "menu": "Storage Setup / JPEG Size / 8K Timing",
       "clock": "CLOCK_MONOTONIC wall duration, not CPU time",
       "storage": "last admitted ordinary 8K task in RAM; cleared on restart; 4K does not replace it",
@@ -285,8 +304,26 @@
         "docs/JPEG_8K_TIMING.md",
         "docs/verification_7.0.8/PROFILE_ABI.json",
         "docs/verification_7.0.8/WORKER_TIMING_HOST.json",
-        "docs/verification_7.0.8/CURRENT_HOST_TESTS.json"
-      ]
+        "docs/verification_7.0.8/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json"
+      ],
+      "latest_user_measurement": {
+        "date": "2026-10-11",
+        "validation_level": "user_reported_device_measurement",
+        "candidate_version_from_conversation": "7.0.8",
+        "device_version_explicitly_reported_with_this_readout": false,
+        "device_version_independently_read": false,
+        "device_package_hash_independently_read": false,
+        "reported_total_ms": 43936,
+        "reported_RAW_processing_ms": 25992,
+        "render_unassigned_ms": 10186,
+        "reported_card_write_ms": 259,
+        "reported_tiles": 16,
+        "new_original_JPEG_independently_checked": false,
+        "camera_accessed_by_agent": false,
+        "record": "docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json"
+      },
+      "RAW_cache_scope": "Lookup at 0x963c40 -> 0x966350 only; separate row fill/restore at 0x963d50 -> 0x966000 remains unmeasured"
     }
   },
   "unimplemented": [
@@ -331,7 +368,7 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "host_verified_measurement_firmware_hardware_pending",
+    "status": "host_verified_user_timing_received_full_hardware_acceptance_pending",
     "static_instruction_counts": {
       "8K_hooks": 16,
       "native_windows": 123,
@@ -348,11 +385,12 @@
     "production_hooks": 86,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "hardware_observation": "7.0.7 prior user reports corrected 8K image with 30-60 seconds export; 7.0.8 timing not yet measured on camera",
+    "hardware_observation": "Prior user reports corrected 8K images. One user-transcribed measurement after 7.0.8 delivery totals 43936 ms with 25992 ms RAW processing and 10186 ms unassigned inside Render; version/hash/file and conditions not independently verified.",
     "diagnostic_tests": 0,
     "historical_diagnostic_tests": {
       "release": "7.0.7",
       "count": 7
-    }
+    },
+    "user_device_measurement_record": "docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json"
   }
 }

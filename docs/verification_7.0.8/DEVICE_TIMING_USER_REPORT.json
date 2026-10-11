@@ -1,0 +1,77 @@
+{
+  "schema": "iq4_user_reported_device_timing_v1",
+  "date": "2026-10-11",
+  "source": "User transcribed the on-camera 8K timing page after receiving the measurement firmware",
+  "validation_level": "user_reported_device_measurement",
+  "candidate_version_from_conversation": "7.0.8",
+  "device_version_explicitly_reported_with_this_readout": false,
+  "device_version_independently_read": false,
+  "device_package_hash_independently_read": false,
+  "expected_delivery": {
+    "project_version": "7.0.8",
+    "P1Linux_version": "7.00.8",
+    "FWP_sha256": "202f1fa3b424317ef3b7a319d2411062d4e86750592ff34733dd15f99279e124",
+    "User_sha256": "9816687f395f13dfdecbc1a9179a3118d71133d0bd40c4fb82cec104a7f0b3f9"
+  },
+  "reported_ms": {
+    "total": 43936,
+    "render_request": 37767,
+    "RAW_decode": 1486,
+    "RAW_cache_lookup": 103,
+    "RAW_processing": 25992,
+    "assembly": 2123,
+    "JPEG_encoding": 3777,
+    "card_write": 259
+  },
+  "reported_tiles": 16,
+  "original_readout": "总计 43936ms\n渲染请求 37767ms\nraw解码1486ms\nraw缓存103ms\nraw处理25992ms\n拼接2123ms\njpeg编码3777ms\n写卡259ms\n块数16",
+  "derived_partition_ms": {
+    "RAW_decode": 1486,
+    "RAW_cache_lookup": 103,
+    "RAW_processing": 25992,
+    "render_unassigned": 10186,
+    "assembly": 2123,
+    "JPEG_encoding": 3777,
+    "card_write": 259,
+    "outside_measured_stages": 10
+  },
+  "percent_of_total": {
+    "render_request_parent": 85.96,
+    "RAW_decode": 3.38,
+    "RAW_cache_lookup": 0.23,
+    "RAW_processing": 59.16,
+    "render_unassigned": 23.18,
+    "assembly": 4.83,
+    "JPEG_encoding": 8.60,
+    "card_write": 0.59,
+    "outside_measured_stages": 0.02
+  },
+  "scope": {
+    "unit": "milliseconds",
+    "time_type": "monotonic wall duration including waits, not CPU time",
+    "render_contains": ["RAW_decode", "RAW_cache_lookup", "RAW_processing"],
+    "render_unassigned_formula": "37767 - 1486 - 103 - 25992",
+    "outside_measured_stages_formula": "43936 - 37767 - 2123 - 3777 - 259",
+    "rounding": "User supplied whole milliseconds; the camera UI supports one decimal. Arithmetic residuals may include reporting precision effects.",
+    "RAW_cache_lookup_is_all_cache_work": false,
+    "decode_call_implies_whole_RAW_decompression": false
+  },
+  "conditions_not_reconfirmed_in_this_readout": [
+    "RAW format",
+    "JPEG quality",
+    "card and output routing",
+    "whether attached DE composite saving was disabled",
+    "first versus later capture",
+    "JPEG completion status and actual saved file identity"
+  ],
+  "findings": [
+    "The measured native RAW-processing call is the largest assigned stage: 25992 ms, 59.16 percent of this total.",
+    "Render has a further 10186 ms not assigned to its three inner timers; this is not a measured copy, cache-fill or memory-bandwidth duration.",
+    "Final JPEG card publication is 259 ms, 0.59 percent; earlier directory/card waits are excluded from this timer.",
+    "This single run does not establish device utilization, thread scaling, cache hit rate or a hardware performance limit."
+  ],
+  "static_follow_up": "analysis/firmware/jpeg_7680_80/PERFORMANCE_REVIEW.md",
+  "camera_accessed_by_agent": false,
+  "new_original_JPEG_independently_checked": false,
+  "release_hardware_acceptance": false
+}

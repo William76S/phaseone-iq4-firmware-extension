@@ -1,0 +1,127 @@
+# 8K JPEG timing: measured stages and remaining work
+
+This review combines a user's camera-page readings with read-only analysis
+of the stock `P1Linux_6.03.21.bin`. The candidate version is inferred as 7.0.8
+from the conversation; neither the camera's version nor installed image hash
+was independently read for this measurement. The stock input SHA-256 is
+`9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb`.
+This review does not introduce a new hook, build or camera operation.
+
+## What the readings establish
+
+| Displayed stage | User-reported milliseconds |
+| --- | ---: |
+| Total | 43,936 |
+| Render | 37,767 |
+| Decode | 1,486 |
+| Cache | 103 |
+| Process | 25,992 |
+| Assembly | 2,123 |
+| Encode | 3,777 |
+| Write | 259 |
+| Completed tiles | 16 |
+
+`Render − Decode − Cache − Process = 10,186 ms`. This is an arithmetic
+remainder, **not a measurement of the RGB copy, memory bandwidth or any other
+individual function**. Render covers the synchronous `0x496ab0` request,
+including its queue/consumer/completion work. Its three inner timers measure
+only their selected calls. Render + Assembly + Encode + Write is 43,926 ms;
+the remaining 10 ms also shows that Total has a slightly wider boundary.
+The selected RAW processor call is the largest measured stage, about 59% of
+the reported total. Writing the final JPEG is about 0.6%.
+
+The timer boundaries are implemented in
+[render.cpp](../../../tools/firmware/jpeg_8k_80/render.cpp):
+`iq4_jpeg8k_dispatch_80`, `iq4_jpeg8k_decode_profile_80`,
+`iq4_jpeg8k_process_profile_80` and `iq4_jpeg8k_cache_profile_80`.
+
+## Confirmed copies outside the three inner timers
+
+The consumer performs two synchronous copies after RAW processing:
+
+| Call site / target | Confirmed operation |
+| --- | --- |
+| `0x7b8250 → 0x7b982c` | Read the RGBA view, skip its first byte per pixel, and pack the three color bytes into the private RGB24 tile. |
+| `0x7b8298 → 0x7b976c` | Copy one byte per pixel from the mono view into the private packed mono tile. |
+
+Both receive the source pointer, destination pointer, tile width/height and
+source row stride. Destination dimensions come from the private tile
+descriptors; source row stride comes from `0x904468`. The targets walk rows
+using that stride and pack destination pixels continuously. These are scalar
+loops with repeated stack loads/stores for pointers and loop counters; they
+do not use a vectorized copy in the examined stock code. The RGB loop is at
+`0x7b9878..0x7b9918`; the mono loop is at `0x7b97b8..0x7b97fc`.
+
+For a 14,204 × 10,652 RAW, the 16 tile descriptors cover 151,301,008 pixels
+before the extension downsamples to 7,680 × 5,760 (44,236,800 pixels).
+Consequently these stock copies process approximately 151 MP each, rather
+than the final 44 MP. Counting useful channel loads and stores, RGB requires
+three bytes read and three written per pixel; mono requires one read and one
+written. Their combined minimum useful traffic is about 1.21 GB. This excludes
+cache-line effects, padding and the loops' stack traffic. It is a work-volume
+estimate, not a measured throughput or duration.
+
+The extension uses the RGB tile for final sampling. The private mono plane
+still participates in the stock render/completion contract; this review does
+not prove that its copy can safely be omitted.
+
+## Other work included in the remainder
+
+* `0x963d50 → 0x966000` restores/fills RAW rows from the row cache. The current
+  Cache timer covers `0x963c40 → 0x966350` lookup, not this separate operation.
+* RAW processor construction/destruction around `0x919988` / `0x9198c0` is
+  outside the timer around `0x964860 → 0x919d58`.
+* Source acquisition, metadata/reader initialization, geometry derivation,
+  queue and completion handling, retained-reference release and consumer
+  destruction are inside Render but outside the three selected calls.
+* The extension's reader/view checks and derived-ROI preflight are also inside
+  Render. Its checked reads use the self-read service, which invokes getpid
+  and process_vm_readv. Their cost has not been separately measured.
+
+Sixteen render initializations are confirmed. Sixteen complete RAW
+decompressions are **not** established: the native decoder receives a list of
+missing rows and the row cache may reuse previously decoded rows. The
+reported Decode value alone does not reveal cache hit rate or row count.
+
+## Safest next measurement and optimization
+
+First time the two copy call sites separately, with the same active private
+job / consumer thread / generation restriction as the existing timers. Both
+are simple synchronous six-argument calls, so this can distinguish expensive
+stock repacking from other unassigned work without changing pixels. If the
+remaining unexplained time is large, time `0x963d50 → 0x966000` next.
+
+If the copies prove expensive, an 8K-only replacement can preserve the exact
+source region, source stride and packed destination layout while using an
+efficient RGBA-to-RGB row loop and a mono row copy. The original path must be
+used for unrelated renders, with identical bounds and lifetime checks.
+Bit-identical fixtures are needed before camera comparison. This avoids
+altering RAW processing, black reference, calibration or native cache keys.
+It does not imply that these changes will remove all 10,186 ms or the much
+larger measured RAW-processing time.
+
+There is also a small, independent assembly optimization: precompute the
+global X and Y sampling maps using the existing `iq4_jpeg8k_sample_80`
+formula, then reuse them across tiles. Two uint32 maps for 7,680 + 5,760
+coordinates require 53,760 bytes (52.5 KiB, approximately 54 KB). This can
+avoid repeating the same integer sampling calculation for each output pixel
+while retaining exact global rounding, tile membership and rotation. It
+requires bounds and equivalence checks. The whole Assembly stage measured
+only 2,123 ms, so eliminating it completely would save at most that amount
+for this reading; precomputed maps cannot explain or remove the Render
+remainder or the 25,992 ms processor cost.
+
+## Finite original-code identity
+
+The following windows were read through the ELF PT_LOAD mapping; sizes are
+bytes, not virtual-address offsets into the file. The existing
+[verifier](native_reviewer/verify_native.py) exposes `elf_bytes` for reproducing
+the hashes with the locally supplied stock input. These rows are this review's
+read-only identity record, not additions to the production pins manifest.
+
+| Start VA | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `0x7b8208` | 148 | `3649ec2181356c0982a4e733f3f0064c504b5aac9fc99f5a9b4f8ccfed99439d` |
+| `0x7b976c` | 192 | `1fa0af195b951627efe414862ad539ed27d2559bce3cbc71ec3eaf1b8691efa4` |
+| `0x7b982c` | 284 | `bc206d465837cbfb345b2f714227dfbda92c4b8aee97a237a4eb3096c4dc16c5` |
+| `0x963d28` | 80 | `ea0ea0f8e8ac6a5a2972027d2a2f17b32777494aa61972539ecbb29a3c5048f0` |

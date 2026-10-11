@@ -2,6 +2,8 @@
 
 本版是8K JPEG测量固件。两次完整构建来自同一macOS arm64源码根的全新输出目录；不是独立克隆/Linux复现，没有控制或安装相机。7.0.7正确图像/30–60秒的用户反馈不属于7.0.8硬件验收。
 
+交付后已收到[用户抄录的设备计时](DEVICE_TIMING_USER_REPORT.json)：总计43,936ms，RAW处理25,992ms，渲染内余项10,186ms，最终写卡259ms。关联7.0.8的依据是交付上下文，未独立读取设备版本/包哈希或本张文件，不能替代整版硬件验收。该补充保留精确原读数及父子计时口径；下面原有构建/主机收据保持冻结。[只读性能审查](../../analysis/firmware/jpeg_7680_80/PERFORMANCE_REVIEW.md)
+
 - [SOURCE_BUILD.json](SOURCE_BUILD.json)、[REPRODUCIBILITY.json](REPRODUCIBILITY.json)：170对象/86 hooks，开发与默认逐对象/User/FWP一致，7项构建检查通过。
 - [CURRENT_HOST_TESTS.json](CURRENT_HOST_TESTS.json)：全部23组正式回归，绑定当前用例/runner和登记源；内含8个新增普通8K编码/写卡计时用例。
 - [NATIVE_8K_CHECKS.json](NATIVE_8K_CHECKS.json)：16连接点、123窗口/15,836字节，29请求/35来源/31工作区/33计时ABI检查、链接产物pins模拟。

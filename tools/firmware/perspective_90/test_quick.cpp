@@ -12,6 +12,7 @@ static std::map<void*,void*> parents;
 static std::map<void*,std::vector<void*>> items;
 static std::map<void*,int> heights;
 static int rm_root,pc_root;
+static void *expected_resource;
 extern "C" unsigned iq4_pc_enabled_90(){return pc_enabled;}
 extern "C" unsigned iq4_pc_focal_90(){return pc_focal;}
 extern "C" void iq4_pc_enable_90(unsigned n){pc_enabled=n;}
@@ -28,7 +29,8 @@ extern "C" void quick_test_delete(void*p){free(p);}
 extern "C" void quick_test_button_ctor(void*p,int32_t w,int32_t h,bool b){assert(w==150&&!b);heights[p]=h;}
 extern "C" void quick_test_button_dtor(void*p){heights.erase(p);}
 extern "C" Rect quick_test_background(void*,void*,const Rect*d,const Rect*){return *d;}
-extern "C" void quick_test_icon_ctor(void*p,int32_t w,int32_t h,void*,uint32_t id,bool b,const Color*fg,const Color*){
+extern "C" void quick_test_icon_ctor(void*p,int32_t w,int32_t h,void*r,uint32_t id,bool b,const Color*fg,const Color*){
+ assert(r==expected_resource);
  assert(w==30&&h==30&&b&&(id==1209||id==38));if(id==1209)assert(fg->r==0&&fg->g==174&&fg->b==239);visible_state[p]=true;
 }
 extern "C" void quick_test_attach(void*p,void*c,int32_t x,int32_t y,uint32_t f,int32_t i){assert(x==10&&y==10);assert((f==0&&i==0)||(f==6&&i==10));parents[c]=p;}
@@ -45,13 +47,19 @@ extern "C" void quick_test_popup_show(void*){++shown;}
 extern "C" void quick_test_popup_close(void*){++closed;}
 extern "C" void quick_test_popup_dtor(void*){}
 int main(){
- alignas(16) unsigned char lv[0x390]={},manager[0x100]={},left[0x228]={},right[0x228]={},stock[0xb0]={},other[0xb0]={};
+ alignas(16) unsigned char lv[0x390]={},manager[0x100]={},left[0x228]={},right[0x228]={},stock[0xd0]={},other[0xb0]={},icon[0xa0]={},resource[16]={};
+ expected_resource=resource;
  put<uintptr_t>(lv,0,0xb9a9d8);put<uintptr_t>(lv,0xb0,(uintptr_t)manager);put<uintptr_t>(lv,0x380,(uintptr_t)stock);
  put<uintptr_t>(manager,0,0xb8f358);put<uintptr_t>(manager,0x80,(uintptr_t)manager+0x78);
  put<uintptr_t>(left,0,0xb8b3f8);put<int>(left,0x224,20);put<uintptr_t>(right,0,0xb8b3f8);
- put<uintptr_t>(stock,0,0xb8c7b0);put<uintptr_t>(stock,0xa0,(uintptr_t)manager);memcpy(other,stock,sizeof stock);
+ put<uintptr_t>(stock,0,0xb86a10);put<uintptr_t>(stock,0xa0,(uintptr_t)icon);
+ put<uintptr_t>(icon,0,0xb848f0);put<uintptr_t>(icon,0x80,(uintptr_t)resource);
+ put<uintptr_t>(other,0,0xb8c7b0);put<uintptr_t>(other,0xa0,(uintptr_t)resource);
  iq4_pc_quick_append_90(left,other,lv);assert(!first);pins_valid=false;iq4_pc_quick_append_90(left,stock,lv);assert(!first);pins_valid=true;
  put<int>(left,0x224,21);iq4_pc_quick_append_90(left,stock,lv);assert(!first);put<int>(left,0x224,20);
+ put<uintptr_t>(stock,0,0xb8c7b0);iq4_pc_quick_append_90(left,stock,lv);assert(!first);put<uintptr_t>(stock,0,0xb86a10);
+ put<uintptr_t>(icon,0,0);iq4_pc_quick_append_90(left,stock,lv);assert(!first);put<uintptr_t>(icon,0,0xb848f0);
+ put<uintptr_t>(icon,0x80,0);iq4_pc_quick_append_90(left,stock,lv);assert(!first);put<uintptr_t>(icon,0x80,(uintptr_t)resource);
  iq4_pc_quick_append_90(left,stock,lv);Quick *pc=first;assert(pc&&pc->perspective&&items[left].size()==1&&heights[pc->button]==80&&!visible_state[pc->check]);
  iq4_pc_quick_append_90(left,stock,lv);assert(first==pc&&items[left].size()==1);
  /* Maximum occupied height with original exposure scale visible: four

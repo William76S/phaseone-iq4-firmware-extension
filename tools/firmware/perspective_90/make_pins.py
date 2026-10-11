@@ -19,6 +19,8 @@ WINDOWS = [
     (0xbee700,0x98,'Pair property virtual table'),
     (0x517db4,0xb4,'Left drawer and vertical stack creation'),
     (0x518c24,0x9c,'Exposure scale button and LV ownership'),
+    (0x4b7548,0x12c,'Left IconButton type and owned icon at +a0'),
+    (0x4adc18,0x60,'IconControl type and resource at +80'),
     (0x519208,0x44,'Left toolbar appends three factory controls'),
     (0x4d0100,0xa0,'Vertical layout respects native visibility'),
     (0x4d0288,0x34,'Native stack append'),

@@ -221,7 +221,9 @@ static void tables() {
 
 static void append_quick(void *stack,void *stock,void *lv,bool perspective) {
     if(!pins()||!pointer(stack)||!pointer(stock)||!pointer(lv))return;
-    if(get<uintptr_t>(stack)!=0xb8b3f8||get<uintptr_t>(stock)!=0xb8c7b0||get<uintptr_t>(lv)!=0xb9a9d8)return;
+    /* Left exposure scale is IconButton (4b7548), not the right drawer's
+     * menu button. Its +a0 is an IconControl, whose +80 owns the resource. */
+    if(get<uintptr_t>(stack)!=0xb8b3f8||get<uintptr_t>(stock)!=(perspective?0xb86a10u:0xb8c7b0u)||get<uintptr_t>(lv)!=0xb9a9d8)return;
     void *manager=(void*)get<uintptr_t>(lv,0xb0),*resource=(void*)get<uintptr_t>(stock,0xa0);
     if(!pointer(manager)||get<uintptr_t>(manager)!=0xb8f358||!pointer(resource))return;
     if(perspective) {
@@ -232,6 +234,9 @@ static void append_quick(void *stack,void *stock,void *lv,bool perspective) {
 #ifndef IQ4_RATIO_QUICK_HOST
         for(const auto &pin:pc90_pins_table)if(memcmp((const void*)pin.va,pin.bytes,pin.n))return;
 #endif
+        if(get<uintptr_t>(resource)!=0xb848f0)return;
+        resource=(void*)get<uintptr_t>(resource,0x80);
+        if(!pointer(resource))return;
     }
     for(Quick *p=first;p;p=p->next)if(p->lv==lv&&p->perspective==perspective)return;
     void *root=perspective?iq4_pc_menu_root_90():iq4_f1_quick_menu_root_on_ui_01();if(!root)return;

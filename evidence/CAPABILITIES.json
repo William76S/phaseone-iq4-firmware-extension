@@ -2,25 +2,25 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.0.2",
-    "revision": "jpeg-replay-retry-and-capture-mode-coupling",
-    "app_version": "7.00.2",
-    "system_version": "9.00.2",
+    "project_version": "7.0.3",
+    "revision": "jpeg-8k-native-roi",
+    "app_version": "7.00.3",
+    "system_version": "9.00.3",
     "date": "2026-10-11",
-    "User_bytes": 14316096,
-    "User_sha256": "3be8e3ef20e4d3bcf28429455be270cb7db1c7dab5a109f8931eff2c15aaeef1",
-    "FWP_bytes": 14317164,
-    "FWP_sha256": "76aed35ec5b261d4360f318455de4a219f3b8bda0eb84c75800e771cf1009d75",
-    "compiled_objects": 167,
+    "User_bytes": 14321824,
+    "User_sha256": "efa68855131f09c03127fd705a11d063d0924f45344c923c3f2b92ff573fbddd",
+    "FWP_bytes": 14322892,
+    "FWP_sha256": "607f41efe760ba98a32e5f76a7016548f75652db647c1593f1b446219cb4e5b7",
+    "compiled_objects": 170,
     "hardware_acceptance": false
   },
   "source_build": {
     "level": "host_verified",
-    "objects": 167,
+    "objects": 170,
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.0.2/SOURCE_BUILD.json",
+    "record": "docs/verification_7.0.3/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json"
   },
@@ -78,8 +78,7 @@
       "reported_file_state": "Files survive restart; native replay entries were missing",
       "current_release_hardware_acceptance": "pending",
       "records": [
-        "docs/verification_7.0.2/NATIVE_JPEG_SCAN.json",
-        "docs/verification_7.0.2/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.3/CURRENT_HOST_TESTS.json"
       ],
       "scope": "Current native DCIM directory; at most 1024 JPEG candidates; XQD priority may delay SD while XQD remains busy"
     },
@@ -89,7 +88,7 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "Original 4K pre-RGB result 7 only; same receipt/inode, no partial publication, released JPEG-task tokens; native timer retries",
       "records": [
-        "docs/verification_7.0.2/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.3/CURRENT_HOST_TESTS.json"
       ]
     },
     "JPEG_only_RAW_mode_coupling": {
@@ -98,7 +97,7 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "Stable effective output on XQD/SD; native Frame Averaging and Dual EXP entry/start rejected only under known JPEG Only; other factory events preserved",
       "records": [
-        "docs/verification_7.0.2/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.3/CURRENT_HOST_TESTS.json"
       ]
     },
     "RAW_only_two_shot_overlay": {
@@ -107,19 +106,41 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "IIQ Only guide preview copied independently of recycled RAW node; composite saving forced off; ordinary originals follow format",
       "records": [
-        "docs/verification_7.0.2/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.3/CURRENT_HOST_TESTS.json"
+      ]
+    },
+    "8K_JPEG_native_RAW_ROI": {
+      "implementation": "linked_candidate",
+      "static_and_host": "verified",
+      "current_release_hardware_acceptance": "pending",
+      "long_edge_px": 7680,
+      "aspect_ratio": "original",
+      "quality": 100,
+      "source": "Fresh ordinary full RAW cache with exact retained slot; no 4K/thumbnail enlargement",
+      "native_ROIs": 4,
+      "JPEG_output_capacity_bytes": 104857600,
+      "failure": "No partial/fake 8K; RAW retained; late consumer buffers quarantined until matching completion",
+      "limits": [
+        "Source long edge must exceed7680; Sensor+ refused",
+        "Historical IIQ file-loader not supported",
+        "DE composite remains4K; do not switch sizes within a pair"
+      ],
+      "records": [
+        "docs/verification_7.0.3/JPEG_8K_STATIC_HOST.json",
+        "docs/verification_7.0.3/CURRENT_HOST_TESTS.json"
       ]
     }
   },
   "unimplemented": [
-    "larger_than_4K_JPEG",
     "in_camera_1080p60",
     "hardware_video_encoder",
     "no_card_Capture_One_JPEG_transport",
     "video_replay",
     "XF_body_UI_and_all_physical_shutter_variants",
     "Capture_One_IIQ_plus_JPEG_transport",
-    "in_camera_cube_LUT"
+    "in_camera_cube_LUT",
+    "general_full_size_JPEG",
+    "8K_historical_IIQ_file_export"
   ],
   "security_incident": {
     "status": "original_save_settings_access_restored_and_user_saved_setup",
@@ -133,7 +154,7 @@
   "RAW_and_Black_Ref": {
     "factory_pixel_and_compression_algorithms": "preserved",
     "current_dynamic_range_measurement": "not_performed",
-    "record": "docs/verification_7.0.2/CURRENT_HOST_TESTS.json"
+    "record": "docs/verification_7.0.3/CURRENT_HOST_TESTS.json"
   },
   "camera_accessed_during_repository_cleanup": false,
   "camera_accessed_during_this_revision": false,

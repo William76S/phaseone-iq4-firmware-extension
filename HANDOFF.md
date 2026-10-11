@@ -2,27 +2,29 @@
 
 这个文件帮助新开发者或 agent 接续项目，不依赖原研究会话。
 
-首次接手按 [AGENT_START_HERE](docs/AGENT_START_HERE.md) 开始；功能导航用 `python3 tools/repro/navigate.py --feature ID`。完整接线看 [ADDING_A_FEATURE](docs/ADDING_A_FEATURE.md)，共享资源看 [RESOURCE_LIFECYCLES](docs/RESOURCE_LIFECYCLES.md)，构建冻结与交付看 [RELEASE_WORKFLOW](docs/RELEASE_WORKFLOW.md)。这轮增加接入与维护工具，当前固件仍为 7.0.2。
+首次接手按 [AGENT_START_HERE](docs/AGENT_START_HERE.md) 开始；功能导航用 `python3 tools/repro/navigate.py --feature ID`。完整接线看 [ADDING_A_FEATURE](docs/ADDING_A_FEATURE.md)，共享资源看 [RESOURCE_LIFECYCLES](docs/RESOURCE_LIFECYCLES.md)，构建冻结与交付看 [RELEASE_WORKFLOW](docs/RELEASE_WORKFLOW.md)。当前7.0.3新增8K JPEG候选，尚待实机验收。
 
 ## 当前交付
 
-当前修订 **7.0.2（2026-10-11）**，P1Linux/IQ **7.00.2**，System **9.00.2**。只替换 IQ4 的 Linux User 应用；基线、原件输入和构建命令见 `BUILD.md`，身份见 [SHA256SUMS](deploy/iq4_7.0.2/SHA256SUMS)。用法见 `docs/RELEASE_7.0.2.md`，限制见 `docs/KNOWN_ISSUES.md`。
+当前修订 **7.0.3（2026-10-11）**，P1Linux/IQ **7.00.3**，System **9.00.3**。只替换 IQ4 的 Linux User 应用；基线、原件输入和构建命令见 `BUILD.md`，身份见 [SHA256SUMS](deploy/iq4_7.0.3/SHA256SUMS)。用法见 `docs/RELEASE_7.0.3.md`，限制见 `docs/KNOWN_ISSUES.md`。
 
-本轮修复拍后立即进入六宫格回放时 JPEG 未保存：原厂 4K 渲染服务忙返回7，旧封装把它当成永久失败而清除了待办。现在仅在尚未收到RGB、尚未发布、JPEG任务的原厂source/output租用已释放、同一拍摄及目录身份仍成立时，将原票据退回待办状态并保留原厂pending项。原厂工作线程的现有定时器可继续发现它，不另建线程。RAW 清理仍只在成功保存及发布后执行。
+本轮8K使用完整RAW的原厂四块ROI渲染，以全局坐标拼成长边7680的独立RGB，按原厂orientation旋转，再通过容量100MiB的有界原厂JPEG输出接到现有卡发布。仅新拍仍有精确RAW缓存的普通照片准入；源长边必须大于7680，Sensor+及历史IIQ文件loader不支持。不放大4K/thumbnail，不自动修改RAW格式，不发布失败/不完整结果。原件证据、线程所有权、超时/晚到consumer与原厂setjmp编码清理见[8K模块](tools/firmware/jpeg_8k_80/README.md)、[调用证据](analysis/firmware/jpeg_7680_80/native_reviewer/README.md)、[资源证据](analysis/firmware/jpeg_7680_80/resource/README.md)。
 
-最终 JPEG Only 输出拒绝原厂 Frame Averaging/Dual EXP 页面，并提示改用 IIQ/IIQ+JPEG；这两类页面已打开时先退出才能改 JPEG Only。Black Ref、普通拍摄及未知维护页面保留原厂调用。自定义两张叠加可在三种输出下显示参考；IIQ Only 强制关闭合成 JPEG 保存，已复制的首张参考在原厂节点回收后仍由扩展持有，第二张结束一轮。
+旧4K、存储策略、JPEG Only退休、冷扫描、RAW模式门控、叠加、录像与中文均保留。8K尺寸独立配置，菜单实际getter勾选；收据冻结每张尺寸，失败保留RAW。DE合成仍为4K，使用独立缩小副本，一轮不要切尺寸。超时不等于原厂已停止；未出队请求可能保留有界源资源并阻止下一8K，直到实际完成或重启，不能凭时间提前释放。4K仍原路径，实际关机需验收。
 
-本版源码构建、主机回归、原指令和异常展开证据见 `docs/verification_7.0.2/`。同一源码根两个全新输出目录重编译全部167个对象并匹配 User/FWP；当前独立源码克隆和Linux构建未验证。本轮未访问设备，实机验收待完成。7.0.1 的冷启动回放修复和7.0的三目录独立构建记录继续作为历史保留，不能替代本版结果。
+本版同一源码根两个全新输出目录重编译170对象，逐对象、User/FWP一致；23组主机回归通过。没有当前独立克隆/Linux/设备执行。记录见[verification_7.0.3](docs/verification_7.0.3/README.md)；当前8K设备画质、接缝、连续拍摄、卡发布、回放和关机待验收。旧版本验证保持原含义。
 
 ## 接续顺序
 
 1. 阅读 `AGENTS.md` 和 `docs/DEVELOPMENT.md`，了解原厂/扩展的边界和当前模块。
-2. 按 `BUILD.md` 准备 Python 3.12+、匹配原厂包和工具链，运行 `tools/repro`。7.0.2 已有同一源码根、两个全新输出目录的构建结果；7.0 的三源码目录复现是历史证据。不引用旧对象或将旧结论当成本版克隆复现。
+2. 按 `BUILD.md` 准备 Python 3.12+、匹配原厂包和工具链，运行 `tools/repro`。7.0.3 已有同一源码根、两个全新输出目录的构建结果；7.0 的三源码目录复现是历史证据。不引用旧对象或将旧结论当成本版克隆复现。
 3. 复用当前生产源码和最小版本证据。目录名中的数字是研究阶段标识，不等于固件版本排序；使用当前构建清单判断生效模块。
 4. 对计划修改的功能补足必要主机检查，完成源码和包的身份记录。
 5. 如用户提供自有 IQ4 并授权操作，先备份所改文件与配置，确认恢复边界，再由唯一设备执行者进行实际测试。
 
 ## 下一步值得验证的内容
+
+- 首先用完整RAW普通拍摄+IIQ+JPEG验证8K真实长边、四块边界/颜色、横竖向、耗时、卡文件与正常关机，失败读实际中英JPEG状态；再覆盖JPEG Only、双卡、连续拍摄和冷启动回放。不能声称8K已在设备跑通。
 
 - 本版中文/英文切换、三个 LV 页面标题和格式相关的剩余张数显示。
 - 拍后立即进入六宫格，退出回放后检查 IIQ+JPEG/JPEG Only 的实际文件；覆盖 XQD、SD 和双卡。
@@ -35,7 +37,7 @@
 
 ## 不应重新引入的内容
 
-50%、Sensor+、24MP JPEG 已因渲染/资源失败撤回；1080p 内录曾受 CPU 编码吞吐限制，当前只开放 764p/480p。旧报告和原型不代表产品能力。Capture One 同时传输 IIQ+JPEG（包括无卡 JPEG）、LUT 和硬件视频编码仍没有完成实现；存储卡 IIQ+JPEG 不能作为联机 JPEG 已接通的证据。
+50%、Sensor+、24MP旧JPEG实验已撤回；本版四块ROI的8K是独立候选，不恢复旧实验；1080p 内录曾受 CPU 编码吞吐限制，当前只开放 764p/480p。旧报告和原型不代表产品能力。Capture One 同时传输 IIQ+JPEG（包括无卡 JPEG）、LUT 和硬件视频编码仍没有完成实现；存储卡 IIQ+JPEG 不能作为联机 JPEG 已接通的证据。
 
 设备曾出现 Lock Basic 提示，之后经临时权限状态恢复，并由用户确认冷启动后保存设置成功。原因没有查实，不能归咎用户或宣称调试绝对无因果。公开文档不保留安全码、设备安全原件或私人信息；该事故不构成继续修改安全记录的授权。
 

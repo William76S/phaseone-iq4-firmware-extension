@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.0.19",
-    "revision": "perspective-guide-test",
-    "app_version": "7.00.19",
-    "system_version": "9.00.19",
+    "project_version": "7.0.20",
+    "revision": "restore-lv-shortcuts",
+    "app_version": "7.00.20",
+    "system_version": "9.00.20",
     "date": "2026-10-12",
-    "User_bytes": 14508792,
-    "User_sha256": "5f2aa529be52bdd1c39400ddfb3f7e0dbf2684ce23985d28cc93987e56cf0c32",
-    "FWP_bytes": 14509867,
-    "FWP_sha256": "2b8d29fd105bb53aec486f6248941d1d0a6ed815c729773209995f4e7dfd0cb0",
+    "User_bytes": 14509216,
+    "User_sha256": "56415618b02dcdabcd33df253bbe817040f800fd031d4b9d5e2d2fd2d5ab2a89",
+    "FWP_bytes": 14510291,
+    "FWP_sha256": "73ae75f19a767ec86aa96c7871a36457197ed139002adbdbbcc78c82eb2ff063",
     "compiled_objects": 174,
     "hardware_acceptance": false
   },
@@ -20,7 +20,7 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.0.19/SOURCE_BUILD.json",
+    "record": "docs/verification_7.0.20/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
     "validation_status": "Development and default complete builds passed in two fresh macOS arm64 outputs; all 174 objects/User/FWP match; no independent clone/Linux/device acceptance claim",
@@ -408,7 +408,7 @@
     "perspective_guide_preview": {
       "implementation": "linked_test",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending; no camera used",
+      "current_release_hardware_acceptance": "pending; previous delivery user reports no entry; shared gate corrected",
       "entry": "Left LV drawer alongside native WB/Auto/exposure scale; tap toggles with blue dot, hold opens focal settings",
       "settings": "RAM only; reboot disables and clears focal selection",
       "tilt_source": "Existing native level roll/pitch cache; typed bounded reads, double-read consistency; no independent freshness timestamp",
@@ -446,6 +446,25 @@
         "Tilt sign and accuracy pending device test"
       ],
       "record": "docs/verification_7.0.19/PERSPECTIVE_GUIDE.json"
+    },
+    "LV_shortcut_runtime_pins": {
+      "implementation": "linked",
+      "static_and_host": "verified",
+      "current_release_hardware_acceptance": "pending",
+      "root_cause": "Shared quick pin window at0x4e12c8 includes existing JPEG Only mode hook at0x4e12f8; old runtime validator only accepted grid hook.",
+      "correction": "Accept only exact BL from bound original instruction to current linked iq4_capture_mode_show_79, other bytes unchanged",
+      "record": "docs/verification_7.0.20/LINKED_SHORTCUT_PINS.json",
+      "negative_control": "docs/verification_7.0.20/PREVIOUS_USER_REJECTION.json",
+      "device_feedback": {
+        "evidence_level": "user_reported_device_failure",
+        "delivery_context_version": "7.0.19",
+        "device_version_independently_read": false,
+        "device_package_hash_independently_read": false,
+        "photo_observation": "Original right LV controls present; Ratio Mask, video and two-shot overlay icons absent",
+        "user_report": "New perspective entry also absent",
+        "private_photo_published": false,
+        "camera_accessed_by_agent": false
+      }
     }
   },
   "unimplemented": [
@@ -472,7 +491,7 @@
   "RAW_and_Black_Ref": {
     "factory_pixel_and_compression_algorithms": "preserved",
     "current_dynamic_range_measurement": "not_performed",
-    "record": "docs/verification_7.0.19/CURRENT_HOST_TESTS.json",
+    "record": "docs/verification_7.0.20/CURRENT_HOST_TESTS.json",
     "manual_WB": "Only native WB properties/as-shot metadata path; shared pixel/calibration/compression functions retained; hardware results pending"
   },
   "camera_accessed_during_repository_cleanup": false,
@@ -492,14 +511,14 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "perspective_left_LV_guide_static_host_two_builds_verified_device_pending",
-    "host_groups": 32,
+    "status": "LV_shortcut_runtime_pin_fix_host_reproduced_device_pending",
+    "host_groups": 33,
     "tool_tests": 57,
     "production_objects": 174,
     "production_hooks": 101,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "hardware_observation": "No 7.0.19 device observation; user requested left LV toggle with Auto exposure-scale compatibility and hold-to-set focal length.",
+    "hardware_observation": "User photograph after 7.0.19 delivery shows original right LV buttons without new extension icons; also reports no perspective entry. 7.0.20 not device-tested.",
     "diagnostic_tests": 0,
     "historical_diagnostic_tests": {
       "release": "7.0.7",
@@ -539,7 +558,7 @@
       "perspective_preview_windows": 17,
       "perspective_left_toolbar_new_hooks": 1
     },
-    "previous_release_user_reported_device_failure": false,
+    "previous_release_user_reported_device_failure": true,
     "actual_linked_manual_WB_runtime_windows": 134,
     "native_UI_emulation": "docs/verification_7.0.14/NATIVE_UI_EMULATION.json"
   },

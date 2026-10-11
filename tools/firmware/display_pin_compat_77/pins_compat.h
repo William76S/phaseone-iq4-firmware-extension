@@ -8,6 +8,7 @@ extern "C" {
 #endif
 void iq4_ratio_grid_dispatch_wrapper_77(void);
 void iq4_ratio_grid_bounds_wrapper_77(void);
+void iq4_capture_mode_show_79(void *,void *,uintptr_t);
 #ifdef __cplusplus
 }
 #endif
@@ -28,8 +29,18 @@ static inline int iq4_display_pin_match_77(uintptr_t va,const void *actual,
  if(original!=old||linked!=branch)return 0;
  return memcmp(actual,stock,at)==0&&memcmp((const unsigned char*)actual+at+4,stock+at+4,n-at-4)==0;
 }
+/* All four LV shortcuts share these original windows. The popup-show window
+ * also contains our JPEG-Only capture-mode gate. Accept only its exact linked
+ * BL, with every other byte still original; never skip the entire window. */
+static inline int iq4_display_quick_pin_targets_77(uintptr_t va,const void *actual,
+ const unsigned char *stock,size_t n,uintptr_t grid,uintptr_t capture){
+ if(va<=0x4e12f8u && n>0x4e12f8u-va)
+  return iq4_display_pin_match_77(va,actual,stock,n,0x4e12f8,0xd63f0040,capture);
+ return iq4_display_pin_match_77(va,actual,stock,n,0x4abf7c,0xd63f0260,grid);
+}
 static inline int iq4_display_quick_pin_77(uintptr_t va,const void *actual,const unsigned char *stock,size_t n){
- return iq4_display_pin_match_77(va,actual,stock,n,0x4abf7c,0xd63f0260,(uintptr_t)&iq4_ratio_grid_dispatch_wrapper_77);
+ return iq4_display_quick_pin_targets_77(va,actual,stock,n,
+  (uintptr_t)&iq4_ratio_grid_dispatch_wrapper_77,(uintptr_t)&iq4_capture_mode_show_79);
 }
 static inline int iq4_display_border_pin_77(uintptr_t va,const void *actual,const unsigned char *stock,size_t n){
  return iq4_display_pin_match_77(va,actual,stock,n,0x51dea4,0x97fce6f6,(uintptr_t)&iq4_ratio_grid_bounds_wrapper_77);

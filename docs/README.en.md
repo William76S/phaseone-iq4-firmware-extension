@@ -2,9 +2,9 @@
 
 Source-built extensions add manual white balance, composition masks, JPEG card storage, native Dual EXP adjustment, two-shot overlay/compositing and internal H.264/MP4 recording. This repository does not contain the proprietary camera source. Extensions link into the exact User binary from XFSystem 8.02.0 / P1Linux 6.03.21; the package replaces User only.
 
-**Current test candidate: 7.0.19 · 2026-10-12**, P1Linux/IQ 7.00.19 / System 9.00.19. The left LV toolbar gains Perspective Guide: tap to toggle with the native blue dot, hold to set focal length. A guide follows cached native roll/pitch and respects the mask. The native Auto exposure-scale control retains its place. **This is an LV guide, not a saved-photo transformation; no camera was connected and device validation remains pending.** Manual WB increments and existing features remain. See [release.json](../tools/repro/release.json) and [receipts](verification_7.0.19/README.md).
+**Current fix candidate: 7.0.20 · 2026-10-12**, P1Linux/IQ 7.00.20 / System 9.00.20. Fixes a shared runtime code check that rejected this project's own JPEG-Only dialog hook and prevented the added LV icons from being created. Ratio Mask, video, two-shot overlay and left-side Perspective Guide retain their existing controls. **No camera was connected; device confirmation is pending.** Perspective Guide only draws a preview and does not transform saved photos.
 
-[Release](RELEASE_7.0.19.md) · [Installation and recovery](../deploy/iq4_7.0.19/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Manual WB guide](features/manual-white-balance.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
+[Release](RELEASE_7.0.20.md) · [Installation and recovery](../deploy/iq4_7.0.20/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Manual WB guide](features/manual-white-balance.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
 
 ## Features
 
@@ -54,7 +54,7 @@ After the 7.0.9 delivery, the user reported a working 24MP shot with 9781ms tota
 
 ## Verification and development
 
-The [current verification directory](verification_7.0.19/README.md) records the actual static, host and complete source-build results. Object/hook counts and User/FWP sizes and hashes come from [release.json](../tools/repro/release.json) and its receipts. Manual WB checks cover conversion, the Custom3 backend, private snapshot and both UI entries; earlier cold-directory negative controls, bilingual warnings and existing-feature regressions remain. Host fixtures do not execute the proprietary RAW pixel algorithm or camera WB processing. macOS builds from one source root do not establish Linux, independent-clone or device acceptance.
+The [current verification directory](verification_7.0.20/README.md) records the actual static, host and complete source-build results. Object/hook counts and User/FWP sizes and hashes come from [release.json](../tools/repro/release.json) and its receipts. Manual WB checks cover conversion, the Custom3 backend, private snapshot and both UI entries; earlier cold-directory negative controls, bilingual warnings and existing-feature regressions remain. Host fixtures do not execute the proprietary RAW pixel algorithm or camera WB processing. macOS builds from one source root do not establish Linux, independent-clone or device acceptance.
 
 Device acceptance must first check both WB entries, the K icon, bilingual numeric controls, Apply feedback, LV color, 4K/24MP JPEGs, new IIQ as-shot WB readback, auto/preset/manual switching and restart persistence. JPEG Only and DE replay after restart, complete bilingual warnings, actual dimensions/content, all orientations, repeated 24MP saves and timings, fresh 4K timing identity, JPEG Only success/failure RAW retention, dual-card failures, Black Ref and shutdown also remain to be checked. A legally obtained matching stock package is required for `tools/repro/bootstrap.py` and `tools/repro/build.py`.
 

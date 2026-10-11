@@ -1,0 +1,163 @@
+[
+  {
+    "argv": [
+      "python3",
+      "tools/firmware/f4_h264_release_67/build.py",
+      "--spec",
+      "build/repro7.0.5/INPUTS.json",
+      "--spec-sha256",
+      "5b1ea6ea32729d1c387a639f6690ec3c51ba53449828e1eb6458ecd5d9d2a04f",
+      "--output",
+      "build/repro7.0.5/linked",
+      "--app-version",
+      "7.00.5"
+    ],
+    "exit": 0,
+    "stdout": "14323032 actual linked User bytes, 170 objects; seal and review still required\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      "python3",
+      "tools/firmware/f4_h264_link_67/verify.py",
+      "--build",
+      "build/repro7.0.5/linked"
+    ],
+    "exit": 0,
+    "stdout": "2105 own FDEs, 186 LSDAs; 24916 CFI operations; static only PASS\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      "python3",
+      "tools/firmware/f4_h264_link_67/seal.py",
+      "--build",
+      "build/repro7.0.5/linked",
+      "--loader-proof",
+      "build/repro7.0.5/LOADER_ABI_PROOF.json"
+    ],
+    "exit": 0,
+    "stdout": "350 actual immutable regions sealed; no target acceptance\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      "python3",
+      "tools/firmware/f4_h264_release_67/verify_user.py",
+      "--build",
+      "build/repro7.0.5/linked"
+    ],
+    "exit": 0,
+    "stdout": "82 actual branches; 170 exact objects; finite inspection PASS; no target acceptance\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      "python3",
+      "tools/firmware/f4_h264_link_67/verify.py",
+      "--build",
+      "build/repro7.0.5/linked"
+    ],
+    "exit": 0,
+    "stdout": "2105 own FDEs, 186 LSDAs; 24916 CFI operations; static only PASS\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      "python3",
+      "tools/firmware/major_release_70/verify_pins.py",
+      "--build",
+      "build/repro7.0.5/linked",
+      "--header",
+      "src/display/dual_exposure_pins.h",
+      "--header",
+      "src/display/ratio_mask_quick_button_pins.h",
+      "--header",
+      "tools/firmware/stock_storage_router_55/router_pins_55.h",
+      "--header",
+      "tools/firmware/jpeg_binding_fix_57/stock_pins_57.h",
+      "--header",
+      "tools/firmware/stock_storage_menu_55/pins.h",
+      "--header",
+      "tools/firmware/stock_storage_router_55/policy_pins_55.h",
+      "--header",
+      "tools/firmware/stock_jpeg_half_status_menu_55/pins.h",
+      "--header",
+      "tools/firmware/stock_new_raw_receipt_55/pins.h",
+      "--header",
+      "tools/firmware/stock_storage_sd_primary_55/pins.h",
+      "--header",
+      "tools/firmware/stock_jpeg_gallery_55/pins.h",
+      "--header",
+      "tools/firmware/recording_remove_56/pins.h",
+      "--header",
+      "tools/firmware/jpeg_pair_delete_61/pins.h",
+      "--header",
+      "tools/firmware/f4_native_source_05/code_pins.h",
+      "--header",
+      "tools/firmware/f4_native_menu_03/code_pins.h",
+      "--header",
+      "tools/firmware/f3_native_card_bridge_06/signatures.inc",
+      "--header",
+      "tools/firmware/f4_quick_control_62/border_pins.h",
+      "--header",
+      "tools/firmware/f4_shutter_control_62/pins.h",
+      "--header",
+      "tools/firmware/f4_video_source_63/code_pins.h",
+      "--header",
+      "tools/firmware/f4_card_acquire_64/mode_pins.inc",
+      "--header",
+      "tools/firmware/f4_shutter_control_64/pins.h",
+      "--header",
+      "tools/firmware/f4_resolution_65/pins.h",
+      "--header",
+      "tools/firmware/f4_resolution_66/pins.h",
+      "--header",
+      "tools/firmware/double_exposure_capture_74/native_pins.h",
+      "--header",
+      "tools/firmware/double_exposure_display_74/display_pins.h",
+      "--header",
+      "tools/firmware/ratio_grid_77/pins.h",
+      "--header",
+      "tools/firmware/double_exposure_replay_native_77/replay_pins.h",
+      "--header",
+      "tools/firmware/double_exposure_gallery_78/preview_pins.h",
+      "--header",
+      "tools/firmware/capture_capacity_70/pins.h",
+      "--header",
+      "tools/firmware/localization_70/pins.h",
+      "--header",
+      "tools/firmware/capture_mode_coupling_79/pins.h",
+      "--header",
+      "tools/firmware/jpeg_8k_80/render_pins.h"
+    ],
+    "exit": 0,
+    "stdout": "833 original windows and exact registered extension branches pass\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      "python3",
+      "tools/firmware/user_only_package_stock_wrapper_03/package.py",
+      "--original-fwr",
+      "inputs/stock/IQ4_6.03.18.fwr",
+      "--user-payload",
+      "build/repro7.0.5/linked/P1Linux_RatioMask_JPEG_7.00.5.bin",
+      "--expected-user-sha256",
+      "f06e8ede0b93b3ea620ce358c66063a78d92b10437dcbf3b3a591594c1d2a86e",
+      "--release-version",
+      "7.00.5",
+      "--app-version",
+      "7.00.5",
+      "--system-version",
+      "9.00.5",
+      "--release-date",
+      "2026-10-11",
+      "--emit-candidate-directory",
+      "deploy/rebuilt7.0.5"
+    ],
+    "exit": 0,
+    "stdout": "{\n  \"schema\": \"iq4_offline_user_only_stock_wrapper_candidate_v3\",\n  \"evidence_level\": \"host_container_validation_only\",\n  \"original_fwr_sha256\": \"a52758ffb163023e5323297e450450f91002175b69bed7590fe2cd037c2ab300\",\n  \"original_user_sha256\": \"9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb\",\n  \"payload_sha256\": \"f06e8ede0b93b3ea620ce358c66063a78d92b10437dcbf3b3a591594c1d2a86e\",\n  \"payload_size\": 14323032,\n  \"payload_elf_host_review\": {\n    \"entry\": 4240268,\n    \"program_count\": 12,\n    \"section_count\": 2368,\n    \"loads\": [\n      {\n        \"flags\": 5,\n        \"offset\": 0,\n        \"va\": 4194304,\n        \"file_size\": 11737592,\n        \"memory_size\": 11737592,\n        \"alignment\": 65536\n      },\n      {\n        \"flags\": 6,\n        \"offset\": 11738528,\n        \"va\": 15998368,\n        \"file_size\": 133716,\n        \"memory_size\": 53459488,\n        \"alignment\": 65536\n      },\n      {\n        \"flags\": 5,\n        \"offset\": 11927552,\n        \"va\": 69468160,\n        \"file_size\": 1557820,\n        \"memory_size\": 1557820,\n        \"alignment\": 65536\n      },\n      {\n        \"flags\": 6,\n        \"offset\": 13500416,\n        \"va\": 71041024,\n        \"file_size\": 459416,\n        \"memory_size\": 459416,\n        \"alignment\": 65536\n      }\n    ],\n    \"interpreter\": \"/lib/ld-linux-aarch64.so.1\",\n    \"image_header_offset\": 10332272,\n    \"image_header_va\": 14526576,\n    \"image_header_size\": 180,\n    \"header_version\": [\n      7,\n      0,\n      5\n    ],\n    \"host_elf_review_only\": true,\n    \"target_memory_capacity_or_boot_verified\": false\n  },\n  \"candidate_extent_differs_from_stock\": true,\n  \"candidate_elf_layout_differs_from_stock\": true,\n  \"added_loads_or_growth_is_not_a_device_acceptance_claim\": true,\n  \"release_version\": \"7.00.5\",\n  \"component_version\": \"7.00.5\",\n  \"payload_modified_from_stock\": true,\n  \"payload_changes_limited_to_image_header_version\": false,\n  \"both_versions_strictly_newer_than_fixed_baseline\": true,\n  \"offline_candidate_generation_scope_passed\": true,\n  \"fwr\": {\n    \"size\": 14323599,\n    \"sha256\": \"2fd7cf1ca2b18b53ab6c65ffc5070966984bf97b35444eb225518991b9a19d1b\",\n    \"entries\": [\n      {\n        \"name\": \"manifest.xml\",\n        \"size\": 333,\n        \"sha256\": \"9d98a1580c09b87045b81723cf7741855893f1e033a725e59e08fb47963f6999\",\n        \"crc32\": \"66880bc2\"\n      },\n      {\n        \"name\": \"P1Linux_7.00.5.bin\",\n        \"size\": 14323032,\n        \"sha256\": \"f06e8ede0b93b3ea620ce358c66063a78d92b10437dcbf3b3a591594c1d2a86e\",\n        \"crc32\": \"99af4e38\"\n      }\n    ]\n  },\n  \"fwp\": {\n    \"size\": 14324100,\n    \"sha256\": \"7220a72aea10cbeb73694d3cf6c0f77fffdd7bc15b93cc0248891170434ba72e\",\n    \"entries\": [\n      {\n        \"name\": \"manifest.xml\",\n        \"size\": 269,\n        \"sha256\": \"b8120087e7a6f13a2f31efc95b784e235120e467fea6d2ef7677b52c86ca7b43\",\n        \"crc32\": \"cc7d535f\"\n      },\n      {\n        \"name\": \"IQ4-user-only.fwr\",\n        \"size\": 14323599,\n        \"sha256\": \"2fd7cf1ca2b18b53ab6c65ffc5070966984bf97b35444eb225518991b9a19d1b\",\n        \"crc32\": \"3cb82b92\"\n      }\n    ]\n  },\n  \"fwp_outer_schema_reconstructed_from_static_consumer_not_stock_sample\": false,\n  \"static_target_files\": [\n    \"User/manifest.xml\",\n    \"User/p1linux.bin\"\n  ],\n  \"additional_fwp_package_manifest_state_requires_independent_closure\": true,\n  \"static_other_side_effects\": [\n    \"FileManager component signature events\",\n    \"firmware flags\",\n    \"User boot image marker clear/reestablish through /dev/mtd0 erase-block read/erase/write\",\n    \"upgrade-mode state\",\n    \"reboot/runner consumes p1linux.bin\"\n  ],\n  \"required_install_mode\": \"actual running User and install-as-User, partial update\",\n  \"contains_boot_fpga_igloo_sensorprofile_language_calibration_or_keys\": false,\n  \"device_acceptance_observed\": false,\n  \"device_recovery_verified\": false,\n  \"f1_feature_implementation_or_acceptance_proven\": false,\n  \"camera_or_sdk_access_performed\": false,\n  \"installation_authorized_by_this_tool\": false,\n  \"original_stock_fwp_sha256\": \"3dfb12c9417d60a0838a5abbfe3adccba2f242a79bab5f9ffa312be097571252\",\n  \"stock_outer_manifest_sha256\": \"29081a1b7be5753e91648f00abe2b478e3c040ced65b11c963361d296e96f575\",\n  \"system_version\": \"9.00.5\",\n  \"original_system_version\": \"8.02.0\",\n  \"system_version_strictly_newer_host_policy\": true,\n  \"release_date\": \"2026-10-11\",\n  \"original_release_date\": \"2022-07-18\",\n  \"original_outer_date\": \"2022-07-21\",\n  \"inner_and_outer_release_dates_match\": true,\n  \"stock_outer_attributes_and_back_selectors_preserved_except_explicit_versions_date_and_filename\": true,\n  \"outer_XF_and_XT_components_removed\": true,\n  \"outer_stock_date_retained_as_candidate_base\": false,\n  \"minimum_update_version_not_added_to_stock_outer_or_child\": true\n}\n",
+    "stderr": ""
+  }
+]

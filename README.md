@@ -2,9 +2,9 @@
 
 这个项目为 Phase One IQ4 数码后背增加构图遮罩、JPEG 保存、曝光差调节、双重曝光叠加和机内录像。功能接入后背的原厂菜单、Live View 和存储服务，尽量保留原有的拍摄体验。
 
-**当前修订：7.0.4 · 2026-10-11**。机内版本为 P1Linux **7.00.4**、IQ **7.00.4**、System **9.00.4**。本轮修正长边 7680 的 **8K JPEG 候选**来源检查与内存预算，保留 4K。8K 使用完整 RAW 的原厂 ROI 渲染和拼合；当前只支持新拍后仍有有效 RAW 缓存的输入。完整源码构建、静态检查与 23 组主机回归已通过。**7.0.4 的设备验收均未完成，不能将静态或主机成功称为相机已成功导出 8K。** 当前结果见 [STATUS.md](STATUS.md)。
+**当前修复候选：7.0.5 · 2026-10-11**。机内版本为 P1Linux **7.00.5**、IQ **7.00.5**、System **9.00.5**。本轮修正长边 7680 的 **8K JPEG 候选**的照片身份、原厂完整矩形及 ROI 坐标传递，保留 4K。8K 使用完整 RAW 的原厂 ROI 渲染和拼合；当前只支持新拍后仍有有效 RAW 缓存的输入。**完整源码复建、静态与主机检查通过，设备验收未完成；不能称为相机已成功导出 8K。** 当前结果见 [STATUS.md](STATUS.md)。
 
-[English overview](docs/README.en.md) · [安装与校验](deploy/iq4_7.0.4/README.md) · [使用说明](docs/RELEASE_7.0.4.md) · [更新日志](docs/CHANGELOG.md) · [构建说明](BUILD.md) · [开发指南](docs/DEVELOPMENT.md) · [研究过程与取舍](docs/RESEARCH_HISTORY.md)
+[English overview](docs/README.en.md) · [安装与校验](deploy/iq4_7.0.5/README.md) · [使用说明](docs/RELEASE_7.0.5.md) · [更新日志](docs/CHANGELOG.md) · [构建说明](BUILD.md) · [开发指南](docs/DEVELOPMENT.md) · [研究过程与取舍](docs/RESEARCH_HISTORY.md)
 
 **第一次接手开发：**从 [新开发者与 agent 接入指南](docs/AGENT_START_HERE.md) 开始。随后用[功能导航工具](tools/repro/README.md)找到生产源码、hooks 与测试，按[真实接入范例](docs/ADDING_A_FEATURE.md)、[资源生命周期](docs/RESOURCE_LIFECYCLES.md)和[发布工作流](docs/RELEASE_WORKFLOW.md)继续开发。无需读完全部历史目录，也无需原研究聊天记录。
 
@@ -41,7 +41,7 @@ Dual EXP 是原厂多次曝光融合，叠加双重曝光是本项目的两张�
 
 ## 8K JPEG 的范围
 
-7.0.3 实机反馈出现“8K原始图像不支持”。研究发现扩展把完整 RAW 数据包的字段误当成解码像素视图，可能误拒有效来源。7.0.4 删除这套读法，改从已初始化的原厂 reader 计算解码布局，并显示具体的来源拒绝原因。修正通过静态与主机检查；是否解决这次设备故障、实际 8K 导出能否成功，仍待本版实机确认。
+7.0.3 实机反馈出现“8K原始图像不支持”；7.0.4 删除 RAW 数据包与 decoded view 的混淆，并增加具体提示后，用户又反馈“8K渲染请求不匹配”。这次没有提供 RAW 格式或新拍/历史图来源，不能据此归因于输入模式。离线复核确认三处接口假设错误：照片编号不同于图库索引；原厂完整矩形按端点变换得到的 0 度范围为 W−1/H−1；Request 用 X/Y 而消费者 Settings 用 Y/X，旧私有请求写反导致第二、第三块 ROI 不匹配。7.0.5 分别核对实际照片编号、调用原厂矩形构造与变换接口，以及明确转换坐标顺序。修正仍须实机验证，不能仅靠主机测试称为已解决。
 
 Storage Setup → JPEG Size（存储设置 → JPEG尺寸）提供 **4K / 8K**，质量显示为 100。8K 是长边 7680，横向 4:3 输入通常目标为 7680×5760，纵向交换宽高；不是全尺寸、固定 16:9 或放大预览。原厂局部渲染从完整 RAW 处理四个 ROI，扩展用一致的全局取样坐标拼合，保留原厂 RAW 格式、位深与处理设置。
 
@@ -61,9 +61,9 @@ Storage Setup → JPEG Size（存储设置 → JPEG尺寸）提供 **4K / 8K**�
 
 ## 从源码构建和继续开发
 
-仓库提供扩展源码、测试、构建入口和开发约束；原厂固件、SDK、设备备份和私人照片不随源码分发。完整固件构建需要合法取得并匹配哈希的原厂输入。构建入口为 `tools/repro/bootstrap.py` 和 `tools/repro/build.py`；默认构建跟随 `tools/repro/release.json` 的准确身份。7.0.4 在同一 macOS arm64 源码根的两个全新输出目录完成开发与默认构建，各自重编译 **170 个对象**，逐对象、User 与 FWP 一致；**82 个 hooks** 的原指令/连接检查和 **23 组正式主机回归**通过，57 项工具回归通过。记录见 [7.0.4 验证目录](docs/verification_7.0.4/README.md)，输入与命令见 [BUILD.md](BUILD.md)。这不是两个独立源码克隆，Linux 与设备验证另行完成。
+仓库提供扩展源码、测试、构建入口和开发约束；原厂固件、SDK、设备备份和私人照片不随源码分发。完整固件构建需要合法取得并匹配哈希的原厂输入。构建入口为 `tools/repro/bootstrap.py` 和 `tools/repro/build.py`；默认构建跟随 `tools/repro/release.json` 的准确身份。本版在 macOS arm64 同一源码根的两个全新输出目录分别重编译全部 **170对象/82 hooks**，逐对象、User和FWP完全一致；23组正式主机回归、57项工具测试、原指令与完整构建检查通过。8K接口检查覆盖96窗口、13,324字节和29项请求语义，资源检查114项通过。记录见 [7.0.5 验证目录](docs/verification_7.0.5/README.md)，命令见 [BUILD.md](BUILD.md)。同一源码根的两输出目录不能称为两个独立克隆，Linux与设备验证另行完成。
 
-当前 `IQ4_7.0.4.fwp` 为 **14,323,476 字节**，SHA-256 为 `1a27337349289f1c4b49cb2d476f52706bdf41eb6ac6e4cb5067237a01b5eb72`，对应 [安装与校验](deploy/iq4_7.0.4/README.md)。
+本版 `IQ4_7.0.5.fwp` 为 **14,324,100字节**，SHA-256为 `7220a72aea10cbeb73694d3cf6c0f77fffdd7bc15b93cc0248891170434ba72e`，对应 [安装与校验](deploy/iq4_7.0.5/README.md)。
 
 7.0.2 在同一源码目录的两个全新输出目录重编译全部 167 个对象，逐对象、User 与 FWP 一致，18 组主机回归通过；这是 [7.0.2 历史证据](docs/verification_7.0.2/README.md)，不证明本轮 8K 候选已在相机运行。
 

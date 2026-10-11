@@ -2,31 +2,31 @@
 
 这个文件帮助新开发者或 agent 接续项目，不依赖原研究会话。
 
-首次接手按 [AGENT_START_HERE](docs/AGENT_START_HERE.md) 开始；功能导航用 `python3 tools/repro/navigate.py --feature ID`。完整接线看 [ADDING_A_FEATURE](docs/ADDING_A_FEATURE.md)，共享资源看 [RESOURCE_LIFECYCLES](docs/RESOURCE_LIFECYCLES.md)，构建冻结与交付看 [RELEASE_WORKFLOW](docs/RELEASE_WORKFLOW.md)。当前7.0.4修正8K JPEG候选的源对象校验与预算，尚待实机验收。
+首次接手按 [AGENT_START_HERE](docs/AGENT_START_HERE.md) 开始；功能导航用 `python3 tools/repro/navigate.py --feature ID`。完整接线看 [ADDING_A_FEATURE](docs/ADDING_A_FEATURE.md)，共享资源看 [RESOURCE_LIFECYCLES](docs/RESOURCE_LIFECYCLES.md)，构建冻结与交付看 [RELEASE_WORKFLOW](docs/RELEASE_WORKFLOW.md)。当前7.0.5修正8K候选的照片编号、原厂完整矩形及ROI坐标；完整源码复建、静态和主机检查通过，尚无本版实机结果。
 
 ## 当前交付
 
-当前修订 **7.0.4（2026-10-11）**，P1Linux/IQ **7.00.4**，System **9.00.4**。只替换 IQ4 的 Linux User 应用；基线、原件输入和构建命令见 `BUILD.md`，身份见 [SHA256SUMS](deploy/iq4_7.0.4/SHA256SUMS)。用法见 `docs/RELEASE_7.0.4.md`，限制见 `docs/KNOWN_ISSUES.md`。FWP为14,323,476字节，SHA-256 `1a27337349289f1c4b49cb2d476f52706bdf41eb6ac6e4cb5067237a01b5eb72`；User为14,322,408字节，SHA-256 `76f7b960feb335cbed365a9cd1aac292427cdae412efc5da254583bdbadee7ad`。
+当前修复候选 **7.0.5（2026-10-11）**，P1Linux/IQ **7.00.5**，System **9.00.5**。只替换IQ4的Linux User应用；基线和构建命令见 `BUILD.md`，身份入口为[SHA256SUMS](deploy/iq4_7.0.5/SHA256SUMS)。用法见 `docs/RELEASE_7.0.5.md`，限制见 `docs/KNOWN_ISSUES.md`。FWP为14,324,100字节/SHA-256 `7220a72aea10cbeb73694d3cf6c0f77fffdd7bc15b93cc0248891170434ba72e`；User为14,323,032字节/SHA-256 `f06e8ede0b93b3ea620ce358c66063a78d92b10437dcbf3b3a591594c1d2a86e`。
 
-7.0.3交付后用户实机反馈“8K原始图像不支持（9）”，尚未到实际渲染，具体拒绝子条件未知。离线复查确认扩展误把 `495094` 返回的完整RAW数据包当成解码像素视图，读取错误类型的高度和stride。7.0.4删除这一错误门控，并从本次原厂reader取得完整尺寸、有效尺寸和裁切起点，按真实16-bit临时视图构造规则计算有界预算；对8种源拒绝条件加入可读详情。主机替身也将RAW数据包与解码视图分离，防止同类假设被测试掩盖。不能将这一修复写成“已解决设备8K导出”或硬件能力证明。
+7.0.3用户反馈“8K原始图像不支持”；7.0.4删除RAW数据包/decoded view误读并显示具体原因后，用户又反馈“8K渲染请求不匹配”（来源阶段9、原因6）。未提供此次RAW格式或新拍/历史来源。离线检查确认：照片编号为 `node+0xdc`，不能用图库catalog index替代；原厂full rectangle端点变换在0度时得到W−1/H−1，应调用 `457cf0/487e98` 并比对返回的24字节原生对象；Request是X/Y，consumer才转换为Settings的Y/X，旧私有Request写反造成第二/第三块ROI不匹配。7.0.5分别修正这些契约。新替身应让照片编号不同于索引，真实构造full rect与Settings，再覆盖四块，不能人为填写恰好满足代码的值。已确认代码错误不等于已定位所有设备失败，更不等于8K已成功。
 
 本轮8K使用完整RAW的原厂四块ROI渲染，以全局坐标拼成长边7680的独立RGB，按原厂orientation旋转，再通过容量100MiB的有界原厂JPEG输出接到现有卡发布。仅新拍仍有精确RAW缓存的普通照片准入；源长边必须大于7680，Sensor+及历史IIQ文件loader不支持。不放大4K/thumbnail，不自动修改RAW格式，不发布失败/不完整结果。原件证据、线程所有权、超时/晚到consumer与原厂setjmp编码清理见[8K模块](tools/firmware/jpeg_8k_80/README.md)、[调用证据](analysis/firmware/jpeg_7680_80/native_reviewer/README.md)、[资源证据](analysis/firmware/jpeg_7680_80/resource/README.md)。
 
 旧4K、存储策略、JPEG Only退休、冷扫描、RAW模式门控、叠加、录像与中文均保留。8K尺寸独立配置，菜单实际getter勾选；收据冻结每张尺寸，失败保留RAW。DE合成仍为4K，使用独立缩小副本，一轮不要切尺寸。超时不等于原厂已停止；未出队请求可能保留有界源资源并阻止下一8K，直到实际完成或重启，不能凭时间提前释放。4K仍原路径，实际关机需验收。
 
-本版同一源码根两个全新输出目录重编译170对象、检查82个hook，开发与默认构建检查全部通过，逐对象、User/FWP一致，默认复建 `exact_release_reproduced=true`。23组正式主机回归与57项工具测试通过，8K原厂接口静态证据覆盖12个hook、71个窗口共9944字节，资源检查114项通过。没有本版独立克隆/Linux/设备执行。记录见[verification_7.0.4](docs/verification_7.0.4/README.md)；当前8K设备画质、接缝、连续拍摄、卡发布、回放和关机待验收。旧版本验证保持原含义。
+本版170对象/82 hooks，macOS arm64同一源码根两个全新输出目录完成开发/默认完整构建，逐对象及User/FWP完全一致。23组正式主机回归、57项工具测试及构建检查通过；12个8K连接点、96个原件窗口共13,324字节、29项请求语义和114项资源检查通过。新替身区分图库索引42与照片编号4242，也接受有效编号0；按原厂W−1/H−1端点、半像素+6取整和边界夹取模拟转换，并检查Request的X/Y转为Settings的Y/X。相同新用例使旧7.0.4提交aa21e18确定性SIGABRT，新实现通过。记录见[verification_7.0.5](docs/verification_7.0.5/README.md)。两输出目录不是独立克隆。没有本版独立克隆/Linux/设备执行，实际8K尺寸、接缝、颜色、方向、连续拍摄、卡发布、回放和关机待验收；旧7.0.3/4冻结证据保持各自含义。
 
 ## 接续顺序
 
 1. 阅读 `AGENTS.md` 和 `docs/DEVELOPMENT.md`，了解原厂/扩展的边界和当前模块。
-2. 按 `BUILD.md` 准备 Python 3.12+、匹配原厂包和工具链，运行 `tools/repro`。7.0.4 已有同一源码根、两个全新输出目录的构建结果；7.0 的三源码目录复现是历史证据。不引用旧对象或将旧结论当成本版克隆复现。
+2. 按 `BUILD.md` 准备Python 3.12+、匹配原厂包和工具链，运行 `tools/repro`；以当前冻结清单及实际完成的7.0.5记录为准。7.0.4两输出目录构建及7.0三源码目录复现是历史证据，不引用旧对象或将旧结论当成本版克隆复现。
 3. 复用当前生产源码和最小版本证据。目录名中的数字是研究阶段标识，不等于固件版本排序；使用当前构建清单判断生效模块。
 4. 对计划修改的功能补足必要主机检查，完成源码和包的身份记录。
 5. 如用户提供自有 IQ4 并授权操作，先备份所改文件与配置，确认恢复边界，再由唯一设备执行者进行实际测试。
 
 ## 下一步值得验证的内容
 
-- 首先用完整RAW普通拍摄+IIQ+JPEG验证8K是否通过源准入并实际渲染，失败读取新增的中英源详情，不能将7.0.3的汇总错误9视为某个已知子条件。通过后检查真实长边、四块边界/颜色、横竖向、耗时、卡文件与正常关机；再覆盖JPEG Only、双卡、连续拍摄和冷启动回放。不能声称8K已在设备跑通。
+- 首先明确完整RAW格式和新拍来源，用IIQ+JPEG验证8K是否通过请求准入并完成四块。失败记录版本、具体中英状态和源上下文，不能从7.0.4的通用请求不匹配推断输入格式。通过后检查实际长边、四块边界/颜色、横竖向、耗时、卡文件与正常关机；再覆盖JPEG Only、双卡、连续拍摄和冷启动回放。不能声称8K已在设备跑通。
 
 - 本版中文/英文切换、三个 LV 页面标题和格式相关的剩余张数显示。
 - 拍后立即进入六宫格，退出回放后检查 IIQ+JPEG/JPEG Only 的实际文件；覆盖 XQD、SD 和双卡。

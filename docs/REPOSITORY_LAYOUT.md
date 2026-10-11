@@ -4,11 +4,12 @@
 
 | 位置 | 用途 |
 | --- | --- |
-| `tools/repro/` | 默认精确构建与显式新版本开发构建。 |
+| `tools/repro/` | 功能导航、默认/开发构建、基线冻结、交付证据归集及独立工具回归。 |
 | `tools/firmware/` | 当前相机适配器和必要的链接/校验后端；以 recipes 和开发指南为入口。 |
 | `src/` | 直接使用的共享头/配置实现，以及标明为主机库的可复用代码。 |
 | `tests/` | 可重复运行的主机回归入口；不控制相机。 |
 | `fixtures/` | 人工生成的测试素材。 |
+| `docs/AGENT_START_HERE.md`、`ADDING_A_FEATURE.md`、`RESOURCE_LIFECYCLES.md`、`RELEASE_WORKFLOW.md` | 无需聊天记录的接入路径、实际连接范例、共享资源和开发到交付步骤。 |
 | `docs/verification_7.0.2/` | 当前格式联动与 JPEG 重试修订的源码构建、主机回归和原指令静态检查；不代表实机验收。 |
 | `docs/verification_7.0.1/`、`deploy/iq4_7.0.1/` | 冷启动 JPEG 回放修复的历史发布与证据。 |
 | `docs/verification_7.0/` | 7.0 源码构建修订的历史身份与验证边界，不代表当前版本验收。 |

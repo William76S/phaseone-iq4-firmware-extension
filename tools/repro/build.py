@@ -14,8 +14,23 @@ def write(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, indent=2) + '\n')
 
+def build_context(mode, app_version, system_version, date):
+    """Bind host records to the exact recipes, link contract and driver used."""
+    return dict(schema='iq4_build_context_v1', mode=mode,
+                app_version=app_version, system_version=system_version, date=date,
+                manifests=[row(ROOT / ('tools/repro/' + name)) for name in
+                           ('recipes.json', 'production_spec.json', 'release.json')],
+                tools=[row(ROOT / ('tools/repro/' + name)) for name in
+                       ('build.py', 'source_closure.py', 'bootstrap.py')])
+
+def check_context(context):
+    for item in context['manifests'] + context['tools']:
+        if row(ROOT / item['path']) != item:
+            raise ValueError('Build configuration changed during build: ' + item['path'])
+
 def main():
-    published = json.loads((ROOT / 'tools/repro/release.json').read_text())
+    published_bytes = (ROOT / 'tools/repro/release.json').read_bytes()
+    published = json.loads(published_bytes)
     current_app = published['app_version']
     current_system = published['system_version']
     current_date = published['date']
@@ -42,6 +57,13 @@ def main():
     elif (a.app_version, a.system_version, a.date) != (current_app, current_system, current_date):
         ap.error('Use --development for a new release identity')
     datetime.date.fromisoformat(a.date)
+    context = build_context('development' if a.development else 'release',
+                            a.app_version, a.system_version, a.date)
+    release_identity = next(v for v in context['manifests'] if v['path'].endswith('/release.json'))
+    if (release_identity['bytes'], release_identity['sha256']) != (len(published_bytes), hashlib.sha256(published_bytes).hexdigest()):
+        raise ValueError('Release identity changed while reading build arguments')
+    # Read the contract before compiling; never combine objects with a later edit.
+    spec = json.loads((ROOT / 'tools/repro/production_spec.json').read_text())
     version = published.get('project_version', '7.0') if not a.development else a.app_version
     out = ROOT / ('build/repro' + version)
     linked = out / 'linked'
@@ -55,6 +77,7 @@ def main():
     if subprocess.check_output([zig, 'version'], text=True).strip() != recipes['toolchain']['version']:
         raise ValueError('Exact Zig version required')
     out.mkdir(parents=True)
+    write(out / 'BUILD_CONTEXT.json', context)
     (out / 'deps').mkdir()
     env = dict(os.environ, ZIG_GLOBAL_CACHE_DIR=str(ROOT / 'build/zig-cache'))
     def expand(text, obj=None):
@@ -128,7 +151,7 @@ def main():
                 print('Compiled', len(results), '/', len(futures), flush=True)
     results.sort(key=lambda r:r['id'])
     write(out / 'COMPILE.json', dict(objects=results, all_compiled_from_source=True, camera_accessed=False))
-    spec = json.loads((ROOT / 'tools/repro/production_spec.json').read_text())
+    check_context(context)
     spec['objects'] = [r['object'] for r in results]
     spec['compile'] = []
     spec['compiler'] = row(zig)
@@ -141,6 +164,7 @@ def main():
     if not a.development:
         for item in recipes['project_source_header_closure'] + recipes['original_pin_header_closure']:
             check(item)
+    check_context(context)
     write(out / 'SOURCE_LOCK.json', closure)
     write(out / 'VENDOR_LOCK.json', vendor_check)
     spec['source_manifests'] = [row(out / 'SOURCE_LOCK.json')]
@@ -181,6 +205,7 @@ def main():
     (package / 'SHA256SUMS').write_text(row(fwp)['sha256'] + '  ' + fwp.name + '\n')
     # The intermediate FWR is contained verbatim in the FWP.
     (package / 'IQ4-user-only.fwr').unlink()
+    check_context(context)
     result = dict(schema='iq4_clean_source_build_v1', app_version=a.app_version, system_version=a.system_version, date=a.date, compiled_objects=len(results), every_object_recompiled=True, objects_match_release=all(r['matches_release_reference'] for r in results), User=b['User'], FWP=row(fwp), exact_release_reproduced=not a.development, camera_accessed=False, hardware_acceptance=False)
     write(package / 'REPRODUCIBILITY.json', result)
     print(json.dumps(result, indent=2))

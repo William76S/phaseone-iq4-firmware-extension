@@ -2,7 +2,11 @@
 
 ## 开始工作
 
-先读 `README.md`、`BUILD.md`、`HANDOFF.md`、`STATUS.md`、`docs/DEVELOPMENT.md` 和 `docs/KNOWN_ISSUES.md`。用户当前明确要求优先于旧研究记录。当前产品范围是 README 中列出的功能；早期四功能计划和撤回的实验不是待自动部署的需求。
+从 [docs/AGENT_START_HERE.md](docs/AGENT_START_HERE.md) 的最短阅读顺序开始：产品与要求、当前状态/限制、构建、交接和计划修改的模块。不需要先遍历所有旧目录。用户当前明确要求优先于旧研究记录。当前产品范围是 README 中列出的功能；早期四功能计划和撤回的实验不是待自动部署的需求。
+
+用 `python3 tools/repro/navigate.py --list` / `--feature ID --json` 查当前 recipes、hooks、测试和能力边界。`modules.json` 只记录阅读入口，不代替构建清单。主机 LUT 原型未进入固件；IIQ+JPEG 卡保存未接通 Capture One 的双文件联机传输。
+
+新接口按 [ADDING_A_FEATURE.md](docs/ADDING_A_FEATURE.md) 的实际范例接线，涉及图像、卡或 worker 时读 [RESOURCE_LIFECYCLES.md](docs/RESOURCE_LIFECYCLES.md)。提交前应能说明用户行为、实际生效对象、原厂证据、资源取得/释放、失败恢复和验证层级。
 
 本仓库包含自行编写的扩展源码，原厂 IQ4 应用是经过版本检查的二进制输入。不要声称拥有原厂完整源码，也不要把其他相机项目的地址、路径或 ABI 套用到 IQ4。
 
@@ -16,6 +20,8 @@
 - 不猜测隐藏能力。地址、符号、接口、帧尺寸和编码器结论应附可定位证据。HDMI 刷新率、容器帧率或重复帧不能证明真实新帧速率。
 - 新增界面采用原厂控件和语言机制，不把调试编号、主机路径或无效选项暴露给相机用户。
 - 第三方许可原文不改。不要发布原厂固件、库、SDK、设备备份、私人照片、安全记录或个人绝对路径。
+- 按 [RELEASE_WORKFLOW.md](docs/RELEASE_WORKFLOW.md) 完成开发构建、冻结、默认复建和证据归集。`promote.py`/`release_bundle.py` 默认只预览，`--apply` 才写本地清单或新交付目录；不自动部署、推送或发布。不得改写旧版本证据。
+- `recipes.original_object` 是链接 proof 使用的历史角色，保留其身份；新源码基线写入 `clean_object`。不要为通过复建而覆盖原始角色或降低 pins。
 
 ## 设备操作
 
@@ -30,5 +36,7 @@
 更新 `STATUS.md` 和当前验证记录。每项结果明确属于静态分析、主机验证、临时实机还是持久实机验收；记录所测固件版本和哈希。主机模拟服务、用户旧版本反馈或一次成功不能替代当前版本的设备验收。
 
 运行 `python3 tests/run_current.py` 检查当前保留模块的主机用例，并按改动补足必要检查。测试应覆盖有意义的错误：卡不存在/满卡/移除、发布失败、缓冲释放、连续开始停止、普通 RAW 与 Black Ref 分类、JPEG Only 清理。不要大量重复只反映实现本身的检查。
+
+仅修改主机导航/发布工具时，运行 `python3 -m unittest discover -s tools/repro -p 'test_*.py'`；修改构建驱动还应验证完整默认复建的产物身份。工具维护不自动增加固件版本或重发 Release。主机报告绑定的源文件不是硬件验收，也不是完整的主机预处理闭包。
 
 公开说明面向未参与过研究的人：介绍问题、采用的方法、实际结果和当前限制，不保留只有聊天双方理解的编号流水账。

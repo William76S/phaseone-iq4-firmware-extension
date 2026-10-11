@@ -1,0 +1,134 @@
+{
+  "schema": "iq4_development_tooling_validation_v1",
+  "date": "2026-10-11",
+  "firmware_release_preserved": {
+    "schema": "iq4_clean_source_release_v1",
+    "project_version": "7.0.2",
+    "revision": "jpeg-replay-retry-and-capture-mode-coupling",
+    "app_version": "7.00.2",
+    "system_version": "9.00.2",
+    "date": "2026-10-11",
+    "User_bytes": 14316096,
+    "User_sha256": "3be8e3ef20e4d3bcf28429455be270cb7db1c7dab5a109f8931eff2c15aaeef1",
+    "FWP_bytes": 14317164,
+    "FWP_sha256": "76aed35ec5b261d4360f318455de4a219f3b8bda0eb84c75800e771cf1009d75",
+    "compiled_objects": 167,
+    "hardware_acceptance": false
+  },
+  "firmware_source_changed": false,
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "host_platform": "Darwin arm64",
+  "tool_tests": {
+    "command": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools/repro",
+      "-p",
+      "test_*.py"
+    ],
+    "tests_run": 57,
+    "exit": 0
+  },
+  "tested_tool_inputs": [
+    {
+      "path": "tools/repro/build.py",
+      "bytes": 13538,
+      "sha256": "d75de2f0ca86965ec6532481e749844405c654a2f43ac734dea107b29af346fc"
+    },
+    {
+      "path": "tools/repro/modules.json",
+      "bytes": 15724,
+      "sha256": "2d0522d490412fa1dbaabd962ad04ecaf7e8b40e11bbcdc03bc685023e61b404"
+    },
+    {
+      "path": "tools/repro/navigate.py",
+      "bytes": 10024,
+      "sha256": "918220f1b9def14582638a810b288c2d203ce7c33ef73053ab974118e6aad9dc"
+    },
+    {
+      "path": "tools/repro/promote.py",
+      "bytes": 20953,
+      "sha256": "5b9ce3c337986cad25e8cbca75a7680f505d5ff042a179249b585d8be2dd3975"
+    },
+    {
+      "path": "tools/repro/release_bundle.py",
+      "bytes": 27804,
+      "sha256": "644b9708dd09f183b7c7c014b0f5047652174eb5c3cc6324247a48f1375664eb"
+    },
+    {
+      "path": "tools/repro/test_build_context.py",
+      "bytes": 1767,
+      "sha256": "f7743258ab75c919905f4d6c1b46eb14a631d42a039a4d44c0903a57b42c3ef6"
+    },
+    {
+      "path": "tools/repro/test_navigate.py",
+      "bytes": 8235,
+      "sha256": "3d229f4d6d1d681af28fa3269347bc53297237cdee33ecb57d5073b288937a7a"
+    },
+    {
+      "path": "tools/repro/test_promote.py",
+      "bytes": 21769,
+      "sha256": "d8278b3ba215484e1a3e4d2d4ebecb5be6fa7f12068f5ed03b8722d713eade77"
+    },
+    {
+      "path": "tools/repro/test_release_bundle.py",
+      "bytes": 18317,
+      "sha256": "490f0937b216725eefe96205d88c094a5d26d291b1c931de0e510d882091196f"
+    },
+    {
+      "path": "tests/run_current.py",
+      "bytes": 4760,
+      "sha256": "bb1a9d4e6554dd69035b81cab86737a7b8cafb1a6e7bdf11b88753e614721978"
+    }
+  ],
+  "default_rebuild": {
+    "compiled_objects": 167,
+    "every_object_recompiled": true,
+    "all_objects_match_release": true,
+    "User": {
+      "path": "build/repro7.0.2/linked/P1Linux_RatioMask_JPEG_7.00.2.bin",
+      "bytes": 14316096,
+      "sha256": "3be8e3ef20e4d3bcf28429455be270cb7db1c7dab5a109f8931eff2c15aaeef1"
+    },
+    "FWP": {
+      "path": "deploy/rebuilt7.0.2/IQ4_7.0.2.fwp",
+      "bytes": 14317164,
+      "sha256": "76aed35ec5b261d4360f318455de4a219f3b8bda0eb84c75800e771cf1009d75"
+    },
+    "published_installation_FWP_matches": true,
+    "context_record": "docs/verification_tooling_2026-10-11/BUILD_CONTEXT.json"
+  },
+  "current_host_regression": {
+    "groups": 18,
+    "all_passed": true,
+    "cases_manifest": {
+      "path": "tests/current_host_cases.json",
+      "bytes": 6492,
+      "sha256": "b6cf2443e30b1c4db619acb358f65b11c3559f080839f8267981f203ed395d07"
+    },
+    "runner": {
+      "path": "tests/run_current.py",
+      "bytes": 4760,
+      "sha256": "bb1a9d4e6554dd69035b81cab86737a7b8cafb1a6e7bdf11b88753e614721978"
+    },
+    "tested_source_member_count": 214,
+    "hardware_acceptance": false
+  },
+  "real_development_promotion": {
+    "dry_run_verified": true,
+    "applied": false,
+    "record": "docs/verification_tooling_2026-10-11/PROMOTION_DRY_RUN.json",
+    "temporary_build_not_released_or_installed": true
+  },
+  "release_bundle": {
+    "real_default_input_and_host_validation": true,
+    "full_freeze_rebuild_bundle_apply_integration": "temporary_fixtures_only"
+  },
+  "independent_clone_verified": false,
+  "linux_verified": false,
+  "temporary_development_artifacts_retained": false
+}

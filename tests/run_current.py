@@ -1,15 +1,31 @@
 #!/usr/bin/env python3
 """Run selected current-module host regressions; never contacts a camera."""
 from pathlib import Path
-import json, os, platform, subprocess
+import hashlib, json, os, platform, subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'build/current-host-tests'
+
+def identity(relative):
+    data = (ROOT / relative).read_bytes()
+    return dict(path=relative, bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     sdk = subprocess.check_output(['xcrun','--show-sdk-path'],text=True).strip() if platform.system()=='Darwin' else None
     cases = json.loads((ROOT/'tests/current_host_cases.json').read_text())
+    cases_identity = identity('tests/current_host_cases.json')
+    runner_identity = identity('tests/run_current.py')
+    # Bind explicit test units and registered production headers. This is not
+    # presented as the host compiler's actual preprocessor dependency closure.
+    members = {s for case in cases for s in case['sources'] + case.get('c_sources', [])}
+    recipes = json.loads((ROOT/'tools/repro/recipes.json').read_text())
+    members.update(v['path'].removeprefix('${ROOT}/') for v in recipes['project_source_header_closure'])
+    tested_sources = [identity(p) for p in sorted(members)]
+    def check_inputs():
+        for original in [cases_identity, runner_identity] + tested_sources:
+            if identity(original['path']) != original:
+                raise ValueError('Host-test input changed during run: ' + original['path'])
     results=[]
     for case in cases:
         cxx=case['cxx']
@@ -45,11 +61,17 @@ def main():
                 runs.append(dict(args=values,exit=result.returncode,stdout=result.stdout,stderr=result.stderr))
                 if result.returncode:
                     break
-        clean=lambda text:text.replace(str(ROOT),'${ROOT}')
+        def clean(text):
+            text = text.replace(str(ROOT), '${ROOT}')
+            return text.replace(sdk, '${HOST_SDK}') if sdk else text
         compile_outputs=c_results+([] if compile_result in c_results else [compile_result])
         result=dict(name=case['name'],compile_argv=[clean(v) for v in args],c_compile_commands=[[clean(v) for v in argv] for argv in c_commands],compile_exit=compile_result.returncode,compile_output=clean(''.join(r.stdout+r.stderr for r in compile_outputs)),run_exit=runs[-1]['exit'] if runs else None,stdout=clean(''.join(r['stdout'] for r in runs)),stderr=clean(''.join(r['stderr'] for r in runs)),runs=[dict(args=r['args'],exit=r['exit']) for r in runs])
         results.append(result)
-        (OUT/'RESULTS.json').write_text(json.dumps(dict(level='host',camera_accessed=False,hardware_acceptance=False,tests=results),indent=2)+'\n')
+        check_inputs()
+        passed = len(results) == len(cases) and all(v['compile_exit'] == 0 and v['run_exit'] == 0 for v in results)
+        (OUT/'RESULTS.json').write_text(json.dumps(dict(level='host',camera_accessed=False,hardware_acceptance=False,
+            cases_manifest=cases_identity,runner=runner_identity,tested_source_members=tested_sources,
+            all_passed=passed,tests=results),indent=2)+'\n')
         if compile_result.returncode or not runs or runs[-1]['exit']:
             print(result['compile_output']+result['stdout']+result['stderr'])
             raise SystemExit('FAIL '+case['name'])

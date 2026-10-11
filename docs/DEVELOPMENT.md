@@ -1,5 +1,7 @@
 # 继续开发 IQ4 功能
 
+首次接手先读 [AGENT_START_HERE](AGENT_START_HERE.md)。用 `python3 tools/repro/navigate.py --feature ID --json` 将功能定位到当前源码、recipe、hooks 和正式测试；完整接线看 [ADDING_A_FEATURE](ADDING_A_FEATURE.md)，共享资源看 [RESOURCE_LIFECYCLES](RESOURCE_LIFECYCLES.md)，冻结与交付看 [RELEASE_WORKFLOW](RELEASE_WORKFLOW.md)。
+
 ## 架构与修改范围
 
 IQ4 后背运行 Linux。原厂 **User 应用**负责菜单、显示、拍摄协调和存储等服务，并调用底层驱动、图像处理和硬件接口。我们没有原厂完整源码；仓库里的 C/C++/AArch64 汇编是自行编写的扩展和连接适配代码。
@@ -21,13 +23,15 @@ IQ4 后背运行 Linux。原厂 **User 应用**负责菜单、显示、拍摄协
 | 同名删除 | `tools/firmware/jpeg_pair_delete_61/` | RAW 与 JPEG 的文件名/目录身份、删除失败和卡所有权。 |
 | 叠加双重曝光 | `tools/firmware/double_exposure_74/`、`tools/firmware/double_exposure_capture_74/`、`tools/firmware/double_exposure_core_75/` | 两张一轮、第一张参考、第二张合成、原片保留和模式互斥。 |
 | 合成 JPEG 回放 | `tools/firmware/double_exposure_gallery_78/` | 原厂回放登记、缩略图与初始解码、放大路径。 |
-| 视频 | `tools/firmware/f4_video_clean_77/`、`tools/firmware/f4_h264_encoder_67/`、`tools/firmware/f4_h264_mp4_67/`、`tools/firmware/f4_shutter_control_64/` | 未合成源帧、快门事件、编码吞吐、时间戳、写卡和关闭。 |
+| 视频 | `tools/firmware/f4_video_clean_77/encoder.cpp`、同目录的 UI/适配器、`tools/firmware/f4_h264_mp4_67/`、`tools/firmware/f4_shutter_control_64/` | 当前编码实现在77目录，67保留其接口；未合成源帧、快门事件、编码吞吐、时间戳、写卡和关闭。 |
 | 拍摄容量显示 | `tools/firmware/capture_capacity_70/` | JPEG 大小预算、实际卡路由；仅修改估计显示，不改变原厂拍摄准入。 |
 | 中文与标题 | `tools/firmware/localization_70/` | Language 切换、文本资源、字形覆盖、原厂其他文本回退。 |
 | RAW/Black Ref 检查 | `tools/firmware/raw_safety_70/test_black_ref.cpp` | 原厂算法保留、拍摄类型排除、临时 RAW 删除的成功条件。 |
 | 构建与包装 | `tools/repro/`；原指令检查使用 `tools/firmware/major_release_70/verify_pins.py` | 源编译、原字节检查、链接与安装包身份。 |
 
 部分入口依赖相邻模块；不要把上表当作可以单独复制的完整文件列表。`src/core/` 和 `src/display/` 是可在主机运行的基础组件，不是原厂 RAW 解码器或完整相机替代实现。
+
+其中 `.cube` 解析/插值在 `src/core` 主机原型中，未进入当前生产 recipes。当前录像入口只接受640×480和1024×764/768；4K延时需要新的、经验证的离线编码接入。卡上 IIQ+JPEG 不代表 Capture One 同时收到两者：JPEG 还未接到主机通知/下载/确认链。未知接口保持未实现，不用现有控件或显示 API 代替早期开机动画、提示音、RAW回放色温或镜头对焦接口。
 
 历史 7.0 源码构建修订将旧 OpenH264 对象中的个人调试目录映射为相对路径。该版新旧 User 已核实仅扩展校验区域内 59 字节不同，macOS arm64 的三个独立源码目录重编译全部 166 个对象，逐对象、User 和 FWP 一致；记录保存在 `docs/verification_7.0/`。
 

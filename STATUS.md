@@ -2,6 +2,8 @@
 
 日期 **2026-10-11**，当前修订 **7.0.2**；P1Linux/IQ **7.00.2**、System **9.00.2**。
 
+仓库开发入口已更新：新增 [agent 接入指南](docs/AGENT_START_HERE.md)、[真实接入范例](docs/ADDING_A_FEATURE.md)、[资源生命周期](docs/RESOURCE_LIFECYCLES.md)和[发布工作流](docs/RELEASE_WORKFLOW.md)。功能导航动态解析当前生产清单；冻结与归集工具默认只预览。57 项工具测试通过，真实开发构建的冻结 dry-run 通过；完整 apply/归集流程使用临时文件 fixtures 验证。完整默认复建的167对象、User和FWP继续匹配已发布7.0.2，18组主机回归通过；未修改设备或旧发布证据。详见 [工具维护验证](docs/verification_tooling_2026-10-11/README.md)。
+
 | 项目 | 当前结果 |
 | --- | --- |
 | 安装物 | 精确大小、哈希和日期见 [SHA256SUMS](deploy/iq4_7.0.2/SHA256SUMS) 与 [FINAL_VERIFICATION.json](deploy/iq4_7.0.2/FINAL_VERIFICATION.json)。本轮未连接设备，实机验收待完成。 |
@@ -14,6 +16,6 @@
 | RAW与Black Ref | 原厂像素、校准、位深、压缩和热保护保持原流程；主机分类与清理检查通过。本版动态范围及Black Ref实拍未完成。 |
 | 历史与未完成项 | 7.0.1冷启动JPEG登记修复、7.0三目录构建证据保留原版本含义。先前用户成功反馈不代表当前全部格式/卡/机身组合已通过。 |
 
-当前只提供原厂4K JPEG及764p/480p H.264 MP4。更大JPEG、LUT、1080p60内录、专用硬件编码、无卡Capture One JPEG、机内视频回放和XF全部实体快门未完成；XQD慢Ready原因未查实。独立应用启动失败恢复未验证。
+当前只提供原厂4K JPEG及764p/480p H.264 MP4。更大JPEG、LUT、1080p60内录、专用硬件编码、Capture One同时传输IIQ+JPEG（包括无卡JPEG）、机内视频回放和XF全部实体快门未完成；XQD慢Ready原因未查实。独立应用启动失败恢复未验证。
 
 本版设备待验收：拍后立即六宫格补写JPEG；两类RAW模式与JPEGOnly限制；IIQOnly的两张参考叠加、合成保存关闭；重启回放、首张、双卡、卡慢就绪/移除、BlackRef和普通RAW。用法见 [RELEASE_7.0.2.md](docs/RELEASE_7.0.2.md)，限制见 [KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)。

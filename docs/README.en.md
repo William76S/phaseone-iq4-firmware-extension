@@ -4,6 +4,8 @@ This project adds display-only composition masks, factory-rendered 4K JPEG stora
 
 Current revision: **7.0.2 · 2026-10-11**, camera identity **P1Linux/IQ 7.00.2 / System 9.00.2**. These are project version numbers. See the [release guide](RELEASE_7.0.2.md), [installation and checksums](../deploy/iq4_7.0.2/README.md), [build guide](../BUILD.md), and [known issues](KNOWN_ISSUES.md).
 
+New contributors and agents should start with [AGENT_START_HERE](AGENT_START_HERE.md), then the [worked integration example](ADDING_A_FEATURE.md), [resource lifecycles](RESOURCE_LIFECYCLES.md), and [release workflow](RELEASE_WORKFLOW.md). `python3 tools/repro/navigate.py --list` and `--feature ID --json` resolve current production objects, hooks and host cases directly from the manifests. The guides are in Chinese; paths, contracts and commands are explicit and require no prior chat history.
+
 ## How it works
 
 The repository contains source-built extensions, not the complete proprietary camera source. It links them into the exact **User application from XFSystem 8.02.0 / P1Linux 6.03.21**, checking its hash, original instruction windows, ABI, ELF and unwind information. The FWP package replaces User only, retaining the stock kernel, FPGA and XF/XT body components.
@@ -47,6 +49,8 @@ Use Python 3.12+ and a host C/C++ compiler for tests. Default builds reproduce r
 
 On macOS arm64, two fresh output directories under one source root recompiled all 167 objects with matching objects and byte-identical User/FWP. [Source-build evidence](verification_7.0.2/SOURCE_BUILD.json) and [18 host groups](verification_7.0.2/CURRENT_HOST_TESTS.json) cover retry/identity/publication, storage policy, native mode warnings, overlay leases and Black Ref classification. Static checks include 27 native retry instructions, native mode dispatch and all registered hooks/pins. No camera was accessed. A fresh-clone reproduction of this revision, Linux and hardware acceptance remain pending. The three-directory reproduction in verification_7.0 belongs to historical 7.0.
 
-Larger JPEG, LUT, cardless Capture One JPEG, 1080p60 recording and a dedicated hardware video encoder are not implemented. Current RAW dynamic-range measurement, Black Ref capture regression, dual-card failure handling, XF physical-shutter integration and independent boot-failure recovery require separate device evidence. Normal-menu rollback does not prove recovery when User cannot boot.
+Larger JPEG, LUT, Capture One simultaneous IIQ+JPEG transfer (including cardless JPEG), 1080p60 recording and a dedicated hardware video encoder are not implemented. IIQ+JPEG controls card storage; card JPEGs are not wired into host notification/download/acknowledgment. Current RAW dynamic-range measurement, Black Ref capture regression, dual-card failure handling, XF physical-shutter integration and independent boot-failure recovery require separate device evidence. Normal-menu rollback does not prove recovery when User cannot boot.
+
+Host-only promotion and release-bundle tools now support development → validated freeze → default rebuild → evidence collection. Both preview by default, require `--apply` for local writes, and never control a camera or publish to GitHub. Tool maintenance preserves the 7.0.2 firmware identity.
 
 Read AGENTS.md, HANDOFF.md and DEVELOPMENT.md before extending the project. Firmware/SDK originals, backups, security records and private photos are excluded from Git. Earlier privacy cleanup rewrote history; save personal changes and re-clone rather than merging old history back. Third-party license texts remain unchanged; no separate open-source license is granted for the project's own code.

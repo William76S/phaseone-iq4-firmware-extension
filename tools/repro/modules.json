@@ -1,0 +1,366 @@
+{
+  "schema": "iq4_module_navigation_v1",
+  "note": "Reading anchors and symbol-prefix selectors are declarations. Recipe IDs, objects, required symbols, hooks and current host cases are resolved from the three current manifests at run time. This map does not certify a build or device acceptance.",
+  "features": [
+    {
+      "id": "jpeg",
+      "title": "4K JPEG, storage routing and replay",
+      "scope": "production",
+      "summary": "Reuse the original 4K renderer, publish JPEGs and recover their replay registration; retire exact ordinary RAW only after required JPEG publication succeeds.",
+      "sources": [
+        "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+        "tools/firmware/f3_stock_jpeg_xqd_01/publish.c",
+        "tools/firmware/f3_stock_jpeg_xqd_01/settings.c",
+        "tools/firmware/f3_stock_jpeg_xqd_01/wrappers.S",
+        "tools/firmware/stock_storage_router_55/plan.c",
+        "tools/firmware/stock_storage_router_55/policy.cpp",
+        "tools/firmware/stock_storage_router_55/ctor_wrapper.S",
+        "tools/firmware/stock_storage_router_55/settings.c",
+        "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+        "tools/firmware/stock_new_raw_receipt_55/wrappers.S",
+        "tools/firmware/stock_jpeg_catalog_01/select.c",
+        "tools/firmware/stock_jpeg_catalog_01/wrappers.S",
+        "tools/firmware/stock_jpeg_half_menu_01/wrapper.S",
+        "tools/firmware/double_exposure_gallery_78/gallery.cpp",
+        "tools/firmware/stock_jpeg_gallery_55/cold_scan.inc",
+        "tools/firmware/stock_jpeg_gallery_55/wrappers.S",
+        "tools/firmware/stock_jpeg_decode_55_memory/decode.c",
+        "tools/firmware/stock_jpeg_decode_55_memory/file.c",
+        "tools/firmware/jpeg_pair_delete_61/pair.cpp",
+        "tools/firmware/jpeg_pair_delete_61/wrappers.S"
+      ],
+      "headers": [
+        "tools/firmware/stock_storage_router_55/plan.h",
+        "tools/firmware/stock_jpeg_gallery_55/gallery.h",
+        "tools/firmware/jpeg_pair_delete_61/pair.h"
+      ],
+      "tests": [
+        "tools/firmware/stock_storage_router_55/test_plan.c",
+        "tools/firmware/stock_storage_router_55/test_settings.c",
+        "tools/firmware/stock_jpeg_gallery_55/test_cold_scan.cpp",
+        "tools/firmware/double_exposure_gallery_78/test_delete.cpp",
+        "tools/firmware/double_exposure_gallery_78/test_gallery.cpp",
+        "tools/firmware/double_exposure_replay_native_77/test_runtime.cpp",
+        "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
+        "tools/firmware/raw_safety_70/test_black_ref.cpp",
+        "tools/firmware/jpeg_pair_delete_61/test_pair.cpp"
+      ],
+      "symbol_prefixes": [
+        "iq4_stock_jpeg_",
+        "iq4_stock_storage_",
+        "iq4_new_raw_",
+        "iq4_jpeg_pair_",
+        "iq4_jpeg_only_"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py"
+      ],
+      "limitations": [
+        "Only the original 4K JPEG path is provided; larger JPEG and no-card Capture One JPEG are unimplemented.",
+        "Cold replay recovery scans the current native photo directory, with bounded candidates and batches; large libraries and busy cards may be delayed.",
+        "Host mocks do not establish actual card, cold-start, Black Ref or RAW dynamic-range acceptance."
+      ]
+    },
+    {
+      "id": "ratio-mask",
+      "title": "Ratio mask and composition guides",
+      "scope": "production",
+      "summary": "Display-only composition geometry, quick controls and persisted ratio settings.",
+      "sources": [
+        "tools/firmware/ratio_landscape_78/display.c",
+        "tools/firmware/ratio_grid_77/hooks.S",
+        "tools/firmware/display_pin_compat_77/ratio_quick.cpp",
+        "src/runtime/ratio_mask_settings.c",
+        "tools/firmware/localization_70/ratio_menu.c"
+      ],
+      "headers": [
+        "src/runtime/ratio_mask_settings.h",
+        "tools/firmware/ratio_grid_77/grid.h"
+      ],
+      "tests": [
+        "tests/runtime/test_ratio_mask_settings.c",
+        "tests/display/test_ratio_mask_landscape_grid.c",
+        "tests/display/test_ratio_mask_landscape_zoom.c"
+      ],
+      "symbol_prefixes": [
+        "iq4_ratio_",
+        "iq4_f1_"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py"
+      ],
+      "limitations": [
+        "Masks affect display only; they are not burned into RAW, ordinary JPEG or recorded video.",
+        "All physical orientation and zoom combinations still require device verification."
+      ]
+    },
+    {
+      "id": "dual-exp",
+      "title": "Original Dual EXP exposure difference",
+      "scope": "production",
+      "summary": "Extend the original Dual Exposure controls while retaining the original capture and fusion pipeline.",
+      "sources": [
+        "src/display/dual_exposure.cpp"
+      ],
+      "headers": [
+        "src/display/dual_exposure_pins.h"
+      ],
+      "tests": [
+        "tests/display/test_dual_exposure.cpp"
+      ],
+      "symbol_prefixes": [
+        "iq4_dual_"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py"
+      ],
+      "limitations": [
+        "This original RAW fusion mode differs from the custom two-photo overlay.",
+        "JPEG Only is refused through output-policy; shutter restrictions and the existing one-second bound remain.",
+        "Host tests do not verify XF physical-shutter behavior."
+      ]
+    },
+    {
+      "id": "overlay",
+      "title": "Two-photo Live View overlay and composite JPEG",
+      "scope": "production",
+      "summary": "Own the first-photo reference, finish the pair after the second photo and optionally publish a 4K composite JPEG for replay.",
+      "sources": [
+        "tools/firmware/double_exposure_core_75/core.cpp",
+        "tools/firmware/double_exposure_74/config.c",
+        "tools/firmware/double_exposure_74/retention.cpp",
+        "tools/firmware/double_exposure_capture_74/native.cpp",
+        "tools/firmware/double_exposure_capture_74/wrappers.S",
+        "tools/firmware/double_exposure_mix_74/mix.c",
+        "tools/firmware/double_exposure_display_74/display.c",
+        "tools/firmware/display_pin_compat_77/de_quick.cpp",
+        "tools/firmware/double_exposure_quick_74/display_wrapper.S",
+        "tools/firmware/double_exposure_quick_74/quick_wrapper.S",
+        "tools/firmware/double_exposure_gallery_78/gallery.cpp",
+        "tools/firmware/double_exposure_gallery_78/preview_wrapper.S"
+      ],
+      "headers": [
+        "tools/firmware/double_exposure_74/core.h",
+        "tools/firmware/double_exposure_74/config.h",
+        "tools/firmware/double_exposure_capture_74/native.h"
+      ],
+      "tests": [
+        "tools/firmware/double_exposure_core_75/test_core.cpp",
+        "tools/firmware/double_exposure_core_75/test_contention.cpp",
+        "tools/firmware/double_exposure_core_75/test_draw_contention.cpp",
+        "tools/firmware/double_exposure_gallery_78/test_gallery.cpp",
+        "tools/firmware/double_exposure_74/test_config.c",
+        "tools/firmware/double_exposure_capture_74/test_native.cpp"
+      ],
+      "symbol_prefixes": [
+        "iq4_de_",
+        "iq4_double_"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py"
+      ],
+      "limitations": [
+        "IIQ Only supports a reference overlay but forces composite JPEG saving off; changing back does not automatically enable saving.",
+        "Ratio-mask geometry has display priority; Black Ref is excluded from photo pairing.",
+        "Native timing, buffer reuse and composite replay still need device acceptance."
+      ]
+    },
+    {
+      "id": "video",
+      "title": "In-camera H.264 MP4 recording",
+      "scope": "production",
+      "summary": "Read clean source frames, control capture, encode on the CPU and close the card-backed MP4 session.",
+      "sources": [
+        "tools/firmware/f4_video_clean_77/worker.c",
+        "tools/firmware/f4_video_clean_77/source.c",
+        "tools/firmware/f4_video_clean_77/session.c",
+        "tools/firmware/f4_video_clean_77/control.c",
+        "tools/firmware/f4_video_clean_77/resolution.cpp",
+        "tools/firmware/f4_video_clean_77/encoder.cpp",
+        "tools/firmware/f4_video_clean_77/parallel.c",
+        "tools/firmware/f4_video_clean_77/wrappers.S",
+        "tools/firmware/f4_h264_mp4_67/movie.c",
+        "tools/firmware/f4_mp4_duration_68/native_mp4.c",
+        "tools/firmware/f4_rgb_neon_69/convert.c",
+        "tools/firmware/f4_shutter_control_64/shutter.cpp",
+        "tools/firmware/f4_shutter_control_62/wrappers.S",
+        "tools/firmware/f4_card_acquire_64/card.c",
+        "tools/firmware/f4_quick_control_62/composite_wrapper.S",
+        "tools/firmware/display_pin_compat_77/video_quick.cpp"
+      ],
+      "headers": [
+        "tools/firmware/f4_h264_encoder_67/encoder.h",
+        "tools/firmware/f4_h264_mp4_67/h264_mp4.h",
+        "tools/firmware/f4_video_clean_77/selection.h"
+      ],
+      "tests": [
+        "tools/firmware/f4_video_clean_77/test_control.c",
+        "tools/firmware/f4_video_clean_77/test_session.c",
+        "tools/firmware/f4_video_clean_77/test_worker.cpp"
+      ],
+      "symbol_prefixes": [
+        "iq4_f4_",
+        "iq4_movie_"
+      ],
+      "host_commands": [],
+      "limitations": [
+        "764p/480p, H.264/MP4 and no audio; actual throughput determines frame rate.",
+        "1080p60, dedicated hardware encoding and in-camera movie replay are not provided.",
+        "The listed video test files are additional reading anchors, not current-runner coverage unless present in current_host_cases.json."
+      ]
+    },
+    {
+      "id": "output-policy",
+      "title": "Output format, RAW modes and replay retry",
+      "scope": "production",
+      "summary": "Read the effective SD/XQD output plan, refuse native RAW-mode starts under known JPEG Only and keep eligible pre-RGB busy JPEG work pending.",
+      "sources": [
+        "tools/firmware/capture_mode_coupling_79/runtime.cpp",
+        "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+        "tools/firmware/stock_storage_router_55/plan.c",
+        "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+        "tools/firmware/double_exposure_core_75/core.cpp"
+      ],
+      "headers": [
+        "tools/firmware/capture_mode_coupling_79/policy.h",
+        "tools/firmware/stock_storage_router_55/plan.h"
+      ],
+      "tests": [
+        "tools/firmware/capture_mode_coupling_79/test_runtime.cpp",
+        "tools/firmware/double_exposure_replay_native_77/test_runtime.cpp",
+        "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
+        "tools/firmware/double_exposure_core_75/test_core.cpp"
+      ],
+      "symbol_prefixes": [
+        "iq4_capture_",
+        "iq4_stock_storage_effective_",
+        "iq4_stock_storage_jpeg_only_",
+        "iq4_stock_jpeg_4k_",
+        "iq4_stock_jpeg_pending_clear_"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py"
+      ],
+      "limitations": [
+        "Unknown/no-card state does not establish JPEG Only and is passed through.",
+        "Only the proven original pre-RGB busy return is retryable; publication and exact capture identity still control RAW retirement.",
+        "Unknown SDK/maintenance entry points are not claimed to be covered; Black Ref retains the original maintenance flow."
+      ]
+    },
+    {
+      "id": "localization",
+      "title": "Language-aware extension menus and titles",
+      "scope": "production",
+      "summary": "Provide extension strings and native menu controls while following the original Language setting.",
+      "sources": [
+        "tools/firmware/localization_70/localization.c",
+        "tools/firmware/localization_70/catalog.def",
+        "tools/firmware/localization_70/language_wrapper.S",
+        "tools/firmware/localization_70/ratio_menu.c",
+        "tools/firmware/localization_70/storage_menu.c",
+        "tools/firmware/localization_70/jpeg_menu.c",
+        "tools/firmware/localization_70/de_settings.c",
+        "tools/firmware/localization_70/video_settings.c"
+      ],
+      "headers": [
+        "tools/firmware/localization_70/localization.h"
+      ],
+      "tests": [
+        "tools/firmware/localization_70/test_catalog.c",
+        "tools/firmware/localization_70/test_language.c"
+      ],
+      "symbol_prefixes": [
+        "iq4_l10n_"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py"
+      ],
+      "limitations": [
+        "Other original text retains the original fallback; current device language switching and glyph rendering remain pending acceptance."
+      ]
+    },
+    {
+      "id": "capacity",
+      "title": "Remaining-photo capacity estimate",
+      "scope": "production",
+      "summary": "Estimate remaining photos from output format, card routing and JPEG size observations.",
+      "sources": [
+        "tools/firmware/capture_capacity_70/capacity.c",
+        "tools/firmware/capture_capacity_70/runtime.cpp",
+        "tools/firmware/capture_capacity_70/wrapper.S",
+        "tools/firmware/stock_storage_router_55/plan.c"
+      ],
+      "headers": [
+        "tools/firmware/capture_capacity_70/capacity.h"
+      ],
+      "tests": [
+        "tools/firmware/capture_capacity_70/test_capacity.c"
+      ],
+      "symbol_prefixes": [
+        "iq4_capacity_"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py"
+      ],
+      "limitations": [
+        "The number is an estimate and does not replace original capture admission or card-space checks.",
+        "Before a new JPEG sample, a conservative budget is used; all card combinations require device verification."
+      ]
+    },
+    {
+      "id": "build",
+      "title": "Source build, input checks and packaging",
+      "scope": "host-tooling",
+      "summary": "Prepare legally obtained inputs, compile the current source recipes and verify hooks, linking and package identity.",
+      "sources": [
+        "tools/repro/bootstrap.py",
+        "tools/repro/build.py",
+        "tools/repro/source_closure.py",
+        "tools/repro/navigate.py",
+        "tools/firmware/major_release_70/verify_pins.py",
+        "tools/repro/promote.py",
+        "tools/repro/release_bundle.py"
+      ],
+      "headers": [],
+      "tests": [
+        "tools/repro/test_build_context.py",
+        "tools/repro/test_navigate.py",
+        "tools/repro/test_promote.py",
+        "tools/repro/test_release_bundle.py"
+      ],
+      "symbol_prefixes": [],
+      "host_commands": [
+        "python3 tools/repro/navigate.py --list",
+        "python3 -m unittest discover -s tools/repro -p 'test_*.py'"
+      ],
+      "limitations": [
+        "These Python tools run on the host, not in the camera User application.",
+        "Navigation is read-only and does not download inputs or build firmware. Full builds separately require the exact original input and toolchain.",
+        "Build or package success is not device acceptance or proof of independent failed-start recovery."
+      ]
+    },
+    {
+      "id": "lut-host",
+      "title": ".cube LUT host library",
+      "scope": "host-only",
+      "summary": "Parse and evaluate .cube LUTs in the independent host image-core library.",
+      "sources": [
+        "src/core/lib/image_core.cpp"
+      ],
+      "headers": [
+        "src/core/include/iq4/image_core.hpp"
+      ],
+      "tests": [
+        "tests/core/test_core.cpp"
+      ],
+      "symbol_prefixes": [],
+      "host_commands": [
+        "sh src/core/build_host.sh"
+      ],
+      "limitations": [
+        "The host .cube implementation has zero objects or hooks in the current production recipes.",
+        "Camera LUT import, camera LUT menus and JPEG LUT application are unimplemented. Host parsing/interpolation tests do not establish a camera feature."
+      ]
+    }
+  ]
+}

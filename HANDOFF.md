@@ -2,6 +2,8 @@
 
 这个文件帮助新开发者或 agent 接续项目，不依赖原研究会话。
 
+首次接手按 [AGENT_START_HERE](docs/AGENT_START_HERE.md) 开始；功能导航用 `python3 tools/repro/navigate.py --feature ID`。完整接线看 [ADDING_A_FEATURE](docs/ADDING_A_FEATURE.md)，共享资源看 [RESOURCE_LIFECYCLES](docs/RESOURCE_LIFECYCLES.md)，构建冻结与交付看 [RELEASE_WORKFLOW](docs/RELEASE_WORKFLOW.md)。这轮增加接入与维护工具，当前固件仍为 7.0.2。
+
 ## 当前交付
 
 当前修订 **7.0.2（2026-10-11）**，P1Linux/IQ **7.00.2**，System **9.00.2**。只替换 IQ4 的 Linux User 应用；基线、原件输入和构建命令见 `BUILD.md`，身份见 [SHA256SUMS](deploy/iq4_7.0.2/SHA256SUMS)。用法见 `docs/RELEASE_7.0.2.md`，限制见 `docs/KNOWN_ISSUES.md`。
@@ -33,7 +35,7 @@
 
 ## 不应重新引入的内容
 
-50%、Sensor+、24MP JPEG 已因渲染/资源失败撤回；1080p 内录曾受 CPU 编码吞吐限制，当前只开放 764p/480p。旧报告和原型不代表产品能力。无卡 Capture One JPEG、LUT 和硬件视频编码仍没有完成实现。
+50%、Sensor+、24MP JPEG 已因渲染/资源失败撤回；1080p 内录曾受 CPU 编码吞吐限制，当前只开放 764p/480p。旧报告和原型不代表产品能力。Capture One 同时传输 IIQ+JPEG（包括无卡 JPEG）、LUT 和硬件视频编码仍没有完成实现；存储卡 IIQ+JPEG 不能作为联机 JPEG 已接通的证据。
 
 设备曾出现 Lock Basic 提示，之后经临时权限状态恢复，并由用户确认冷启动后保存设置成功。原因没有查实，不能归咎用户或宣称调试绝对无因果。公开文档不保留安全码、设备安全原件或私人信息；该事故不构成继续修改安全记录的授权。
 

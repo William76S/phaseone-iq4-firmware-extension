@@ -24,7 +24,7 @@ flowchart TD
     A[原厂完成普通 RAW 拍摄] --> B[观察节点、拍摄编号与输出策略]
     B --> C[原厂写 RAW；JPEG 待办保留]
     C --> D[JPEG worker 校验目录、节点和卡路由]
-    D --> E[借用原厂 4K 渲染服务]
+    D --> E[借用原厂渲染服务，按所选尺寸处理]
     E -->|编码前返回 7，身份和清理仍成立| C
     E -->|取得 RGB| F[原厂 JPEG 编码器，质量 100]
     F --> G[依次保存并发布所有必需 JPEG]
@@ -63,6 +63,8 @@ JPEG 工作使用保存于收据的格式与策略，而不是拍摄后重新猜
 `leases_clear` 检查 JPEG 工作实际使用的四个 source/output client 位，不检查“全相机没有任何 client”。原厂回放仍可能正在占用图像渲染服务；不能通过改其 token 或强制释放来让 JPEG 成功。
 
 `iq4_stock_jpeg_encode_write_01` 标记已经看见 RGB，再调用原厂 JPEG 编码器。RGB 和原厂 task 输出区是借用资源，不能存为下一次回调的长期指针。`publish_buffer` 完成所有必需卡的保存，`jpeg_published_mask` 才能与计划相等；卡内最终文件存在与图库登记是相关但不同的完成条件。
+
+8K候选另持有当前照片的node、RAW wrapper和mono wrapper，要求这两个现存槽仍对应准确引用、两份数据包已填入，且RAW blob和字节数有效。它们不是临时decoded view，也不是文件读取器。原厂请求可能同时带缓存与读取器；扩展只在自己的请求副本中选择已持有的缓存，原producer继续关闭并解锁独立持有的读取器。等待超时不能释放尚未完成消费者使用的输入或tile；归还必须覆盖实际消费和延迟发布完成。真正文件单来源仍未支持，因为loader的部分元数据是借用数组，不能仅复制RAW blob或浅复制loader。详见[来源与填包证据](../analysis/firmware/jpeg_7680_80/SOURCE_SELECTION.md)和[8K模块](../tools/firmware/jpeg_8k_80/README.md)。
 
 ### 3. 只有一类繁忙可以重试
 

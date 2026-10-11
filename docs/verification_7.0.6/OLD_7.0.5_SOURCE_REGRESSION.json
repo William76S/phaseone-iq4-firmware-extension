@@ -1,0 +1,73 @@
+{
+  "schema": "iq4_jpeg8k_source_fixture_negative_host_v1",
+  "camera_accessed": false,
+  "native_RAW_renderer_executed": false,
+  "historical_production_commit": "95c877cfd08f0178e6272963ec5e85ff721e17b8",
+  "historical_sources": [
+    {
+      "path": "tools/firmware/jpeg_8k_80/render.cpp",
+      "historical_commit": "95c877cfd08f0178e6272963ec5e85ff721e17b8",
+      "bytes": 29880,
+      "sha256": "806c561de02ae73dc939eae535b9fdeece477051e3fcbbd36172b178c4fc1657"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/render.h",
+      "historical_commit": "95c877cfd08f0178e6272963ec5e85ff721e17b8",
+      "bytes": 2798,
+      "sha256": "c5e42b0e275f58eecf0abb7d0e904d70cf3519c892f1163b3681a00cf34b01e3"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/geometry.h",
+      "historical_commit": "95c877cfd08f0178e6272963ec5e85ff721e17b8",
+      "bytes": 1871,
+      "sha256": "0326c439b4116d6081db5ec2bf3f0e8a01c4b8657544912aed6fbedc46b8a90f"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/render_pins.h",
+      "historical_commit": "95c877cfd08f0178e6272963ec5e85ff721e17b8",
+      "bytes": 79577,
+      "sha256": "96b4923a15ec2234d5a0a3b470582e7314becc239c6dd7793b78b2677e38b763"
+    },
+    {
+      "path": "tools/firmware/native_runtime_01/self_read.h",
+      "historical_commit": "95c877cfd08f0178e6272963ec5e85ff721e17b8",
+      "bytes": 436,
+      "sha256": "c63a805a5b698bf1795be51dffdaf2315f77ab3bb07f4dcd828d7a0418b12f77"
+    }
+  ],
+  "same_new_fixture": {
+    "path": "tools/firmware/jpeg_8k_80/test_render.cpp",
+    "bytes": 38144,
+    "sha256": "cc04af121112bae65d85a2cd9fc211ba70f4103e59f57be6acdc83ec46874b6f"
+  },
+  "fixture_unchanged": true,
+  "compile_argv": [
+    "clang++",
+    "-isysroot",
+    "${HOST_SDK}",
+    "-isystem",
+    "${HOST_SDK}/usr/include/c++/v1",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-UNDEBUG",
+    "-std=c++17",
+    "-I",
+    ".",
+    "-pthread",
+    "-DIQ4_JPEG8K_HOST80",
+    "build/jpeg-7680-analysis/ui-review/source-fixture/old-95c877c/render.cpp",
+    "tools/firmware/jpeg_8k_80/test_render.cpp",
+    "-o",
+    "build/jpeg-7680-analysis/ui-review/source-fixture/old-95c877c/test_render_old_source"
+  ],
+  "compile_exit": 0,
+  "compile_output": "",
+  "run_argv": [
+    "build/jpeg-7680-analysis/ui-review/source-fixture/old-95c877c/test_render_old_source"
+  ],
+  "run_exit": -6,
+  "run_output": "Assertion failed: (!iq4_jpeg8k_failure_80()&&!iq4_jpeg8k_detail_80()&&publishes==4&&render_calls==4&&!package_view_reads&&reader_calls==24), function main, file test_render.cpp, line 416.\n",
+  "expected_failure": "BOTH source request rejected by historical FILE_SOURCE guard; same new success fixture aborts"
+}

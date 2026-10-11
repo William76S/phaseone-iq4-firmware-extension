@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.0.5",
-    "revision": "jpeg-8k-request-identity-geometry-fix",
-    "app_version": "7.00.5",
-    "system_version": "9.00.5",
+    "project_version": "7.0.6",
+    "revision": "jpeg-8k-ready-cache-source-selection",
+    "app_version": "7.00.6",
+    "system_version": "9.00.6",
     "date": "2026-10-11",
-    "User_bytes": 14323032,
-    "User_sha256": "f06e8ede0b93b3ea620ce358c66063a78d92b10437dcbf3b3a591594c1d2a86e",
-    "FWP_bytes": 14324100,
-    "FWP_sha256": "7220a72aea10cbeb73694d3cf6c0f77fffdd7bc15b93cc0248891170434ba72e",
+    "User_bytes": 14323336,
+    "User_sha256": "7b3542af8af8cbe23c420612b506775710b68f13099aab913bdc896a2388b64f",
+    "FWP_bytes": 14324404,
+    "FWP_sha256": "d20e2161a77b0a61d62ac0dbb5972db50d59d716bd6d38292552433451a6eac3",
     "compiled_objects": 170,
     "hardware_acceptance": false
   },
@@ -20,12 +20,13 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.0.5/SOURCE_BUILD.json",
+    "record": "docs/verification_7.0.6/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
     "validation_status": "Development and default full builds passed in two fresh output directories under one macOS arm64 source root; all objects/User/FWP match exactly; no independent clone, Linux or device claim",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
-    "hooks": 82
+    "hooks": 82,
+    "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json"
   },
   "features": {
     "ratio_mask_and_grid": {
@@ -81,7 +82,7 @@
       "reported_file_state": "Files survive restart; native replay entries were missing",
       "current_release_hardware_acceptance": "pending",
       "records": [
-        "docs/verification_7.0.5/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.6/CURRENT_HOST_TESTS.json"
       ],
       "scope": "Current native DCIM directory; at most 1024 JPEG candidates; XQD priority may delay SD while XQD remains busy"
     },
@@ -91,7 +92,7 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "Original 4K pre-RGB result 7 only; same receipt/inode, no partial publication, released JPEG-task tokens; native timer retries",
       "records": [
-        "docs/verification_7.0.5/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.6/CURRENT_HOST_TESTS.json"
       ]
     },
     "JPEG_only_RAW_mode_coupling": {
@@ -100,7 +101,7 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "Stable effective output on XQD/SD; native Frame Averaging and Dual EXP entry/start rejected only under known JPEG Only; other factory events preserved",
       "records": [
-        "docs/verification_7.0.5/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.6/CURRENT_HOST_TESTS.json"
       ]
     },
     "RAW_only_two_shot_overlay": {
@@ -109,7 +110,7 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "IIQ Only guide preview copied independently of recycled RAW node; composite saving forced off; ordinary originals follow format",
       "records": [
-        "docs/verification_7.0.5/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.6/CURRENT_HOST_TESTS.json"
       ]
     },
     "8K_JPEG_native_RAW_ROI": {
@@ -119,7 +120,7 @@
       "long_edge_px": 7680,
       "aspect_ratio": "original",
       "quality": 100,
-      "source": "Fresh ordinary full RAW cache with exact retained slot; no 4K/thumbnail enlargement",
+      "source": "Fresh ordinary full RAW and mono metadata cache with exact existing/retained slots and populated packages/blob/length; private Request selects cached native branch even when producer also supplied fileloader",
       "native_ROIs": 4,
       "JPEG_output_capacity_bytes": 104857600,
       "failure": "No partial/fake 8K; RAW retained; late consumer buffers quarantined until matching completion",
@@ -129,21 +130,22 @@
         "DE composite remains4K; do not switch sizes within a pair"
       ],
       "records": [
-        "docs/verification_7.0.5/JPEG_8K_STATIC_HOST.json",
-        "docs/verification_7.0.5/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.6/JPEG_8K_STATIC_HOST.json",
+        "docs/verification_7.0.6/CURRENT_HOST_TESTS.json"
       ],
       "source_layout_validation": "Initialized native reader metadata; 16-bit decoded view, 32-byte row alignment, checked uint64 budget and native uint32 overflow",
       "previous_user_feedback": {
-        "delivery_version": "7.0.4",
-        "status": "8K render request mismatch",
+        "delivery_version": "7.0.5",
+        "reported_status": "8k文件来源未接通",
         "failure_stage": 9,
-        "failure_detail": 6,
-        "first_rejected_branch": "not known: submit and pre-pixel checks share this detail",
-        "RAW_format": "not provided",
-        "source_capture_origin": "not provided: fresh vs historical",
-        "hardware_package_hash_read": false
+        "failure_detail": 7,
+        "device_package_hash_independently_read": false,
+        "RAW_format": "not_reported",
+        "new_capture_or_historical_replay": "not_reported",
+        "exact_rejection_subcondition": "7.0.5 submit rejects nonzero fileloader after exact RAW wrapper/request checks and before enqueue; not evidence of native file I/O or pixel rendering",
+        "successful_8K_export_reported": false
       },
-      "current_fix": "Separate native photo ID node+0xdc from catalog index; compare native 24-byte full rectangle constructed/transformed by 457cf0/487e98 (zero-angle endpoint extents W-1/H-1); private Request is X/Y, consumer Settings is Y/X. Exact linked pins, meaningful host regression and full source reproduction passed; current device results pending.",
+      "current_fix": "Validate and retain existing RAW+mono packages; clear only private request fileloader to select complete cached source, preserve original producer Request and normal loader close/unlock. Static/native-linked, meaningful host regression and full source reproduction passed; no current device success claimed.",
       "feedback_history": [
         {
           "delivery_version": "7.0.3",
@@ -160,16 +162,28 @@
           "RAW_format": "not provided",
           "source_capture_origin": "not provided: fresh vs historical",
           "hardware_package_hash_read": false
+        },
+        {
+          "delivery_version": "7.0.5",
+          "reported_status": "8k文件来源未接通",
+          "failure_stage": 9,
+          "failure_detail": 7,
+          "device_package_hash_independently_read": false,
+          "RAW_format": "not_reported",
+          "new_capture_or_historical_replay": "not_reported",
+          "exact_rejection_subcondition": "7.0.5 submit rejects nonzero fileloader after exact RAW wrapper/request checks and before enqueue; not evidence of native file I/O or pixel rendering",
+          "successful_8K_export_reported": false
         }
       ],
-      "host_fixture_requirement": "Catalog index42 differs from photo ID4242; valid ID0 accepted; full rectangle follows native endpoint construction, half-pixel +6 rounding and clamping; consumer converts X/Y Request to Y/X Settings across all four ROIs rather than injecting matching values",
+      "host_fixture_requirement": "Default successful native ports carry BOTH sources; exact private copy selects cache without modifying producer Request or loader cleanup. Cover cache-only, file-only/none, missing slots/packages/blob/length, independent cache leases, late consumer after loader close, foreign4K both sources",
       "host_negative_regression": {
-        "old_commit": "aa21e18",
-        "old_delivery_version": "7.0.4",
+        "old_commit": "95c877c",
+        "old_delivery_version": "7.0.5",
         "old_same_new_fixture_result": "SIGABRT",
         "new_fixture_result": "PASS",
         "native_RAW_renderer_executed": false
-      }
+      },
+      "file_only_supported": false
     }
   },
   "unimplemented": [
@@ -195,7 +209,7 @@
   "RAW_and_Black_Ref": {
     "factory_pixel_and_compression_algorithms": "preserved",
     "current_dynamic_range_measurement": "not_performed",
-    "record": "docs/verification_7.0.5/CURRENT_HOST_TESTS.json"
+    "record": "docs/verification_7.0.6/CURRENT_HOST_TESTS.json"
   },
   "camera_accessed_during_repository_cleanup": false,
   "camera_accessed_during_this_revision": false,
@@ -217,10 +231,11 @@
     "status": "static_and_host_verified_device_pending",
     "static_instruction_counts": {
       "8K_hooks": 12,
-      "native_windows": 96,
-      "native_bytes": 13324,
+      "native_windows": 108,
+      "native_bytes": 14320,
       "request_semantic_checks": 29,
-      "resource_checks": 114
+      "resource_checks": 114,
+      "source_selection_semantic_checks": 35
     },
     "host_groups": 23,
     "tool_tests": 57,

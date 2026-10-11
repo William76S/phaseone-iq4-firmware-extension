@@ -1,0 +1,59 @@
+{
+  "schema": "iq4_jpeg8k_source_fixture_host_v1",
+  "camera_accessed": false,
+  "native_RAW_renderer_executed": false,
+  "synthetic_native_exception_lease_teardown_not_hardware_proof": true,
+  "inputs": [
+    {
+      "path": "tools/firmware/jpeg_8k_80/render.cpp",
+      "bytes": 31558,
+      "sha256": "0ec562461528333568508533503dcea9d4d65b12311c103422556665ca6059c5"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/render.h",
+      "bytes": 2798,
+      "sha256": "c5e42b0e275f58eecf0abb7d0e904d70cf3519c892f1163b3681a00cf34b01e3"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/geometry.h",
+      "bytes": 1871,
+      "sha256": "0326c439b4116d6081db5ec2bf3f0e8a01c4b8657544912aed6fbedc46b8a90f"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/render_pins.h",
+      "bytes": 85954,
+      "sha256": "121e761c9ee630699e001f11c353ce593792f2a49449c21a91877577d070ad09"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/test_render.cpp",
+      "bytes": 38144,
+      "sha256": "cc04af121112bae65d85a2cd9fc211ba70f4103e59f57be6acdc83ec46874b6f"
+    }
+  ],
+  "inputs_unchanged": true,
+  "compile_argv": [
+    "clang++",
+    "-isysroot",
+    "${HOST_SDK}",
+    "-isystem",
+    "${HOST_SDK}/usr/include/c++/v1",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-UNDEBUG",
+    "-std=c++17",
+    "-I",
+    ".",
+    "-pthread",
+    "-DIQ4_JPEG8K_HOST80",
+    "tools/firmware/jpeg_8k_80/render.cpp",
+    "tools/firmware/jpeg_8k_80/test_render.cpp",
+    "-o",
+    "build/jpeg-7680-analysis/ui-review/source-fixture/test_render_source"
+  ],
+  "compile_exit": 0,
+  "compile_output": "",
+  "run_exit": 0,
+  "run_output": "jpeg8k render: BOTH/cache source, producer loader preservation, independent cache leases, missing slot/package/blob, stock photo ID/rectangle, Request XY to Settings YX, half-pixel/clamp, reader budget, tiles/orientation, synthetic unwind, late result, fence, foreign4K sources PASS\n"
+}

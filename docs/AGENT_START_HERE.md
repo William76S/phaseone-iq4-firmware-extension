@@ -17,6 +17,8 @@
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
 
+当前修复候选是 **7.0.6**，P1Linux/IQ为7.00.6、System为9.00.6、日期2026-10-11；两次完整源码构建、静态和主机回归已通过，准确包身份见[发布说明](RELEASE_7.0.6.md)，没有设备成功记录。7.0.5出现“8K文件来源未接通”是入队前拒绝：请求可同时有fileloader与RAW。新候选验证并保留完整RAW/mono缓存、包、blob及非零字节数，只清空私有副本的loader字段，保留producer清理；历史file-only未接通。接续8K研究先读[模块来源契约](../tools/firmware/jpeg_8k_80/README.md)，不能把“非空slot”或仅主机PASS当作原厂像素已可用。
+
 先用只读导航缩小阅读范围，它不需要原厂包或编译器：
 
 ```sh
@@ -77,7 +79,7 @@ python3 tools/repro/build.py --jobs 4
 
 | 当前可继续修改的机内实现 | 还不能据此声称完成的功能 |
 | --- | --- |
-| Ratio Mask、辅助线、原厂 Dual EXP 曝光差、XQD/SD 4K JPEG 与存储联动、两张叠加及合成 JPEG、764p/480p H.264 MP4、中文/容量显示。具体入口见模块地图。 | `src/core` 已有 LUT、重采样等主机算法，不代表机内 `.cube` 导入或大尺寸 JPEG 已接入。 |
+| Ratio Mask、辅助线、原厂 Dual EXP 曝光差、XQD/SD 4K JPEG 与存储联动、两张叠加及合成 JPEG、764p/480p H.264 MP4、中文/容量显示。具体入口见模块地图。 | `src/core` 已有 LUT、重采样等主机算法，不代表机内 `.cube` 导入或历史IIQ/全部格式的大尺寸JPEG已接入；8K缓存候选有独立范围和待验收条件。 |
 | JPEG Only 成功发布后清理本次临时 RAW；回放与 JPEG worker 的重试/登记；RAW 模式与输出格式限制。 | Capture One 收到原厂 IIQ，不代表新增 JPEG 联机通知/下载或无卡 JPEG 输出已适配。 |
 | 原厂 RAW 与 Black Ref 流程保留，主机检查覆盖拍摄分类和删除条件。 | 主机模拟不能证明当前相机动态范围、Black Ref 实拍或某个 XF 实体快门路径已经验收。 |
 

@@ -2,9 +2,9 @@
 
 这个项目为 Phase One IQ4 数码后背增加构图遮罩、JPEG 保存、曝光差调节、双重曝光叠加和机内录像。功能接入后背的原厂菜单、Live View 和存储服务，尽量保留原有的拍摄体验。
 
-**当前修复候选：7.0.5 · 2026-10-11**。机内版本为 P1Linux **7.00.5**、IQ **7.00.5**、System **9.00.5**。本轮修正长边 7680 的 **8K JPEG 候选**的照片身份、原厂完整矩形及 ROI 坐标传递，保留 4K。8K 使用完整 RAW 的原厂 ROI 渲染和拼合；当前只支持新拍后仍有有效 RAW 缓存的输入。**完整源码复建、静态与主机检查通过，设备验收未完成；不能称为相机已成功导出 8K。** 当前结果见 [STATUS.md](STATUS.md)。
+**当前修复候选：7.0.6 · 2026-10-11**。机内版本为P1Linux/IQ **7.00.6**、System **9.00.6**。本轮修正 **8K JPEG候选**的来源选择：在精确验证并持有完整RAW/mono缓存后，私有请求优先缓存，保留原厂文件loader清理。菜单仍为4K/8K，长边7680、保持比例。**两次完整源码构建、静态及主机检查已通过，安装物身份已核对；设备验收未完成，不能称为相机已成功导出8K。** 当前结果见[STATUS.md](STATUS.md)。
 
-[English overview](docs/README.en.md) · [安装与校验](deploy/iq4_7.0.5/README.md) · [使用说明](docs/RELEASE_7.0.5.md) · [更新日志](docs/CHANGELOG.md) · [构建说明](BUILD.md) · [开发指南](docs/DEVELOPMENT.md) · [研究过程与取舍](docs/RESEARCH_HISTORY.md)
+[English overview](docs/README.en.md) · [安装与校验](deploy/iq4_7.0.6/README.md) · [使用说明](docs/RELEASE_7.0.6.md) · [更新日志](docs/CHANGELOG.md) · [构建说明](BUILD.md) · [开发指南](docs/DEVELOPMENT.md) · [研究过程与取舍](docs/RESEARCH_HISTORY.md)
 
 **第一次接手开发：**从 [新开发者与 agent 接入指南](docs/AGENT_START_HERE.md) 开始。随后用[功能导航工具](tools/repro/README.md)找到生产源码、hooks 与测试，按[真实接入范例](docs/ADDING_A_FEATURE.md)、[资源生命周期](docs/RESOURCE_LIFECYCLES.md)和[发布工作流](docs/RELEASE_WORKFLOW.md)继续开发。无需读完全部历史目录，也无需原研究聊天记录。
 
@@ -41,11 +41,11 @@ Dual EXP 是原厂多次曝光融合，叠加双重曝光是本项目的两张�
 
 ## 8K JPEG 的范围
 
-7.0.3 实机反馈出现“8K原始图像不支持”；7.0.4 删除 RAW 数据包与 decoded view 的混淆，并增加具体提示后，用户又反馈“8K渲染请求不匹配”。这次没有提供 RAW 格式或新拍/历史图来源，不能据此归因于输入模式。离线复核确认三处接口假设错误：照片编号不同于图库索引；原厂完整矩形按端点变换得到的 0 度范围为 W−1/H−1；Request 用 X/Y 而消费者 Settings 用 Y/X，旧私有请求写反导致第二、第三块 ROI 不匹配。7.0.5 分别核对实际照片编号、调用原厂矩形构造与变换接口，以及明确转换坐标顺序。修正仍须实机验证，不能仅靠主机测试称为已解决。
+7.0.5用户反馈“8K文件来源未接通”（来源阶段9、原因7）。该分支在submit的入队前拒绝，所以不是原厂实际文件读取失败。原厂请求可以同时带loader和缓存RAW，consumer优先loader；7.0.6核对并额外持有现存RAW/mono wrapper与各包、RAW blob及非零字节数，仅把私有请求的loader字段清零，选择完整缓存。原输入及producer局部loader不变，原厂正常close/unlock继续执行。纯file-only及历史文件加载仍未支持。 7.0.3的RAW包误读和7.0.4的照片编号/矩形/坐标问题已作为此前修正保留，各版冻结证据不等于随后实机成功。
 
 Storage Setup → JPEG Size（存储设置 → JPEG尺寸）提供 **4K / 8K**，质量显示为 100。8K 是长边 7680，横向 4:3 输入通常目标为 7680×5760，纵向交换宽高；不是全尺寸、固定 16:9 或放大预览。原厂局部渲染从完整 RAW 处理四个 ROI，扩展用一致的全局取样坐标拼合，保留原厂 RAW 格式、位深与处理设置。
 
-当前要求新拍后有效的 RAW cache；历史 IIQ 文件重新加载路径未获证明，会拒绝不满足的输入。小于目标的来源不放大，IQ4 150MP 的 Sensor+ 长边约 7102，不能进入当前 8K 路径。输入不支持、资源不足或渲染失败时不输出 4K 冒充 8K，也不授权删除 RAW。
+当前要求新拍后有效且精确匹配的RAW和mono cache、非空包与RAW blob/字节数；没有这组完整缓存就拒绝。历史IIQ文件重新加载未接通，不能把非空loader当成已支持的来源。小于目标的来源不放大，IQ4 150MP的Sensor+长边约7102，不进入当前8K路径。失败不输出4K冒充8K，也不授权删除RAW。
 
 8K 继续使用原厂 JPEG 编码器，但将准确属于该次工作的输出限制为 100 MiB。满缓冲时走已核对的原厂错误清理路线，销毁 compressor、返回失败并保留 RAW；不会让原厂 destination 增长成外层无法取得的新指针。两张叠加的 `DExxxxxx.JPG` **仍固定为 4K**，普通原片可为 8K；一轮两张之间不要切换尺寸。禁用 8K 时等待保存完成，再切回 4K。细节和验证层级见 [8K 功能说明](docs/features/jpeg-8k.md)。
 
@@ -61,9 +61,9 @@ Storage Setup → JPEG Size（存储设置 → JPEG尺寸）提供 **4K / 8K**�
 
 ## 从源码构建和继续开发
 
-仓库提供扩展源码、测试、构建入口和开发约束；原厂固件、SDK、设备备份和私人照片不随源码分发。完整固件构建需要合法取得并匹配哈希的原厂输入。构建入口为 `tools/repro/bootstrap.py` 和 `tools/repro/build.py`；默认构建跟随 `tools/repro/release.json` 的准确身份。本版在 macOS arm64 同一源码根的两个全新输出目录分别重编译全部 **170对象/82 hooks**，逐对象、User和FWP完全一致；23组正式主机回归、57项工具测试、原指令与完整构建检查通过。8K接口检查覆盖96窗口、13,324字节和29项请求语义，资源检查114项通过。记录见 [7.0.5 验证目录](docs/verification_7.0.5/README.md)，命令见 [BUILD.md](BUILD.md)。同一源码根的两输出目录不能称为两个独立克隆，Linux与设备验证另行完成。
+仓库提供扩展源码、测试、构建入口和开发约束；原厂固件、SDK、设备备份和私人照片不随源码分发。完整构建需要合法取得并匹配哈希的原厂输入。构建入口为 `tools/repro/bootstrap.py` 和 `tools/repro/build.py`，默认身份跟随 `tools/repro/release.json`。开发与默认构建均从源码重编译170对象、连接82 hooks，7项构建检查全部通过；逐对象、User和FWP完全一致，`exact_release_reproduced=true`。8K的12连接点、108窗口/14,320字节、29项请求语义、35项来源语义及114项资源检查通过；23组正式主机回归、57项工具测试通过。记录见[7.0.6验证目录](docs/verification_7.0.6/README.md)，命令见[BUILD.md](BUILD.md)。两次构建在同一macOS arm64源码根的全新输出目录完成，不是两个独立克隆；Linux与设备另验。
 
-本版 `IQ4_7.0.5.fwp` 为 **14,324,100字节**，SHA-256为 `7220a72aea10cbeb73694d3cf6c0f77fffdd7bc15b93cc0248891170434ba72e`，对应 [安装与校验](deploy/iq4_7.0.5/README.md)。
+本版 `IQ4_7.0.6.fwp` 为 **14,324,404字节**，SHA-256为 `d20e2161a77b0a61d62ac0dbb5972db50d59d716bd6d38292552433451a6eac3`，对应[安装与校验](deploy/iq4_7.0.6/README.md)。
 
 7.0.2 在同一源码目录的两个全新输出目录重编译全部 167 个对象，逐对象、User 与 FWP 一致，18 组主机回归通过；这是 [7.0.2 历史证据](docs/verification_7.0.2/README.md)，不证明本轮 8K 候选已在相机运行。
 

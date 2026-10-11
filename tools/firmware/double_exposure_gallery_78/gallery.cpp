@@ -2,6 +2,7 @@
 #include "../stock_jpeg_gallery_55/gallery.h"
 #include "../stock_jpeg_gallery_55/geometry.h"
 #include "../stock_jpeg_gallery_55/pins.h"
+#include "../stock_jpeg_gallery_55/cold_pins.h"
 #include "preview_pins.h"
 #include "../stock_jpeg_decode_55/decode.h"
 #include "../stock_storage_router_55/gallery_lease.h"
@@ -373,7 +374,11 @@ static int preview_pins78(){
 }
 static int pins55(){
  if(!preview_pins78())return 0;
- unsigned char data[64];for(const auto&p:JpegGalleryPins55)for(size_t off=0;off<p.bytes;off+=sizeof data){
+ unsigned char data[64];for(const auto&p:JpegColdPins83)for(size_t off=0;off<p.bytes;off+=sizeof data){
+  size_t n=p.bytes-off;if(n>sizeof data)n=sizeof data;
+  if(!rd(p.va+off,data,n)||memcmp(data,p.data+off,n))return 0;
+ }
+ for(const auto&p:JpegGalleryPins55)for(size_t off=0;off<p.bytes;off+=sizeof data){
   size_t n=p.bytes-off;if(n>sizeof data)n=sizeof data;
   if(!rd(p.va+off,data,n)||memcmp(data,p.data+off,n))return 0;
  }

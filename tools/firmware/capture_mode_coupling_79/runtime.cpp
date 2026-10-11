@@ -99,7 +99,9 @@ static void ui_call(uintptr_t fn,void *p,uintptr_t a=0,uintptr_t b=0,uintptr_t c
 #else
     switch(fn){
     case 0x522788:((void(*)(void*,void*,void*))fn)(p,(void*)a,(void*)b);break;
-    case 0x522f3c:case 0x522ffc:((void(*)(void*,int32_t))fn)(p,(int32_t)a);break;
+    case 0x522f3c:case 0x522ffc:case 0x522ee8:((void(*)(void*,int32_t))fn)(p,(int32_t)a);break;
+    case 0x4ac144:((void(*)(void*,bool))fn)(p,a!=0);break;
+    case 0x4ab984:((void(*)(void*,int32_t,int32_t,uint32_t,int32_t))fn)(p,(int32_t)a,(int32_t)b,(uint32_t)c,0);break;
     case 0x4ac6a0:((void(*)(void*,void*,uint64_t,unsigned))fn)(p,(void*)a,b,(unsigned)c);break;
     case 0x522e44:((void(*)(void*,const char*))fn)(p,(const char*)a);break;
     case 0x4e28f8:((void(*)(void*,void*))fn)(p,(void*)a);break;
@@ -123,6 +125,30 @@ static int warning_in_stack(void *manager,void *dialog){
         if(p==(uintptr_t)dialog)return 1;node=next;
     }return 0;
 }
+static int warning_layout(void *p,uintptr_t *button){
+    uintptr_t panel,label,footer;uint32_t width,height;
+    /* UiDialog's original constructor uses an 800 x 480 logical canvas.
+     * Its native renderer projects these coordinates into the display clip.
+     * MessageDialog reserves a left icon/button column and bottom-anchors
+     * its right-hand text. Hiding the icon alone does not remove that layout.
+     * Reposition the existing children; never attach intrusive nodes twice. */
+    if(!object((uintptr_t)p,0xb9b598)||
+        !read((uintptr_t)p+0x38,&width,4)||width!=800||
+        !read((uintptr_t)p+0x3c,&height,4)||height!=480||
+        !word((uintptr_t)p+0xd8,&panel)||!object(panel,0xb84aa0)||
+        !word((uintptr_t)p+0xe0,&label)||!object(label,0xb846f0)||
+        !word((uintptr_t)p+0x100,&footer)||!object(footer,0xb846f0)||
+        !word((uintptr_t)p+0xf8,button)||!object(*button,0xb8c7b0))return 0;
+    /* Keep the original 612 x 440 panel, 612 x 292 label and 128 x 128
+     * confirmation hit target. Flags 3 stretch left/right, leaving the
+     * label's original height intact, instead of stock flags 11 (bottom). */
+    ui_call(0x4ab984,(void*)panel,94,20,0);
+    ui_call(0x4ab984,(void*)label,0,64,3);
+    ui_call(0x4ab984,(void*)*button,336,332,0);
+    ui_call(0x522ee8,p,0);       // This explanation has no factory error number.
+    ui_call(0x4ac144,(void*)footer,0);
+    return 1;
+}
 static void warn(void *manager,const char *text){
     if(!manager||!object((uintptr_t)manager,manager_vt))return;
     /* One resident original dialog, reused across rejected clicks. Native
@@ -135,7 +161,7 @@ static void warn(void *manager,const char *text){
         ui_call(0x522f3c,p,(uintptr_t)(int32_t)-1);
         ui_call(0x522ffc,p,(uintptr_t)(int32_t)-1);
         uintptr_t button;
-        if(!word((uintptr_t)p+0xf8,&button)||!button)return;
+        if(!warning_layout(p,&button))return;
         warning.button=(void*)button;observer={observer_vt,&warning};
         ui_call(0x4ac6a0,warning.button,(uintptr_t)&observer,0x100,close_tag);
     }
@@ -193,7 +219,7 @@ static void wake_notified(NativeObserver *observer,void *event){
     if(observer!=&wake.observer||event!=wake.event||
         !__atomic_load_n(&wake.ready,__ATOMIC_ACQUIRE)||!wake_on_ui())return;
     if(!__atomic_exchange_n(&wake.blocked,0,__ATOMIC_ACQ_REL))return;
-    try{warn((void*)wake.manager,"JPEG Only: use IIQ / IIQ+JPEG for this mode");}
+    try{warn((void*)wake.manager,"JPEG Only cannot use\nthis mode. Please select\nIIQ or IIQ+JPEG.");}
     catch(...){/* The capture remains refused if the native warning fails. */}
 }
 static void bind_wake(void *manager){
@@ -272,7 +298,7 @@ extern "C" int iq4_capture_format_allowed_79(uint32_t format){
     try{
         uintptr_t manager=__atomic_load_n(&ui_manager,__ATOMIC_ACQUIRE);
         if(active_raw(manager)==0)return 1;
-        if(manager&&pins())warn((void*)manager,"Close the RAW capture mode before selecting JPEG Only");
+        if(manager&&pins())warn((void*)manager,"Close the RAW capture mode\nbefore selecting JPEG Only.");
     }catch(...){/* Keep the current output format if the native state is unclear. */}
     return 0;
 }
@@ -288,7 +314,7 @@ extern "C" void iq4_capture_mode_show_79(void *manager,void *dialog,uintptr_t or
     try{only=iq4_stock_storage_jpeg_only_79();}
     catch(...){only=-1;}
     if(only!=1){delegate(manager,dialog,original);return;}
-    try{warn(manager,"JPEG Only: use IIQ / IIQ+JPEG for this mode");}
+    try{warn(manager,"JPEG Only cannot use\nthis mode. Please select\nIIQ or IIQ+JPEG.");}
     catch(...){/* Refuse this RAW mode even if a warning cannot be allocated. */}
 }
 extern "C" void iq4_capture_frame_start_79(void *handler){

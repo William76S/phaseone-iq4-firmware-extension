@@ -17,11 +17,13 @@
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
 
-当前开发候选 **7.0.10**，P1Linux/IQ7.00.10、System9.00.10、日期2026-10-12；开发与默认两次完整源码构建各170对象/88 hooks、7检查通过，逐对象/User/FWP一致；25正式主机组、57工具测试通过，精确结果与hash查[本版验证](verification_7.0.10/README.md)及[安装](../deploy/iq4_7.0.10/README.md)。两输出来自同一macOS源码根，不是独立克隆或Linux复现。普通JPEG仅4K/24MP（扩展值0/2），8K退役；经完整校验的旧v1值1只读加载为4K，后续成功setter才原子保存并备份。24MP一次完整RAW ROI走原厂小倍率，14204×10652目标5660×4245，长边≥11320准入，Sensor+及历史IIQ重新加载不支持。
+当前开发候选 **7.0.11**，P1Linux/IQ7.00.11、System9.00.11、日期2026-10-12。当前仅修复冷启动JPEG补扫目录参数和模式限制提示布局；开发与默认两次完整源码构建各170对象／88 hooks、各7检查通过，逐对象/User/FWP一致；25正式主机组和57工具测试通过，查[本版双构建](verification_7.0.11/SOURCE_BUILD.json)与[主机结果](verification_7.0.11/CURRENT_HOST_TESTS.json)。两输出来自同一macOS源码根，不代表独立克隆或Linux验证。普通JPEG仍仅4K/24MP（扩展值0/2），8K退役；经完整校验的旧v1值1只读加载为4K，后续成功setter才原子保存并备份。24MP一次完整RAW ROI走原厂小倍率，14204×10652目标5660×4245，长边≥11320准入，Sensor+及历史IIQ重新加载不支持。
 
-本版仅优化24MP的有界RGBA字节1/2/3打包、mono行复制及完整consumer fence后的无旋转描述符交换；旋转不走交换捷径。4K原厂像素packer、RAW解码、校准、Black Ref、native processing和质量100保持。JPEG耗时13行含RGB/mono打包，最近普通4K/24MP结果冻结mode；4K用准确新拍收据/原厂job只读匹配。渲染包含解码/缓存/处理/打包，父子项不能相加。
+冷启动补扫接口先stat/opendir目录，不能传入带`/*.*`的路径；JPEG筛选由扩展负责。旧测试替身曾错误接受通配符并掩盖实机失败。本版需先读[冷启动扫描依据](../analysis/firmware/jpeg_cold_scan_83/README.md)和[本版说明](RELEASE_7.0.11.md)；实现是`stock_jpeg_gallery_55/cold_scan.inc`，实际接入源为`double_exposure_gallery_78/gallery.cpp`。核对真实枚举合同、搜索句柄、有效目录字符串、重试和范围。格式限制提示见`capture_mode_coupling_79`；使用原厂800×480逻辑canvas重排既有控件、显式换行并隐藏空错误编号，原厂RAW模式门控与确认关闭事件保持。
 
-7.0.9交付后用户报告24MP跑通、总计9.781秒，见[历史反馈](verification_7.0.9/DEVICE_TIMING_USER_REPORT.json)；设备精确hash、原图和连续保存未独立确认。这不是7.0.10速度或完整持久验收，本轮agent未连接设备。当前接口和失败边界见[模块](../tools/firmware/jpeg_8k_80/README.md)、[JPEG说明](features/jpeg-8k.md)与[计时指南](JPEG_8K_TIMING.md)。
+7.0.10加入的优化保留：24MP的有界RGBA字节1/2/3打包、mono行复制及完整consumer fence后的无旋转描述符交换；旋转不走交换捷径。4K原厂像素packer、RAW解码、校准、Black Ref、native processing和质量100保持。JPEG耗时13行含RGB/mono打包，最近普通4K/24MP结果冻结mode；4K用准确新拍收据/原厂job只读匹配。渲染包含解码/缓存/处理/打包，父子项不能相加。
+
+7.0.9交付后用户报告24MP跑通、总计9.781秒，见[历史反馈](verification_7.0.9/DEVICE_TIMING_USER_REPORT.json)；设备精确hash、原图和连续保存未独立确认。这不是当前版本速度或完整持久验收，本轮agent未连接设备。当前接口和失败边界见[模块](../tools/firmware/jpeg_8k_80/README.md)、[JPEG说明](features/jpeg-8k.md)与[计时指南](JPEG_8K_TIMING.md)。
 
 先用只读导航缩小阅读范围，它不需要原厂包或编译器：
 

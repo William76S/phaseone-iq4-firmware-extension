@@ -1,8 +1,8 @@
-# 从源码构建IQ4 7.0.10固件
+# 从源码构建IQ4 7.0.11固件
 
 本指南区分两种构建：无需相机原件的主机测试，以及从扩展源码生成可安装 `.fwp` 的完整构建。主机测试通过不能证明相机已经接受或运行固件。
 
-当前候选 **7.0.10**，P1Linux/IQ **7.00.10**、System **9.00.10**，日期 **2026-10-12**。默认身份跟随[release.json](tools/repro/release.json)。开发与默认两次完整源码构建各170对象/88 hooks、7检查通过，逐对象/User/FWP一致，25正式主机组与57工具测试通过；精确证据与最终身份查[本版验证](docs/verification_7.0.10/README.md)及[SHA256SUMS](deploy/iq4_7.0.10/SHA256SUMS)。普通JPEG为4K/24MP，本版优化24MP打包和无旋转最终复制，新增4K只读计时；本轮未连接相机，无本版实机提速或完整验收。
+当前候选 **7.0.11**，P1Linux/IQ **7.00.11**、System **9.00.11**，日期 **2026-10-12**。默认身份跟随[release.json](tools/repro/release.json)。开发与默认两次完整源码构建各170对象/88 hooks、7检查通过，逐对象/User/FWP一致，25正式主机组与57工具测试通过；精确证据与最终身份查[本版验证](docs/verification_7.0.11/README.md)及[SHA256SUMS](deploy/iq4_7.0.11/SHA256SUMS)。普通JPEG为4K/24MP，保留前版打包优化和两尺寸计时；本版修复冷启动JPEG补扫目录参数及中英文模式提示布局。本轮未连接相机，冷启动回放与提示显示尚未实机验收。
 ## 获取源码和工具
 
 ```sh
@@ -23,7 +23,7 @@ sh src/display/build_host.sh
 
 ## 完整固件构建
 
-`tools/repro/bootstrap.py`和`tools/repro/build.py`负责准备输入和完整构建。7.0.10开发输出为 `build/repro7.00.10`，默认完整复建使用全新 `build/repro7.0.10`；170对象均从当前源码编译，连接88 hooks，不加载旧.o。开发与默认各7项检查通过，所有对象/User/FWP逐字节一致，`exact_release_reproduced=true`，查[SOURCE_BUILD](docs/verification_7.0.10/SOURCE_BUILD.json)与[REPRODUCIBILITY](docs/verification_7.0.10/REPRODUCIBILITY.json)。同一macOS arm64源码根的两个新输出目录不是独立克隆或Linux/设备验证。
+`tools/repro/bootstrap.py`和`tools/repro/build.py`负责准备输入和完整构建。7.0.11开发输出为 `build/repro7.00.11`，默认完整复建使用全新 `build/repro7.0.11`；170对象均从当前源码编译，连接88 hooks，不加载旧.o。开发与默认各7项检查通过，所有对象/User/FWP逐字节一致，`exact_release_reproduced=true`，查[SOURCE_BUILD](docs/verification_7.0.11/SOURCE_BUILD.json)与[REPRODUCIBILITY](docs/verification_7.0.11/REPRODUCIBILITY.json)。同一macOS arm64源码根的两个新输出目录不是独立克隆或Linux/设备验证。
 
 历史 7.0 源码构建修订曾在 macOS arm64 的三个独立源码目录重编译全部 166 个对象，三次 User 与 FWP 逐字节相同。该三目录结果属于 7.0。Linux 构建逻辑尚未实测，不能当作已验证平台。
 
@@ -34,7 +34,7 @@ python3 tools/repro/bootstrap.py --firmware /path/to/XFSystem8.02.0.fwp
 python3 tools/repro/build.py --jobs 4
 ```
 
-准备工具提取并验证User、容器和所需原库，准备固定版Zig/OpenH264；已有Zig时准备命令可加 `--zig /path/to/zig`。使用 `--help` 查看实际参数。当前默认输出为 `deploy/rebuilt7.0.10/IQ4_7.0.10.fwp`，过程保存在 `build/repro7.0.10`；已存在输出被拒绝，避免覆盖原件和旧证据。
+准备工具提取并验证User、容器和所需原库，准备固定版Zig/OpenH264；已有Zig时准备命令可加 `--zig /path/to/zig`。使用 `--help` 查看实际参数。当前默认输出为 `deploy/rebuilt7.0.11/IQ4_7.0.11.fwp`，过程保存在 `build/repro7.0.11`；已存在输出被拒绝，避免覆盖原件和旧证据。
 
 原厂输入必须匹配下列身份：
 
@@ -46,13 +46,15 @@ python3 tools/repro/build.py --jobs 4
 
 原件不会提交到 Git。使用者应从官方渠道取得原件，交给准备工具校验和提取。任何下载失败、哈希不符、原指令不符或源构建缺项都应让工具报错，不得跳过检查或悄悄换成已编译对象。
 
-### 当前7.0.10候选
+### 当前7.0.11候选
+
+本版仅修两个bug：冷启动补扫传入原厂要求的目录而非字面`/*.*`，同时核对真实搜索句柄及有效字符串；模式限制提示复用800×480原厂逻辑画布，重排既有控件、显式中英文换行并隐藏无意义的#000。模式门控、RAW／Black Ref及JPEG Only成功发布后清理不变。[修复说明](docs/RELEASE_7.0.11.md)
 
 JPEG Size只有4K及“2400万像素”（扩展值0/2），native enum继续1。24MP从完整RAW走原厂≤0.5小倍率单次ROI，14204×10652输入目标5660×4245，源长边≥11320；Sensor+和历史IIQ重新加载不支持。仅在24MP处理后采用有界RGBA字节1/2/3打包、mono行复制及完整consumer fence后无旋转描述符交换，旋转不走交换捷径。4Kpacker、RAW解码、校准、Black Ref、native processing和质量100保持。
 
 旧v1完整合法choice1只读加载为4K，不在启动时写回，后续成功setter才原子保存并备份。普通保存/容量只接受0/2；历史8K实现和冻结验证保留。计时页13行含RGB/mono打包并支持准确新拍普通4K/24MP，模式冻结，切菜单不改名，重启清空。渲染含解码/缓存/处理/打包，父子项不相加。[操作与边界](docs/features/jpeg-8k.md)、[测量](docs/JPEG_8K_TIMING.md)
 
-本版User为14,392,504字节，SHA-256 `b6c095f2dc759ac2d4c0bca6f4bf568789efe20e5702e191524c949b417e1696`；FWP为14,393,579字节，SHA-256 `f7be85f7d3443acc133bab38180def0e3bc2543327c1f2cd59194da60c6f1940`。默认复建与最终交付身份核对[release.json](tools/repro/release.json)、[SHA256SUMS](deploy/iq4_7.0.10/SHA256SUMS)与[最终身份](deploy/iq4_7.0.10/FINAL_VERIFICATION.json)。7.0.9用户反馈24MP能跑/9781ms属于旧版，本版实际画质、速度和稳定性仍需设备验证。
+本版User为14,394,664字节，SHA-256 `d5e7e20f7986135f8c7ba4578fa974995315002388d1baa92f91000de52e3cc0`；FWP为14,395,739字节，SHA-256 `4cb7ba651109a996bba006b13cba68f19c8c4f5bbb552b8ebdf46aa63a6c3cda`。默认复建与最终交付身份核对[release.json](tools/repro/release.json)、[SHA256SUMS](deploy/iq4_7.0.11/SHA256SUMS)与[最终身份](deploy/iq4_7.0.11/FINAL_VERIFICATION.json)。7.0.9用户反馈24MP能跑/9781ms属于旧版，本版冷启动回放、对话框字体／布局及完整稳定性仍需设备验证。
 
 ### 历史 7.0 源码构建修订与基线
 
@@ -67,9 +69,9 @@ JPEG Size只有4K及“2400万像素”（扩展值0/2），native enum继续1�
 
 新旧 7.0 User 同样大小，差异只有 59 字节，全部位于本项目的 131,072 字节只读扩展校验区域；该区域以外逐字节相同。这个区域保存扩展身份和完整性校验信息，区别不是新图像算法。历史基线与收据保存在 [docs/verification_7.0/](docs/verification_7.0/README.md) 和 [deploy/iq4_7.0/](deploy/iq4_7.0/README.md)；当前逐对象源码/命令及预处理依赖在 `tools/repro/recipes.json`。
 
-7.0 的三个独立源码目录默认构建均已完成：166 个对象全部重新编译，每个对象匹配当时修订基线，User 和 FWP 逐字节相同。其中一次从普通 Git 克隆开始，使用默认准备命令下载官方工具链。三个目录均未预载旧对象或旧收据；由准备工具从匹配原厂包提取输入并准备工具链。验证限于 macOS arm64 和 7.0，不能替代7.0.10复现、设备安装、稳定性和恢复验收。
+7.0 的三个独立源码目录默认构建均已完成：166 个对象全部重新编译，每个对象匹配当时修订基线，User 和 FWP 逐字节相同。其中一次从普通 Git 克隆开始，使用默认准备命令下载官方工具链。三个目录均未预载旧对象或旧收据；由准备工具从匹配原厂包提取输入并准备工具链。验证限于 macOS arm64 和 7.0，不能替代7.0.11复现、设备安装、稳定性和恢复验收。
 
-历史 7.0 源码构建修订的机内版本仍为 7.00.0，所以仅看该版本号不能区分当时原发布包与源码构建修订。7.0历史安装包必须匹配上表哈希；7.0.10冻结后的身份见[SHA256SUMS](deploy/iq4_7.0.10/SHA256SUMS)。Linux和设备验收仍需单独完成。
+历史 7.0 源码构建修订的机内版本仍为 7.00.0，所以仅看该版本号不能区分当时原发布包与源码构建修订。7.0历史安装包必须匹配上表哈希；7.0.11冻结后的身份见[SHA256SUMS](deploy/iq4_7.0.11/SHA256SUMS)。Linux和设备验收仍需单独完成。
 
 ## 当前功能的主机回归
 
@@ -79,9 +81,11 @@ JPEG Size只有4K及“2400万像素”（扩展值0/2），native enum继续1�
 python3 tests/run_current.py
 ```
 
-默认使用Clang；GCC需同时指定 `CC=gcc CXX=g++ python3 tests/run_current.py`。结果写入 `build/current-host-tests/RESULTS.json`。当前25组正式主机和57项构建工具测试已通过，见[CURRENT_HOST_TESTS](docs/verification_7.0.10/CURRENT_HOST_TESTS.json)、[TOOLS_TESTS](docs/verification_7.0.10/TOOLS_TESTS.json)。新增24MPpacking字节/边界及4K只读计时匹配，保留小倍率完成回写、四旋转、来源门槛、OOM、超时晚到、配置迁移/备份、卡路由、收据、Black Ref、回放与合成。
+默认使用Clang；GCC需同时指定 `CC=gcc CXX=g++ python3 tests/run_current.py`。结果写入 `build/current-host-tests/RESULTS.json`。当前25组正式主机和57项构建工具测试已通过，见[CURRENT_HOST_TESTS](docs/verification_7.0.11/CURRENT_HOST_TESTS.json)、[TOOLS_TESTS](docs/verification_7.0.11/TOOLS_TESTS.json)。本轮新增真实临时目录stat／opendir／readdir合同、无搜索句柄重试、短字符串和NUL后变化、旧扫描源码负对照；修复后34个冷扫场景通过。模式联动覆盖54种存储组合、中英文完整短行、对话框边界、重复显示与原确认关闭事件。既有24MPpacking字节/边界、4K只读计时匹配、小倍率完成回写、四旋转、来源门槛、OOM、超时晚到、配置迁移/备份、卡路由、收据、Black Ref与合成回归保留。
 
-原厂接口与资源证据见[小倍率分析](analysis/firmware/jpeg_24_native_81/README.md)、[历史目录中的当前native检查器](analysis/firmware/jpeg_7680_80/native_reviewer/README.md)及[资源检查](analysis/firmware/jpeg_7680_80/resource/README.md)。本版[JPEG检查](docs/verification_7.0.10/NATIVE_JPEG_CHECKS.json)18连接点/131窗口/16732字节、[低倍率检查](docs/verification_7.0.10/NATIVE_24MP_CHECKS.json)61指令、[packing检查](docs/verification_7.0.10/NATIVE_PACKING_CHECKS.json)69项及[资源检查](docs/verification_7.0.10/RESOURCE_CHECKS.json)114项通过，[链接packing确认](docs/verification_7.0.10/PACKING_LINKED.json)记录两处调用与实际NEON，[PROFILE_ABI](docs/verification_7.0.10/PROFILE_ABI.json)核对三个native计时桥；主机替身不证明原厂异常跳转、真实像素或速度。
+本轮新增的[目录合同](docs/verification_7.0.11/NATIVE_DIRECTORY_ABI.json)、[旧源码负对照](docs/verification_7.0.11/HOST_NEGATIVE_REGRESSION.json)、[提示布局原件检查](docs/verification_7.0.11/LAYOUT_PINS.json)与[提示主机检查](docs/verification_7.0.11/HOST_WARNING.json)绑定本次修复。目录检查覆盖8窗口／6调用／4PLT符号，提示运行时62窗口含7个新增布局窗口；实际相机字形与冷启动仍未验证。
+
+原厂接口与资源证据见[小倍率分析](analysis/firmware/jpeg_24_native_81/README.md)、[历史目录中的当前native检查器](analysis/firmware/jpeg_7680_80/native_reviewer/README.md)及[资源检查](analysis/firmware/jpeg_7680_80/resource/README.md)。7.0.10历史基线[JPEG检查](docs/verification_7.0.10/NATIVE_JPEG_CHECKS.json)18连接点/131窗口/16732字节、[低倍率检查](docs/verification_7.0.10/NATIVE_24MP_CHECKS.json)61指令、[packing检查](docs/verification_7.0.10/NATIVE_PACKING_CHECKS.json)69项及[资源检查](docs/verification_7.0.10/RESOURCE_CHECKS.json)114项通过，[链接packing确认](docs/verification_7.0.10/PACKING_LINKED.json)记录两处调用与实际NEON，[PROFILE_ABI](docs/verification_7.0.10/PROFILE_ABI.json)核对三个native计时桥；主机替身不证明原厂异常跳转、真实像素或速度。 这些补充静态和链接收据保留7.0.10身份，不声称是7.0.11重新执行结果；本版源／产物／正式主机身份以7.0.11收据为准。
 
 历史 7.0.7 去掉 OOM 保护的负对照在主机检查中失败，见[旧记录](docs/verification_7.0.7/WORKSPACE_GUARD_HOST.json)。该结果作为历史保留，不代替当前候选的资源、设备和恢复验收。
 
@@ -90,10 +94,10 @@ python3 tests/run_current.py
 使用 `python3 tools/repro/navigate.py --feature ID` 和[模块地图](docs/DEVELOPMENT.md#当前模块地图)找到当前生效实现，不要按文件夹编号猜测最新代码。开发模式允许明确的对象变更，但继续核对原厂身份、原指令、ELF、异常展开和完整性检查。使用新的版本号：
 
 ```sh
-python3 tools/repro/build.py --development --app-version 7.00.11 --system-version 9.00.11 --date YYYY-MM-DD --jobs 4
+python3 tools/repro/build.py --development --app-version 7.00.12 --system-version 9.00.12 --date YYYY-MM-DD --jobs 4
 ```
 
-把日期占位值换成实际发布日期。7.00.11／9.00.11是下一修订示例，开发版本必须高于当前冻结的app/system。旧版本源码构建身份保持在其历史收据中，不能覆盖成新结果。
+把日期占位值换成实际发布日期。7.00.12／9.00.12是下一修订示例，开发版本必须高于当前冻结的app/system。旧版本源码构建身份保持在其历史收据中，不能覆盖成新结果。
 
 完整后续步骤见 [发布工作流](docs/RELEASE_WORKFLOW.md)：开发构建 → `promote.py` 预览/冻结 → 默认完整复建 → `release_bundle.py` 预览/归集 → 人工编写使用和验收说明。两工具不连接设备、不自动发布。默认工具输出必须匹配实际成功的开发产物，不能只手动改 `release.json` 的最终哈希。
 
@@ -107,4 +111,4 @@ python3 tools/repro/build.py --development --app-version 7.00.11 --system-versio
 
 ## 隐私清理后的重新获取
 
-仓库历史曾重写以移除个人路径和旧试验产物；7.0历史验证继续保留，当前候选固件为7.0.10。持有清理前克隆先保存个人改动，再重新克隆；不把旧历史merge回来，不再次推送私人目录、备份或旧日志。
+仓库历史曾重写以移除个人路径和旧试验产物；7.0历史验证继续保留，当前候选固件为7.0.11。持有清理前克隆先保存个人改动，再重新克隆；不把旧历史merge回来，不再次推送私人目录、备份或旧日志。

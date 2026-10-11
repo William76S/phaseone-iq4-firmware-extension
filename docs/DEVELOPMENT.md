@@ -22,7 +22,7 @@ IQ4 后背运行 Linux。原厂 **User 应用**负责菜单、显示、拍摄协
 | 格式与拍摄模式联动 | `tools/firmware/capture_mode_coupling_79/`、`tools/firmware/jpeg_replay_retry_79/` | 稳定读取最终输出、RAW模式入口、已有页面下改格式、回放占用渲染资源的重试。 |
 | 同名删除 | `tools/firmware/jpeg_pair_delete_61/` | RAW 与 JPEG 的文件名/目录身份、删除失败和卡所有权。 |
 | 叠加双重曝光 | `tools/firmware/double_exposure_74/`、`tools/firmware/double_exposure_capture_74/`、`tools/firmware/double_exposure_core_75/` | 两张一轮、第一张参考、第二张合成、原片保留和模式互斥。 |
-| 合成 JPEG 回放 | `tools/firmware/double_exposure_gallery_78/` | 原厂回放登记、缩略图与初始解码、放大路径。 |
+| JPEG与合成图回放 | `tools/firmware/stock_jpeg_gallery_55/cold_scan.inc`、`tools/firmware/double_exposure_gallery_78/gallery.cpp` | 当前目录枚举、真实搜索句柄、有效字符串身份、分批登记、缩略图与初始解码、放大路径。 |
 | 视频 | `tools/firmware/f4_video_clean_77/encoder.cpp`、同目录的 UI/适配器、`tools/firmware/f4_h264_mp4_67/`、`tools/firmware/f4_shutter_control_64/` | 当前编码实现在77目录，67保留其接口；未合成源帧、快门事件、编码吞吐、时间戳、写卡和关闭。 |
 | 拍摄容量显示 | `tools/firmware/capture_capacity_70/` | JPEG 大小预算、实际卡路由；仅修改估计显示，不改变原厂拍摄准入。 |
 | 中文与标题 | `tools/firmware/localization_70/` | Language 切换、文本资源、字形覆盖、原厂其他文本回退。 |
@@ -35,7 +35,9 @@ IQ4 后背运行 Linux。原厂 **User 应用**负责菜单、显示、拍摄协
 
 历史 7.0 源码构建修订将旧 OpenH264 对象中的个人调试目录映射为相对路径。该版新旧 User 已核实仅扩展校验区域内 59 字节不同，macOS arm64 的三个独立源码目录重编译全部 166 个对象，逐对象、User 和 FWP 一致；记录保存在 `docs/verification_7.0/`。
 
-当前候选 **7.0.10**，P1Linux/IQ7.00.10、System9.00.10，2026-10-12。开发与默认完整构建各170对象/88 hooks、7检查通过，逐对象/User/FWP一致，25正式主机组及57工具测试通过。默认完整复建使用全新 `build/repro7.0.10`；精确结果及哈希见[本版验证](verification_7.0.10/README.md)和[release.json](../tools/repro/release.json)。同一macOS源码根的两输出不证明独立克隆或Linux构建。本轮只离线开发，7.0.10没有实机速度或完整设备验收；7.0.9用户报告24MP成功/9781ms属于旧版反馈。
+当前候选 **7.0.11**，P1Linux/IQ7.00.11、System9.00.11，2026-10-12。本版只修冷启动JPEG回放补扫与中英文模式提示；开发与默认完整源码构建各170对象／88 hooks、各7检查通过，逐对象/User/FWP一致；25正式主机组及57工具测试通过，结果见[双构建](verification_7.0.11/SOURCE_BUILD.json)与[主机检查](verification_7.0.11/CURRENT_HOST_TESTS.json)。两全新输出来自同一macOS源码根，不是独立克隆或Linux验证。本轮只离线开发，7.0.11冷启动回放和提示布局尚无设备验收；7.0.9用户报告24MP成功/9781ms属于旧版反馈。
+
+冷启动补扫的原厂文件枚举合同是目录而非通配符路径：FindFirst先stat/opendir，不能传`目录/*.*`。扩展负责候选扩展名筛选。检查不能再用默许通配符的替身；应在真实目录或严格目录替身上验证旧调用失败、当前调用成功。补扫仍在原厂JPEG线程空闲时运行，卡忙/目录未就绪保留重试，只扫描当前照片目录。搜索句柄不存在时即使FindFirst返回非零也保留重试；只比较有效目录字符串及终止NUL，不依赖其后内存。实现由`double_exposure_gallery_78/gallery.cpp`接入`stock_jpeg_gallery_55/cold_scan.inc`，原厂与负对照依据见[jpeg_cold_scan_83](../analysis/firmware/jpeg_cold_scan_83/README.md)。中英文模式限制提示复用原厂800×480逻辑canvas，重新定位既有panel／label／128×128确认目标，显式换行并隐藏空错误编号；不重复attach、不改变RAW模式准入和原关闭事件。
 
 普通JPEG生产尺寸只接受0=4K和2=24MP；旧v1合法值1只读归一为4K，启动不重写，后续成功setter才原子保存并备份。24MP一次完整RAW ROI走原厂≤0.5小倍率，14204×10652目标5660×4245，源长边至少11320，Sensor+和历史IIQ加载不支持。私有请求、原厂完成反算尺寸、独立RGB/mono和源引用共同校验；失败保RAW、超时晚到保留资源到完整consumer退出。
 
@@ -77,7 +79,7 @@ IQ4 接 XF 的后背应用与机身 UI 是不同组件。本包可以描述它�
 
 运行 `python3 tests/run_current.py` 检查当前模块的主机回归；使用 Python 3.12+。结果保存在 `build/current-host-tests/RESULTS.json`，主机模拟端口不能当作设备验收。
 
-隐私清理已重写 Git 历史。已有克隆保存自有改动后重新克隆，不要把旧历史或旧个人路径合并回来。当前候选为7.0.10；旧版本的发布身份、设备反馈与验证记录作为历史保留，不应重写为当前验收。
+隐私清理已重写 Git 历史。已有克隆保存自有改动后重新克隆，不要把旧历史或旧个人路径合并回来。当前候选为7.0.11；旧版本的发布身份、设备反馈与验证记录作为历史保留，不应重写为当前验收。
 
 ## 设备与发布
 

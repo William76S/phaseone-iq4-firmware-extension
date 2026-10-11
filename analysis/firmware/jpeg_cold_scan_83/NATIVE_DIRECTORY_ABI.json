@@ -1,0 +1,117 @@
+{
+  "schema": "iq4_native_cold_jpeg_directory_static_v1",
+  "result": "PASS",
+  "level": "static",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "input": {
+    "path": "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+    "bytes": 11874544,
+    "sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb"
+  },
+  "windows": [
+    {
+      "role": "find_first_stat_and_open_contract",
+      "va": "0x826010",
+      "bytes": 112,
+      "sha256": "7d68b2669a3b8d02defde97da4f907ddcee23f09ab113a9b9d9b482ab62c16d9"
+    },
+    {
+      "role": "find_open_literal_path_resolve",
+      "va": "0x826518",
+      "bytes": 32,
+      "sha256": "4c0913a4f70ee97b350ba0ace1349c4fcf9edda37a3611d339bba842fe05aef3"
+    },
+    {
+      "role": "find_open_stat_return_zero",
+      "va": "0x826568",
+      "bytes": 84,
+      "sha256": "5f66980c00fc67e205d5bfcbc90de20ebc6514a3372c5bba7b23866a348e3585"
+    },
+    {
+      "role": "find_open_directory",
+      "va": "0x8266b0",
+      "bytes": 120,
+      "sha256": "3bedae6ec5bafe5f3a5e17bbdbbcb7f4dbc78139b2be9f7a078f3447649f965b"
+    },
+    {
+      "role": "next_readdir_handle",
+      "va": "0x826098",
+      "bytes": 56,
+      "sha256": "5c3af6a3ee80d7cd0fb333df62593620fc52129e7ad00c63e1eec5eead6057b5"
+    },
+    {
+      "role": "next_filename_copy",
+      "va": "0x8260d8",
+      "bytes": 48,
+      "sha256": "ad35ab562f48c43323b4f591f14032c49f50a9f7eda7ba1bc6d54f80b04daa2c"
+    },
+    {
+      "role": "next_size_type_timestamp",
+      "va": "0x826328",
+      "bytes": 64,
+      "sha256": "a5928a30f7c317d7b29582de1cb0b4e6254e2be28fb8122f037fd41fffa88f79"
+    },
+    {
+      "role": "original_current_directory_scan",
+      "va": "0x4936ac",
+      "bytes": 84,
+      "sha256": "1c8184ed9ce6b41cf26daf7f53ddb6d7eb83b88997e563e48d7efd9020c7a3c5"
+    }
+  ],
+  "calls": [
+    {
+      "va": "0x826040",
+      "target": "0x8264f8"
+    },
+    {
+      "va": "0x826528",
+      "target": "0x827348"
+    },
+    {
+      "va": "0x826570",
+      "target": "0x9ef138"
+    },
+    {
+      "va": "0x8266c0",
+      "target": "0x40a070"
+    },
+    {
+      "va": "0x8260b0",
+      "target": "0x40a610"
+    },
+    {
+      "va": "0x8263b0",
+      "target": "0x409e90"
+    }
+  ],
+  "imports": [
+    {
+      "plt_va": "0x40ad10",
+      "name": "__xstat"
+    },
+    {
+      "plt_va": "0x40a070",
+      "name": "opendir"
+    },
+    {
+      "plt_va": "0x40a610",
+      "name": "readdir"
+    },
+    {
+      "plt_va": "0x409e90",
+      "name": "closedir"
+    }
+  ],
+  "directory_format": "%s; exact selected directory, not a wildcard pattern",
+  "find_first": "826010 calls 8264f8 with open=true; resolve exact path, __xstat literal path, opendir exact directory, then one FindNext; no glob expansion; opendir failure can still return 1, so FileInfo+140 must be nonzero",
+  "file_layout": {
+    "bytes": 336,
+    "name": 0,
+    "size": 260,
+    "is_directory": 264,
+    "timestamp": 272,
+    "search_handle": 320
+  },
+  "boundaries": "Current native-selected folder only; original RAW records are never synthesized/adopted/changed; native ABI and pins are static evidence, not camera acceptance"
+}

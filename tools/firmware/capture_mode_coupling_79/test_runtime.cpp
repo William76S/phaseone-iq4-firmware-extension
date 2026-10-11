@@ -11,7 +11,8 @@ struct Region {uintptr_t p;size_t n;};
 static std::vector<Region> regions;
 static unsigned char vm[0x400],sd[0x1400],xqd[0x1400],manager[0x800];
 static unsigned char frame[0x500],dual[0x500],blackref[0x500],popup[0x500];
-static unsigned char button[0xa0],event[16];
+static unsigned char button[0xc8],event[16];
+static unsigned char message_panel[0xa0],message_label[0xa8],message_footer[0xa8];
 static unsigned char queue[0xa00],other_queue[0xa00],registration[0x88],frame_handler[0x200];
 static unsigned char cm[0x9000],core[0x700],dual_group[0x200],sensor_group[0x1000],sensor_mode[0x200];
 static uint32_t format,mode,presence=2;
@@ -23,6 +24,26 @@ static uint64_t tid=1;static unsigned posts=0,starts=0,throw_start=0,locks=0;
 static unsigned cm_events=0,cm_starts=0,bool_sets=0,throw_bool_after_store=0,throw_cm=0;
 template<class T>static void put(void *p,size_t o,T v){memcpy((char*)p+o,&v,sizeof v);}
 template<class T>static T get(void *p,size_t o=0){T v;memcpy(&v,(char*)p+o,sizeof v);return v;}
+static void bounds(void *p,int x,int y,int w,int h,unsigned flags=0){
+    put(p,0x30,x);put(p,0x34,y);put(p,0x38,w);put(p,0x3c,h);put(p,0x44,flags);
+}
+static void expect_layout(){
+    assert(get<int>(message,0x38)==800&&get<int>(message,0x3c)==480);
+    assert(get<int>(message_panel,0x30)==94&&get<int>(message_panel,0x34)==20);
+    assert(get<int>(message_panel,0x38)==612&&get<int>(message_panel,0x3c)==440);
+    assert(get<int>(message_panel,0x44)==0);
+    assert(get<int>(message_label,0x30)==0&&get<int>(message_label,0x34)==64);
+    assert(get<int>(message_label,0x38)==612&&get<int>(message_label,0x3c)==292);
+    assert(get<int>(message_label,0x44)==3); // Horizontal fill, no bottom anchoring.
+    assert(get<int>(button,0x30)==336&&get<int>(button,0x34)==332);
+    assert(get<int>(button,0x38)==128&&get<int>(button,0x3c)==128&&get<int>(button,0x44)==0);
+    assert(94+612<=800&&20+440<=480&&64+292<=440&&332+128<=480);
+    assert(94+612/2==400&&336+128/2==400); // Same original logical screen centre.
+    assert(!get<unsigned char>(message_footer,0x6f)&&!get<unsigned char>(message,0x108));
+    assert(text&&strlen(text)<256&&strchr(text,'\n'));
+    unsigned lines=1;for(const char *p=text;*p;++p)lines+=*p=='\n';
+    assert(lines>=2&&lines<=3);
+}
 static void empty_list(size_t offset){void *h=manager+offset;put(h,16,(uintptr_t)h);put(h,8,(uintptr_t)h);}
 static void append(void *dialog){
     void *head=manager+0x78,*node=(char*)dialog+0x88;
@@ -111,8 +132,13 @@ extern "C" void iq4_mode_test_capture_event_79(void *p,void *e,uintptr_t origina
     put(cm,0x8a8,(uint8_t)1);if(get<uint8_t>(cm,0x980))++cm_starts;
 }
 extern "C" const char *iq4_l10n_text_70(const char *s){
-    if(!zh)return s;
-    return strstr(s,"Close")?"选择仅 JPEG 前，请先退出 RAW 拍摄模式":"此模式需要 IIQ 或 IIQ+JPEG；当前为仅 JPEG";
+    static const struct {const char *en,*cn;} catalog[]={
+#define L70(en,cn) {en,cn},
+#include "../localization_70/catalog.def"
+#undef L70
+    };
+    for(const auto &entry:catalog)if(!strcmp(s,entry.en))return zh?entry.cn:entry.en;
+    assert(!"warning missing from actual translation catalog");return s;
 }
 extern "C" void iq4_mode_test_delegate_79(void *m,void*d,uintptr_t original){
     assert(m==manager);assert(original==0x4e28f8||original==0x12345);++delegates;
@@ -123,12 +149,24 @@ extern "C" void iq4_mode_test_ui_call_79(uintptr_t fn,void*p,uintptr_t a,uintptr
     switch(fn){
     case 0x522788:
         assert(!a&&b==(uintptr_t)manager&&!message);++ui_ctors;message=p;
-        regions.push_back({(uintptr_t)p,0x218});put(p,0,(uintptr_t)0xb9b598);put(p,0xf8,(uintptr_t)button);return;
+        regions.push_back({(uintptr_t)p,0x218});put(p,0,(uintptr_t)0xb9b598);
+        put(p,0xd8,(uintptr_t)message_panel);put(p,0xe0,(uintptr_t)message_label);
+        put(p,0x100,(uintptr_t)message_footer);put(p,0xf8,(uintptr_t)button);
+        bounds(p,0,0,800,480);bounds(message_panel,168,20,612,440);
+        bounds(message_label,0,0,612,292,11);bounds(button,20,332,128,128);
+        put(message_panel,0,(uintptr_t)0xb84aa0);put(message_label,0,(uintptr_t)0xb846f0);
+        put(message_footer,0,(uintptr_t)0xb846f0);put(button,0,(uintptr_t)0xb8c7b0);
+        put(message_footer,0x6f,(unsigned char)1);put(p,0x108,(unsigned char)'#');return;
     case 0x522f3c:case 0x522ffc:
         assert(p==message&&(int32_t)a==-1);++hidden;return;
     case 0x4ac6a0:
         assert(p==button&&b==0x100);observer=(void*)a;observer_tag=(unsigned)c;++binds;return;
     case 0x522e44:assert(p==message);text=(const char*)a;return;
+    case 0x522ee8:assert(p==message&&a==0);put(p,0x108,(unsigned char)0);return;
+    case 0x4ac144:assert(p==message_footer&&a==0);put(p,0x6f,(unsigned char)0);return;
+    case 0x4ab984:
+        assert(p==message_panel||p==message_label||p==button);
+        put(p,0x30,(int32_t)a);put(p,0x34,(int32_t)b);put(p,0x44,(uint32_t)c);return;
     case 0x4e28f8:assert(p==manager&&a==(uintptr_t)message);++shows;append(message);return;
     case 0x4e1320:assert(p==message);++closes;remove(message);return;
     }assert(!"unexpected native UI call");
@@ -139,6 +177,8 @@ int main(){
         Region{(uintptr_t)frame,sizeof frame},Region{(uintptr_t)dual,sizeof dual},
         Region{(uintptr_t)blackref,sizeof blackref},Region{(uintptr_t)popup,sizeof popup},
         Region{(uintptr_t)button,sizeof button},Region{(uintptr_t)event,sizeof event},
+        Region{(uintptr_t)message_panel,sizeof message_panel},Region{(uintptr_t)message_label,sizeof message_label},
+        Region{(uintptr_t)message_footer,sizeof message_footer},
         Region{(uintptr_t)queue,sizeof queue},Region{(uintptr_t)other_queue,sizeof other_queue},
         Region{(uintptr_t)registration,sizeof registration},Region{(uintptr_t)frame_handler,sizeof frame_handler},
         Region{(uintptr_t)cm,sizeof cm},Region{(uintptr_t)core,sizeof core},
@@ -175,9 +215,9 @@ int main(){
     assert(iq4_capture_format_allowed_79(1));
     iq4_capture_mode_show_79(manager,frame,0x4e28f8);
     assert(!delegates&&ui_ctors==1&&shows==1&&hidden==2&&binds==1);
-    assert(strstr(text,"IIQ"));iq4_capture_mode_show_79(manager,dual,0x4e28f8);
+    assert(strstr(text,"IIQ")&&strstr(text,"Please select"));expect_layout();iq4_capture_mode_show_79(manager,dual,0x4e28f8);
     assert(!delegates&&ui_ctors==1&&shows==1);tap();assert(closes==1);
-    zh=1;iq4_capture_mode_show_79(manager,dual,0x4e28f8);assert(shows==2&&strstr(text,"此模式"));tap();
+    zh=1;iq4_capture_mode_show_79(manager,dual,0x4e28f8);assert(shows==2&&strstr(text,"此模式"));expect_layout();tap();
     /* Original Black Ref/unknown dialogs, including their thrown exceptions,
      * stay on their native path even when only JPEG is requested. */
     iq4_capture_mode_show_79(manager,blackref,0x4e28f8);assert(delegates==1);remove(blackref);
@@ -186,12 +226,14 @@ int main(){
     presence=0;iq4_capture_mode_show_79(manager,dual,0x4e28f8);assert(delegates==4);remove(dual);presence=2;
     for(uint32_t f:{0u,2u}){
         format=f;iq4_capture_mode_show_79(manager,frame,0x4e28f8);append(popup);
-        assert(!iq4_capture_format_allowed_79(1));assert(strstr(text,"退出 RAW"));
+        assert(!iq4_capture_format_allowed_79(1));assert(strstr(text,"退出RAW"));expect_layout();
         assert(iq4_capture_format_allowed_79(0)&&iq4_capture_format_allowed_79(2));tap();
         remove(popup);remove(frame);assert(iq4_capture_format_allowed_79(1));
         iq4_capture_mode_show_79(manager,dual,0x4e28f8);
         assert(!iq4_capture_format_allowed_79(1));tap();remove(dual);
     }
+    zh=0;format=0;iq4_capture_mode_show_79(manager,frame,0x4e28f8);
+    assert(!iq4_capture_format_allowed_79(1));assert(strstr(text,"Close the RAW"));expect_layout();tap();remove(frame);zh=1;
     /* A malformed list never authorizes switching a hidden active mode to
      * JPEG Only. Other formats and native Black Ref remain usable. */
     put(manager,0x80,(uintptr_t)0);assert(!iq4_capture_format_allowed_79(1));

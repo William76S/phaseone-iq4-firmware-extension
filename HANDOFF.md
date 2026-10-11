@@ -4,11 +4,18 @@
 
 ## 当前候选
 
-**7.0.10 · 2026-10-12**，P1Linux/IQ7.00.10，System9.00.10。当前普通JPEG尺寸仅0=4K、2=24MP；8K退出菜单、保存路由及容量策略。开发与默认两次完整源码构建各170对象/88 hooks，7项检查通过，逐对象/User/FWP一致；25正式主机组、57工具测试通过。精确hash见[release.json](tools/repro/release.json)、[安装说明](deploy/iq4_7.0.10/README.md)及[验证](docs/verification_7.0.10/README.md)。两全新输出来自同一macOS源码根，不是独立克隆或Linux验证。agent本轮只离线开发，未连接相机；本版提速及完整设备验收尚未完成。
+**7.0.11 · 2026-10-12**，P1Linux/IQ7.00.11，System9.00.11。仅修复冷启动JPEG补扫目录参数与中英文格式限制提示布局；4K/24MP、质量100、7.0.10的像素搬运优化与计时保持。开发与默认两次完整源码构建各170对象／88 hooks、各7项检查通过，逐对象/User/FWP一致；25组正式主机与57工具测试通过。精确hash见[release.json](tools/repro/release.json)，[源码复建](docs/verification_7.0.11/SOURCE_BUILD.json)和[主机检查](docs/verification_7.0.11/CURRENT_HOST_TESTS.json)绑定本版。两输出来自同一macOS源码根，不代表独立克隆或Linux验证。agent本轮只离线开发，未连接相机；冷启动回放、提示显示与完整设备验收尚未完成。旧版冻结检查不替代本版验证。
 
-7.0.9交付后用户已报告24MP能跑：总计9781ms、渲染6467、解码934、缓存216、RAW处理3843、拼接1058、编码2091、写卡156。[原读数](docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json)按当时计时页顺序映射，块数、设备精确身份和原图未确认。不能把该旧反馈当作7.0.10的速度、文件或持久验收。
+## 本次修复的入口与原因
 
-## 24MP处理和本次优化
+- `tools/firmware/stock_jpeg_gallery_55/cold_scan.inc`由`tools/firmware/double_exposure_gallery_78/gallery.cpp`接入：冷启动补扫原先追加`/*.*`，而原厂FindFirst对原样目录执行stat/opendir，不接受此通配符路径。改为只传当前照片目录，自行筛选JPEG；同时验证真实搜索句柄，失败保留重试，不把非零返回当成空图库。目录身份仅比较有效字符串和终止NUL，不要求NUL后的内存不变。保留1024候选与每批最多4次探测，不扩展到全卡历史目录。旧host mock错误接受通配符，现用真实临时目录验证stat/opendir/readdir合同；[同测试旧源码负对照](analysis/firmware/jpeg_cold_scan_83/HOST_NEGATIVE_REGRESSION.json)确定性失败，修复后34场景通过。
+- `tools/firmware/capture_mode_coupling_79/`：原厂MessageDialog使用800×480逻辑canvas，旧代码隐藏左图标但没有重排，文字仍在偏右／偏下区域，renderer也不自动换行。现重定位已有panel、label与128×128确认目标，中英文分别三行／两行，隐藏无意义的#000页脚；不重复attach，原厂显示投影、确认observer和关闭事件保留。模式门控不变。
+
+安装后优先验证已有JPEG Only和`DExxxxxx.JPG`冷启动重新入库，以及中英文提示完整显示／确认可用。文件原件不改，RAW和Black Ref流程不改。实际细节查[本版说明](docs/RELEASE_7.0.11.md)与[冷启动扫描依据](analysis/firmware/jpeg_cold_scan_83/README.md)。
+
+7.0.9交付后用户已报告24MP能跑：总计9781ms、渲染6467、解码934、缓存216、RAW处理3843、拼接1058、编码2091、写卡156。[原读数](docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json)按当时计时页顺序映射，块数、设备精确身份和原图未确认。不能把该旧反馈当作当前版本的速度、文件或持久验收。
+
+## 保留的24MP处理与7.0.10优化
 
 - mode2从完整RAW请求≤0.5的原厂small-scale图。14204×10652→fp32 0.39847931265830994→5660×4245。一次ROI；长边≥11320才准入，Sensor+拒绝；历史IIQ重新加载未接通。
 - 原厂public矩形按6*int(1/scale)-1扩边11，再由原厂矩阵得完整active ROI。consumer完成回写 int(fp32(output/scale)) =14204×10653，与原始10652不同；dequeue和completion分别严格匹配。失败/OOM也可能回写0，精确TID/代次/result property仍拦截到完整consumer结束。
@@ -19,7 +26,7 @@
 - 原厂有界100MiB编码，worker验证24MP实际长边5660。所有必需JPEG关闭发布后才允许JPEG Only删除本次普通RAW；失败保RAW。XQD/SD路由及Black Ref分类保持。
 - 普通24MP另用独立缩小到4K的RGB副本供两张叠加；DE保存固定4K。一轮两张之间不切尺寸。容量仅4K/24MP两桶，错误状态冻结任务mode。
 
-[小倍率原件证据](analysis/firmware/jpeg_24_native_81/README.md)、[当前模块](tools/firmware/jpeg_8k_80/README.md)和[资源生命周期](docs/RESOURCE_LIFECYCLES.md)说明不同边界；本版[JPEG原厂检查](docs/verification_7.0.10/NATIVE_JPEG_CHECKS.json)为18连接点/131窗口/16732字节，[packing检查](docs/verification_7.0.10/NATIVE_PACKING_CHECKS.json)69项，[链接确认](docs/verification_7.0.10/PACKING_LINKED.json)记录两处调用及实际NEON；[资源](docs/verification_7.0.10/RESOURCE_CHECKS.json)114项通过。正式测试与源码闭包查本版冻结证据。主机替身未执行原厂RAW processor。
+[小倍率原件证据](analysis/firmware/jpeg_24_native_81/README.md)、[当前模块](tools/firmware/jpeg_8k_80/README.md)和[资源生命周期](docs/RESOURCE_LIFECYCLES.md)说明不同边界；7.0.10历史[JPEG原厂检查](docs/verification_7.0.10/NATIVE_JPEG_CHECKS.json)为18连接点/131窗口/16732字节，[packing检查](docs/verification_7.0.10/NATIVE_PACKING_CHECKS.json)69项，[链接确认](docs/verification_7.0.10/PACKING_LINKED.json)记录两处调用及实际NEON；[资源](docs/verification_7.0.10/RESOURCE_CHECKS.json)114项通过。这些历史静态结果保留其版本含义；本版正式测试与源码闭包见[7.0.11验证](docs/verification_7.0.11/README.md)。主机替身未执行原厂RAW processor。
 
 ## 配置与4K测量
 
@@ -29,7 +36,7 @@ JPEG耗时现在13行，新增RGB/mono打包，最近普通4K或24MP结果冻结
 
 ## 下一步设备验收
 
-另有[手动色温／色调白平衡接入研究](docs/features/manual-white-balance.md)。已定位原厂转换和自定义槽后端，尚未接入生产或打包；继续研究需确认原厂 setter、范围、持久化和通知，不直接把通用 RGB 公式写入 C1/C2/C3。7.0.10 不含该新功能。
+另有[手动色温／色调白平衡接入研究](docs/features/manual-white-balance.md)。已定位原厂转换和自定义槽后端，尚未接入生产或打包；继续研究需确认原厂 setter、范围、持久化和通知，不直接把通用 RGB 公式写入 C1/C2/C3。7.0.11 不含该新功能。
 
 用IIQ16EX、IIQ+JPEG、2400万像素、关闭DE合成保存，新拍一张，实际读卡检查5660×4245及完整图像，读取JPEG状态与13行耗时。重复同条件测量第一张及后续照片，比较7.0.9时先核对条件和实际文件；不能预先承诺提速。失败时保留完整友好状态与RAW，不盲目重试。
 
@@ -41,7 +48,7 @@ JPEG耗时现在13行，新增RGB/mono打包，最近普通4K或24MP结果冻结
 
 7.0.6原始8K文件能严格解码，但79.86%黑区，像素地址与旧1600×1200缓存相符。原厂void内存失败/外层成功机制有静态证据，设备该次OOM未捕获。7.0.7改16块和精确OOM保护，用户报告画面正确。7.0.8用户抄录总计43936ms、RAW处理25992ms、16块，设备hash/新文件未独立取得。[原读数](docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json)
 
-历史8K实现保存在Git历史，旧版冻结验证不改写；它不属于7.0.10普通JPEG生产入口。不同输出尺寸不能作为同尺寸提速比较。早期50%/Sensor+/24MP实验仍撤回，7.0.9重新接通的小倍率路径有独立证据，本次只优化其像素搬运。
+历史8K实现保存在Git历史，旧版冻结验证不改写；它不属于当前普通JPEG生产入口。不同输出尺寸不能作为同尺寸提速比较。早期50%/Sensor+/24MP实验仍撤回，7.0.9重新接通的小倍率路径有独立证据，7.0.10仅优化其像素搬运，7.0.11保持。
 
 ## 开发与设备边界
 

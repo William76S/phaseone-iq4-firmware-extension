@@ -62,6 +62,34 @@ def main():
     deleting = pointer(0xb9b598 + 8)
     assert deleting == 0x4f8fc0
     assert word(deleting + 0x14) == 0xd2804301
+    # This dialog uses the original 800 x 480 logical canvas, unlike a
+    # normalized popup canvas. Keep its native controls and exact sizes.
+    assert word(0x4e10e4) == 0x52803c02  # h=480, native UiControl ctor
+    assert word(0x4e10e8) == 0x52806401  # w=800
+    assert word(0x522a68) == 0x52803702  # text panel h=440
+    assert word(0x522a6c) == 0x52804c81  # text panel w=612
+    assert word(0x522ab4) == 0x52801502  # stock panel x=168 (icon column)
+    assert word(0x522bcc) == 0x52802482  # text label h=292
+    assert word(0x522bd0) == 0x52804c81  # text label w=612
+    assert word(0x522c10) == 0x52800164  # stock text flags=11: bottom anchor
+    assert word(0x522a34) == 0x52802983  # confirmation y=332
+    assert word(0x522a38) == 0x52800282  # confirmation x=20 (left column)
+    # The native placement method changes only x, y, flags and inset. It
+    # neither resizes the controls nor inserts their intrusive nodes again.
+    for address, expected_word in ((0x4ab9a4,0xb9003001),(0x4ab9b0,0xb9003401),
+                                  (0x4ab9bc,0xb9004401),(0x4ab9c8,0xb9004801)):
+        assert word(address) == expected_word
+    # Rect projection distinguishes bottom-only bit 8 (flags 11) from top
+    # bit 4; flags 3 fill horizontally and preserve the explicit y/height.
+    assert word(0x4abc50) == 0x121d0000  # flags & 8
+    assert word(0x4abc6c) == 0x0b000021  # parent y + h
+    assert word(0x4abc84) == 0xb9000e60  # projected y
+    assert word(0x522f08) == 0x3904201f  # error-code setter 0 empties +108
+    assert word(0x4ac18c) == 0x3901bc01  # native visible setter stores +6f
+    # Native text explicitly splits '\n'. It does not wrap a long single
+    # line to the label width; catalogue explanations therefore supply lines.
+    assert word(0x4ad544) == 0x7100281f  # compare byte with newline (10)
+    assert word(0x4ad548) == 0x540002c1  # non-newline skips line split
     def target(va):
         instruction = word(va)
         assert instruction >> 26 == 0x25, 'expected original BL'
@@ -133,6 +161,17 @@ def main():
         'boundary': 'reject before original dialog.open changes capture configuration',
         'format_change': 'refuse JPEG Only while either RAW dialog remains in either native dialog stack',
         'warning': 'reuse original 536-byte MessageDialog; original close button with tap observer',
+        'warning_layout': {
+            'logical_canvas': [800,480],
+            'original_problem': 'left icon column retained after icon was hidden; text bottom-anchored, unwrapped; default #000 visible',
+            'text_panel': {'x':94,'y':20,'width':612,'height':440,'flags':0},
+            'text_label': {'x':0,'y':64,'width':612,'height':292,'flags':3,
+                           'native_alignment': 'original horizontal/vertical centre; explicit bilingual newlines'},
+            'confirm_button': {'x':336,'y':332,'width':128,'height':128,'flags':0},
+            'error_code': 'original setter clears code; original visibility method hides footer',
+            'control_tree': 'resident native children repositioned; no intrusive reattachment',
+            'acceptance_limit': 'static original ABI and host bounds; actual device raster acceptance still required',
+        },
         'late_ready': 'Frame idle Start refused; pending Dual Start cleared before node-ready processing; every CM event delegated',
         'worker_warning': 'owned 184-byte native event posts to verified original UI queue; worker never constructs or shows UI',
         'unchanged': ['ordinary capture', 'Black Ref', 'calibration', 'unknown factory dialogs',

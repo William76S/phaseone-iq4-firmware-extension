@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.0.10",
-    "revision": "jpeg-24mp-optimized",
-    "app_version": "7.00.10",
-    "system_version": "9.00.10",
+    "project_version": "7.0.11",
+    "revision": "jpeg-replay-dialog-fix",
+    "app_version": "7.00.11",
+    "system_version": "9.00.11",
     "date": "2026-10-12",
-    "User_bytes": 14392504,
-    "User_sha256": "b6c095f2dc759ac2d4c0bca6f4bf568789efe20e5702e191524c949b417e1696",
-    "FWP_bytes": 14393579,
-    "FWP_sha256": "f7be85f7d3443acc133bab38180def0e3bc2543327c1f2cd59194da60c6f1940",
+    "User_bytes": 14394664,
+    "User_sha256": "d5e7e20f7986135f8c7ba4578fa974995315002388d1baa92f91000de52e3cc0",
+    "FWP_bytes": 14395739,
+    "FWP_sha256": "4cb7ba651109a996bba006b13cba68f19c8c4f5bbb552b8ebdf46aa63a6c3cda",
     "compiled_objects": 170,
     "hardware_acceptance": false
   },
@@ -20,7 +20,7 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.0.10/SOURCE_BUILD.json",
+    "record": "docs/verification_7.0.11/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
     "validation_status": "Development and default full builds passed in two fresh outputs under one macOS arm64 source root;170 objects/User/FWP match, no independent clone/Linux/device claim",
@@ -78,14 +78,19 @@
     "standalone_JPEG_cold_boot_replay": {
       "implementation": "linked",
       "static_and_host": "verified",
-      "cold_host_scenarios": 30,
+      "cold_host_scenarios": 34,
       "worker_host_scenarios": 10,
       "reported_file_state": "Files survive restart; native replay entries were missing",
       "current_release_hardware_acceptance": "pending",
       "records": [
-        "docs/verification_7.0.10/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.11/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.11/NATIVE_DIRECTORY_ABI.json",
+        "docs/verification_7.0.11/HOST_NEGATIVE_REGRESSION.json"
       ],
-      "scope": "Current native DCIM directory; at most 1024 JPEG candidates; XQD priority may delay SD while XQD remains busy"
+      "scope": "Current native DCIM directory; at most 1024 JPEG candidates; XQD priority may delay SD while XQD remains busy",
+      "root_cause": "Factory FindFirst takes a literal directory; old /*.* suffix was statted as a nonexistent path. Previous host fixture incorrectly accepted it.",
+      "correction": "Exact native current directory, nonzero search handle, NUL-bounded directory identity and cleanup/retry on failed opendir.",
+      "host_evidence_limits": "Actual temporary POSIX directory stat/opendir/readdir; factory catalog, metadata and card ports are fixtures; no camera execution."
     },
     "immediate_replay_JPEG_pre_RGB_retry": {
       "implementation": "linked",
@@ -93,7 +98,7 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "Original 4K pre-RGB result 7 only; same receipt/inode, no partial publication, released JPEG-task tokens; native timer retries",
       "records": [
-        "docs/verification_7.0.10/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.11/CURRENT_HOST_TESTS.json"
       ]
     },
     "JPEG_only_RAW_mode_coupling": {
@@ -102,8 +107,13 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "Stable effective output on XQD/SD; native Frame Averaging and Dual EXP entry/start rejected only under known JPEG Only; other factory events preserved",
       "records": [
-        "docs/verification_7.0.10/CURRENT_HOST_TESTS.json"
-      ]
+        "docs/verification_7.0.11/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.11/HOST_WARNING.json",
+        "docs/verification_7.0.11/STATIC_WARNING.json",
+        "docs/verification_7.0.11/LAYOUT_PINS.json"
+      ],
+      "warning_layout": "Existing native 800x480 dialog: centred explicit bilingual lines and original128x128 confirm button; clear/hide #000 footer; owned copied text and close observer retained.",
+      "host_output_plans": 54
     },
     "RAW_only_two_shot_overlay": {
       "implementation": "linked",
@@ -111,13 +121,13 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "IIQ Only guide preview copied independently of recycled RAW node; composite saving forced off; ordinary originals follow format",
       "records": [
-        "docs/verification_7.0.10/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.11/CURRENT_HOST_TESTS.json"
       ]
     },
     "24MP_JPEG_native_small_scale": {
       "implementation": "linked_candidate",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending_optimized7.0.10; previous7.0.9 user success recorded separately",
+      "current_release_hardware_acceptance": "pending7.0.11; unchanged7.0.10 optimization; previous7.0.9 user success recorded separately",
       "target_long_edge_px": 5660,
       "example_input": [
         14204,
@@ -146,8 +156,8 @@
       ],
       "records": [
         "docs/verification_7.0.10/NATIVE_24MP_CHECKS.json",
-        "docs/verification_7.0.10/CURRENT_HOST_TESTS.json",
-        "docs/verification_7.0.10/SOURCE_BUILD.json",
+        "docs/verification_7.0.11/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.11/SOURCE_BUILD.json",
         "analysis/firmware/jpeg_24_native_81/README.md",
         "docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json",
         "docs/verification_7.0.10/NATIVE_PACKING_CHECKS.json",
@@ -209,7 +219,7 @@
       "records": [
         "docs/JPEG_8K_TIMING.md",
         "docs/verification_7.0.10/PROFILE_ABI.json",
-        "docs/verification_7.0.10/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.11/CURRENT_HOST_TESTS.json",
         "docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json",
         "docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json"
       ],
@@ -260,8 +270,8 @@
       },
       "retired_choice_1": "Only validated legacy config1 normalizes read-only to4K. Next atomic0/2 save preserves exact legacy record in backup; startup performs no config write.",
       "records": [
-        "docs/verification_7.0.10/CURRENT_HOST_TESTS.json",
-        "docs/verification_7.0.10/SOURCE_BUILD.json"
+        "docs/verification_7.0.11/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.11/SOURCE_BUILD.json"
       ]
     },
     "manual_temperature_tint_white_balance": {
@@ -303,7 +313,7 @@
   "RAW_and_Black_Ref": {
     "factory_pixel_and_compression_algorithms": "preserved",
     "current_dynamic_range_measurement": "not_performed",
-    "record": "docs/verification_7.0.10/CURRENT_HOST_TESTS.json"
+    "record": "docs/verification_7.0.11/CURRENT_HOST_TESTS.json"
   },
   "camera_accessed_during_repository_cleanup": false,
   "camera_accessed_during_this_revision": false,
@@ -322,8 +332,23 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "24mp_optimization_two_source_builds_static_and_host_verified_current_device_acceptance_pending",
-    "static_instruction_counts": {
+    "status": "cold_directory_and_warning_layout_two_source_builds_static_and_host_verified_current_device_acceptance_pending",
+    "host_groups": 25,
+    "tool_tests": 57,
+    "production_objects": 170,
+    "production_hooks": 88,
+    "exact_release_reproduced": true,
+    "hardware_success_claimed": false,
+    "hardware_observation": "Previous7.0.9 user reports24MP runs/9781ms. Current7.0.11 has no camera installation, cold-replay or UI-raster acceptance.",
+    "diagnostic_tests": 0,
+    "historical_diagnostic_tests": {
+      "release": "7.0.7",
+      "count": 7
+    },
+    "user_reported_device_success": false,
+    "previous_release_user_reported_device_success": true,
+    "previous_user_device_measurement_record": "docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json",
+    "historical_7_0_10_static_instruction_counts": {
       "native_windows": 131,
       "native_bytes": 16732,
       "request_semantic_checks": 29,
@@ -339,21 +364,14 @@
       "native_packing_windows": 9,
       "native_packing_bytes": 1092
     },
-    "host_groups": 25,
-    "tool_tests": 57,
-    "production_objects": 170,
-    "production_hooks": 88,
-    "exact_release_reproduced": true,
-    "hardware_success_claimed": false,
-    "hardware_observation": "Previous7.0.9 user reports24MP runs/9781ms. No7.0.10 camera measurement, package identity or pixel inspection.",
-    "diagnostic_tests": 0,
-    "historical_diagnostic_tests": {
-      "release": "7.0.7",
-      "count": 7
-    },
-    "user_reported_device_success": false,
-    "previous_release_user_reported_device_success": true,
-    "previous_user_device_measurement_record": "docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json"
+    "static_instruction_counts": {
+      "linked_pin_windows": 883,
+      "new_cold_directory_windows": 8,
+      "cold_directory_calls": 6,
+      "new_warning_layout_windows": 7,
+      "new_warning_layout_bytes": 1468,
+      "warning_runtime_total_windows": 62
+    }
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {
@@ -381,7 +399,7 @@
       "source_layout_validation": "Initialized native reader metadata; 16-bit decoded view, 32-byte row alignment, checked uint64 budget and native uint32 overflow",
       "previous_user_feedback": {
         "delivery_version": "7.0.5",
-        "reported_status": "8k\u6587\u4ef6\u6765\u6e90\u672a\u63a5\u901a",
+        "reported_status": "8k文件来源未接通",
         "failure_stage": 9,
         "failure_detail": 7,
         "device_package_hash_independently_read": false,
@@ -410,7 +428,7 @@
         },
         {
           "delivery_version": "7.0.5",
-          "reported_status": "8k\u6587\u4ef6\u6765\u6e90\u672a\u63a5\u901a",
+          "reported_status": "8k文件来源未接通",
           "failure_stage": 9,
           "failure_detail": 7,
           "device_package_hash_independently_read": false,

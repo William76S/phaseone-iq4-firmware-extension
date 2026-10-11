@@ -10,12 +10,26 @@ static int cold_directory_valid55(const char*s){
   if(c<'!'||c>126||c=='/'||c=='\\')return 0;
  }return 1;
 }
+/* The native current-directory field is a C-string pointer. Neither its
+ * allocation extent nor bytes after NUL are directory identity. Discover a
+ * bounded NUL first, then verify only that exact prefix and zero our tail. */
+static int cold_read_directory55(uintptr_t dir,char out[220]){
+ memset(out,0,220);
+ for(size_t n=0;n<220;++n){
+  if(!rd(dir+n,out+n,1))return 0;
+  if(!out[n]){
+   char verify[220]={};
+   return rd(dir,verify,n+1)&&!memcmp(out,verify,n+1)&&cold_directory_valid55(out);
+  }
+ }return 0;
+}
 /* Pure reads: callers may hold the original recursive catalog mutex. */
 static int cold_directory_same55(const ColdDirectory55*g){
- uintptr_t fs,dir;char now[220];
- return !getHeld()&&g->cat==catalog55()&&card_fs(g->cat,g->card,&fs,&dir)&&
-  fs==g->fs&&dir==g->dir&&stable(dir,&now)&&
-  !memcmp(now,g->directory,sizeof now);
+ uintptr_t fs,dir;char now[220]={},verify[220]={};
+ const size_t n=strnlen(g->directory,sizeof g->directory);
+ return n<sizeof g->directory&&!getHeld()&&g->cat==catalog55()&&card_fs(g->cat,g->card,&fs,&dir)&&
+  fs==g->fs&&dir==g->dir&&rd(dir,now,n+1)&&rd(dir,verify,n+1)&&
+  !memcmp(now,verify,n+1)&&!memcmp(now,g->directory,n+1);
 }
 static int cold_guard55(void*v){
  auto*g=(ColdDirectory55*)v;
@@ -171,11 +185,19 @@ class ColdRun55 {bool owns;public:
  * search before this drain returns. It reads no JPEG entropy and never walks
  * other DCIM folders or the entire card. */
 static int cold_discover55(ColdWork55*w){
- auto*g=&w->directory;char wildcard[260]={};
- const size_t n=strlen(g->directory);memcpy(wildcard,g->directory,n);memcpy(wildcard+n,"/*.*",5);
+ auto*g=&w->directory;
+ /* Stock FindFirst is not a glob API. It stats and opens the exact directory,
+  * then calls FindNext once. Adding a wildcard suffix produces a nonexistent literal path
+  * and silently returns zero after a cold boot. */
  alignas(8) unsigned char file[0x150]={};bool constructed=false,search=false;
  try{call(0x48df80,(uintptr_t)file);constructed=true;search=true;
-  int next=(int)call(0x826010,g->fs,(uintptr_t)wildcard,(uintptr_t)file);
+  int next=(int)call(0x826010,g->fs,(uintptr_t)g->directory,(uintptr_t)file);
+  uintptr_t handle=0;
+  /* Stock FindFirst can still return 1 when opendir failed; only the actual
+   * FileInfo+140 handle proves enumeration opened. A genuine empty folder
+   * retains a handle and differs from a transient failed search. */
+  const bool opened=next==1&&stable((uintptr_t)file+0x140,&handle)&&handle;
+  if(!opened)next=0;
   for(unsigned visits=0;next==1&&visits<65536&&w->count<1024&&cold_guard55(g);++visits){
    char name[13];uint32_t bytes;memcpy(&bytes,file+0x104,4);
    if(!file[0x108]&&bytes>64&&name13((uintptr_t)file,name)&&jpeg_name(name)){
@@ -186,7 +208,7 @@ static int cold_discover55(ColdWork55*w){
   }
   call(0x826388,g->fs,(uintptr_t)file);search=false;
   call(0x48f36c,(uintptr_t)file);constructed=false;
-  return cold_guard55(g)?1:0;
+  return opened&&cold_guard55(g)?1:0;
  }catch(...){setHeld();
   if(search)try{call(0x826388,g->fs,(uintptr_t)file);}catch(...){setHeld();}
   if(constructed)try{call(0x48f36c,(uintptr_t)file);}catch(...){setHeld();}
@@ -222,8 +244,8 @@ extern "C" int iq4_stock_jpeg_gallery_cold_drain_55(void){
   if(present!=1)return 3;
   {Lease55 lease(g->card);if(!lease.good())return getHeld()?-1:3;
   if(!g->fs){
-   if(!card_fs(g->cat,g->card,&g->fs,&g->dir)||!stable(g->dir,&g->directory)||
-      !cold_directory_valid55(g->directory)){g->fs=0;g->dir=0;return 3;}
+   if(!card_fs(g->cat,g->card,&g->fs,&g->dir)||
+      !cold_read_directory55(g->dir,g->directory)){g->fs=0;g->dir=0;return 3;}
    if(!cold_directory_exists55(g)||!cold_reconcile55(g)){g->fs=0;g->dir=0;return 3;}
    const int discovery=cold_discover55(w);
    if(discovery!=1){if(discovery<0)return -1;

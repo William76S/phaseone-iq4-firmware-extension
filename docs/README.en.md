@@ -2,9 +2,9 @@
 
 Source-built extensions add composition masks, JPEG card storage, native Dual EXP adjustment, two-shot overlay/compositing and internal H.264/MP4 recording. This repository does not contain the proprietary camera source. Extensions link into the exact User binary from XFSystem 8.02.0 / P1Linux 6.03.21; the package replaces User only.
 
-**Current development candidate: 7.0.10 · 2026-10-12**, P1Linux/IQ 7.00.10 / System 9.00.10. Production JPEG sizes are **4K and 24MP**, quality 100. The 24MP target remains **5660×4245** from 14204×10652 RAW. This revision reduces pixel packing/copying in the working 24MP path and adds ordinary 4K timing. Two full source builds and host checks pass; final identity comes from [release.json](../tools/repro/release.json) and [current receipts](verification_7.0.10/README.md). **There is no 7.0.10 device speed result or complete acceptance yet.**
+**Current development candidate: 7.0.11 · 2026-10-12**, P1Linux/IQ 7.00.11 / System 9.00.11. This revision fixes the cold JPEG replay scanner's directory argument and clipped English/Chinese output-mode messages. Production JPEG sizes remain **4K and 24MP**, quality 100; the 24MP target is **5660×4245** from 14204×10652 RAW. The 7.0.10 packing/copy optimizations and both timing modes remain. Full development/default source builds and all 25 host groups pass; final identity comes from [release.json](../tools/repro/release.json) and [current receipts](verification_7.0.11/README.md). **There is no 7.0.11 device replay or dialog acceptance yet.**
 
-[Release](RELEASE_7.0.10.md) · [Installation and recovery](../deploy/iq4_7.0.10/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
+[Release](RELEASE_7.0.11.md) · [Installation and recovery](../deploy/iq4_7.0.11/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
 
 ## Features
 
@@ -14,6 +14,12 @@ Source-built extensions add composition masks, JPEG card storage, native Dual EX
 - Two-shot overlay: first shot becomes a reference, second ends a pair; optional **4K** composite JPEG, originals follow ordinary output. RAW Only forces composite saving off.
 - Video: LV toolbar arms video, shutter starts/stops, red recording border. XQD default, H.264/MP4, 764p/480p, no audio or camera movie playback.
 - Chinese/English menus, titles, status and remaining-photo estimates with separate 4K/24MP observations.
+
+## Cold replay and mode messages
+
+The factory enumeration interface requires a directory: it checks and opens that path before reading entries. The extension previously appended `/*.*`, which prevented the cold scan from starting; the host mock incorrectly accepted it. The scanner now passes the current DCIM photo directory and filters JPEG entries itself. It also requires a live native search handle, since a failed open may return a nonzero status, and compares only the valid directory string and terminating NUL. [A real-directory regression with the old source](../analysis/firmware/jpeg_cold_scan_83/README.md) fails deterministically; the corrected source passes 34 scenarios. Busy-card retries, batches and registration after native rescans remain. It does not scan every historical directory. JPEG Only and DE composite replay after restart still need current-version camera confirmation.
+
+JPEG Only still rejects native Dual EXP and Frame Averaging. The native 800×480 dialog reserved a left icon column and bottom-anchored text; hiding the icon did not reflow that layout or wrap the text. Existing panels and the 128×128 confirmation target are now repositioned, English uses three explicit lines and Chinese two, and the meaningless #000 footer is hidden. No child is attached twice; native projection, confirmation, closing and the mode restriction remain. Manual numeric white balance is [static research](features/manual-white-balance.md), not part of this firmware.
 
 ## 24MP processing and optimization
 
@@ -31,15 +37,13 @@ A fully validated legacy v1 configuration value 1 loads as 4K without rewriting 
 
 JPEG Size → **JPEG Timing** has 13 rows, including RGB/mono packing. It shows the most recent ordinary 4K or 24MP task with a frozen source mode. Changing the current selection does not rename the result; restarting clears it. 4K tracking observes an exact fresh ordinary receipt and native job without modifying the native request or pixel packer. Render includes decode/cache/processing/packing; do not add parent and child timings. Unobserved native 4K packing must not be inferred from a zero packing value.
 
-After the 7.0.9 delivery, the user reported a working 24MP shot with 9781ms total, 6467ms render, 934ms decode, 216ms cache, 3843ms processing, 1058ms assembly, 2091ms encoding and 156ms write. These values were mapped in the old page order; installed identity, original image and repeated saving were not independently checked. [The 7.0.9 feedback](verification_7.0.9/DEVICE_TIMING_USER_REPORT.json) is not a 7.0.10 result. The historical [7.0.8 8K readout](verification_7.0.8/DEVICE_TIMING_USER_REPORT.json) uses a different output size and is not a same-size speed comparison.
+After the 7.0.9 delivery, the user reported a working 24MP shot with 9781ms total, 6467ms render, 934ms decode, 216ms cache, 3843ms processing, 1058ms assembly, 2091ms encoding and 156ms write. These values were mapped in the old page order; installed identity, original image and repeated saving were not independently checked. [The 7.0.9 feedback](verification_7.0.9/DEVICE_TIMING_USER_REPORT.json) is not a current-version result. The historical [7.0.8 8K readout](verification_7.0.8/DEVICE_TIMING_USER_REPORT.json) uses a different output size and is not a same-size speed comparison.
 
 ## Verification and development
 
-The two 7.0.10 builds each recompile 170 objects / 88 hooks, pass seven checks and produce identical objects/User/FWP. All 25 formal host groups and 57 tool tests pass. Native checks cover 18 connection points / 131 windows / 16732 bytes, 61 low-scale instructions, 69 packing checks and 114 resource checks; linked output confirms two packing calls and emitted NEON. Both builds use fresh output directories in one macOS source root. Host fixtures do not execute the proprietary RAW pixel algorithm. macOS builds do not establish Linux, independent-clone or device acceptance.
+The 7.0.11 development/default builds each recompile 170 objects / 88 hooks and pass seven checks. [Both fresh outputs](verification_7.0.11/SOURCE_BUILD.json) have identical objects/User/FWP and use one macOS source root. [All 25 formal host groups](verification_7.0.11/CURRENT_HOST_TESTS.json) and 57 tool tests pass. The cold scanner passes 34 scenarios with an old-source negative control; mode checks cover 54 output combinations and the bilingual layout. Artifact sizes and hashes are recorded in the [release notes](RELEASE_7.0.11.md). Host fixtures do not execute the proprietary RAW pixel algorithm. macOS builds do not establish Linux, independent-clone or device acceptance.
 
-[IQ4_7.0.10.fwp](../deploy/iq4_7.0.10/IQ4_7.0.10.fwp) is 14,393,579 bytes, SHA-256 `f7be85f7d3443acc133bab38180def0e3bc2543327c1f2cd59194da60c6f1940`; User is 14,392,504 bytes, SHA-256 `b6c095f2dc759ac2d4c0bca6f4bf568789efe20e5702e191524c949b417e1696`.
-
-Device acceptance must check actual dimensions/content, all orientations, repeated 24MP saves and timings, fresh 4K timing identity, JPEG Only success/failure RAW retention, dual-card failures, replay/restart, Black Ref and shutdown. A legally obtained matching stock package is required for `tools/repro/bootstrap.py` and `tools/repro/build.py`.
+Device acceptance must first check JPEG Only and DE replay after restart and complete English/Chinese warnings, then actual dimensions/content, all orientations, repeated 24MP saves and timings, fresh 4K timing identity, JPEG Only success/failure RAW retention, dual-card failures, replay/restart, Black Ref and shutdown. A legally obtained matching stock package is required for `tools/repro/bootstrap.py` and `tools/repro/build.py`.
 
 Full-size JPEG, LUT, Capture One dual-file/cardless JPEG delivery, 1080p60 internal recording, dedicated hardware encoding, video replay and complete XF physical-shutter validation remain unavailable or unverified. Working-menu rollback does not establish recovery when User cannot boot. Stock binaries, SDK, device backups, private photos and security records are excluded from public source.
 

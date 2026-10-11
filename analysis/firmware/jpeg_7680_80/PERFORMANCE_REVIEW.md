@@ -125,3 +125,40 @@ read-only identity record, not additions to the production pins manifest.
 | `0x7b976c` | 192 | `1fa0af195b951627efe414862ad539ed27d2559bce3cbc71ec3eaf1b8691efa4` |
 | `0x7b982c` | 284 | `bc206d465837cbfb345b2f714227dfbda92c4b8aee97a237a4eb3096c4dc16c5` |
 | `0x963d28` | 80 | `ea0ea0f8e8ac6a5a2972027d2a2f17b32777494aa61972539ecbb29a3c5048f0` |
+
+## Appendix: whether a smaller native scale avoids RAW processing
+
+This is static evidence bound to the same stock input above, not a new
+camera measurement. The renderer has a real scale parameter at Settings
+`+0`. For this sensor, the requested 8K scale is
+`7680 / 14204 ≈ 0.5407`. In the stock branch for scale between 0.5 and
+approximately 1:
+
+* `0x963ed0` temporarily writes scale 1 to Settings.
+* `0x963f44 → 0x919d58` processes the RAW ROI at that full scale.
+* `0x963f50` restores the requested scale; `0x963f84..0x963f90` computes the
+  smaller output dimensions.
+* `0x964468 → 0x92b228` and `0x964484 → 0x92b120` resize the processed planes.
+
+Thus changing the current scale from 1 to 0.5407 does not establish that the
+expensive RAW processing will operate on only the final 44 MP. It would also
+introduce native resizing and additional plane/workspace requirements.
+The existing Process timer hooks the scale-1 call at `0x964860`; it does not
+hook this alternative `0x963f44` call, so its current reading cannot be used
+to compare that alternative without adapting the measurement boundary.
+
+At scale ≤0.5, `0x963dd0..0x963e58` takes a different input-view path.
+The existence of that branch does not prove a direct, correctly processed
+7680 output. Half of the native 14,204-pixel long edge is 7,102; enlarging
+that result to 7,680 would not meet the current requirement of generating
+8K from sufficient native resolution. No already-connected early
+downsampling interface that performs all required processing directly at
+the desired 8K resolution has been established.
+
+The 16 full-scale ROIs were selected to fit the working-memory guard and
+avoid the earlier allocation failure. They are not a proven fastest
+configuration or a fixed hardware requirement. Fewer ROIs may reduce
+initialization and border overhead, but still cover approximately 151 MP
+at scale 1; reducing tile count alone does not imply a proportional speed
+increase. Any change to processing scale, processor reuse or tile size
+needs new capacity, ownership and actual image-quality validation.

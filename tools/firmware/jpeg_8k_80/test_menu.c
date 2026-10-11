@@ -1,5 +1,6 @@
 #include "../localization_70/localization.h"
 #include "../stock_storage_router_55/status.h"
+#include "render.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -12,7 +13,7 @@ static size_t stock_bytes;
 static uint64_t parent[0x200/8],original[0x80/8],dto[0x80/8],queue[0x200/8],manager[0x800/8];
 static struct Region {uintptr_t base;size_t bytes;} regions[10];
 static unsigned region_count,allocations,child_count,chinese,get_unavailable,set_rejected,set_calls;
-static uint32_t choice,stage=100,last_failure;
+static uint32_t choice,stage=100,last_failure,last_detail;
 static void *children[4],*submenu;
 static uintptr_t current_queue;
 static void put(void *p,size_t offset,uintptr_t value){memcpy((char *)p+offset,&value,8);}
@@ -32,7 +33,7 @@ int iq4_stock_jpeg_extended_size_set_02(uint32_t value){
     ++set_calls;assert(value<=1);if(set_rejected)return 0;choice=value;return 1;
 }
 int iq4_stock_jpeg_quality_get_02(uint32_t *out){*out=100;return 1;}
-int iq4_stock_jpeg_last_failure_55(uint32_t *out,uint32_t *detail){*out=last_failure;*detail=0;return 1;}
+int iq4_stock_jpeg_last_failure_55(uint32_t *out,uint32_t *detail){*out=last_failure;*detail=last_detail;return 1;}
 int iq4_f4_menu_new_03(size_t bytes,void **out){
     *out=calloc(1,bytes);assert(*out);region(*out,bytes);++allocations;return 1;
 }
@@ -74,8 +75,29 @@ int main(int argc,char **argv){
     static const char *english[]={"8K source unsupported","8K buffer unavailable","8K render failed"};
     static const char *translated[]={"8K原始图像不支持","8K工作内存不足","8K渲染失败"};
     for(unsigned i=0;i<3;++i){last_failure=failures[i];chinese=0;label(children[3],4,english[i]);chinese=1;label(children[3],4,translated[i]);}
+    /* The real menu callback consumes one stage/detail snapshot. Only SOURCE
+     * interprets the detail; unknown/legacy values retain the general message. */
+    static const struct {uint32_t detail;const char *en,*zh;} source_details[]={
+        {IQ4_JPEG8K_DETAIL_INTERFACE80,"8K interface mismatch","8K接口不匹配"},
+        {IQ4_JPEG8K_DETAIL_SIZE80,"8K source size unsupported","8K原始尺寸不支持"},
+        {IQ4_JPEG8K_DETAIL_CACHE80,"8K RAW cache unavailable","8K原始缓存不可用"},
+        {IQ4_JPEG8K_DETAIL_ORIENTATION80,"8K orientation unsupported","8K方向不支持"},
+        {IQ4_JPEG8K_DETAIL_METADATA80,"8K source metadata mismatch","8K原始信息不匹配"},
+        {IQ4_JPEG8K_DETAIL_REQUEST80,"8K render request mismatch","8K渲染请求不匹配"},
+        {IQ4_JPEG8K_DETAIL_FILE_SOURCE80,"8K file source unsupported","8K文件来源未接通"},
+        {IQ4_JPEG8K_DETAIL_IDENTITY80,"8K photo identity mismatch","8K照片身份不匹配"},
+        {0,"8K source unsupported","8K原始图像不支持"},
+        {UINT32_MAX,"8K source unsupported","8K原始图像不支持"}
+    };
+    for(unsigned i=0;i<sizeof source_details/sizeof *source_details;++i){
+        last_failure=IQ4_JPEG_FAILURE_8K_SOURCE55;last_detail=source_details[i].detail;
+        chinese=0;label(children[3],4,source_details[i].en);
+        chinese=1;label(children[3],4,source_details[i].zh);
+    }
+    last_detail=IQ4_JPEG8K_DETAIL_CACHE80;
+    for(unsigned i=1;i<3;++i){last_failure=failures[i];chinese=0;label(children[3],4,english[i]);chinese=1;label(children[3],4,translated[i]);}
     label(menu,3,"JPEG尺寸");label(menu,4,"8K");label(children[1],4,"已选择");label(children[2],3,"JPEG质量");
     chinese=0;assert(activate(children[0])==1&&choice==0);label(menu,4,"4K");
     for(unsigned i=5;i<region_count;++i)free((void *)regions[i].base);free(stock);
-    puts("PASS actual JPEG submenu callbacks: 4K/8K selection, no fake success on rejected save/UI, exact stock pins, quality100 and Chinese/English 8K failures");return 0;
+    puts("PASS actual JPEG submenu callbacks: 4K/8K selection, no fake success on rejected save/UI, exact stock pins, quality100, eight Chinese/English source details, unknown-detail fallback and stage isolation");return 0;
 }

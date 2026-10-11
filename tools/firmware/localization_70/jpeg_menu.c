@@ -6,6 +6,7 @@
 #include "../native_runtime_01/self_read.h"
 #include "../stock_jpeg_half_status_menu_55/pins.h"
 #include "../stock_storage_router_55/status.h"
+#include "../jpeg_8k_80/render.h"
 #include <string.h>
 extern uint32_t iq4_extensions_installation_stage_02(void);
 enum { SIZE_CHOICES=2 };
@@ -60,6 +61,19 @@ static char *item_name(void *p,char *b,int32_t n) {
     if(p&&p==status_item)return text(b,n,"JPEG Status");
     unsigned i=index_of(p);return text(b,n,i<SIZE_CHOICES?labels[i]:"");
 }
+static const char *source_failure(uint32_t detail) {
+    switch(detail){
+    case IQ4_JPEG8K_DETAIL_INTERFACE80:return "8K interface mismatch";
+    case IQ4_JPEG8K_DETAIL_SIZE80:return "8K source size unsupported";
+    case IQ4_JPEG8K_DETAIL_CACHE80:return "8K RAW cache unavailable";
+    case IQ4_JPEG8K_DETAIL_ORIENTATION80:return "8K orientation unsupported";
+    case IQ4_JPEG8K_DETAIL_METADATA80:return "8K source metadata mismatch";
+    case IQ4_JPEG8K_DETAIL_REQUEST80:return "8K render request mismatch";
+    case IQ4_JPEG8K_DETAIL_FILE_SOURCE80:return "8K file source unsupported";
+    case IQ4_JPEG8K_DETAIL_IDENTITY80:return "8K photo identity mismatch";
+    default:return "8K source unsupported";
+    }
+}
 static char *item_value(void *p,char *b,int32_t n) {
     if(p&&p==status_item){uint32_t stage,detail;
         if(!iq4_stock_jpeg_last_failure_55(&stage,&detail))return text(b,n,"Unavailable");
@@ -70,7 +84,7 @@ static char *item_value(void *p,char *b,int32_t n) {
         case IQ4_JPEG_FAILURE_HOLD55:message="Saving held";break;
         case IQ4_JPEG_FAILURE_PENDING55:message="Pending cleanup failed";break;
         case IQ4_JPEG_FAILURE_ARCHIVE55:message="Backup All active";break;
-        case IQ4_JPEG_FAILURE_8K_SOURCE55:message="8K source unsupported";break;
+        case IQ4_JPEG_FAILURE_8K_SOURCE55:message=source_failure(detail);break;
         case IQ4_JPEG_FAILURE_8K_RESOURCE55:message="8K buffer unavailable";break;
         case IQ4_JPEG_FAILURE_8K_RENDER55:message="8K render failed";break;
         default:message="JPEG failed";break;

@@ -1,6 +1,21 @@
 #ifndef IQ4_JPEG8K80_GEOMETRY_H
 #define IQ4_JPEG8K80_GEOMETRY_H
 #include <stdint.h>
+/* Native 9227b0 constructs a 16-bit decoded view using the initialized
+ * RenderEngine reader. A RAW package pointer is a different object type.
+ * 922170 uses max(full, crop+active) and a 32-byte row alignment. Validate
+ * in 64 bits before the original constructor can perform uint32 arithmetic. */
+static inline int iq4_jpeg8k_decoded_bytes_80(uint32_t fullw,uint32_t fullh,
+    uint32_t cropx,uint32_t cropy,uint32_t activew,uint32_t activeh,
+    uint64_t *bytes) {
+    if(!bytes||!fullw||!fullh||!activew||!activeh||fullw<activew||fullh<activeh)return 0;
+    const uint64_t xend=(uint64_t)cropx+activew,yend=(uint64_t)cropy+activeh;
+    const uint64_t w=fullw>xend?fullw:xend,h=fullh>yend?fullh:yend;
+    if(w>UINT32_MAX||h>UINT32_MAX)return 0;
+    const uint64_t stride=(w*2+31)&~UINT64_C(31);
+    if(stride>UINT32_MAX||h>UINT32_MAX/stride)return 0;
+    *bytes=stride*h;return 1;
+}
 /* Global-coordinate sampling avoids giving each tile a different rounding
  * phase. Native scale=1 produces these samples directly from RAW. */
 static inline uint32_t iq4_jpeg8k_sample_80(uint32_t p,uint32_t raw_long,

@@ -561,7 +561,9 @@ static int job(uintptr_t pc,uintptr_t task,int index){
    r=pc==0x8e17c8?(int)iq4_jpeg8k_begin_80(task,binding.ifm,(uint32_t)index,job_node):IQ4_JPEG_FAILURE_8K_SOURCE55;
    if(!r){rendering8k=true;r=(int)call(pc,task,(uintptr_t)index);
     r=(int)iq4_jpeg8k_end_80((uint32_t)r);rendering8k=false;}
-   if(r>=IQ4_JPEG_FAILURE_8K_SOURCE55&&r<=IQ4_JPEG_FAILURE_8K_RENDER55)failure((uint32_t)r,0);
+   if(r>=IQ4_JPEG_FAILURE_8K_SOURCE55&&r<=IQ4_JPEG_FAILURE_8K_RENDER55)
+    failure((uint32_t)r,r==IQ4_JPEG_FAILURE_8K_SOURCE55?
+      (pc==0x8e17c8?iq4_jpeg8k_detail_80():IQ4_JPEG8K_DETAIL_INTERFACE80):0);
   }else r=(int)call(pc,task,(uintptr_t)index);
   /* 8e1940/8e1954: native IFM try-lock/render wait can return7 before
    * encode_write. Preserve its pending256 work and admitted RAW receipt:

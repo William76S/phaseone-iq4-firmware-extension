@@ -48,8 +48,48 @@ ICE 构造函数 `0x7b53c8..0x7b53e0` 调用 RenderEngine 构造函数
 - `+0x1a0`：对应的剩余工作区指针。
 
 `0x963d58..0x963d7c` 还会从该工作区消耗解压 RAW。
-`0x9222d0` 的真实大小计算是 `rawRep.height(+0x14) * rawRep.stride(+0x50)`，
-不是 IIQ 文件的压缩大小。RAW stride 同时通过 `0x922540` 供原厂像素视图使用。
+`0x9222d0` 的真实大小计算是
+`decodedView.physicalHeight(+0x14) * decodedView.stride(+0x50)`。
+**这个参数是 `0x9227b0` 构造的栈上临时解码视图（`sp+0x360`），
+不是 `0x495094` 返回的完整 RAW 数据包。** 旧分析将两种对象统称 `rawRep`，
+这个名称容易导致错误的地址读取；不能用数据包的 `+0x14/+0x50` 做高度和
+stride 验证。真正临时解码视图的 stride 也通过 `0x922540` 供原厂像素流程使用。
+
+`0x495094` 只返回 RAW 池对象 `+0x40` 的数据包指针。
+原厂消费者从该数据包的 `+0x0` 取得 RAW blob，并读取大型元数据区和 style。
+`0x7baadc` 把它的以下字段接入渲染元数据：
+
+| 数据包字段 | 元数据 key | 原厂 reader getter |
+| --- | --- | --- |
+| `+0x58`，完整宽度 | `0x108` | `0x943378` |
+| `+0x5c`，完整高度 | `0x109` | `0x9431f8` |
+| `+0x60`，裁切起点 x | `0x10a` | `0x943078` |
+| `+0x64`，裁切起点 y | `0x10b` | `0x9437f8` |
+| `+0x68`，有效宽度 | `0x10c` | `0x943978` |
+| `+0x6c`，有效高度 | `0x10d` | `0x943c88` |
+
+进入像素 hook 前，`0x7b7a54 → 0x960478` 已从本次元数据初始化
+`RenderEngine+0x1a8` 的 reader。上述 getter 的调用约定为
+`uint32_t getter(uintptr_t reader)`。`0x963ae0..0x963d28` 将这些值传给
+`0x9227b0`；它给 `0x922170` 临时视图构造器固定传入 16 bit，实际物理
+尺寸／stride 的静态预算为：
+
+```text
+physicalWidth  = max(fullWidth,  cropX + activeWidth)
+physicalHeight = max(fullHeight, cropY + activeHeight)
+decodedStride  = align32(physicalWidth * 2)
+decodedBytes   = decodedStride * physicalHeight
+```
+
+这是从真实 reader 和视图构造器得到的预算，不能称为已测得的机内分配量。
+扩展必须在 64 bit 中检查加法、乘法和合理的几何范围，并保留原厂内部容量
+检查和返回像素视图的边界检查。不能用 IIQ 文件长度或数据包头部替代它。
+
+原厂 `0x48c394` 也支持两条不同的源路径：缓存 RAW 对应 request `+0x40`；
+文件 loader 对应 request `+0x38`。`0x48c65c..0x48c670` 只要求至少一条
+存在。`node+0x88` 非零只证明缓存源存在（`0x48d940`），并不等同于原厂
+是否能够渲染这张照片。扩展提前拒绝空 slot 会将范围限制为缓存路径；
+不能把这类拒绝解释成 RAW 本身不受支持。
 
 原生 `scale>0.5` 分支确实存在：先把 scale 暂改为 1 调用完整 RAW processor，
 再恢复 scale，建立缩放后的 RGBA 和 mono 视图并进行缩放。这是软件路径存在的

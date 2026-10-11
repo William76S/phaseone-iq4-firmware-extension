@@ -13,15 +13,23 @@ namespace {
 using Request=Iq4Jpeg8kRequest80;
 struct RGB {uint32_t format,width,height,stride;uintptr_t pixels;};
 constexpr uintptr_t ifm=0x10000000,manager=0x20000000,queue=0x30000000,renderer=0x40000000;
-alignas(16) unsigned char node[0xa0],image[0x60],raw[0x50],mono[0x50];
+constexpr uintptr_t reader=0x41000000;
+/* 495094 returns the RAW package, not the renderer's temporary CImageBuffer.
+ * Keep them distinct so a successful fixture cannot invent a shared layout. */
+alignas(16) unsigned char node[0xa0],raw_package[0x2d8a0],raw_view[0x60],raw[0x50],mono[0x50];
 thread_local uint64_t current_tid=1;
 Request queued,result;
 unsigned refs,raw_refs=1,mono_refs=1,node_refs=1,allocs,frees,alloc_fail;
 unsigned native_waits,publishes,foreign_publishes,zero_views,render_calls;
 unsigned delegate_borrow,delegate_dispatch,delegate_load,delegate_scale,delegate_submit,delegate_get,delegate_render,delegate_wait;
 bool reject_file,render_fail,timeout_mode,throw_consumer,foreign_consumer,tail_done,pins_ok=true;
-bool wrong_rectangle,wrong_raw,low_capacity;
+bool wrong_rectangle,wrong_raw,wrong_settings,low_capacity;
 bool invalid_view;
+unsigned package_view_reads;
+uint32_t reader_full_w,reader_full_h,reader_active_w,reader_active_h,reader_crop_x,reader_crop_y;
+uint64_t workspace_capacity;
+unsigned reader_calls;
+bool missing_reader;
 std::atomic<unsigned> publish_entered{0},publish_exit_allowed{1};
 bool concurrent_publish;
 uintptr_t stored_output;
@@ -35,13 +43,20 @@ template<class T>void set(Request&r,size_t off,T x){memcpy((char*)&r+off,&x,size
 template<class T>void poke(unsigned char *p,size_t off,T x){memcpy(p+off,&x,sizeof x);}
 static void reset(){
     assert(allocs==frees);assert(raw_refs==1&&mono_refs==1&&node_refs==1&&refs==0);
-    memset(node,0,sizeof node);memset(image,0,sizeof image);memset(raw,0,sizeof raw);
+    memset(node,0,sizeof node);memset(raw_package,0,sizeof raw_package);
+    memset(raw_view,0,sizeof raw_view);memset(raw,0,sizeof raw);
     poke(node,0x38,16u);poke(node,0x3c,12u);poke(node,0x70,0);poke(node,0x88,(uintptr_t)raw);
-    poke(image,0x14,12u);poke(image,0x50,32u);poke(raw,0x40,(uintptr_t)image);
-    poke(mono,0x40,(uintptr_t)image);
+    /* These package bytes are deliberately invalid as view geometry. In the
+     * native package +14 is part of an owning metadata-vector pointer. */
+    poke(raw_package,0x14,0xfeedbeefu);poke(raw_package,0x50,0xa5a5a5a5u);
+    poke(raw_view,0x14,12u);poke(raw_view,0x50,32u);
+    poke(raw,0x40,(uintptr_t)raw_package);poke(mono,0x40,(uintptr_t)raw_package);
+    package_view_reads=0;
+    reader_full_w=reader_active_w=16;reader_full_h=reader_active_h=12;
+    reader_crop_x=reader_crop_y=0;workspace_capacity=0;reader_calls=0;missing_reader=false;
     native_waits=publishes=foreign_publishes=zero_views=render_calls=0;
     delegate_borrow=delegate_dispatch=delegate_load=delegate_scale=delegate_submit=delegate_get=delegate_render=delegate_wait=0;
-    reject_file=render_fail=timeout_mode=throw_consumer=foreign_consumer=wrong_rectangle=wrong_raw=low_capacity=concurrent_publish=invalid_view=false;
+    reject_file=render_fail=timeout_mode=throw_consumer=foreign_consumer=wrong_rectangle=wrong_raw=wrong_settings=low_capacity=concurrent_publish=invalid_view=false;
     tail_done=false;alloc_fail=0;pins_ok=true;stored_output=0;
     publish_entered=0;publish_exit_allowed=1;memset(&queued,0,sizeof queued);memset(&result,0,sizeof result);
     memset(codec_task,0,sizeof codec_task);memset(codec,0,sizeof codec);memset(codec_dest,0,sizeof codec_dest);
@@ -58,7 +73,13 @@ static uintptr_t retain_raw(uintptr_t p){assert(p==(uintptr_t)node);++raw_refs;r
 static uintptr_t release_raw(uintptr_t p){assert(p==(uintptr_t)node&&raw_refs>1);--raw_refs;return 0;}
 static uintptr_t retain_mono(uintptr_t p){assert(p==(uintptr_t)node);++mono_refs;return (uintptr_t)mono;}
 static uintptr_t release_mono(uintptr_t p){assert(p==(uintptr_t)node&&mono_refs>1);--mono_refs;return 0;}
-static uintptr_t raw_image(uintptr_t p){assert(p==(uintptr_t)raw);return (uintptr_t)image;}
+static uintptr_t raw_image(uintptr_t p){assert(p==(uintptr_t)raw);return (uintptr_t)raw_package;}
+static uint32_t full_w(uintptr_t p){assert(p==reader);++reader_calls;return reader_full_w;}
+static uint32_t full_h(uintptr_t p){assert(p==reader);++reader_calls;return reader_full_h;}
+static uint32_t active_w(uintptr_t p){assert(p==reader);++reader_calls;return reader_active_w;}
+static uint32_t active_h(uintptr_t p){assert(p==reader);++reader_calls;return reader_active_h;}
+static uint32_t crop_x(uintptr_t p){assert(p==reader);++reader_calls;return reader_crop_x;}
+static uint32_t crop_y(uintptr_t p){assert(p==reader);++reader_calls;return reader_crop_y;}
 static int rendered_ok;
 static uintptr_t bool_get(uintptr_t){return rendered_ok;}
 static void bool_set(uintptr_t,int v){rendered_ok=v;}
@@ -112,6 +133,7 @@ static void consumer(uintptr_t){
     alignas(16) unsigned char settings[0x2d0]={},rgba[0x58]={},gray[0x58]={};
     poke(settings,0,1.0f);poke(settings,0x10,get<uint32_t>(r,0x10));poke(settings,0x14,get<uint32_t>(r,0x14));
     poke(settings,0x18,get<uint32_t>(r,0x18)+5);poke(settings,0x1c,get<uint32_t>(r,0x1c)+5);
+    if(wrong_settings)poke(settings,0x18,get<uint32_t>(r,0x18)+6);
     /* Poison uninitialized derived fields: the wrapper must compute them. */
     memset(settings+0x2b8,0xa5,16);
     try{
@@ -190,11 +212,13 @@ static void check_pixels(unsigned degrees){
 }
 }
 extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void *out,size_t n){
+    if(p==(uintptr_t)raw_package+0x14||p==(uintptr_t)raw_package+0x50)++package_view_reads;
     if(p==ifm+0x7f4cc40&&n==4){memcpy(out,&refs,n);return 1;}
     if(p==manager+0x328&&n==8){memcpy(out,&ifm,n);return 1;}
     if(p==manager+0x4d0&&n==8){memcpy(out,&queue,n);return 1;}
-    if(p==renderer+0x198&&n==8){const uint64_t cap=low_capacity?1024:UINT64_C(912261120);memcpy(out,&cap,n);return 1;}
+    if(p==renderer+0x198&&n==8){const uint64_t cap=low_capacity?1024:workspace_capacity?workspace_capacity:UINT64_C(912261120);memcpy(out,&cap,n);return 1;}
     if(p==renderer+0x1a0&&n==8){const uintptr_t arena=0x60000000;memcpy(out,&arena,n);return 1;}
+    if(p==renderer+0x1a8&&n==8){const uintptr_t metadata_reader=missing_reader?0:reader;memcpy(out,&metadata_reader,n);return 1;}
     if(p==0xdce120&&n==8){const uintptr_t fn=0x98d8a8;memcpy(out,&fn,n);return 1;}
     memcpy(out,(void*)p,n);return 1;
 }
@@ -208,6 +232,8 @@ extern "C" uintptr_t iq4_jpeg8k_test_target_80(uintptr_t f){
     TARGET(0x4979d0,borrow);TARGET(0x497a9c,release_ifm);TARGET(0x8c253c,retain_node);TARGET(0x8c2568,release_node);
     TARGET(0x8c25c0,retain_raw);TARGET(0x8c2668,release_raw);TARGET(0x8c2750,retain_mono);TARGET(0x8c27e0,release_mono);
     TARGET(0x495094,raw_image);TARGET(0x41497c,bool_get);TARGET(0x4149b0,bool_set);TARGET(0x70f2f8,event_notify);
+    TARGET(0x943378,full_w);TARGET(0x9431f8,full_h);TARGET(0x943978,active_w);
+    TARGET(0x943c88,active_h);TARGET(0x943078,crop_x);TARGET(0x9437f8,crop_y);
     TARGET(0x48fff8,property_set);TARGET(0x490098,property_get);TARGET(0x48f390,clamp);TARGET(0x40c8b4,dispatch);
     TARGET(0x904010,zero_view);TARGET(0x963a28,pixels);TARGET(0x713a18,wait_native);TARGET(0x48c394,load);
     TARGET(0x496ab0,ifm_worker);TARGET(0x7b749c,consumer);
@@ -220,26 +246,58 @@ extern "C" uintptr_t iq4_jpeg8k_test_target_80(uintptr_t f){
 }
 int main(){
     reset();uint32_t w,h;
+    uint64_t decoded;
+    assert(iq4_jpeg8k_decoded_bytes_80(16,12,0,0,16,12,&decoded)&&decoded==384);
+    assert(iq4_jpeg8k_decoded_bytes_80(17,13,6,4,16,12,&decoded)&&decoded==1024);
+    /* The stock size getter multiplies uint32 stride*height. Check exact
+     * legal boundaries before native arithmetic could wrap to a small size. */
+    assert(iq4_jpeg8k_decoded_bytes_80(0x7ffffff0,1,0,0,1,1,&decoded)&&decoded==0xffffffe0);
+    assert(!iq4_jpeg8k_decoded_bytes_80(0x7ffffff1,1,0,0,1,1,&decoded));
+    assert(iq4_jpeg8k_decoded_bytes_80(16,134217727,0,0,1,1,&decoded)&&decoded==0xffffffe0);
+    assert(!iq4_jpeg8k_decoded_bytes_80(16,134217728,0,0,1,1,&decoded));
+    assert(!iq4_jpeg8k_decoded_bytes_80(16,12,UINT32_MAX,0,16,12,&decoded));
+    assert(!iq4_jpeg8k_decoded_bytes_80(16,12,0,UINT32_MAX,16,12,&decoded));
+    assert(!iq4_jpeg8k_decoded_bytes_80(0,12,0,0,16,12,&decoded));
+    assert(!iq4_jpeg8k_decoded_bytes_80(15,12,0,0,16,12,&decoded));
+    assert(!iq4_jpeg8k_decoded_bytes_80(16,11,0,0,16,12,&decoded));
+    assert(!iq4_jpeg8k_decoded_bytes_80(16,12,0,0,16,12,nullptr));
     assert(iq4_jpeg8k_shape_80(14204,10652,7680,&w,&h)&&w==7680&&h==5760);
     assert(!iq4_jpeg8k_shape_80(7102,5326,7680,&w,&h));
     assert(iq4_jpeg8k_shape_80(10652,14204,7680,&w,&h)&&w==5760&&h==7680);
     for(unsigned degrees: {0u,90u,180u,270u}){
         reset();poke(node,0x70,(int32_t)degrees);assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==0);
         stored_output=iq4_jpeg8k_borrow_80(ifm);iq4_jpeg8k_dispatch_80(ifm+0xb58,42);
-        assert(!iq4_jpeg8k_failure_80()&&publishes==4&&render_calls==4);check_pixels(degrees);
+        assert(!iq4_jpeg8k_failure_80()&&!iq4_jpeg8k_detail_80()&&publishes==4&&render_calls==4&&!package_view_reads&&reader_calls==24);check_pixels(degrees);
         foreign_consumer=true;consume_now();assert(foreign_publishes==1&&publishes==4);
         release_ifm(ifm);assert(iq4_jpeg8k_end_80(0)==0);
     }
+    /* The native reader supplies physical dimensions independently from the
+     * active node geometry. Crop+active width 22 makes a 64-byte decoded row;
+     * crop+active height 16 exceeds node height 12. Neither is unsupported. */
+    reset();reader_full_w=17;reader_full_h=13;reader_crop_x=6;reader_crop_y=4;
+    const uint64_t cropped_budget=UINT64_C(16)*64+UINT64_C(141)*139*5+UINT64_C(67108864);
+    workspace_capacity=cropped_budget;
+    assert(run()==0&&!iq4_jpeg8k_detail_80()&&render_calls==4&&reader_calls==24&&!package_view_reads);
+    reset();reader_full_w=17;reader_full_h=13;reader_crop_x=6;reader_crop_y=4;
+    workspace_capacity=cropped_budget-1;
+    assert(run()==10&&render_calls==0&&zero_views==2&&!package_view_reads);
+    reset();missing_reader=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&reader_calls==0);
+    reset();reader_full_w=0;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&!package_view_reads);
+    reset();reader_active_w=15;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&!package_view_reads);
+    reset();reader_full_w=UINT32_MAX;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&!package_view_reads);
+    reset();reader_crop_x=UINT32_MAX;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&!package_view_reads);
     reset();render_fail=true;assert(run()==11&&zero_views==2&&publishes==1);
     reset();low_capacity=true;assert(run()==10&&zero_views==2&&render_calls==0);
     reset();invalid_view=true;assert(run()==11&&zero_views==2&&publishes==1);
-    reset();reject_file=true;assert(run()==9&&publishes==0&&render_calls==0);
-    reset();wrong_raw=true;assert(run()==9&&publishes==0);
-    reset();wrong_rectangle=true;assert(run()==9&&publishes==0);
+    reset();reject_file=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_FILE_SOURCE80&&publishes==0&&render_calls==0);
+    reset();wrong_raw=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&publishes==0);
+    reset();wrong_rectangle=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&publishes==0);
+    reset();wrong_settings=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&render_calls==0&&zero_views==2);
     reset();alloc_fail=1;assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==10);
-    reset();pins_ok=false;assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==9);
-    reset();poke(node,0x38,8u);poke(node,0x3c,6u);assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==9);
-    reset();poke(node,0x70,45);assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==9);
+    reset();pins_ok=false;assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_INTERFACE80);
+    reset();poke(node,0x88,(uintptr_t)0);assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_CACHE80);
+    reset();poke(node,0x38,8u);poke(node,0x3c,6u);assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_SIZE80);
+    reset();poke(node,0x70,45);assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_ORIENTATION80);
     reset();assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==0);refs=1;
     assert(!iq4_jpeg8k_borrow_80(ifm)&&refs==1);refs=0;assert(iq4_jpeg8k_end_80(7)==10);
     reset();throw_consumer=true;assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==0);
@@ -277,7 +335,7 @@ int main(){
     }
     reset();assert(iq4_jpeg8k_begin_80((uintptr_t)codec_task,ifm,42,(uintptr_t)node)==0);
     stored_output=iq4_jpeg8k_borrow_80(ifm);iq4_jpeg8k_dispatch_80(ifm+0xb58,42);
-    assert(codec_invoke(0,(uintptr_t)image)==77&&codec_dest[3]==0x9a26e8); /* DE output differs. */
+    assert(codec_invoke(0,(uintptr_t)raw_package)==77&&codec_dest[3]==0x9a26e8); /* DE output differs. */
     release_ifm(ifm);assert(iq4_jpeg8k_end_80(0)==0);
     reset();assert(codec_invoke(0,(uintptr_t)(codec_task+0x1f8))==77&&codec_dest[3]==0x9a26e8); /* 4K. */
     reset();
@@ -295,5 +353,5 @@ int main(){
     assert(iq4_jpeg8k_normalize_pins_80(0x8e1940,&original,4));original^=1;
     assert(!iq4_jpeg8k_normalize_pins_80(0x8e1940,&original,4));
     assert(!iq4_jpeg8k_normalize_pins_80(0x8e1941,&original,3));
-    puts("jpeg8k render: geometry, four tiles/orientation, leases, failure, late result, fence, delegation PASS");
+    puts("jpeg8k render: package/reader/view separation, decoded budget, geometry, four tiles/orientation, leases, failure, late result, fence, delegation PASS");
 }

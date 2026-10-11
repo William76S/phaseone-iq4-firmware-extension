@@ -16,6 +16,19 @@ uint32_t iq4_jpeg8k_begin_80(uintptr_t task, uintptr_t ifm,
  * completion fence, but holds no card request, IFM lock, or JPEG pending bit. */
 uint32_t iq4_jpeg8k_end_80(uint32_t native_result);
 uint32_t iq4_jpeg8k_failure_80(void);
+enum Iq4Jpeg8kDetail80 {
+    IQ4_JPEG8K_DETAIL_INTERFACE80=1,
+    IQ4_JPEG8K_DETAIL_SIZE80=2,
+    IQ4_JPEG8K_DETAIL_CACHE80=3,
+    IQ4_JPEG8K_DETAIL_ORIENTATION80=4,
+    IQ4_JPEG8K_DETAIL_METADATA80=5,
+    IQ4_JPEG8K_DETAIL_REQUEST80=6,
+    IQ4_JPEG8K_DETAIL_FILE_SOURCE80=7,
+    IQ4_JPEG8K_DETAIL_IDENTITY80=8
+};
+/* Read after begin/end on the serial ordinary JPEG owner. First failure
+ * is recorded as one atomic stage/detail pair, never as a stale global tag. */
+uint32_t iq4_jpeg8k_detail_80(void);
 /* Normalize ONLY exact installed BLs owned by this module, for existing
  * original-byte runtime pins. Unknown modifications fail closed. */
 int iq4_jpeg8k_normalize_pins_80(uintptr_t va, void *bytes, size_t size);

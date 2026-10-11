@@ -5,6 +5,12 @@
 `native_disassembly.txt` 只保留这些窗口。这里的结论属于静态分析与主机端口验证，
 不是 8K 输出、拼缝、资源峰值或关机的实机验收。
 
+`verify_native.py --linked-user PATH --link-report LINK_REPORT.json` 还会按
+实际 ELF load 映射和该报告的桥函数地址，逐 64 字节模拟运行时 pins。
+它要求 live hook 为精确的直接 BL，只把本模块的 12 个 hook 还原成原指令；
+窗口内其他未知改动仍会失败。这个检查验证链接产物，不能证明设备上的
+读取服务或运行状态。
+
 * 原厂 `8e17c8(task,index)` 经 `4979d0` 借 IFM，然后由 `496ab0` /
   `48c394` 请求 ICE。`48c7d4` 将比例限制到 0.49。
 * IFM 的两块 RGB 各为 66,739,712 字节；只改描述符会使 7680×5760
@@ -19,6 +25,22 @@
   demosaic 边界视觉一致性仍需实机检查。
 * 节点 `+70` 是有符号整数角度。原厂正 90 度矩阵对应图像顺时针方向。
   候选接受 0/90/180/270/-90；其他角度拒绝。
+
+`495094(raw)` 在 `4950a0` 返回 `raw+40` 的 **RAW 数据包**，并非
+`922170` 的 decoded CImageBuffer。原厂消费者在 `7b7960..7b7978` 复制
+包 `+10` 的 metadata vector；`7b7904` 则读取同一包 `+2d88c` 的照片编号。
+因此把包 `+14/+50` 当高度与行跨度读取是错误的对象布局。7.0.3 的 begin
+前置检查采用了这个读法，足以误拒有效 RAW；其主机替身把这些字段人为
+填成高度与跨度，未覆盖真实包布局。状态 9 本身仍不能定位设备上的首个
+拒绝分支，不能据此声称硬件不支持 7680。
+
+原厂 `963d28` 经 `9227b0` 在自己栈 `sp+360` 构造真正的 decoded view；
+`963d58..963d60` 才把这个临时 view 交给 `9222d0` 计算高度乘行跨度。
+7.0.4 修正使用已由 `7b7a54 → 960478` 初始化的 `renderer+1a8` reader，
+分别读取 tags `108/109` 的 full width/height、`10c/10d` 的 active dimensions
+和 `10a/10b` 的 crop x/y。`922818..922868` 固定 decoded samples 为 16 bit；
+`922170` 根据 `max(full, crop+active)` 和 32 字节行对齐构造实际像素范围。
+预算不能使用 IIQ 文件压缩大小或 RAW 包里恰好同偏移的字段。
 
 队列提交前额外保留节点 `8c253c`、缓存 RAW `8c25c0` 和存在的 mono；
 RAW getter 必须返回提交 request 的同一对象。fileloader `request+38` 的
@@ -46,4 +68,6 @@ JPEG 编码继续走已验证的原厂 `98d8a8` public wrapper。该 wrapper 对
 主机 fixture 用小尺寸端口核对全局采样、四块覆盖与旋转、源引用配对、
 错误 view、资源/输入拒绝、超时前后迟到 consumer、foreign consumer、
 真实双线程发布 fence、模拟原 setjmp landing 和非 8K 委托。
+RAW 包、metadata reader 和临时像素 view 使用独立替身；包的 `+14/+50`
+填入不合法的视图数值，成功用例要求没有读取这两个错误字段。
 这些 fixture 不执行原厂 RAW renderer，也不能证明相机上的画质或耗时。

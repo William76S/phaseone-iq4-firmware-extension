@@ -64,6 +64,7 @@ extern "C" uint32_t iq4_jpeg8k_begin_80(uintptr_t t,uintptr_t i,uint32_t index,u
  assert(!get(power[0]+0x17c,4)&&!get(power[1]+0x17c,4));cleanup_done=1;return IQ4_JPEG_FAILURE_8K_SOURCE55;}
 extern "C" uint32_t iq4_jpeg8k_end_80(uint32_t result){++render_end_calls;return result;}
 extern "C" uint32_t iq4_jpeg8k_failure_80(void){return 0;}
+extern "C" uint32_t iq4_jpeg8k_detail_80(void){return IQ4_JPEG8K_DETAIL_METADATA80;}
 extern "C" int iq4_stock_storage_normalize_sd_55(uintptr_t,uintptr_t,uintptr_t){return 1;}
 extern "C" int iq4_capture_format_allowed_79(uint32_t format){++format_allowed_calls;return format!=1||!raw_dialog_active;}
 extern "C" void iq4_capacity_observe_jpeg_70(uint32_t bytes){assert(bytes==24&&ordinary_publishes);}
@@ -204,7 +205,7 @@ int main(int argc,char**argv){assert(argc==2);scenario=argv[1];setup();
  if(is("8k_source_only")||is("8k_source_both")){
   pending=1;const int result=iq4_stock_jpeg_4k_01(task,1);
   uint32_t stage=0,detail=0;assert(iq4_stock_jpeg_last_failure_55(&stage,&detail));
-  assert(result!=0&&stage==IQ4_JPEG_FAILURE_8K_SOURCE55&&render_begin_calls==1&&!render_end_calls);
+  assert(result!=0&&stage==IQ4_JPEG_FAILURE_8K_SOURCE55&&detail==IQ4_JPEG8K_DETAIL_METADATA80&&render_begin_calls==1&&!render_end_calls);
   assert(!ordinary_encodes&&!ordinary_publishes&&!derived_encodes&&!derived_publishes&&!receipt_retries);
   assert(!ended_ok&&receipt_retired==1&&!receipt_active&&pending_clears==1&&!pending&&iq4_stock_jpeg_bound_01());
   puts("PASS rejected 8K source: no smaller JPEG/native render fallback, RAW retained, receipt and exact pending retired, backend usable");

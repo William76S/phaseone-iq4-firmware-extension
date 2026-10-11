@@ -4,9 +4,10 @@
  * H = Rx(pitch) Rz(roll). Pitch and roll are degrees. A centred rectangle in
  * the levelled plane is inscribed in the transformed source quadrilateral;
  * its four inverse projections are the guide on the unmodified LV image.
- * No pixels, resampling, files, lens correction or RAW metadata are handled. */
+ * The pitch-only JPEG path also uses this same crop (roll=0). */
 typedef struct {float x,y;} Pc90Point;
-typedef struct {Pc90Point point[4];unsigned retained_percent;} Pc90Plan;
+typedef struct {Pc90Point point[4];unsigned retained_percent;
+ float centre_y,half_y,aspect,ax,ay,sin_pitch,cos_pitch;} Pc90Plan;
 static float pc90_abs(float v){return v<0?-v:v;}
 static int pc90_finite(float v){return v==v&&v>-1.0e20f&&v<1.0e20f;}
 /* Restricted +/-35 degrees. Taylor errors below 2e-7 within this interval;
@@ -54,6 +55,8 @@ static int pc90_plan(float roll,float pitch,float focal,float width,float height
  float area=0;
  for(unsigned i=0;i<4;++i){Pc90Point a=plan->point[i],b=plan->point[(i+1)%4];area+=a.x*b.y-b.x*a.y;}
  if(!(area>0&&area<=2.001f))return 0;
- plan->retained_percent=(unsigned)(area*50+0.5f);return 1;
+ plan->retained_percent=(unsigned)(area*50+0.5f);
+ plan->centre_y=centre.y;plan->half_y=half;plan->aspect=aspect;
+ plan->ax=ax;plan->ay=ay;plan->sin_pitch=sp;plan->cos_pitch=cp;return 1;
 }
 #endif

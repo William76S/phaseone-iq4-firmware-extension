@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+static unsigned photo_status;
+unsigned iq4_pc_photo_status_91(void){return photo_status;}
 static unsigned enabled,focal,children;static Pc90View view;
 unsigned iq4_pc_enabled_90(void){return enabled;}
 unsigned iq4_pc_focal_90(void){return focal;}
@@ -24,7 +26,8 @@ int main(void){char b[128];void*r=iq4_pc_menu_root_90();assert(r&&r==iq4_pc_menu
  assert(!strcmp(pc90_name(pc90_lenses[14],b,sizeof b),"105 mm"));
  pc90_activate(pc90_lenses[14]);assert(focal==105);
  pc90_activate(pc90_rows[0]);assert(enabled);pc90_activate(pc90_rows[0]);assert(!enabled);
- chinese=1;assert(!strcmp(pc90_name(r,b,sizeof b),"透视辅助"));assert(!strcmp(pc90_name(pc90_lens_menu,b,sizeof b),"镜头焦距"));
- view=(Pc90View){PC90_READY,-15,120,80};assert(!strcmp(pc90_value(pc90_rows[2],b,sizeof b),"-1.5 deg"));
+ chinese=1;assert(!strcmp(pc90_name(r,b,sizeof b),"透视校正"));assert(!strcmp(pc90_name(pc90_lens_menu,b,sizeof b),"镜头焦距"));
+ view=(Pc90View){PC90_READY,-15,120,80};assert(!strcmp(pc90_value(pc90_rows[3],b,sizeof b),"12.0 deg"));
  for(unsigned i=0;i<=PC90_READY;++i){view.status=i;pc90_value(pc90_rows[1],b,32);assert(strlen(b)<32&&strlen(b)==strlen(iq4_l10n_text_70(pc90_status_text(i))));}
+ for(unsigned i=0;i<=PC91_SAVE_FAILED;++i){photo_status=i;pc90_value(pc90_rows[2],b,sizeof b);assert(b[0]);}
  puts("PASS private popup menu, native titles, all focal choices, enabled state and bilingual bounded status");return 0;}

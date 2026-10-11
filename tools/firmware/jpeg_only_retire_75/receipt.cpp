@@ -4,6 +4,8 @@
 /* Additive observation only. Keep the frozen core header and old receipt
  * branches unchanged; policy is reported before the original queue call. */
 extern "C" void iq4_de_capture_policy_native_74(uintptr_t,uint32_t,unsigned);
+#include "../perspective_90/capture.h"
+#include "../perspective_90/capture_pins.h"
 #include <cstring>
 #include <cstdio>
 #include <fcntl.h>
@@ -43,7 +45,7 @@ namespace {
 constexpr unsigned Count=32;constexpr uint32_t Xqd=2,Sd=4,Cards=6;
 struct Identity {uintptr_t pool,node,raw,meta,payload;uint32_t number,black;};
 struct File {int held=-1,dir=-1;uint32_t card=0,closed=0;uint64_t dev=0,ino=0,size=0;int64_t mtime=0,mtime_ns=0;char path[256]{},base[64]{};};
-struct Entry {uint64_t serial=0,epoch=0;uint32_t state=0,index=UINT32_MAX,published=0,expected=0,sealed=0,backup_suppressed=0,retire_ready=0,retire_started=0;int32_t retire_result=0;Identity id{};Iq4NewRawPolicy55 policy{};File files[2]{};};
+struct Entry {uint64_t serial=0,epoch=0;uint32_t state=0,index=UINT32_MAX,published=0,expected=0,sealed=0,backup_suppressed=0,retire_ready=0,retire_started=0;int32_t retire_result=0;Identity id{};Iq4NewRawPolicy55 policy{};Iq4PcCapture91 perspective{};File files[2]{};};
 struct Scope {uint64_t owner=0,serial=0;uintptr_t storage=0,node=0,fs=0;uint32_t card=0,bad=0,close_count=0;File file{};};
 static Iq4NewRawOps55 ops{};static Entry entries[Count]{};static Scope scopes[2]{};
 static uint32_t bound=0,lock=0,active=0;static uint64_t nextSerial=0,epoch=1;
@@ -58,6 +60,22 @@ static bool inspect(uintptr_t pool,uintptr_t node,Identity&v){uint64_t vt;uint8_
  v={pool,node,0,0,0,0,0};return !(pool&7)&&!(node&7)&&read(pool,&vt,8)&&vt==0xdb4980&&read(node+0x88,&v.raw,8)&&v.raw&&read(node+0x90,&v.meta,8)&&v.meta&&read(v.meta+0x40,&v.payload,8)&&v.payload&&read(v.payload+0xb8,&v.number,4)&&read(v.payload+0x484,&v.black,4)&&v.black<=4&&read(v.payload+0x490,&black,1)&&!black;}
 static bool classify(uintptr_t cm,uintptr_t pool,uintptr_t node,Identity&v){uintptr_t a,p;uint8_t en,first,abort;uint32_t compare,black,number;Identity twice{};
  return read(cm+0x2090,&a,8)&&a==pool&&read(cm+0x2098,&a,8)&&a==node&&read(cm+0x80f8,&p,8)&&p&&read(p+0x1a0,&en,1)&&!en&&read(p+0x1488,&compare,4)&&!compare&&read(cm+0xc08,&abort,1)&&!abort&&read(cm+0x2708,&first,1)&&!first&&read(cm+0x26fc,&black,4)&&black<=4&&read(cm+0x2330,&number,4)&&inspect(pool,node,v)&&inspect(pool,node,twice)&&same(v,twice)&&v.number==number&&v.black==black&&read(cm+0x2090,&a,8)&&a==pool&&read(cm+0x2098,&a,8)&&a==node&&read(cm+0x80f8,&a,8)&&a==p&&read(p+0x1a0,&en,1)&&!en&&read(p+0x1488,&compare,4)&&!compare&&read(cm+0xc08,&abort,1)&&!abort&&read(cm+0x2708,&first,1)&&!first&&read(cm+0x26fc,&black,4)&&black==v.black&&read(cm+0x2330,&number,4)&&number==v.number;}
+/* Native 795ab4 loads (roll,pitch), 795ab8 swaps lanes, 795abc stores
+ * cm+2294 pitch/cm+2298 roll. The original 79ce78 memcpy starts at cm+2278,
+ * so this photograph's payload+1c is its frozen pitch in degrees. */
+static Iq4PcCapture91 perspectiveSnapshot(uintptr_t cm,const Identity&id){
+ Iq4PcCapture91 out{};const unsigned config=iq4_pc_config_91();
+ out.enabled=config&1;out.focal=config>>1;if(!out.enabled)return out;
+ out.error=PC91_METADATA;
+ unsigned char bytes[64];for(const auto&p:Pc91CapturePins)
+  if(p.bytes>sizeof bytes||!read(p.va,bytes,p.bytes)||std::memcmp(bytes,p.data,p.bytes))return out;
+ float original=0;
+ if(!read(id.payload+0x1c,&out.pitch,4)||!read(cm+0x2294,&original,4)||
+    std::memcmp(&out.pitch,&original,4))return out;
+ if(out.focal<20||out.focal>250){out.error=PC91_LENS;return out;}
+ if(!(out.pitch>=-35&&out.pitch<=35)){out.error=PC91_RANGE;return out;}
+ out.error=PC91_NONE;return out;
+}
 static bool policyValid(const Iq4NewRawPolicy55&p){return (p.format==1||p.format==2)&&(p.size==0||p.size==2)&&p.sd_mode<=5&&p.generation&&!(p.raw_mask&~Cards)&&!(p.jpeg_mask&~Cards);}
 static void releaseFile(File&f){if(f.held>=0)call(SYS_close,f.held);if(f.dir>=0)call(SYS_close,f.dir);f={};}
 static void releaseEntry(Entry&e){for(auto&f:e.files)releaseFile(f);if(e.state)__atomic_sub_fetch(&active,1,__ATOMIC_RELEASE);e={};}
@@ -136,7 +154,7 @@ extern "C" void iq4_new_raw_enqueue_55(void*pool,void*node,void*cm){uint64_t cre
    Identity id{};Iq4NewRawPolicy55 p{};
    const bool ordinary=classify(uintptr_t(cm),uintptr_t(pool),uintptr_t(node),id);
    if(ordinary){de_admitted=true;de_number=id.number;}
-   if(ordinary&&ops.policy(ops.context,&p)==1&&policyValid(p)&&nextSerial!=UINT64_MAX){for(auto&e:entries)if(!e.state){e.serial=++nextSerial;e.epoch=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE);e.state=1;e.id=id;e.policy=p;created=e.serial;__atomic_add_fetch(&active,1,__ATOMIC_RELEASE);break;}}
+   if(ordinary&&ops.policy(ops.context,&p)==1&&policyValid(p)&&nextSerial!=UINT64_MAX){const auto perspective=perspectiveSnapshot(uintptr_t(cm),id);for(auto&e:entries)if(!e.state){e.serial=++nextSerial;e.epoch=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE);e.state=1;e.id=id;e.policy=p;e.perspective=perspective;created=e.serial;__atomic_add_fetch(&active,1,__ATOMIC_RELEASE);break;}}
    /* The ordinary receipt freezes the 4K/24MP selection. The 24MP mode supplies
     * a separate 4K RGB input to the composite; the RAW source is untouched. */
    if(created&&(p.size==0||p.size==2))de_jpeg_expected=1;
@@ -185,6 +203,14 @@ extern "C" int iq4_new_raw_acquire_55(uintptr_t node,uint32_t index,const Iq4New
  leave();if(!n)return 0;char*dot=std::strrchr(base,'.');if(dot)*dot=0;
  int matched=0;try{matched=ops.catalog(ops.context,node,index,base,raw,0);}catch(...){matched=0;}
  if(matched!=1){if(enter()){if(auto*e=bySerial(n))releaseEntry(*e);leave();}else __atomic_add_fetch(&epoch,1,__ATOMIC_RELEASE);return 0;}out->serial=n;return 1;}
+extern "C" int iq4_new_raw_perspective_91(uint64_t serial,uintptr_t node,uint32_t index,Iq4PcCapture91*out){
+ if(!out||!serial||!enter())return 0;int ok=0;Identity live{};uint32_t actual=UINT32_MAX;
+ auto*e=bySerial(serial);
+ if(e&&e->state==2&&e->epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&
+    e->id.node==node&&e->index==index&&inspect(e->id.pool,node,live)&&same(live,e->id)&&
+    read(node+0xd8,&actual,4)&&actual==index){*out=e->perspective;ok=1;}
+ leave();return ok;
+}
 extern "C" void iq4_new_raw_backup_enqueue_55(void*ifm,uint32_t index){uint64_t serial=0;uintptr_t node=0;
  if(__atomic_load_n(&bound,__ATOMIC_ACQUIRE)&&enter()){for(auto&e:entries)if(e.state==1&&e.epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&e.policy.format==1&&e.policy.sd_mode==4&&e.index==index&&e.sealed&&e.expected==Xqd&&e.files[0].held>=0&&e.files[0].closed&&e.files[0].size){serial=e.serial;node=e.id.node;break;}leave();}
  int quiet=0;if(serial)try{quiet=ops.backup_quiet(ops.context,uintptr_t(ifm),node,index);}catch(...){quiet=0;}

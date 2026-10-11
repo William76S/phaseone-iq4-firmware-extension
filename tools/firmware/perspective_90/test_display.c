@@ -85,6 +85,10 @@ static void ingress(void){
  assert(!iq4_pc_enabled_90()&&!iq4_pc_focal_90());mode=0;iq4_f1_after_stock_draw_16(&call);assert(draws==0);
  iq4_pc_enable_90(1);iq4_f1_after_stock_draw_16(&call);assert(iq4_pc_view_90().status==PC90_LENS&&draws==0);
  iq4_pc_set_focal_90(50);pose(3,12);iq4_f1_after_stock_draw_16(&call);assert(iq4_pc_view_90().status==PC90_READY&&draws>4);
+ unsigned char expected[sizeof screen];memcpy(expected,screen,sizeof screen);
+ memset(screen,0,sizeof screen);pose(-25,12);iq4_f1_after_stock_draw_16(&call);
+ assert(!memcmp(expected,screen,sizeof screen)); // Roll never changes the guide.
+ assert(iq4_pc_config_91()==101);iq4_pc_photo_report_91(PC91_SAVED);assert(iq4_pc_photo_status_91()==PC91_SAVED);
  assert(lastclip.x==80&&lastclip.w==640);for(unsigned x=0;x<sizeof screen;++x)screen[x]=0;
  mode=1;draws=0;iq4_f1_after_stock_draw_16(&call);assert(iq4_pc_view_90().status==PC90_READY);
  /* No cyan guide can enter blackened mask bands or margins. */

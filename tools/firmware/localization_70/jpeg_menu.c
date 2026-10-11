@@ -132,6 +132,7 @@ static char *item_value(void *p,char *b,int32_t n) {
         const char *message;
         switch(stage){
         case IQ4_JPEG_FAILURE_NONE55:message="Ready";break;
+        case IQ4_JPEG_FAILURE_PERSPECTIVE91:message="Perspective correction failed";break;
         case IQ4_JPEG_FAILURE_CARD55:message="JPEG write failed";break;
         case IQ4_JPEG_FAILURE_HOLD55:message="Saving held";break;
         case IQ4_JPEG_FAILURE_PENDING55:message="Pending cleanup failed";break;

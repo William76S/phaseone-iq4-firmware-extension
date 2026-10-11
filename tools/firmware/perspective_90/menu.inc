@@ -1,6 +1,7 @@
 /* Included in the existing, pinned native menu translation unit. A separate
  * tree belongs only to the left LV popup; no shared navigator/list nodes. */
 #include "perspective.h"
+#include "capture.h"
 static const unsigned pc90_focals[]={23,28,32,35,40,45,50,55,60,70,75,80,90,100,105,110,120,135,150,180,210,240,250};
 #define PC90_FOCAL_COUNT (sizeof pc90_focals/sizeof *pc90_focals)
 static void *pc90_menu,*pc90_lens_menu,*pc90_rows[4],*pc90_lenses[PC90_FOCAL_COUNT];
@@ -15,14 +16,14 @@ static char *pc90_number(char *b,int32_t n,int value,int fraction,const char *su
 }
 static const char *pc90_status_text(unsigned v){
  static const char *const names[]={"Off","Waiting for Live View","Select Lens Focal Length","Tilt Unavailable",
-  "Use Normal Landscape View","150MP Sensor Required","Tilt Outside Preview Range","Preview Only"};
+  "Use Normal Landscape View","150MP Sensor Required","Tilt Outside Preview Range","Pitch Guide Ready"};
  return v<sizeof names/sizeof *names?names[v]:"Unavailable";
 }
 static char *pc90_name(void *p,char *b,int32_t n){
- if(p==pc90_menu)return text(b,n,"Perspective Guide");
+ if(p==pc90_menu)return text(b,n,"Perspective Correction");
  if(p==pc90_lens_menu)return text(b,n,"Lens Focal Length");
  for(unsigned i=0;i<PC90_FOCAL_COUNT;++i)if(p==pc90_lenses[i])return pc90_number(b,n,(int)pc90_focals[i],0," mm");
- const char *const names[]={"Enable Preview","Status","Last Roll","Last Pitch"};
+ const char *const names[]={"Auto Correct JPEG","Preview Status","Last JPEG","Last Pitch"};
  for(unsigned i=0;i<4;++i)if(p==pc90_rows[i])return text(b,n,names[i]);
  return text(b,n,"");
 }
@@ -32,9 +33,16 @@ static char *pc90_value(void *p,char *b,int32_t n){
  for(unsigned i=0;i<PC90_FOCAL_COUNT;++i)if(p==pc90_lenses[i])return text(b,n,iq4_pc_focal_90()==pc90_focals[i]?"Selected":"");
  Pc90View v=iq4_pc_view_90();
  if(p==pc90_rows[1])return text(b,n,pc90_status_text(v.status));
- if(p==pc90_rows[2]||p==pc90_rows[3]){
+ if(p==pc90_rows[2]){
+  static const char *const results[]={"No Corrected JPEG Yet","Correcting JPEG","Corrected JPEG Saved",
+   "Capture Tilt Unavailable","Select Lens Focal Length","Tilt Outside Correction Range",
+   "Use 150MP Landscape Capture","Correction Buffer Unavailable","Correction Interrupted","Corrected JPEG Save Failed"};
+  unsigned status=iq4_pc_photo_status_91();
+  return text(b,n,status<sizeof results/sizeof *results?results[status]:"Unavailable");
+ }
+ if(p==pc90_rows[3]){
   if(v.status!=PC90_READY&&v.status!=PC90_ANGLE)return text(b,n,"Unavailable");
-  return pc90_number(b,n,p==pc90_rows[2]?v.roll_tenths:v.pitch_tenths,1," deg");
+  return pc90_number(b,n,v.pitch_tenths,1," deg");
  }
  return text(b,n,"");
 }

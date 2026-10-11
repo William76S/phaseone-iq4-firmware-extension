@@ -432,14 +432,16 @@
     },
     {
       "id": "perspective-guide",
-      "title": "Perspective Guide test on the left Live View toolbar",
+      "title": "Pitch-only JPEG perspective correction and left LV guide",
       "scope": "production",
-      "summary": "Preview-only projected crop guide from cached native roll/pitch and manual focal length; no saved image transformation.",
+      "summary": "Automatic correction of new ordinary JPEGs using native per-photo pitch and frozen focal length; unwarped LV guide, no roll or RAW changes.",
       "sources": [
         "tools/firmware/ratio_landscape_78/display.c",
         "tools/firmware/display_pin_compat_77/ratio_quick.cpp",
         "tools/firmware/double_exposure_quick_74/quick_wrapper.S",
-        "tools/firmware/localization_70/ratio_menu.c"
+        "tools/firmware/localization_70/ratio_menu.c",
+        "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+        "tools/firmware/capture_capacity_70/storage_runtime.cpp"
       ],
       "headers": [
         "tools/firmware/perspective_90/perspective.h",
@@ -447,23 +449,31 @@
         "tools/firmware/perspective_90/sample.h",
         "tools/firmware/perspective_90/runtime.inc",
         "tools/firmware/perspective_90/menu.inc",
-        "tools/firmware/perspective_90/pins.h"
+        "tools/firmware/perspective_90/pins.h",
+        "tools/firmware/perspective_90/capture.h",
+        "tools/firmware/perspective_90/capture_pins.h",
+        "tools/firmware/perspective_90/resample.h"
       ],
       "tests": [
         "tools/firmware/perspective_90/test_display.c",
         "tools/firmware/perspective_90/test_menu.c",
-        "tools/firmware/perspective_90/test_quick.cpp"
+        "tools/firmware/perspective_90/test_quick.cpp",
+        "tools/firmware/perspective_90/test_resample.c",
+        "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
+        "tools/firmware/double_exposure_replay_native_77/test_runtime.cpp"
       ],
       "symbol_prefixes": [
-        "iq4_pc_"
+        "iq4_pc_",
+        "iq4_new_raw_perspective_91"
       ],
       "host_commands": [
         "python3 tests/run_current.py"
       ],
       "limitations": [
-        "Test firmware; no current hardware acceptance.",
-        "Cached native pose without sensor timestamps; manual focal, nominal 150MP sensor, zero-shift model, normal landscape view only.",
-        "LV guide only; no photo correction, RAW metadata or automatic crop."
+        "Test firmware; current hardware acceptance pending.",
+        "150MP14204x10652 source, normal landscape rotation0, zero-shift lens, manual focal and +/-35 degree pitch.",
+        "Capture uses native copied metadata; independent sensor freshness/sign/calibration not established.",
+        "No live pixel warp, historical-file correction, roll correction or DE composite correction; RAM-only setting; cropping reduces field of view."
       ]
     }
   ]

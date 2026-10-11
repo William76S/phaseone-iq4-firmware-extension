@@ -1,6 +1,7 @@
 #ifndef IQ4_PERSPECTIVE90_H
 #define IQ4_PERSPECTIVE90_H
-/* Preview only. Settings are RAM-only and default to disabled/unset on boot. */
+/* Pitch guide + automatic ordinary JPEG correction. Settings are RAM-only
+ * and default to disabled/unset on boot. RAW/Black Ref are never transformed. */
 #include <stdint.h>
 enum { PC90_OFF, PC90_WAIT, PC90_LENS, PC90_POSE, PC90_ZOOM,
        PC90_SENSOR, PC90_ANGLE, PC90_READY };

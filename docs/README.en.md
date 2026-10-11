@@ -2,13 +2,13 @@
 
 Source-built extensions add manual white balance, composition masks, JPEG card storage, native Dual EXP adjustment, two-shot overlay/compositing and internal H.264/MP4 recording. This repository does not contain the proprietary camera source. Extensions link into the exact User binary from XFSystem 8.02.0 / P1Linux 6.03.21; the package replaces User only.
 
-**Current test build: 7.0.22 · 2026-10-12**, P1Linux/IQ 7.00.22 / System 9.00.22. Adds the missing 105mm focal setting and retains the left-toolbar fix. **Perspective Guide currently draws an LV guide only: neither the live image nor saved JPEGs are perspective-corrected.**
+**Current test build: 7.0.23 · 2026-10-12**, P1Linux/IQ 7.00.23 / System 9.00.23. The perspective switch now enables automatic **pitch-only correction of newly captured ordinary JPEGs**, using each photo's native tilt metadata. Roll, RAW pixels, video and DE composites are unchanged. Initial scope: 150MP, normal landscape, zero lens shift; host verified, device acceptance pending.
 
-[Release](RELEASE_7.0.22.md) · [Installation and recovery](../deploy/iq4_7.0.22/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Manual WB guide](features/manual-white-balance.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
+[Release](RELEASE_7.0.23.md) · [Installation and recovery](../deploy/iq4_7.0.23/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Manual WB guide](features/manual-white-balance.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
 
 ## Features
 
-- Perspective Guide test: building icon on the left LV toolbar, tap to toggle, hold for lens focal length. Nominal 150MP sensor, normal landscape view and zero lens shift only; RAM-only settings reset at boot. No JPEG/RAW/video transformation.
+- Perspective Correction test: left LV building icon, tap to enable, hold to set focal length including105mm. Corrects new4K/24MP ordinary JPEGs after capture; LV remains an unwarped guide. Same-aspect cropping reduces field of view. RAM-only settings reset at boot; unknown pose/source or processing failure retains RAW.
 
 - Manual WB: existing left-side LV WB entry or IQ Settings → White Balance → Manual. Temperature 2500–10000 K in selectable 10 / 50 / 100 K steps; Tint −30 to +30 in selectable steps of 0.1 / 0.5 / 1. Edit a draft, then press Apply. The original Custom3 selection is labelled Manual, and its current-WB icon shows K. Requires a color sensor with a valid native conversion table.
 - Ratio Mask: LV toolbar toggle and blue enabled dot; long press for ratio/opacity. Includes landscape 17:6. Saved settings, zoom and adapted guides; display only.

@@ -210,3 +210,7 @@ Black Ref、校准、未知拍摄类型和取消节点不得进入普通 JPEG On
 先运行 [当前主机入口](../tests/run_current.py)，用 [current_host_cases.json](../tests/current_host_cases.json) 找到 JPEG worker、receipt、叠加争用、格式门控、Black Ref 和图库场景。当前25组正式主机清单及[7.0.10生成结果](verification_7.0.10/CURRENT_HOST_TESTS.json)包含24MP打包/工作/失败、4K只读计时、旧配置只读归一和后续保存场景，只证明本版所列源码与替身端口；7.0.2的[18组历史结果](verification_7.0.2/CURRENT_HOST_TESTS.json)不代替当前检查。录像模块还保留 `f4_video_clean_77/test_session.c`、`test_control.c`、`test_worker.cpp` 等专门用例，不能据当前入口的通过数量推断它们全部运行；改录像时应检查并补入需要的用例。
 
 每个新增资源都应能回答五件事：谁创建、谁借用、谁归还、失败后是谁持有、哪个证据允许重试或释放。测试至少区分卡忙与卡失效、编码前忙与部分发布、buffer复制与原指针借用、普通照片与Black Ref、正常停止与清理未知；精确版本的设备测试仍是独立阶段。
+
+## 普通JPEG俯仰校正（7.0.23）
+
+每张普通拍摄的原厂metadata pitch与开关/焦距冻结在既有32槽收据中，沿serial/epoch/node/index验证取得，重试保留快照。无额外相机控制或元数据写入。原厂RGB完成后，可选分配最大72080100字节独立RGB24，按俯仰投影双线性采样，逐16行复核写卡身份；源只读。输出在同步原厂编码/发布调用结束或异常时释放，卡租约不新增。失败保RAW，旧图无收据不按当前角度处理；DE参考和合成继续原RGB。当前传感器/方向/内存及实机边界见[perspective模块](../tools/firmware/perspective_90/README.md)。

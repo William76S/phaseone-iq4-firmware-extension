@@ -26,6 +26,8 @@
 #include "../jpeg_8k_80/downsample.h"
 #include "../jpeg_8k_80/render.h"
 #include <stdlib.h>
+#include "../perspective_90/capture.h"
+#include "../perspective_90/resample.h"
 struct Binding {uintptr_t task,group[2],fs[2],power[2],ifm;uint32_t native_out,source,extra_out,sd_source;uintptr_t viewmodel;};
 static Binding binding;
 static uint32_t bound,destination=10,active,job_destination=10,held,catalog_epoch;
@@ -736,6 +738,39 @@ static int publish_buffer(uintptr_t task,const char*base,uint32_t count){
  if(complete)iq4_capacity_observe_jpeg_70(count);
  return complete;
 }
+/* This buffer belongs only to the ordinary JPEG encoder call. Neither
+ * native RGB nor RAW is modified. All return/exception paths release it. */
+struct PerspectivePixels91 {
+ uint8_t *owned=nullptr;const void *pixels=nullptr;unsigned enabled=0;
+ ~PerspectivePixels91(){free(owned);}
+ int reject(unsigned why){iq4_pc_photo_report_91(why);failure(IQ4_JPEG_FAILURE_PERSPECTIVE91,why);return 0;}
+ int prepare(const void*rgb,uint32_t w,uint32_t h){
+  pixels=rgb;if(!raw_ticket.serial)return 1; // Historical/manual export has no capture pose.
+  Iq4PcCapture91 shot{};
+  if(!iq4_new_raw_perspective_91(raw_ticket.serial,job_node,job_index,&shot))return reject(PC91_METADATA);
+  if(!shot.enabled)return 1;
+  enabled=1;if(shot.error)return reject(shot.error);
+  uint32_t sw=0,sh=0;int32_t rotation=-1;
+  if(!scalar(job_node+0x38,&sw)||!scalar(job_node+0x3c,&sh)||!rd(job_node+0x70,&rotation,4)||
+     sw!=14204||sh!=10652||rotation!=0)return reject(PC91_SOURCE);
+  if(!(shot.pitch>=-35&&shot.pitch<=35))return reject(PC91_RANGE);
+  if(shot.focal<20||shot.focal>250)return reject(PC91_LENS);
+  iq4_pc_photo_report_91(PC91_WORKING);
+  if(shot.pitch==0)return 1; // Exactly level: byte-for-byte native RGB.
+  Pc90Plan plan;
+  if(!pc90_plan(0,shot.pitch,(float)shot.focal,53.4f,40.0f,&plan))return reject(PC91_RANGE);
+  if(w<2||h<2||w>5660||h>5660||(uint64_t)w*h>24026700u)return reject(PC91_SOURCE);
+#ifdef IQ4_STOCK_JPEG_TEST
+  extern void *iq4_pc_test_allocate_91(size_t);
+  owned=(uint8_t*)iq4_pc_test_allocate_91((size_t)w*h*3);
+#else
+  owned=(uint8_t*)malloc((size_t)w*h*3);
+#endif
+  if(!owned)return reject(PC91_MEMORY);
+  if(!pc91_resample((const uint8_t*)rgb,owned,w,h,&plan,write_guard))return reject(PC91_CANCELLED);
+  pixels=owned;return 1;
+ }
+};
 extern "C" int iq4_stock_jpeg_encode_write_01(uintptr_t task,const char*base,const void*rgb,uint32_t w,uint32_t h){
  if(!__atomic_load_n(&bound,__ATOMIC_ACQUIRE))return(int)call(0x8e1d70,task,(uintptr_t)base,(uintptr_t)rgb,w,h);
  if(own_job())job_rgb_seen=1;
@@ -749,16 +784,20 @@ extern "C" int iq4_stock_jpeg_encode_write_01(uintptr_t task,const char*base,con
   try{derived74.active=iq4_de_capture_begin_worker_74(&derived74.capture)==1;}
   catch(...){__atomic_store_n(&derived_hold74,1,__ATOMIC_RELEASE);}
  }
- try{uintptr_t encoder,vt,fn;if(!word(task+0x1f0,&encoder)||!word(encoder,&vt)||vt!=0xdce100||!word(vt+0x20,&fn)||fn!=0x98d8a8)return 0;
+ PerspectivePixels91 corrected;
+ try{if(!corrected.prepare(rgb,w,h))return 0;
+  uintptr_t encoder,vt,fn;if(!word(task+0x1f0,&encoder)||!word(encoder,&vt)||vt!=0xdce100||!word(vt+0x20,&fn)||fn!=0x98d8a8)return 0;
   const uintptr_t pixels=task+0x1f8;int count;
   {JpegTiming80 timing(IQ4_JPEG8K_ENCODE80);
-   count=(int)call(fn,encoder,(uintptr_t)rgb,w,h,100,pixels,104857600u);}
+   count=(int)call(fn,encoder,(uintptr_t)corrected.pixels,w,h,100,pixels,104857600u);}
   unsigned char marker[2];
   if(count>=4&&count<=104857600&&rd(pixels,marker,2)&&marker[0]==0xff&&marker[1]==0xd8&&
      rd(pixels+(uint32_t)count-2,marker,2)&&marker[0]==0xff&&marker[1]==0xd9)
    derived_prepare74(encoder,fn,rgb,w,h);
-  return count>0?publish_buffer(task,base,(uint32_t)count):0;
- }catch(...){__atomic_store_n(&held,1,__ATOMIC_RELEASE);return 0;}
+  const int result=count>0?publish_buffer(task,base,(uint32_t)count):0;
+  if(corrected.enabled)iq4_pc_photo_report_91(result?PC91_SAVED:PC91_SAVE_FAILED);
+  return result;
+ }catch(...){if(corrected.enabled)iq4_pc_photo_report_91(PC91_SAVE_FAILED);__atomic_store_n(&held,1,__ATOMIC_RELEASE);return 0;}
 }
 
 #ifndef IQ4_STOCK_JPEG_TEST

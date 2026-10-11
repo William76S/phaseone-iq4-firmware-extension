@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.0.22",
-    "revision": "perspective-105mm",
-    "app_version": "7.00.22",
-    "system_version": "9.00.22",
+    "project_version": "7.0.23",
+    "revision": "pitch-jpeg",
+    "app_version": "7.00.23",
+    "system_version": "9.00.23",
     "date": "2026-10-12",
-    "User_bytes": 14509696,
-    "User_sha256": "0ca3494acca83febf9b603a40c66fb1b731177d69f3103d4cbe66e36e29d6973",
-    "FWP_bytes": 14510771,
-    "FWP_sha256": "4943c4d2d894d14b6ed9a6ce6c8a98493f7b3dc4eddbdfb52811c563d142ee4b",
+    "User_bytes": 14511480,
+    "User_sha256": "2695ac911b934a0083873d607941299d6c15960ba46b015cba72a5bcb767a0ec",
+    "FWP_bytes": 14512555,
+    "FWP_sha256": "cc66b27a6618707414ad1377e1c32a1ca49d6738ee23fedd962443836fea4078",
     "compiled_objects": 174,
     "hardware_acceptance": false
   },
@@ -20,7 +20,7 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.0.22/SOURCE_BUILD.json",
+    "record": "docs/verification_7.0.23/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
     "validation_status": "Development and default complete builds passed in two fresh macOS arm64 outputs; all 174 objects/User/FWP match; no independent clone/Linux/device acceptance claim",
@@ -227,7 +227,7 @@
         "exposure and initial RAW capture",
         "post-native ordinary RAW retirement"
       ],
-      "total_may_include": "optional attached DE preparation/publication; turn composite saving off for ordinary baseline",
+      "total_may_include": "Optional ordinaryJPEG pitch correction and optionalDE preparation/publication; turn both off for an original ordinary baseline.",
       "write_includes": "ordinary JPEG publication including file sync/close/rename, summed across required cards",
       "write_excludes": "preceding directory preparation and card-ready waits",
       "decode_call_count_is_whole_RAW_decode_count": false,
@@ -408,7 +408,7 @@
     "perspective_guide_preview": {
       "implementation": "linked_test",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending for 105mm; prior user reports preview only and missing 105mm",
+      "current_release_hardware_acceptance": "pending; no camera accessed",
       "entry": "Left LV drawer alongside native WB/Auto/exposure scale; tap toggles with blue dot, hold opens focal settings",
       "settings": "RAM only; reboot disables and clears focal selection",
       "tilt_source": "Existing native level roll/pitch cache; typed bounded reads, double-read consistency; no independent freshness timestamp",
@@ -437,8 +437,8 @@
         240,
         250
       ],
-      "guide": "Cyan inverse-projected inscribed crop rectangle; Ratio Mask bounds take priority",
-      "saved_photo_correction": false,
+      "guide": "Pitch-only cyan projected guide, Ratio Mask display bounds take priority; approximate reference, not a pixel-exact crop preview",
+      "saved_photo_correction": true,
       "RAW_pixel_or_metadata_changes": false,
       "restrictions": [
         "150MP domain 14204x10652 only",
@@ -447,7 +447,7 @@
         "Tilt sign and accuracy pending device test"
       ],
       "record": "docs/verification_7.0.19/PERSPECTIVE_GUIDE.json",
-      "left_UI_adapter_record": "docs/verification_7.0.22/NATIVE_LEFT_SHORTCUT.json",
+      "left_UI_adapter_record": "docs/verification_7.0.23/NATIVE_LEFT_SHORTCUT.json",
       "left_UI_negative_control": "docs/verification_7.0.21/PREVIOUS_LEFT_REJECTION.json",
       "live_image_warp": false
     },
@@ -457,7 +457,7 @@
       "current_release_hardware_acceptance": "pending",
       "root_cause": "Shared quick pin window at0x4e12c8 includes existing JPEG Only mode hook at0x4e12f8; old runtime validator only accepted grid hook.",
       "correction": "Accept only exact BL from bound original instruction to current linked iq4_capture_mode_show_79, other bytes unchanged",
-      "record": "docs/verification_7.0.22/LINKED_SHORTCUT_PINS.json",
+      "record": "docs/verification_7.0.23/LINKED_SHORTCUT_PINS.json",
       "negative_control": "docs/verification_7.0.20/PREVIOUS_USER_REJECTION.json",
       "device_feedback": {
         "evidence_level": "user_reported_device_failure",
@@ -469,6 +469,22 @@
         "private_photo_published": false,
         "camera_accessed_by_agent": false
       }
+    },
+    "saved_photo_perspective_correction": {
+      "implementation": "linked_test",
+      "static_and_host": "verified",
+      "current_release_hardware_acceptance": "pending",
+      "scope": "New ordinary4K/24MP JPEG before native quality100 encoding; Rx(pitch) only. No roll, RAW, video, existing-file or DE composite transformation.",
+      "pose": "Native per-photo metadata payload+0x1c; copied from CaptureManager+0x2294 before existing raw enqueue; compared with native snapshot at admission.",
+      "identity": "enabled/focal atomically read at admission; frozen with pitch in exact serial/epoch/node/index receipt, retained through native retry",
+      "source": "14204x10652, native rotation0; nominal53.4x40.0mm; focal20..250mm; pitch +/-35 degrees; no shifted lens model",
+      "resample": "Independent tightly-packed RGB24, bilinear fixed-point per pixel, projection per row; same output width/height; inscribed crop",
+      "max_extra_RGB_bytes": 72080100,
+      "lifetime": "Synchronous RAII; cancellation every16rows; no additional threads or card leases",
+      "failure": "No partial corrected JPEG; finite existing pending cleanup; JPEG Only retains exact RAW unless all required JPEGs published",
+      "zero_pitch": "Exact0 uses original RGB without allocation or crop",
+      "record": "docs/verification_7.0.23/NATIVE_CAPTURE_METADATA.json",
+      "host_record": "docs/verification_7.0.23/CURRENT_HOST_TESTS.json"
     }
   },
   "unimplemented": [
@@ -480,8 +496,7 @@
     "Capture_One_IIQ_plus_JPEG_transport",
     "in_camera_cube_LUT",
     "general_full_size_JPEG",
-    "historical_IIQ_large_JPEG_export",
-    "saved_photo_perspective_correction"
+    "historical_IIQ_large_JPEG_export"
   ],
   "security_incident": {
     "status": "original_save_settings_access_restored_and_user_saved_setup",
@@ -495,7 +510,7 @@
   "RAW_and_Black_Ref": {
     "factory_pixel_and_compression_algorithms": "preserved",
     "current_dynamic_range_measurement": "not_performed",
-    "record": "docs/verification_7.0.20/CURRENT_HOST_TESTS.json",
+    "record": "docs/verification_7.0.23/CURRENT_HOST_TESTS.json",
     "manual_WB": "Only native WB properties/as-shot metadata path; shared pixel/calibration/compression functions retained; hardware results pending"
   },
   "camera_accessed_during_repository_cleanup": false,
@@ -515,14 +530,14 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "105mm_focal_added_host_verified_preview_only",
-    "host_groups": 33,
+    "status": "pitch_only_post_capture_JPEG_host_verified_device_pending",
+    "host_groups": 34,
     "tool_tests": 0,
     "production_objects": 174,
     "production_hooks": 101,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "hardware_observation": "User reports preview only and missing 105mm after 7.0.21 delivery. No current 7.0.22 hardware acceptance.",
+    "hardware_observation": "No7.0.23 camera execution; geometric sign, real image quality, extra latency, peak memory and restart acceptance pending.",
     "diagnostic_tests": 0,
     "historical_diagnostic_tests": {
       "release": "7.0.7",
@@ -548,7 +563,7 @@
       "native_packing_bytes": 1092
     },
     "static_instruction_counts": {
-      "linked_pin_windows": 1041,
+      "linked_pin_windows": 1045,
       "new_cold_directory_windows": 8,
       "cold_directory_calls": 6,
       "new_warning_layout_windows": 7,
@@ -560,13 +575,15 @@
       "manual_WB_UI_windows": 53,
       "manual_WB_hooks": 12,
       "perspective_preview_windows": 19,
-      "perspective_left_toolbar_new_hooks": 1
+      "perspective_left_toolbar_new_hooks": 1,
+      "capture_pitch_metadata_windows": 4
     },
-    "previous_release_user_reported_device_failure": true,
+    "previous_release_user_reported_device_failure": false,
     "actual_linked_manual_WB_runtime_windows": 134,
     "native_UI_emulation": "docs/verification_7.0.14/NATIVE_UI_EMULATION.json",
-    "left_shortcut_native_emulation": "docs/verification_7.0.22/NATIVE_LEFT_SHORTCUT.json",
-    "tool_tests_note": "Not rerun: build tools unchanged; 57 passed in 7.0.21."
+    "left_shortcut_native_emulation": "docs/verification_7.0.23/NATIVE_LEFT_SHORTCUT.json",
+    "tool_tests_note": "Not rerun: build tools unchanged; 57 passed in 7.0.21.",
+    "capture_metadata_native_emulation": "docs/verification_7.0.23/NATIVE_CAPTURE_METADATA.json"
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {

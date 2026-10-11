@@ -1,20 +1,27 @@
 #include "perspective.h"
+#include "capture.h"
 #include "geometry.h"
 #include "sample.h"
 #ifndef IQ4_F1_DISPLAY16_HOST
 #include "../native_runtime_01/self_read.h"
 #include "pins.h"
 #endif
-static unsigned pc90_enabled,pc90_focal;
+static unsigned pc91_config,pc91_photo_status;
 static unsigned pc90_status,pc90_retained;
 static int pc90_roll,pc90_pitch;
-unsigned iq4_pc_enabled_90(void){return __atomic_load_n(&pc90_enabled,__ATOMIC_RELAXED);}
-unsigned iq4_pc_focal_90(void){return __atomic_load_n(&pc90_focal,__ATOMIC_RELAXED);}
+unsigned iq4_pc_config_91(void){return __atomic_load_n(&pc91_config,__ATOMIC_RELAXED);}
+unsigned iq4_pc_enabled_90(void){return iq4_pc_config_91()&1;}
+unsigned iq4_pc_focal_90(void){return iq4_pc_config_91()>>1;}
+unsigned iq4_pc_photo_status_91(void){return __atomic_load_n(&pc91_photo_status,__ATOMIC_RELAXED);}
+void iq4_pc_photo_report_91(unsigned v){__atomic_store_n(&pc91_photo_status,v,__ATOMIC_RELAXED);}
 void iq4_pc_enable_90(unsigned v){
- __atomic_store_n(&pc90_enabled,v==1,__ATOMIC_RELAXED);
+ unsigned old=iq4_pc_config_91();
+ while(!__atomic_compare_exchange_n(&pc91_config,&old,(old&~1u)|(v==1),0,__ATOMIC_RELAXED,__ATOMIC_RELAXED)){}
  __atomic_store_n(&pc90_status,v==1?PC90_WAIT:PC90_OFF,__ATOMIC_RELAXED);
 }
-void iq4_pc_set_focal_90(unsigned v){if(v>=20&&v<=250)__atomic_store_n(&pc90_focal,v,__ATOMIC_RELAXED);}
+void iq4_pc_set_focal_90(unsigned v){if(v>=20&&v<=250){unsigned old=iq4_pc_config_91();
+ while(!__atomic_compare_exchange_n(&pc91_config,&old,(v<<1)|(old&1),0,__ATOMIC_RELAXED,__ATOMIC_RELAXED)){}
+}}
 Pc90View iq4_pc_view_90(void){return (Pc90View){__atomic_load_n(&pc90_status,__ATOMIC_RELAXED),
  __atomic_load_n(&pc90_roll,__ATOMIC_RELAXED),__atomic_load_n(&pc90_pitch,__ATOMIC_RELAXED),
  __atomic_load_n(&pc90_retained,__ATOMIC_RELAXED)};}
@@ -80,7 +87,7 @@ static void pc90_draw(uintptr_t lv,uintptr_t surface,const F1Facts16 *f,const Iq
  /* Nominal 150MP active area. This is a zero-shift preview approximation,
   * not a calibrated lens profile. Crop and focal length define the field. */
  float width=53.4f*g->full.w/f->projected.w,height=40.0f*g->full.h/f->projected.h;
- if(!pc90_plan(roll,pitch,(float)focal,width,height,&plan)){pc90_state(PC90_ANGLE);return;}
+ if(!pc90_plan(0,pitch,(float)focal,width,height,&plan)){pc90_state(PC90_ANGLE);return;}
  F1Rect16 clip=g->full;
  int right=clip.x+clip.w,bottom=clip.y+clip.h;
  if(clip.x<g->written.x)clip.x=g->written.x;if(clip.y<g->written.y)clip.y=g->written.y;

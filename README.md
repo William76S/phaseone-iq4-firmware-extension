@@ -2,9 +2,9 @@
 
 这个项目为 Phase One IQ4 数码后背增加构图遮罩、JPEG 保存、曝光差调节、双重曝光叠加和机内录像。功能接入后背的原厂菜单、Live View 和存储服务，尽量保留原有的拍摄体验。
 
-**当前修订：7.0.3 · 2026-10-11**。机内版本为 P1Linux **7.00.3**、IQ **7.00.3**、System **9.00.3**。本轮新增长边 7680、保持原比例的 **8K JPEG 候选**，保留 4K。8K 使用完整 RAW 的原厂 ROI 渲染和拼合；当前只支持新拍后仍有有效 RAW 缓存的输入。完整源码构建、静态检查与 23 组主机回归已通过。**7.0.3 的设备验收均未完成，不能将静态或主机成功称为相机已成功导出 8K。** 当前结果见 [STATUS.md](STATUS.md)。
+**当前修订：7.0.4 · 2026-10-11**。机内版本为 P1Linux **7.00.4**、IQ **7.00.4**、System **9.00.4**。本轮修正长边 7680 的 **8K JPEG 候选**来源检查与内存预算，保留 4K。8K 使用完整 RAW 的原厂 ROI 渲染和拼合；当前只支持新拍后仍有有效 RAW 缓存的输入。完整源码构建、静态检查与 23 组主机回归已通过。**7.0.4 的设备验收均未完成，不能将静态或主机成功称为相机已成功导出 8K。** 当前结果见 [STATUS.md](STATUS.md)。
 
-[English overview](docs/README.en.md) · [安装与校验](deploy/iq4_7.0.3/README.md) · [使用说明](docs/RELEASE_7.0.3.md) · [更新日志](docs/CHANGELOG.md) · [构建说明](BUILD.md) · [开发指南](docs/DEVELOPMENT.md) · [研究过程与取舍](docs/RESEARCH_HISTORY.md)
+[English overview](docs/README.en.md) · [安装与校验](deploy/iq4_7.0.4/README.md) · [使用说明](docs/RELEASE_7.0.4.md) · [更新日志](docs/CHANGELOG.md) · [构建说明](BUILD.md) · [开发指南](docs/DEVELOPMENT.md) · [研究过程与取舍](docs/RESEARCH_HISTORY.md)
 
 **第一次接手开发：**从 [新开发者与 agent 接入指南](docs/AGENT_START_HERE.md) 开始。随后用[功能导航工具](tools/repro/README.md)找到生产源码、hooks 与测试，按[真实接入范例](docs/ADDING_A_FEATURE.md)、[资源生命周期](docs/RESOURCE_LIFECYCLES.md)和[发布工作流](docs/RELEASE_WORKFLOW.md)继续开发。无需读完全部历史目录，也无需原研究聊天记录。
 
@@ -41,6 +41,8 @@ Dual EXP 是原厂多次曝光融合，叠加双重曝光是本项目的两张�
 
 ## 8K JPEG 的范围
 
+7.0.3 实机反馈出现“8K原始图像不支持”。研究发现扩展把完整 RAW 数据包的字段误当成解码像素视图，可能误拒有效来源。7.0.4 删除这套读法，改从已初始化的原厂 reader 计算解码布局，并显示具体的来源拒绝原因。修正通过静态与主机检查；是否解决这次设备故障、实际 8K 导出能否成功，仍待本版实机确认。
+
 Storage Setup → JPEG Size（存储设置 → JPEG尺寸）提供 **4K / 8K**，质量显示为 100。8K 是长边 7680，横向 4:3 输入通常目标为 7680×5760，纵向交换宽高；不是全尺寸、固定 16:9 或放大预览。原厂局部渲染从完整 RAW 处理四个 ROI，扩展用一致的全局取样坐标拼合，保留原厂 RAW 格式、位深与处理设置。
 
 当前要求新拍后有效的 RAW cache；历史 IIQ 文件重新加载路径未获证明，会拒绝不满足的输入。小于目标的来源不放大，IQ4 150MP 的 Sensor+ 长边约 7102，不能进入当前 8K 路径。输入不支持、资源不足或渲染失败时不输出 4K 冒充 8K，也不授权删除 RAW。
@@ -59,9 +61,9 @@ Storage Setup → JPEG Size（存储设置 → JPEG尺寸）提供 **4K / 8K**�
 
 ## 从源码构建和继续开发
 
-仓库提供扩展源码、测试、构建入口和开发约束；原厂固件、SDK、设备备份和私人照片不随源码分发。完整固件构建需要合法取得并匹配哈希的原厂输入。构建入口为 `tools/repro/bootstrap.py` 和 `tools/repro/build.py`；默认构建跟随 `tools/repro/release.json` 的准确身份。7.0.3 在同一 macOS arm64 源码根的两个全新输出目录完成开发与默认构建，各自重编译 **170 个对象**，逐对象、User 与 FWP 一致；**82 个 hooks** 的原指令/连接检查和 **23 组正式主机回归**通过，57 项工具回归通过。记录见 [7.0.3 验证目录](docs/verification_7.0.3/README.md)，输入与命令见 [BUILD.md](BUILD.md)。这不是两个独立源码克隆，Linux 与设备验证另行完成。
+仓库提供扩展源码、测试、构建入口和开发约束；原厂固件、SDK、设备备份和私人照片不随源码分发。完整固件构建需要合法取得并匹配哈希的原厂输入。构建入口为 `tools/repro/bootstrap.py` 和 `tools/repro/build.py`；默认构建跟随 `tools/repro/release.json` 的准确身份。7.0.4 在同一 macOS arm64 源码根的两个全新输出目录完成开发与默认构建，各自重编译 **170 个对象**，逐对象、User 与 FWP 一致；**82 个 hooks** 的原指令/连接检查和 **23 组正式主机回归**通过，57 项工具回归通过。记录见 [7.0.4 验证目录](docs/verification_7.0.4/README.md)，输入与命令见 [BUILD.md](BUILD.md)。这不是两个独立源码克隆，Linux 与设备验证另行完成。
 
-当前 `IQ4_7.0.3.fwp` 为 **14,322,892 字节**，SHA-256 为 `607f41efe760ba98a32e5f76a7016548f75652db647c1593f1b446219cb4e5b7`，对应 [安装与校验](deploy/iq4_7.0.3/README.md)。
+当前 `IQ4_7.0.4.fwp` 为 **14,323,476 字节**，SHA-256 为 `1a27337349289f1c4b49cb2d476f52706bdf41eb6ac6e4cb5067237a01b5eb72`，对应 [安装与校验](deploy/iq4_7.0.4/README.md)。
 
 7.0.2 在同一源码目录的两个全新输出目录重编译全部 167 个对象，逐对象、User 与 FWP 一致，18 组主机回归通过；这是 [7.0.2 历史证据](docs/verification_7.0.2/README.md)，不证明本轮 8K 候选已在相机运行。
 

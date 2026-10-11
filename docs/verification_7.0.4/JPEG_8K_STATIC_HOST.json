@@ -1,0 +1,153 @@
+{
+  "schema": "iq4_jpeg8k_static_and_host_v1",
+  "evidence_level": "static_and_host_only",
+  "release": {
+    "schema": "iq4_clean_source_release_v1",
+    "project_version": "7.0.4",
+    "revision": "jpeg-8k-source-layout-fix",
+    "app_version": "7.00.4",
+    "system_version": "9.00.4",
+    "date": "2026-10-11",
+    "User_bytes": 14322408,
+    "User_sha256": "76f7b960feb335cbed365a9cd1aac292427cdae412efc5da254583bdbadee7ad",
+    "FWP_bytes": 14323476,
+    "FWP_sha256": "1a27337349289f1c4b49cb2d476f52706bdf41eb6ac6e4cb5067237a01b5eb72",
+    "compiled_objects": 170,
+    "hardware_acceptance": false
+  },
+  "previous_feedback": {
+    "delivery_version": "7.0.3",
+    "reported_status": "8K原始图像不支持",
+    "device_package_hash_independently_read": false,
+    "exact_rejection_subcondition": "not_known",
+    "successful_8K_export_reported": false
+  },
+  "correction": {
+    "original_package_getter": "0x495094",
+    "package_is_decoded_view": false,
+    "removed_wrong_fields": [
+      "package+0x14 as decoded height",
+      "package+0x50 as decoded stride"
+    ],
+    "metadata_source": "initialized renderer+0x1a8 reader, six pinned native getters",
+    "decoded_layout": "align32(2*max(fullWidth,cropX+activeWidth))*max(fullHeight,cropY+activeHeight)",
+    "calculation": "uint64; native uint32 dimensions/size overflow rejected",
+    "RAW_format_or_processing_changed": false,
+    "failure_detail": "first stage/detail recorded in a single atomic uint32; eight Chinese/English SOURCE reasons"
+  },
+  "native_call_checks": {
+    "result": "PASS",
+    "hooks": 12,
+    "abi_windows": 71,
+    "bytes": 9944,
+    "raw_package_is_decoded_view": false,
+    "reader_tags": 6,
+    "linked_pins_simulation": {
+      "result": "PASS",
+      "hooks": 12,
+      "windows": 71,
+      "pins_chunk_bytes": 64,
+      "candidate_sha256": "76f7b960feb335cbed365a9cd1aac292427cdae412efc5da254583bdbadee7ad"
+    }
+  },
+  "native_resource_instruction_checks": 114,
+  "host_regression": {
+    "groups": 23,
+    "result": "PASS",
+    "meaningful_regression": "RAW package poison fields reproduce old begin rejection; initialized reader/view fixture passes corrected production; zero/mismatch/crop/alignment/overflow/actual capacity boundaries and lifecycle failures tested"
+  },
+  "tool_unit_tests": {
+    "passed": 57,
+    "command": "python3 -m unittest discover -s tools/repro -p 'test_*.py'"
+  },
+  "unchanged_decoder_evidence": {
+    "record": "docs/verification_7.0.3/JPEG_8K_REPLAY_DECODE_HOST.json",
+    "scope": "Previously measured actual production entropy decoder on host-generated 7680 JPEG; decoder source remains unchanged. Not a current camera render/replay success."
+  },
+  "inputs": [
+    {
+      "path": "tools/firmware/jpeg_8k_80/render.cpp",
+      "bytes": 28438,
+      "sha256": "7de13f6cfa5b20962fd5f2fb217fd53c287ae93be14dbf1f73e784bd1aa8f5e7"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/render.h",
+      "bytes": 2798,
+      "sha256": "c5e42b0e275f58eecf0abb7d0e904d70cf3519c892f1163b3681a00cf34b01e3"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/geometry.h",
+      "bytes": 1871,
+      "sha256": "0326c439b4116d6081db5ec2bf3f0e8a01c4b8657544912aed6fbedc46b8a90f"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/render_pins.h",
+      "bytes": 56087,
+      "sha256": "2d39e30e17bb266ddca40d191852ddf45f5f0938d616c2fe3bf269d93f6a94ac"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/test_render.cpp",
+      "bytes": 24376,
+      "sha256": "a068b606542ee33228b32a6d859fdc1305fe5f85ea161903e7388dc70c567c8f"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/test_menu.c",
+      "bytes": 7741,
+      "sha256": "787afb76dfbd4521040918133c0434a437c830503fa6efa8156741b7b4f82149"
+    },
+    {
+      "path": "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+      "bytes": 54201,
+      "sha256": "113819115e4209629458fbfd930635b273db20f529f8d855813d29894942e771"
+    },
+    {
+      "path": "tools/firmware/double_exposure_replay_native_77/test_runtime.cpp",
+      "bytes": 30011,
+      "sha256": "4eb9f4c10539fdeb663f04045484e372f3b1063c75f51c0b55bd3eddbfc63c75"
+    },
+    {
+      "path": "tools/firmware/localization_70/jpeg_menu.c",
+      "bytes": 7523,
+      "sha256": "750bb1a8283aa0c5e61b81e0bdcbfd194f9b2a306786e48b79e6ade5d4744c63"
+    },
+    {
+      "path": "tools/firmware/localization_70/catalog.def",
+      "bytes": 2759,
+      "sha256": "19948be83634602eaaca1903e6ee432edda125fbfd038795b735a69e984c9596"
+    },
+    {
+      "path": "analysis/firmware/jpeg_7680_80/native_reviewer/hooks.json",
+      "bytes": 13029,
+      "sha256": "95c2d7869f0cbd2d509fe208e16e27d326f995787a719723c6d6d84a5cda2770"
+    },
+    {
+      "path": "analysis/firmware/jpeg_7680_80/native_reviewer/verify_native.py",
+      "bytes": 6888,
+      "sha256": "8e0ba3a038912f22ff11732de9881d66ccd50c770aea9e11c2f81b49eee1d2c7"
+    },
+    {
+      "path": "analysis/firmware/jpeg_7680_80/resource/inspect_resources.py",
+      "bytes": 21224,
+      "sha256": "b5ec6e8c534c8c5359e41d7edccbfc094b86681f040fb99906f4d0eca8ac8c43"
+    },
+    {
+      "path": "docs/verification_7.0.4/NATIVE_8K_RESOURCES.json",
+      "bytes": 290097,
+      "sha256": "57142fc301bf479a1ade9c81e84b32ec0316e5c650f01aeeecff807b8b3929cf"
+    },
+    {
+      "path": "docs/verification_7.0.4/NATIVE_8K_CALL_CHECK.json",
+      "bytes": 348,
+      "sha256": "015b710598bae83dfb76bc547a1084196c7b27d05e421c81c1d2b1885ae0e003"
+    }
+  ],
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "pending": [
+    "Confirm actual source rejection is resolved on camera",
+    "Native RAW ROI render and seam/colour inspection",
+    "Actual 7680 JPEG card publication, orientations and replay",
+    "Peak memory, duration, continuous captures, failures and normal shutdown",
+    "RAW and Black Ref device regression"
+  ]
+}

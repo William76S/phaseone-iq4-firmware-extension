@@ -38,8 +38,12 @@ the default ID 0 returns NULL from the stock font lookup, causing the entire
 label to be skipped. The title clears its old localization ID before setting
 the translated Temperature or Tint text. A native text control displays the draft through
 `0x457b10`; its character buffer lives as long as its resident dialog. Native
-hold repeats use one unit per callback, without accelerated jumps. Kelvin
-steps are 100 K in 2500–10000 K; tint steps are one in -30–30.
+hold repeats use one unit per callback, without accelerated jumps. Kelvin steps are selectable 10 / 50 / 100 K in 2500–10000 K; tint steps are
+selectable 0.1 / 0.5 / 1 in -30–30. Manual → Step owns separate native
+Temperature and Tint choice submenus in each WB tree (titles1262–1264).
+The two trees share only the choice indices and draft, not UI objects. Choices
+default to100 K / 1 on each application start. Changing a step never applies or
+snaps the draft. Tint is fixed-point tenths end to end and always displays one decimal.
 
 The initial draft is decoded from the saved original Custom3 slot. If that
 slot contains an undecodable factory value but `available_84()` verifies the

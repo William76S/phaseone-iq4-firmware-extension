@@ -1,0 +1,1165 @@
+{
+  "schema": "iq4-manual-wb-backend-static-84",
+  "stock_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "stock_bytes": 11874544,
+  "verification": "static only; no device accessed",
+  "hooks": [
+    {
+      "name": "ui_settings",
+      "site": "0x41af40",
+      "expected_hex": "2ceb0594",
+      "original": "0x595bf0",
+      "replacement": "iq4_manual_wb_bind_84",
+      "abi": "void(x0=this,x1=borrowed)",
+      "calls_original": "exactly once before capture"
+    },
+    {
+      "name": "processor",
+      "site": "0x41e108",
+      "expected_hex": "b70f0f94",
+      "original": "0x7e1fe4",
+      "replacement": "iq4_manual_wb_processor_84",
+      "abi": "void(x0=this,x1=borrowed)",
+      "calls_original": "exactly once before capture"
+    },
+    {
+      "name": "custom_handler",
+      "site": "0x42842c",
+      "expected_hex": "c2000a94",
+      "original": "0x6a8734",
+      "replacement": "iq4_manual_wb_handler_84",
+      "abi": "void(x0=handler,x1=queue,x2=mode,x3=active,x4=C1,x5=C2,x6=C3)",
+      "calls_original": "exactly once before capture"
+    }
+  ],
+  "constructor_layout": {
+    "enum_dto": {
+      "offset_in_U": "0x8",
+      "vt": "0xbbb8c8",
+      "raw_offset": "0x8",
+      "metadata_offset": "0x10",
+      "metadata": "0xf51fb8",
+      "count_offset": "0x18",
+      "count": 9,
+      "id_offset": "0x1c",
+      "id_offset_in_U": "0x24",
+      "id": 107
+    },
+    "rgb_dto": {
+      "vt": "0xbbb510",
+      "raw_offset": "0x8",
+      "id_offset": "0x10",
+      "members": [
+        {
+          "ui": "0x308",
+          "raw": "0xe8",
+          "id": 117
+        },
+        {
+          "ui": "0x3e8",
+          "raw": "0x1d8",
+          "id": 118
+        },
+        {
+          "ui": "0x4c8",
+          "raw": "0x2c8",
+          "id": 119
+        },
+        {
+          "ui": "0x5a8",
+          "raw": "0x3b8",
+          "id": 120
+        }
+      ]
+    },
+    "raw_virtual_methods": {
+      "0xbb3f98": "0x503768",
+      "0xbb3fa0": "0x50385c",
+      "0xbb3df8": "0x52147c",
+      "0xbb3e00": "0x50379c"
+    },
+    "instructions": [
+      {
+        "va": "0x595c18",
+        "expected_hex": "06200091",
+        "meaning": "add x6,x0,#8: nested enum at U+8"
+      },
+      {
+        "va": "0x595c20",
+        "expected_hex": "01200091",
+        "meaning": "add x1,x0,#8: borrowed raw enum at S+8"
+      },
+      {
+        "va": "0x595c28",
+        "expected_hex": "24018052",
+        "meaning": "mov w4,#9: enum count"
+      },
+      {
+        "va": "0x595c2c",
+        "expected_hex": "e04d0090",
+        "meaning": "adrp x0,#f51000: enum metadata page"
+      },
+      {
+        "va": "0x595c30",
+        "expected_hex": "03e03e91",
+        "meaning": "add x3,x0,#fb8: enum metadata F51FB8"
+      },
+      {
+        "va": "0x595c34",
+        "expected_hex": "620d8052",
+        "meaning": "mov w2,#107: enum property ID"
+      },
+      {
+        "va": "0x595c3c",
+        "expected_hex": "73080094",
+        "meaning": "bl 597e08: enum DTO constructor"
+      },
+      {
+        "va": "0x597e40",
+        "expected_hex": "010000f9",
+        "meaning": "str x1,[x0]: enum VT BBB8C8"
+      },
+      {
+        "va": "0x597e4c",
+        "expected_hex": "010400f9",
+        "meaning": "str x1,[x0,#8]: enum raw bridge"
+      },
+      {
+        "va": "0x597e58",
+        "expected_hex": "010800f9",
+        "meaning": "str x1,[x0,#10]: enum metadata"
+      },
+      {
+        "va": "0x597e64",
+        "expected_hex": "011800b9",
+        "meaning": "str w1,[x0,#18]: enum count"
+      },
+      {
+        "va": "0x597e70",
+        "expected_hex": "011c00b9",
+        "meaning": "str w1,[x0,#1c]: enum ID"
+      },
+      {
+        "va": "0x598264",
+        "expected_hex": "010000f9",
+        "meaning": "str x1,[x0]: RGB VT BBB510"
+      },
+      {
+        "va": "0x598270",
+        "expected_hex": "010400f9",
+        "meaning": "str x1,[x0,#8]: RGB raw bridge"
+      },
+      {
+        "va": "0x59827c",
+        "expected_hex": "011000b9",
+        "meaning": "str w1,[x0,#10]: RGB ID"
+      },
+      {
+        "va": "0x595c9c",
+        "expected_hex": "04200c91",
+        "meaning": "active UI member U+308"
+      },
+      {
+        "va": "0x595ca4",
+        "expected_hex": "00a00391",
+        "meaning": "active raw member S+e8"
+      },
+      {
+        "va": "0x595cac",
+        "expected_hex": "a20e8052",
+        "meaning": "active RGB ID117"
+      },
+      {
+        "va": "0x595cc0",
+        "expected_hex": "04a00f91",
+        "meaning": "Custom1 UI member U+3e8"
+      },
+      {
+        "va": "0x595cc8",
+        "expected_hex": "00600791",
+        "meaning": "Custom1 raw member S+1d8"
+      },
+      {
+        "va": "0x595cd0",
+        "expected_hex": "c20e8052",
+        "meaning": "Custom1 RGB ID118"
+      },
+      {
+        "va": "0x595ce4",
+        "expected_hex": "04201391",
+        "meaning": "Custom2 UI member U+4c8"
+      },
+      {
+        "va": "0x595cec",
+        "expected_hex": "00200b91",
+        "meaning": "Custom2 raw member S+2c8"
+      },
+      {
+        "va": "0x595cf4",
+        "expected_hex": "e20e8052",
+        "meaning": "Custom2 RGB ID119"
+      },
+      {
+        "va": "0x595d08",
+        "expected_hex": "04a01691",
+        "meaning": "Custom3 UI member U+5a8"
+      },
+      {
+        "va": "0x595d10",
+        "expected_hex": "00e00e91",
+        "meaning": "Custom3 raw member S+3b8"
+      },
+      {
+        "va": "0x595d18",
+        "expected_hex": "020f8052",
+        "meaning": "Custom3 RGB ID120"
+      },
+      {
+        "va": "0x57ec60",
+        "expected_hex": "04200091",
+        "meaning": "raw enum at S+8"
+      },
+      {
+        "va": "0x57ec80",
+        "expected_hex": "03a00391",
+        "meaning": "raw active at S+e8"
+      },
+      {
+        "va": "0x57ecb0",
+        "expected_hex": "03600791",
+        "meaning": "raw Custom1 at S+1d8"
+      },
+      {
+        "va": "0x57ece0",
+        "expected_hex": "03200b91",
+        "meaning": "raw Custom2 at S+2c8"
+      },
+      {
+        "va": "0x57ed10",
+        "expected_hex": "03e00e91",
+        "meaning": "raw Custom3 at S+3b8"
+      },
+      {
+        "va": "0x503780",
+        "expected_hex": "00c040b9",
+        "meaning": "raw enum getter value at DTO+c0"
+      },
+      {
+        "va": "0x5214a8",
+        "expected_hex": "01000391",
+        "meaning": "raw RGB getter value at DTO+c0"
+      },
+      {
+        "va": "0x6a878c",
+        "expected_hex": "010c00f9",
+        "meaning": "str x1,[x0,#18]: handler mode"
+      },
+      {
+        "va": "0x6a8798",
+        "expected_hex": "011000f9",
+        "meaning": "str x1,[x0,#20]: handler active"
+      },
+      {
+        "va": "0x6a87a4",
+        "expected_hex": "011400f9",
+        "meaning": "str x1,[x0,#28]: handler Custom1"
+      },
+      {
+        "va": "0x6a87b0",
+        "expected_hex": "011800f9",
+        "meaning": "str x1,[x0,#30]: handler Custom2"
+      },
+      {
+        "va": "0x6a87bc",
+        "expected_hex": "011c00f9",
+        "meaning": "str x1,[x0,#38]: handler Custom3"
+      },
+      {
+        "va": "0x70fe64",
+        "expected_hex": "010400f9",
+        "meaning": "str x1,[x0,#8]: observer owning queue"
+      },
+      {
+        "va": "0x7e2038",
+        "expected_hex": "01ac00f9",
+        "meaning": "str x1,[x0,#158]: borrowed processor helper"
+      },
+      {
+        "va": "0x713ef8",
+        "expected_hex": "010000f9",
+        "meaning": "store owning OsThread at TPIDR_EL0+10 before run"
+      },
+      {
+        "va": "0x713f50",
+        "expected_hex": "20003fd6",
+        "meaning": "invoke owning thread run through VT+10"
+      },
+      {
+        "va": "0x713f68",
+        "expected_hex": "00400091",
+        "meaning": "current thread TLS offset +10"
+      },
+      {
+        "va": "0x713f6c",
+        "expected_hex": "000040f9",
+        "meaning": "load current native thread from TLS"
+      },
+      {
+        "va": "0x4ed5bc",
+        "expected_hex": "20350090",
+        "meaning": "UiIQ4Configurator VT page B91000"
+      },
+      {
+        "va": "0x4ed5c0",
+        "expected_hex": "01203d91",
+        "meaning": "UiIQ4Configurator VT B91F48"
+      },
+      {
+        "va": "0x4ed5c8",
+        "expected_hex": "010000f9",
+        "meaning": "store UiIQ4Configurator VT at queue+0"
+      },
+      {
+        "va": "0x4ed600",
+        "expected_hex": "1fe400f9",
+        "meaning": "queue+1c8 is null during construction"
+      },
+      {
+        "va": "0x4edbf8",
+        "expected_hex": "e13740f9",
+        "meaning": "pass UiIQ4Configurator queue as manager constructor x1"
+      },
+      {
+        "va": "0x4edc3c",
+        "expected_hex": "bbcfff97",
+        "meaning": "construct manager at 4e1b28"
+      },
+      {
+        "va": "0x4edc44",
+        "expected_hex": "13e400f9",
+        "meaning": "store initialized manager at queue+1c8"
+      },
+      {
+        "va": "0x4e1b58",
+        "expected_hex": "e22b40f9",
+        "meaning": "forward manager's queue argument to base observer x2"
+      },
+      {
+        "va": "0x4e1b68",
+        "expected_hex": "b5b80894",
+        "meaning": "base observer constructor 70fe3c stores manager+8 queue"
+      },
+      {
+        "va": "0x4e1bac",
+        "expected_hex": "01600d91",
+        "meaning": "manager VT B8F358"
+      },
+      {
+        "va": "0x4e1bb4",
+        "expected_hex": "010000f9",
+        "meaning": "store manager VT at manager+0"
+      },
+      {
+        "va": "0x70ff6c",
+        "expected_hex": "01602e91",
+        "meaning": "SettingsHandlers base queue VT C23B98"
+      },
+      {
+        "va": "0x70ff74",
+        "expected_hex": "010000f9",
+        "meaning": "store queue VT at queue+0"
+      }
+    ],
+    "thread_contract": "TLS contains the owning OsThread before its run callback; UI gate requires VT b91f48 and a retained exact identity; worker requires the captured SettingsHandlers identity",
+    "early_capture": "startup constructor captures do not require extension stage100 or UI TLS; self_read uses original process-local kernel syscalls directly",
+    "ui_manager": "UI ownership fields are queue VT B91F48, queue+1c8 manager VT B8F358, manager+8 same queue; manager is null until setup stores it, so the UI must require mature setup",
+    "regression": "7.0.12 checked U+18 for ID107; this address contains metadata low32 F51FB8, so the original real-layout fixture deterministically rejects binding"
+  },
+  "bindings": {
+    "raw_container": "S:0xbb19d8",
+    "ui_container": "U:0xbb98e0",
+    "mode_raw": "S+0x8:0xbb3f58",
+    "active_ui": "U+0x308 -> S+0xe8",
+    "custom3_ui": "U+0x5a8 -> S+0x3b8",
+    "processor_helper": "processor+0x158"
+  },
+  "native_abi": {
+    "0x503768": "uint32_t(x0=raw enum)",
+    "0x50385c": "void(x0=raw enum,w1=value)",
+    "0x6a8c84": "HFA3<float> R,G,B(x0=UI RGB wrapper)",
+    "0x6a8ce8": "void(x0=UI RGB wrapper,s0=R,s1=G,s2=B)",
+    "0x710b0c": "uintptr_t current native thread; require VT0xb91f48"
+  },
+  "apply_order": [
+    "policy/identity/UI thread guard",
+    "one native event posts resident draft to SettingsHandlers FIFO",
+    "worker verifies current native thread is exact captured handler queue",
+    "local conversion",
+    "stable original snapshot",
+    "separate backup succeeds",
+    "revalidate original",
+    "set enum7",
+    "set current RGB",
+    "typed set Custom3 RGB",
+    "double readback",
+    "publish final in-process status",
+    "native completion event marshals UI refresh to saved UiConfigurator queue"
+  ],
+  "persistent_route": {
+    "WhiteBalance_key": 8,
+    "Custom3_key": 11,
+    "registration": "0x6a60c4 / 0x6a6148 -> 0x6a4d4c -> SettingsStorage 0x717d94",
+    "event": "typed C3 setter -> 0x70f2f8 -> storage callback0x718178 -> driverVT+0x50",
+    "rate_limit": "stock storage refuses >15 writes/sec; backend additionally spaces writes by >=500ms",
+    "ack": "no native setter storage acknowledgement; success is RAM applied only"
+  },
+  "native_queue": {
+    "handler_owner": "startup41c074 constructs SettingsHandlers queue70ff38, saves sp1760 at41c078; H ctor42842c receives same queue",
+    "notification": "WbCustomHandler registers via70fed8; listener VTc23c90+10=710820 always calls713c6c enqueue",
+    "ordering": "private transaction is enqueued on the captured SettingsHandlers FIFO; preceding native notifications drain first and new native handler callbacks see final consistent enum/active/C3",
+    "resident": "two bounded process-lifetime event0xb8/observer32 pairs, exact queue registration inspected under original global recursive mutex",
+    "unknown_delivery": "retain resident event/request, latch unknown, prohibit another apply; never retry an uncertain notification"
+  },
+  "default_custom3": {
+    "value": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "global": "3eaa998",
+    "initializer": "5802ac/b0/b4 fmov s2/s1/s0=1; 5802c0 -> 48d8dc stores three floats",
+    "raw_ctor": "57ed14..57ed38 loads three values and invokes58054c for S+3b8"
+  },
+  "boundaries": [
+    "No direct calibration or RAW pixel writes",
+    "LVAccess shares native enum/current objects; immediate color output unverified",
+    "JPEG/IIQ WB metadata and reboot persistence require current device acceptance",
+    "Rollback readback failure latches further writes until restart"
+  ],
+  "pins": [
+    {
+      "name": "ui_ctor_bindings",
+      "address": "0x595bf0",
+      "bytes": 312,
+      "sha256": "871c3fe08a796605a2b18cea9771bb417c43b8f78d9aad70a8106dd591790a64"
+    },
+    {
+      "name": "enum_ui_ctor_layout",
+      "address": "0x597e08",
+      "bytes": 256,
+      "sha256": "e9c28d5a7318983900ec293a89d5fe87cd0768ef81a919b9980ccbf08ea41cef"
+    },
+    {
+      "name": "rgb_ui_ctor_layout",
+      "address": "0x598234",
+      "bytes": 200,
+      "sha256": "4d0bca40ab1c195fe2b5d47af9c9c0eb190dd026b759688eb9ae0da4cac8d418"
+    },
+    {
+      "name": "raw_container_ctor",
+      "address": "0x57ec34",
+      "bytes": 312,
+      "sha256": "8220979a1b221a94c62bf706b18f416ac38bd676def10937c3ee929cc9f952be"
+    },
+    {
+      "name": "default_rgb_initializer",
+      "address": "0x580280",
+      "bytes": 108,
+      "sha256": "7d5fd8bf9d51b13b396bad525a64942b849dad89968e47e024571916d68662d7"
+    },
+    {
+      "name": "default_rgb_ctor",
+      "address": "0x48d8dc",
+      "bytes": 68,
+      "sha256": "ae7368050bd6682493a86dcebe7ae3a4f04386cfe752b22b61501919053c681b"
+    },
+    {
+      "name": "processor_ctor",
+      "address": "0x7e1fe4",
+      "bytes": 120,
+      "sha256": "abb5edecc8dc306772336111b6285495543cbbe0fd3ad83b383d38edb80cb93f"
+    },
+    {
+      "name": "enum_getter",
+      "address": "0x503768",
+      "bytes": 52,
+      "sha256": "cbaede503f5bac221fdfe9809f7663c356c6ace67945a200cf36dc083af83687"
+    },
+    {
+      "name": "enum_setter",
+      "address": "0x50385c",
+      "bytes": 128,
+      "sha256": "988c422a28c1637553671e25d504afdd9fd8097c2311efdca477162ec668604b"
+    },
+    {
+      "name": "rgb_get_adapter",
+      "address": "0x6a8c84",
+      "bytes": 100,
+      "sha256": "41b0e877405c309e951553cb35379f8cd7c20b64d1bf0215cf166b7c4e8bfc00"
+    },
+    {
+      "name": "rgb_set_adapter",
+      "address": "0x6a8ce8",
+      "bytes": 92,
+      "sha256": "0bf34ef2c267b2867326f8798b8d744bb55706f1870c67e7bff99ebb2ea157bf"
+    },
+    {
+      "name": "rgb_typed_getter",
+      "address": "0x52147c",
+      "bytes": 128,
+      "sha256": "c64bda16ef8c7be80901e8871262aaf026cd19141c818324a480170679f97a22"
+    },
+    {
+      "name": "rgb_typed_setter",
+      "address": "0x50379c",
+      "bytes": 192,
+      "sha256": "abc66ae1a5e07082f647d3b362b50027a5debec5cdfdf6cf9f919d122363b5fe"
+    },
+    {
+      "name": "custom_handler_ctor",
+      "address": "0x6a8734",
+      "bytes": 284,
+      "sha256": "7c0acc921514756605017223caeb590f21207032deba85f8410dcaa8bf4dc6fa"
+    },
+    {
+      "name": "custom_handler_callback_a",
+      "address": "0x6a8850",
+      "bytes": 512,
+      "sha256": "82d0bb1dbcf6cf0d2d38d69b3a7292c37d3379becd235c1edb336078b2164c4d"
+    },
+    {
+      "name": "custom_handler_callback_b",
+      "address": "0x6a8a50",
+      "bytes": 512,
+      "sha256": "aeb1ce052a25010d5e88bbca4c6a55c1c9a895c039c516b61f9de1c46bae246a"
+    },
+    {
+      "name": "custom_handler_callback_c",
+      "address": "0x6a8c50",
+      "bytes": 52,
+      "sha256": "72179f3fecedf8e423e0fb869a58e3982d41ddcfeb3d4e757cb07c202b79e585"
+    },
+    {
+      "name": "current_thread",
+      "address": "0x710b0c",
+      "bytes": 20,
+      "sha256": "f191f7a68c1e344f66b91638320bcf0ea29fc3c3e70f49027ab634ab43d9c89e"
+    },
+    {
+      "name": "thread_tls",
+      "address": "0x713f60",
+      "bytes": 20,
+      "sha256": "b1c8a10f8f74da354865e66cd2bfe2f2306606c340d039da00da7e58803b3592"
+    },
+    {
+      "name": "enum_storage_registration",
+      "address": "0x6a60c4",
+      "bytes": 32,
+      "sha256": "553f5f4ca92bb5b1e66fdb97e209dcf20f84c4fece0502fa3eb58e78da7a72fb"
+    },
+    {
+      "name": "custom3_storage_registration",
+      "address": "0x6a6148",
+      "bytes": 32,
+      "sha256": "fc53d8453dda2599e2cea45f56e9fd950d13ae83759f1320740870b4ca5e1c0e"
+    },
+    {
+      "name": "storage_registration",
+      "address": "0x717d94",
+      "bytes": 64,
+      "sha256": "7b642753ff6ec07db794baea008c3a6d277ae555fcf205547537768c50bdc75f"
+    },
+    {
+      "name": "storage_event_callback",
+      "address": "0x718178",
+      "bytes": 64,
+      "sha256": "13be146234fa1fd3535eb4655b1ca2d92ac395407c8e2ab1d3d5c133e4ec760a"
+    },
+    {
+      "name": "storage_write",
+      "address": "0x7183e8",
+      "bytes": 68,
+      "sha256": "faa41e1d07f8f9c3720a7ef285d2a3897be0ae83f503c376e583b6d96875a732"
+    },
+    {
+      "name": "storage_limiter",
+      "address": "0x718468",
+      "bytes": 64,
+      "sha256": "69f91ca0b2604ff4614074108e3c2f0b3e489019b5bf0db5b0d6ae467c828809"
+    },
+    {
+      "name": "queue_vt",
+      "address": "0xb91f48",
+      "bytes": 32,
+      "sha256": "1e4b20c7b61a3e5f54f73ec22c26b7441dbc20c6da595f15d93c224be7789f90"
+    },
+    {
+      "name": "raw_container_vt",
+      "address": "0xbb19d8",
+      "bytes": 32,
+      "sha256": "6b470cee47d128bc6e2f190e6272d5c0d40264bae578a245697b202993fe4f33"
+    },
+    {
+      "name": "ui_container_vt",
+      "address": "0xbb98e0",
+      "bytes": 32,
+      "sha256": "3b1b05d717773f1467e38cd6840a9e2f911c4683f7de7c8c0e1aad2b5fbed5b3"
+    },
+    {
+      "name": "enum_ui_vt",
+      "address": "0xbbb8c8",
+      "bytes": 80,
+      "sha256": "815f93f22d1606fedce69e4e47514cdae484fe88c109719f23ae867ac78d93fa"
+    },
+    {
+      "name": "rgb_ui_vt",
+      "address": "0xbbb510",
+      "bytes": 80,
+      "sha256": "18fdc0f3dc6dc23d61c3699e77d4d680b8ba56fe0bfe254e5c1560d039a9fee7"
+    },
+    {
+      "name": "enum_raw_vt",
+      "address": "0xbb3f58",
+      "bytes": 80,
+      "sha256": "59dfaca146b680abdaddef101f51ca76d7b76229c00ba47271276a550c0f3331"
+    },
+    {
+      "name": "rgb_raw_vt",
+      "address": "0xbb3db8",
+      "bytes": 80,
+      "sha256": "9b51ecb3b5edd5067dd113d39a4aa9d90ce6a9eafe4fb79b01a984e6e6723958"
+    },
+    {
+      "name": "queue_rtti",
+      "address": "0xb920c8",
+      "bytes": 24,
+      "sha256": "60746e5751bd3bb5c607e3c8e72d007b7789eb8820877f9778467f2e0b57f13c"
+    },
+    {
+      "name": "queue_name",
+      "address": "0xb920e0",
+      "bytes": 20,
+      "sha256": "5a1f5d38102664bed001fb186f0ea093b6554a2718ee2961a88354230dc6e36a"
+    },
+    {
+      "name": "event_construct",
+      "address": "0x70f12c",
+      "bytes": 220,
+      "sha256": "4a6dedf7b2a7cad44d72e7c00953b49278f692e6433b01b130f78b0db25e0131"
+    },
+    {
+      "name": "event_notify",
+      "address": "0x70f2f8",
+      "bytes": 492,
+      "sha256": "7db1f330436f386b3106e11bfc1ed7e2be8142964eb008176454b273011613ae"
+    },
+    {
+      "name": "observer_construct",
+      "address": "0x70fe3c",
+      "bytes": 68,
+      "sha256": "72cfbbaf527d3af31de90471f5f3e273bde3eadfe0eac12ddd32ad802276242b"
+    },
+    {
+      "name": "observer_subscribe",
+      "address": "0x70fed8",
+      "bytes": 48,
+      "sha256": "bde39012f5658168bc9950161edcb06a5477ad86f006efb9117ab3eead821d9c"
+    },
+    {
+      "name": "queue_registration",
+      "address": "0x710060",
+      "bytes": 252,
+      "sha256": "c098b1e7e534b11f8af9a721cb578369eff66de99f907e7149f8ad2ae15153ee"
+    },
+    {
+      "name": "listener_notify",
+      "address": "0x710820",
+      "bytes": 68,
+      "sha256": "8a7b4d232b4f0b0d967207efd6722b67bac7a9917b2387aba268882b15d17a91"
+    },
+    {
+      "name": "queue_enqueue",
+      "address": "0x713c6c",
+      "bytes": 212,
+      "sha256": "cbda9486e79ee617538ffc4b070abca05b04b3ffae62c23c1db6bd4292de17c5"
+    },
+    {
+      "name": "queue_mutex_lock",
+      "address": "0x71242c",
+      "bytes": 56,
+      "sha256": "1d11721af343b727c4847f2651ef6f4cfc5d2116ca4b88fd75420cec249ecbb9"
+    },
+    {
+      "name": "queue_mutex_lock_thunk",
+      "address": "0x7123d8",
+      "bytes": 28,
+      "sha256": "f2f4911af10a4992458f52a799353530cbffa1a04327c2b04cf63249fd0aa6f3"
+    },
+    {
+      "name": "queue_mutex_lock_impl",
+      "address": "0x712324",
+      "bytes": 60,
+      "sha256": "e913d1d85e0435c3fed4178202065c97c845ed54325b959c48e4f68b7c0b222d"
+    },
+    {
+      "name": "queue_mutex_active",
+      "address": "0x712000",
+      "bytes": 28,
+      "sha256": "fab00fd00a8b944f0a322fcea098945554d5acbb220bf10535fe627946300666"
+    },
+    {
+      "name": "pthread_lock_plt",
+      "address": "0x40aae0",
+      "bytes": 16,
+      "sha256": "f5c6349387d97a03cd5bd5410c885138104c9f9bbe1816c1f5b6e78944f15473"
+    },
+    {
+      "name": "pthread_unlock_plt",
+      "address": "0x40a730",
+      "bytes": 16,
+      "sha256": "55e43a18e593d5818a4ac43326535179ae938ae88218a73ed904ca309f51df96"
+    },
+    {
+      "name": "settings_queue_vt",
+      "address": "0xc23b98",
+      "bytes": 24,
+      "sha256": "dd060ae97672ab3d922ea78884a1c4f90c6e754f0735acce106be08d12073995"
+    },
+    {
+      "name": "event_vt",
+      "address": "0xc237a0",
+      "bytes": 48,
+      "sha256": "1cb6b77d889f43ff06c1047af07db7c9c8a8a4f01f1e01add78c2f2c4a94abd0"
+    },
+    {
+      "name": "observer_rtti",
+      "address": "0xc23ab0",
+      "bytes": 16,
+      "sha256": "40f4342c36e88de116acbd9433da8d9801ddb6a8fd0d1423f3df4076632d72f2"
+    },
+    {
+      "name": "listener_node_vt",
+      "address": "0xc23cb8",
+      "bytes": 24,
+      "sha256": "aaf33306086d0affc605c61cc7bb04c8bbe831db5b76e76d591ddcda3c068f14"
+    },
+    {
+      "name": "handler_vt",
+      "address": "0xc04970",
+      "bytes": 24,
+      "sha256": "268f1aaa914ca15fbc999013f3461480a8c4a7741e25a6af5894260996db975f"
+    },
+    {
+      "name": "settings_queue_startup",
+      "address": "0x41c054",
+      "bytes": 48,
+      "sha256": "9936fc406d2d2643b32e7ca9a1c38d4929e1f264f3f2c31149341877811d091d"
+    },
+    {
+      "name": "settings_queue_name",
+      "address": "0x9f4918",
+      "bytes": 17,
+      "sha256": "c1787766f591071470222b2ce7340d415cec8a5a921d396f7a04ae97e8aea332"
+    },
+    {
+      "name": "replay_picker_result_handle",
+      "address": "0x48dbd4",
+      "bytes": 24,
+      "sha256": "ba81d2df0926ac73e47777af99e7c18a2609439af343582746c9c21928814f03"
+    },
+    {
+      "name": "replay_picker_valid_branch",
+      "address": "0x50262c",
+      "bytes": 64,
+      "sha256": "258d819878ba4ae2627c38f5dd943577378092f261b57431c7837659c51dfe20"
+    },
+    {
+      "name": "replay_picker_result_copy",
+      "address": "0x502670",
+      "bytes": 80,
+      "sha256": "b63fb31cc2a345a177bd0d240cd8c61aa241393d09744248ca6dca5433e78f80"
+    },
+    {
+      "name": "lv_picker_completion_event",
+      "address": "0x51cdd4",
+      "bytes": 132,
+      "sha256": "54d47a10e5c75e24f9176079ba7c3d541ff473bd538493fbcba34b10a6a3a9de"
+    },
+    {
+      "name": "lv_picker_result_and_autosave",
+      "address": "0x51ce5c",
+      "bytes": 60,
+      "sha256": "01e45b6ba37426239fb16cb85afe4dd44ba83ad6631a7f6cc6eceb9f1e676ea4"
+    }
+  ],
+  "host_check": {
+    "result": "PASS",
+    "compiler": "clang++",
+    "fixture_output": "backend84: synthetic native events, ABI dispatch, UI ownership, backup gate, rollback and fail-closed cases passed; no device access",
+    "host_only": true,
+    "target_executed": false,
+    "camera_accessed": false,
+    "covered": [
+      "real nested enum DTO metadata/count/ID and distinct RGB DTO layouts; malformed member identities refuse writes",
+      "native exact-typed bindings and all conversion instruction pins",
+      "UI thread request admission and exact SettingsHandlers worker owner",
+      "queue registration and resident pending request",
+      "delayed stock enum/current events read final transaction values",
+      "completion UI event refresh",
+      "4096 total native queue subscriptions accepted for both bridges; excess and nonterminating chains refuse writes",
+      "policy/NaN/Inf/zero/oversize gains",
+      "negative conversion results never treated as success",
+      "backup precedes every native setter and original gain not clamped",
+      "unstable reads/exceptions/changed preflight refuse writes",
+      "500ms write spacing",
+      "native rollback preserves selected C1/C2 and C3",
+      "unknown partial event delivery and failed rollback hold prohibit another apply",
+      "reentrancy and duplicate pending request"
+    ],
+    "sources_sha256": {
+      "backend.cpp": "8100533bb749d16c60c9537e9d8aa4097c115e5322600141d66fc2ac41a70d67",
+      "backend.h": "2d5ba2fe898817c9f31e6a8152f7ab9b7dad3b9d80215ce655a930f589370f88",
+      "backend_pins.h": "232816ec6a7add0953a2192ad1501b57a53bae02d43ab8e558d16c962ae0a446",
+      "test_backend.cpp": "b76d9fc0fe8aee091d326fd10d30e23665dae652dc8384d228454600f5ef70c8",
+      "check_backend.py": "bf1a5903baa5b21b973e7dfed4badd3e74a21ebe7d29234125133b21f228b457",
+      "conversion_pins.h": "c42e44ea77c4c10f0f0579a826864c84141c04cc22ed1ac5940b876c55242ffd",
+      "backup.h": "c64e16c863b59beceb9b8203c176e8659046668e6152fbc88f713c6590979fdd"
+    }
+  },
+  "linked_runtime_pin_check": {
+    "result": "PASS",
+    "input": "P1Linux_RatioMask_JPEG_7.00.18.bin",
+    "sha256": "3581c686ea5717dfacf0ede8d08f9f3a1ad954d890fe2727d901ea66d033a925",
+    "backend_windows": [
+      {
+        "name": "ui_ctor_bindings",
+        "va": "0x595bf0",
+        "bytes": 312
+      },
+      {
+        "name": "enum_ui_ctor_layout",
+        "va": "0x597e08",
+        "bytes": 256
+      },
+      {
+        "name": "rgb_ui_ctor_layout",
+        "va": "0x598234",
+        "bytes": 200
+      },
+      {
+        "name": "raw_container_ctor",
+        "va": "0x57ec34",
+        "bytes": 312
+      },
+      {
+        "name": "default_rgb_initializer",
+        "va": "0x580280",
+        "bytes": 108
+      },
+      {
+        "name": "default_rgb_ctor",
+        "va": "0x48d8dc",
+        "bytes": 68
+      },
+      {
+        "name": "processor_ctor",
+        "va": "0x7e1fe4",
+        "bytes": 120
+      },
+      {
+        "name": "enum_getter",
+        "va": "0x503768",
+        "bytes": 52
+      },
+      {
+        "name": "enum_setter",
+        "va": "0x50385c",
+        "bytes": 128
+      },
+      {
+        "name": "rgb_get_adapter",
+        "va": "0x6a8c84",
+        "bytes": 100
+      },
+      {
+        "name": "rgb_set_adapter",
+        "va": "0x6a8ce8",
+        "bytes": 92
+      },
+      {
+        "name": "rgb_typed_getter",
+        "va": "0x52147c",
+        "bytes": 128
+      },
+      {
+        "name": "rgb_typed_setter",
+        "va": "0x50379c",
+        "bytes": 192
+      },
+      {
+        "name": "custom_handler_ctor",
+        "va": "0x6a8734",
+        "bytes": 284
+      },
+      {
+        "name": "custom_handler_callback_a",
+        "va": "0x6a8850",
+        "bytes": 512
+      },
+      {
+        "name": "custom_handler_callback_b",
+        "va": "0x6a8a50",
+        "bytes": 512
+      },
+      {
+        "name": "custom_handler_callback_c",
+        "va": "0x6a8c50",
+        "bytes": 52
+      },
+      {
+        "name": "current_thread",
+        "va": "0x710b0c",
+        "bytes": 20
+      },
+      {
+        "name": "thread_tls",
+        "va": "0x713f60",
+        "bytes": 20
+      },
+      {
+        "name": "enum_storage_registration",
+        "va": "0x6a60c4",
+        "bytes": 32
+      },
+      {
+        "name": "custom3_storage_registration",
+        "va": "0x6a6148",
+        "bytes": 32
+      },
+      {
+        "name": "storage_registration",
+        "va": "0x717d94",
+        "bytes": 64
+      },
+      {
+        "name": "storage_event_callback",
+        "va": "0x718178",
+        "bytes": 64
+      },
+      {
+        "name": "storage_write",
+        "va": "0x7183e8",
+        "bytes": 68
+      },
+      {
+        "name": "storage_limiter",
+        "va": "0x718468",
+        "bytes": 64
+      },
+      {
+        "name": "queue_vt",
+        "va": "0xb91f48",
+        "bytes": 32
+      },
+      {
+        "name": "raw_container_vt",
+        "va": "0xbb19d8",
+        "bytes": 32
+      },
+      {
+        "name": "ui_container_vt",
+        "va": "0xbb98e0",
+        "bytes": 32
+      },
+      {
+        "name": "enum_ui_vt",
+        "va": "0xbbb8c8",
+        "bytes": 80
+      },
+      {
+        "name": "rgb_ui_vt",
+        "va": "0xbbb510",
+        "bytes": 80
+      },
+      {
+        "name": "enum_raw_vt",
+        "va": "0xbb3f58",
+        "bytes": 80
+      },
+      {
+        "name": "rgb_raw_vt",
+        "va": "0xbb3db8",
+        "bytes": 80
+      },
+      {
+        "name": "queue_rtti",
+        "va": "0xb920c8",
+        "bytes": 24
+      },
+      {
+        "name": "queue_name",
+        "va": "0xb920e0",
+        "bytes": 20
+      },
+      {
+        "name": "event_construct",
+        "va": "0x70f12c",
+        "bytes": 220
+      },
+      {
+        "name": "event_notify",
+        "va": "0x70f2f8",
+        "bytes": 492
+      },
+      {
+        "name": "observer_construct",
+        "va": "0x70fe3c",
+        "bytes": 68
+      },
+      {
+        "name": "observer_subscribe",
+        "va": "0x70fed8",
+        "bytes": 48
+      },
+      {
+        "name": "queue_registration",
+        "va": "0x710060",
+        "bytes": 252
+      },
+      {
+        "name": "listener_notify",
+        "va": "0x710820",
+        "bytes": 68
+      },
+      {
+        "name": "queue_enqueue",
+        "va": "0x713c6c",
+        "bytes": 212
+      },
+      {
+        "name": "queue_mutex_lock",
+        "va": "0x71242c",
+        "bytes": 56
+      },
+      {
+        "name": "queue_mutex_lock_thunk",
+        "va": "0x7123d8",
+        "bytes": 28
+      },
+      {
+        "name": "queue_mutex_lock_impl",
+        "va": "0x712324",
+        "bytes": 60
+      },
+      {
+        "name": "queue_mutex_active",
+        "va": "0x712000",
+        "bytes": 28
+      },
+      {
+        "name": "pthread_lock_plt",
+        "va": "0x40aae0",
+        "bytes": 16
+      },
+      {
+        "name": "pthread_unlock_plt",
+        "va": "0x40a730",
+        "bytes": 16
+      },
+      {
+        "name": "settings_queue_vt",
+        "va": "0xc23b98",
+        "bytes": 24
+      },
+      {
+        "name": "event_vt",
+        "va": "0xc237a0",
+        "bytes": 48
+      },
+      {
+        "name": "observer_rtti",
+        "va": "0xc23ab0",
+        "bytes": 16
+      },
+      {
+        "name": "listener_node_vt",
+        "va": "0xc23cb8",
+        "bytes": 24
+      },
+      {
+        "name": "handler_vt",
+        "va": "0xc04970",
+        "bytes": 24
+      },
+      {
+        "name": "settings_queue_startup",
+        "va": "0x41c054",
+        "bytes": 48
+      },
+      {
+        "name": "settings_queue_name",
+        "va": "0x9f4918",
+        "bytes": 17
+      },
+      {
+        "name": "replay_picker_result_handle",
+        "va": "0x48dbd4",
+        "bytes": 24
+      },
+      {
+        "name": "replay_picker_valid_branch",
+        "va": "0x50262c",
+        "bytes": 64
+      },
+      {
+        "name": "replay_picker_result_copy",
+        "va": "0x502670",
+        "bytes": 80
+      },
+      {
+        "name": "lv_picker_completion_event",
+        "va": "0x51cdd4",
+        "bytes": 132
+      },
+      {
+        "name": "lv_picker_result_and_autosave",
+        "va": "0x51ce5c",
+        "bytes": 60
+      }
+    ],
+    "conversion_word_pins": [
+      "0x7e1fe4",
+      "0x7e1ff8",
+      "0x7e2038",
+      "0x7e2044",
+      "0x7e7904",
+      "0x7e791c",
+      "0x7e7940",
+      "0x7e794c",
+      "0x7e2d6c",
+      "0x7e2da0",
+      "0x7e2e4c",
+      "0x7e2e60",
+      "0x7e2f44",
+      "0x7e2f80",
+      "0x7e2fa4",
+      "0x44d1e8",
+      "0x44d20c",
+      "0x44dce0",
+      "0x44dcec",
+      "0x7e2a30",
+      "0x7e2a40",
+      "0x7e2cbc",
+      "0x7e2d3c",
+      "0x7e2d54",
+      "0x7e205c",
+      "0x7e2068",
+      "0x7e206c",
+      "0x7e2a18",
+      "0x7e2a20"
+    ],
+    "unadjusted_runtime_bytes": true,
+    "registered_hook_overlap": "no linked patch changes any backend/conversion runtime pin",
+    "device_accessed": false
+  }
+}

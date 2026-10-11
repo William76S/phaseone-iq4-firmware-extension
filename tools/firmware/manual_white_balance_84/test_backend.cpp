@@ -191,7 +191,7 @@ void fixture(unsigned handler_nodes=0,unsigned ui_nodes=0,bool cycle=false){
                            (uintptr_t)ui+0x3e8,(uintptr_t)ui+0x4c8,(uintptr_t)ui+0x5a8);
     assert(ui_ctors==1&&processor_ctors==1);
 }
-int apply(int k=6500,int t=5){
+int apply(int k=6500,int t=50){
     int status=iq4_manual_wb_apply_84(k,t);if(status!=2)return status;
     assert(iq4_manual_wb_status_84()==2);drain(0);status=iq4_manual_wb_status_84();
     if(pending[1])drain(1);return status;
@@ -246,12 +246,12 @@ extern "C" uintptr_t iq4_manual_wb_backend_test_target_84(uintptr_t address){
 extern "C" uint64_t iq4_manual_wb_backend_test_clock_84(void){return tick;}
 extern "C" void iq4_manual_wb_refresh_ui_84(void){assert(owner==(uintptr_t)queue);++refreshes;}
 extern "C" int iq4_manual_wb_values_valid_84(const Iq4ManualWbValues84 *v){
-    return v&&v->kelvin>=2500&&v->kelvin<=10000&&v->kelvin%100==0&&v->tint>=-30&&v->tint<=30?1:0;
+    return v&&v->kelvin>=2500&&v->kelvin<=10000&&v->kelvin%10==0&&v->tint_tenths>=-300&&v->tint_tenths<=300?1:0;
 }
 extern "C" int iq4_manual_wb_forward_84(uintptr_t ctx,int32_t k,int32_t t,float out[3]){
     assert(ctx==(uintptr_t)processor);
     if(forward_status!=1)return forward_status;
-    float rgb[3]={float(k)/2500,1,float(t)/100+1};
+    float rgb[3]={float(k)/2500,1,float(t)/1000+1};
     if(invalid_forward==1)rgb[0]=NAN;
     if(invalid_forward==2)rgb[1]=0;
     if(invalid_forward==3)rgb[2]=8.001f;
@@ -259,7 +259,7 @@ extern "C" int iq4_manual_wb_forward_84(uintptr_t ctx,int32_t k,int32_t t,float 
 }
 extern "C" int iq4_manual_wb_inverse_84(uintptr_t ctx,const float rgb[3],int32_t *k,int32_t *t){
     assert(ctx==(uintptr_t)processor);if(inverse_status!=1)return inverse_status;
-    *k=int32_t(roundf(rgb[0]*25))*100;*t=int32_t(roundf((rgb[2]-1)*100));return 1;
+    *k=int32_t(roundf(rgb[0]*250))*10;*t=int32_t(roundf((rgb[2]-1)*1000));return 1;
 }
 extern "C" int iq4_manual_wb_backup_84(const Iq4ManualWbBackup84 *b){
     ++backups;mark('B');saved=*b;
@@ -310,14 +310,22 @@ int main(){
     fixture();Rgb original_active=active(),original_c3=c3();
     const EnumUiDto dto=get<EnumUiDto>(ui,offsetof(UiWbPrefix,mode));
     assert(dto.metadata==0xf51fb8&&dto.count==9&&dto.id==107&&get<uint32_t>(ui,0x18)==0xf51fb8);
-    assert(iq4_manual_wb_get_84(&k,&t)==1&&k==6000&&t==5&&setters==0&&backups==0);
+    assert(iq4_manual_wb_get_84(&k,&t)==1&&k==6000&&t==50&&setters==0&&backups==0);
     assert(apply()==1&&mode()==7&&equal(active(),c3()));
     assert(saved.mode==1&&!memcmp(saved.active,&original_active,12)&&!memcmp(saved.custom3,&original_c3,12));
     assert(order_len==4&&!memcmp(order,"BMAC",4)&&setters==3&&backups==1&&refreshes==1);
     assert(apply()==IQ4_MANUAL_WB_RATE_BACKEND84&&setters==3);
-    tick+=500000000ull;assert(apply(7000,-10)==1&&setters==6);
+    tick+=500000000ull;assert(apply(7000,-100)==1&&setters==6);
 
-    fixture();for(auto invalid:{std::pair<int,int>(2499,0),{10100,0},{6550,0},{6500,-31},{6500,31}}){
+    // Fine values survive the worker request and exact RGB-backed readback.
+    fixture();assert(apply(5510,-1)==1);inverse_status=-1;
+    assert(iq4_manual_wb_get_84(&k,&t)==1&&k==5510&&t==-1);
+    // An external C3 edit invalidates the exact-draft cache; never stale values.
+    put(raw,0x478,Rgb{2.4f,1.0f,1.05f});
+    assert(iq4_manual_wb_get_84(&k,&t)==IQ4_MANUAL_WB_CONVERSION_BACKEND84);
+    inverse_status=1;assert(iq4_manual_wb_get_84(&k,&t)==1&&k==6000&&t==50);
+
+    fixture();for(auto invalid:{std::pair<int,int>(2499,0),{10100,0},{6551,0},{6500,-301},{6500,301}}){
         assert(apply(invalid.first,invalid.second)==IQ4_MANUAL_WB_VALUE_BACKEND84);}
     assert(!setters&&!backups);
     for(int result:{0,-1,-2,-3}){fixture();forward_status=result;assert(apply()==IQ4_MANUAL_WB_CONVERSION_BACKEND84&&!setters&&!backups);}

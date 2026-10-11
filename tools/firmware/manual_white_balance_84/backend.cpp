@@ -24,6 +24,8 @@ constexpr uintptr_t rgb_get=0x6a8c84, rgb_set=0x6a8ce8, current_thread=0x710b0c;
 struct Binding { uintptr_t ui,raw,processor,helper,queue,handler,handler_queue; unsigned invalid,hold,busy; uint64_t last_write; };
 static Binding binding;
 struct Pick { Iq4WbReadout88 value; uint32_t origin; int status; };
+struct Applied { Iq4ManualWbValues84 values; Rgb rgb; bool valid; };
+static Applied last_applied; // Protected by Guard; exact draft only while C3 RGB agrees.
 static Pick last_pick; // UI-owner RAM only. Never inferred from C1/C2/C3 at boot.
 struct NativeObserver {const uintptr_t *vt;uintptr_t queue;const char *name;void *extension;};
 struct Wake {alignas(16) unsigned char event[0xb8];NativeObserver observer;uintptr_t table[5];uintptr_t queue;unsigned attempted,ready;};
@@ -247,6 +249,10 @@ extern "C" int iq4_manual_wb_get_84(int32_t *kelvin,int32_t *tint) {
     try {
         int g=gate();if(g!=1)return g;
         Rgb rgb;if(!get_rgb(binding.ui+0x5a8,&rgb)||!new_rgb(rgb))return IQ4_MANUAL_WB_VALUE_BACKEND84;
+        if(last_applied.valid && same_rgb(rgb,last_applied.rgb)) {
+            *kelvin=last_applied.values.kelvin;*tint=last_applied.values.tint_tenths;return 1;
+        }
+        last_applied.valid=false;
         int32_t k,t;
         if(iq4_manual_wb_inverse_84(binding.processor,&rgb.r,&k,&t)!=1)return IQ4_MANUAL_WB_CONVERSION_BACKEND84;
         Iq4ManualWbValues84 values{k,t};
@@ -293,6 +299,7 @@ static int commit(int32_t kelvin,int32_t tint) {
         set_rgb(binding.ui+0x308,rgb);
         set_rgb(binding.ui+0x5a8,rgb);
         if(!verify(7,rgb,rgb))return rollback(before);
+        last_applied={values,rgb,true};
         return 1;
     } catch (...) {return wrote?rollback(before):IQ4_MANUAL_WB_NATIVE_BACKEND84;}
 }
@@ -393,5 +400,5 @@ extern "C" int iq4_manual_wb_last_pick_88(Iq4WbReadout88 *out,uint32_t *origin) 
     } catch(...) {return IQ4_MANUAL_WB_NATIVE_BACKEND84;}
 }
 #ifdef IQ4_MANUAL_WB_BACKEND_HOST84
-extern "C" void iq4_manual_wb_backend_reset_test_84(void) {memset(&binding,0,sizeof binding);memset(&wake,0,sizeof wake);memset(&ui_wake,0,sizeof ui_wake);memset(&request,0,sizeof request);memset(&last_pick,0,sizeof last_pick);}
+extern "C" void iq4_manual_wb_backend_reset_test_84(void) {memset(&binding,0,sizeof binding);memset(&wake,0,sizeof wake);memset(&ui_wake,0,sizeof ui_wake);memset(&request,0,sizeof request);memset(&last_pick,0,sizeof last_pick);memset(&last_applied,0,sizeof last_applied);}
 #endif

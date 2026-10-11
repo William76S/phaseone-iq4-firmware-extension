@@ -1,5 +1,11 @@
 # Manual white balance native backend
 
+Since7.0.18, integer tint arguments/results are tenths (1 means0.1), bounded
+to−300…300. The RGB preset and original backup formats are unchanged. A
+Guard-protected last-applied cache returns the exact draft only while C3 RGB
+still matches; external changes invalidate it and use the native inverse.
+It is process RAM, not a new persisted calibration or preset file.
+
 The backend edits the original Custom3 WB slot through the stock typed property
 interfaces. It preserves the first original mode/current RGB/Custom3 snapshot
 using the separate backup module before any WB setter. Kelvin/tint conversion

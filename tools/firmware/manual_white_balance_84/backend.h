@@ -29,7 +29,9 @@ void iq4_manual_wb_handler_84(uintptr_t handler, uintptr_t queue, uintptr_t mode
                             uintptr_t active, uintptr_t custom1,
                             uintptr_t custom2, uintptr_t custom3);
 
-/* Original UI configurator thread only. get decodes the saved Custom3 slot into
+/* Tint arguments/results are fixed-point tenths (1 = 0.1), range -300..300.
+ * Original UI configurator thread only. get returns the exact last applied draft
+ * while the saved C3 RGB matches; otherwise it decodes the saved Custom3 slot into
  * a UI approximation, without changing the selected WB mode or any property.
  * Only status == 1 is success. Failure leaves both output arguments unchanged. */
 int iq4_manual_wb_get_84(int32_t *kelvin, int32_t *tint);

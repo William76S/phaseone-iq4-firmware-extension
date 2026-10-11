@@ -20,7 +20,7 @@ static bool current_ok=true,throw_append=false,bad_pins=false;
 static unsigned bridge_failure;
 static int get_result=1,apply_result=1,available_result=1,backend_status=1;
 static int pick_result;static Iq4WbReadout88 pick_value={5355,-3};static uint32_t pick_origin=1;
-static int32_t camera_k=5500,camera_t=-2,last_k,last_t;
+static int32_t camera_k=5500,camera_t=-20,last_k,last_t;
 static void *host_q,*host_m,*host_style,*host_font,*host_images;
 static unsigned steppers,autosave_count,enum_reads;
 static const Rect *last_clip;
@@ -73,7 +73,7 @@ extern "C" int iq4_manual_wb_get_84(int32_t *k,int32_t *t) {if(get_result==1){*k
 extern "C" int iq4_manual_wb_available_84(void) {return available_result;}
 extern "C" int iq4_manual_wb_status_84(void) {return backend_status;}
 extern "C" int iq4_manual_wb_apply_84(int32_t k,int32_t t) {++backend_applies;last_k=k;last_t=t;if(apply_result==1){camera_k=k;camera_t=t;}if(apply_result==2)backend_status=2;return apply_result;}
-extern "C" int iq4_manual_wb_values_valid_84(const Iq4ManualWbValues84 *v) {return v&&v->kelvin>=2500&&v->kelvin<=10000&&v->kelvin%100==0&&v->tint>=-30&&v->tint<=30;}
+extern "C" int iq4_manual_wb_values_valid_84(const Iq4ManualWbValues84 *v) {return v&&v->kelvin>=2500&&v->kelvin<=10000&&v->kelvin%10==0&&v->tint_tenths>=-300&&v->tint_tenths<=300;}
 extern "C" void ui84_host_numeric_ctor(void *p,const char *name,void *m,uint32_t id,void *a,bool b) {
     assert(!strcmp(name,"ManualWB84")&&m==host_m&&id==1260&&b);++constructs;
     memory(p,0,0xba5f60);memory(p,0xb0,(uintptr_t)m);memory(p,0xd8,(uintptr_t)make(0xa0));memory(p,0x108,(uintptr_t)a);void *title=make(0xa8);memory(p,0xe0,(uintptr_t)title);u32(title,0x88,id);
@@ -163,7 +163,7 @@ static void protocol() {
     picker_protocol();
     void *o0,*o1;void *p0=parent(&o0),*p1=parent(&o1);
     iq4_manual_wb_append_lv_84(p0,o0);iq4_manual_wb_append_iq_84(p1,o1);
-    assert(stock_appends==2&&own_appends==18&&trees[0].menu&&trees[1].menu&&trees[0].menu!=trees[1].menu);
+    assert(stock_appends==2&&own_appends==36&&trees[0].menu&&trees[1].menu&&trees[0].menu!=trees[1].menu);
     assert(children(p0)==5&&children(p1)==5); /* Three native rows, Manual and last-pick readout. */
     assert(at((void*)at(p0,0x38),0x18)==(uintptr_t)trees[0].pick_menu);
     assert(val32(trees[0].menu,0x14)==1260&&text_value(trees[0].menu,true)=="Manual");
@@ -182,7 +182,7 @@ static void protocol() {
     pick_result=-4;assert(text_value(trees[0].pick_menu)=="Unavailable");
     assert(text_value(trees[1].pick_items[PickTemperature])=="--");pick_result=0;
     assert(text_value(trees[0].menu)=="Edit values");assert(backend_applies==0);
-    assert(text_value(trees[1].items[Temperature])=="5500 K"&&text_value(trees[0].items[Tint])=="-2");
+    assert(text_value(trees[1].items[Temperature])=="5500 K"&&text_value(trees[0].items[Tint])=="-2.0");
     assert(action(trees[0].items[Temperature])==0&&shows==1&&constructs==1);
     assert(backend_applies==0&&at(numeric[0].label,0x80)==(uintptr_t)numeric[0].value);
     assert(steppers==1&&val32(numeric[0].label,0x9c)==5); // Font 0 cannot draw.
@@ -199,16 +199,51 @@ static void protocol() {
     assert(text_value(trees[1].items[Temperature])=="5600 K");
     numeric_step(0,INT32_MAX);assert(draft.kelvin==10000);numeric_step(0,INT32_MIN);assert(draft.kelvin==2500);
     const auto before=blocks.size();action(trees[0].items[Temperature]);assert(shows==1&&blocks.size()==before);close_dialogs();
-    action(trees[1].items[Tint]);numeric_step(1,INT32_MAX);assert(draft.tint==30);numeric_step(1,INT32_MIN);assert(draft.tint==-30);close_dialogs();
-    numeric_step(1,1);assert(draft.tint==-29&&backend_applies==0);
-    action(trees[1].items[Apply]);assert(backend_applies==1&&last_k==2500&&last_t==-29);
+    action(trees[1].items[Tint]);numeric_step(1,INT32_MAX);assert(draft.tint_tenths==300);numeric_step(1,INT32_MIN);assert(draft.tint_tenths==-300);close_dialogs();
+    numeric_step(1,1);assert(draft.tint_tenths==-290&&backend_applies==0);
+    action(trees[1].items[Apply]);assert(backend_applies==1&&last_k==2500&&last_t==-290);
     assert(text_value(trees[0].items[Apply])=="Applied");
+    // Both native entry trees share choices, but never share owned widgets.
+    for(unsigned a=0;a<StepAxes;++a) {
+        assert(trees[0].step_axes[a]!=trees[1].step_axes[a]);
+        assert(children(trees[0].step_axes[a])==3);
+        assert(text_value(trees[1].step_items[a][2])=="Selected");
+    }
+    assert(children(trees[0].menu)==4&&children(trees[0].step_menu)==2);
+    assert(val32(trees[0].step_menu,0x14)==1262);
+    assert(val32(trees[0].step_axes[0],0x14)==1263&&val32(trees[1].step_axes[1],0x14)==1264);
+    const auto before_step_applies=backend_applies;
+    for(unsigned a=0;a<StepAxes;++a)for(unsigned c=0;c<StepChoices;++c) {
+        const auto old=draft;
+        assert(action(trees[0].step_items[a][c])==1);
+        assert(draft.kelvin==old.kelvin&&draft.tint_tenths==old.tint_tenths);
+        assert(text_value(trees[1].step_items[a][c])=="Selected");
+        draft={5500,0};draft_dirty=1;status=Edit;
+        numeric_step(a,1);
+        assert(a==0?draft.kelvin==5500+step_values[a][c]:draft.tint_tenths==step_values[a][c]);
+        numeric_step(a,-2);
+        assert(a==0?draft.kelvin==5500-step_values[a][c]:draft.tint_tenths==-step_values[a][c]);
+        if(a==1&&c==0)assert(text_value(trees[1].items[Tint])=="-0.1");
+        numeric_step(a,INT32_MAX);
+        assert(a==0?draft.kelvin==10000:draft.tint_tenths==300);
+        numeric_step(a,INT32_MIN);
+        assert(a==0?draft.kelvin==2500:draft.tint_tenths==-300);
+    }
+    assert(backend_applies==before_step_applies);
+    // Swapping increment does not snap a 5510 K / -0.1 draft to a coarse grid.
+    draft={5510,-1};draft_dirty=1;status=Applying;
+    assert(action(trees[0].step_items[0][0])==0&&selected_step[0]==2);
+    status=Edit;current_ok=false;
+    assert(action(trees[0].step_items[0][0])==0&&selected_step[0]==2);
+    current_ok=true;action(trees[0].step_items[0][0]);
+    assert(draft.kelvin==5510&&draft.tint_tenths==-1&&selected_step[0]==0);
+    selected_step[0]=selected_step[1]=2;draft={2500,-290};
     apply_result=IQ4_MANUAL_WB_RATE_BACKEND84;action(trees[0].items[Apply]);assert(backend_applies==2);
     assert(text_value(trees[0].menu)=="Could not apply white balance");
-    const auto count=backend_applies;current_ok=false;action(trees[1].items[Apply]);numeric_step(1,1);assert(backend_applies==count&&draft.tint==-29);current_ok=true;
+    const auto count=backend_applies;current_ok=false;action(trees[1].items[Apply]);numeric_step(1,1);assert(backend_applies==count&&draft.tint_tenths==-290);current_ok=true;
     unsigned app=own_appends;iq4_manual_wb_append_lv_84(p0,o0);assert(stock_appends==3&&own_appends==app);
     throw_append=true;bool threw=false;try{iq4_manual_wb_append_iq_84(p1,o1);}catch(const std::runtime_error&){threw=true;}assert(threw);throw_append=false;
-    draft_dirty=0;get_result=-4;available_result=1;assert(refresh_draft()&&draft_dirty&&draft.kelvin==5000&&draft.tint==0&&status==Edit);assert(backend_applies==count);
+    draft_dirty=0;get_result=-4;available_result=1;assert(refresh_draft()&&draft_dirty&&draft.kelvin==5000&&draft.tint_tenths==0&&status==Edit);assert(backend_applies==count);
     draft_dirty=0;available_result=-4;assert(!refresh_draft()&&!draft_valid&&status==Unavailable);action(trees[0].items[Temperature]);assert(backend_applies==count);
     draft_dirty=0;get_result=1;available_result=1;assert(refresh_draft());
     draft.kelvin=5001;draft_valid=1;draft_dirty=1;
@@ -217,9 +252,9 @@ static void protocol() {
     apply_result=IQ4_MANUAL_WB_PENDING84;action(trees[0].items[Apply]);assert(backend_applies==count+1&&status==Applying);
     assert(text_value(trees[1].items[Apply])=="Applying...");
     assert(((uint32_t(*)(void*))at((void*)at(trees[0].items[Apply]),0x60))(trees[0].items[Apply])==0);
-    const auto pending_k=draft.kelvin,pending_t=draft.tint;const auto pending_shows=shows;
+    const auto pending_k=draft.kelvin,pending_t=draft.tint_tenths;const auto pending_shows=shows;
     action(trees[1].items[Apply]);action(trees[0].items[Temperature]);numeric_step(0,1);
-    assert(backend_applies==count+1&&shows==pending_shows&&draft.kelvin==pending_k&&draft.tint==pending_t);
+    assert(backend_applies==count+1&&shows==pending_shows&&draft.kelvin==pending_k&&draft.tint_tenths==pending_t);
     current_ok=false;iq4_manual_wb_refresh_ui_84();assert(status==Applying&&notifications==0);current_ok=true;
     iq4_manual_wb_refresh_ui_84();assert(status==Applying&&notifications==2);
     backend_status=1;camera_k=last_k;camera_t=last_t;iq4_manual_wb_refresh_ui_84();assert(status==Applied&&notifications==4);

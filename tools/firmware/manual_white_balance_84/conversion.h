@@ -19,14 +19,14 @@ enum Iq4ManualWbStatus84 {
 enum {
     IQ4_MANUAL_WB_MIN_K84 = 2500,
     IQ4_MANUAL_WB_MAX_K84 = 10000,
-    IQ4_MANUAL_WB_K_STEP84 = 100,
-    IQ4_MANUAL_WB_MIN_TINT84 = -30,
-    IQ4_MANUAL_WB_MAX_TINT84 = 30
+    IQ4_MANUAL_WB_K_STEP84 = 10,
+    IQ4_MANUAL_WB_MIN_TINT84 = -300,
+    IQ4_MANUAL_WB_MAX_TINT84 = 300
 };
 
 typedef struct Iq4ManualWbValues84 {
     int32_t kelvin;
-    int32_t tint;
+    int32_t tint_tenths; /* fixed point: 1 = 0.1 tint, range -300..300 */
 } Iq4ManualWbValues84;
 
 typedef struct Iq4ManualWbRgb84 {
@@ -36,7 +36,7 @@ typedef struct Iq4ManualWbRgb84 {
 } Iq4ManualWbRgb84;
 
 /* Read-only inverse result: native Kelvin and one decimal tint, not rounded
- * to the manual editor's 100 K / integer grid. Still a model approximation. */
+ * to the manual editor's 10 K grid. Still a model approximation. */
 typedef struct Iq4WbReadout88 { int32_t kelvin, tint_tenths; } Iq4WbReadout88;
 
 /* A single read snapshots the initialized source fields before conversion.
@@ -69,7 +69,7 @@ int iq4_manual_wb_encode_84(const Iq4ManualWbSource84 *source,
                           const Iq4ManualWbNativePorts84 *ports,
                           const Iq4ManualWbValues84 *values,
                           Iq4ManualWbRgb84 *out);
-/* Decoding returns a nearest 100K/one-tint-unit UI approximation only if it is
+/* Decoding returns a nearest 10K/0.1-tint-unit UI approximation only if it is
  * in policy range. Native inverse is approximate, especially at node junctions.
  * Failure leaves out unchanged; no setting is written or clamped. */
 int iq4_manual_wb_decode_84(const Iq4ManualWbSource84 *source,
@@ -83,7 +83,8 @@ int iq4_manual_wb_readout_88(uintptr_t stock_processor,
                            const Iq4ManualWbRgb84 *rgb, Iq4WbReadout88 *out);
 
 /* Production convenience APIs; callers must gate stock identity and processor
- * ownership first. Arrays use original property order R,G,B. */
+ * ownership first. Arrays use original property order R,G,B.
+ * All integer tint arguments/results use tenths, not whole tint units. */
 int iq4_manual_wb_supported_84(uintptr_t stock_processor);
 int iq4_manual_wb_forward_84(uintptr_t stock_processor, int32_t kelvin,
                            int32_t tint, float rgb[3]);

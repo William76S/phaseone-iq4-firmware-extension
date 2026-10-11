@@ -4,6 +4,10 @@
 
 ## 当前候选
 
+**7.0.18 · 2026-10-12**，P1Linux/IQ7.00.18、System9.00.18。手动白平衡新增“步进”子菜单：色温10／50／100 K，色调0.1／0.5／1；两个原WB入口各有独立UI对象，共用步进及草稿。默认100 K／1，步进选择仅保留本次开机。全部整型色调接口自此采用十分之一单位，范围−300…300；原厂RGB及备份格式不变。成功Apply后仅在C3 RGB一致时返回精确草稿，避免逆换算漂移。当前未连接相机，设备小步进和显示待验收。
+
+以下是保留的7.0.17吸管说明：
+
 **7.0.17 · 2026-10-12**，P1Linux/IQ7.00.17、System9.00.17。新增原WB设置的“选择时：当前值获取 / Pick: Get current values”。两个菜单树各有自己的只读子页，共享上次取样RAM记录。原厂LV完成事件取专用RawWb+0x4a8的HFA返回，回放完成事件在原shared handle释放前复制有效RGB。自动保存Off也记录；不新增属性setter、队列通知或文件写入。使用原厂局部转换器，Kelvin保留整数，tint显示一位小数；这是模型近似，不是测色仪读数。重启显示尚未取样，不用Manual草稿或预设冒充。见[接口及状态](analysis/firmware/wb_pick_readout_88/README.md)。本版无相机访问；下一步分别验证LV/回放取样、自动保存Off/C1/C2、预设切换后的记录稳定和中英文。保留所有7.0.16修复。
 
 以下为保留的7.0.16说明：
@@ -26,9 +30,9 @@
 
 `tools/firmware/manual_white_balance_84/`分转换、后端、UI、备份四对象；用 `python3 tools/repro/navigate.py --feature manual-white-balance` 读取当前recipe/hook/正式测试，不照搬阶段号作为版本。
 
-- 原厂两个WB设置树共用数据，但不能把同一控件挂两个父节点。LV与IQ Settings各有resident子页，共用草稿。2500–10000 K/100 K，色调−30～+30/1；数值编辑不写设置，Apply才提交。Custom3选项名称Manual／手动，当前模式与选择网格显示K。
+- 原厂两个WB设置树共用数据，但不能把同一控件挂两个父节点。LV与IQ Settings各有resident子页，共用草稿。2500–10000 K/10、50、100 K，色调−30～+30/0.1、0.5、1；数值编辑不写设置，Apply才提交。Custom3选项名称Manual／手动，当前模式与选择网格显示K。
 - 三个原厂构造hook捕获UI/raw settings、初始化转换器和WbCustomHandler的原厂SettingsHandlers队列。原厂WB通知异步入队；整个typed enum/current/Custom3事务必须在该队列运行，然后经独立UI队列刷新。Apply返回2是pending，最终1只证明RAM读回；没有存储ACK。
-- 转换只使用原厂传感器表、现有R/B因子和独立局部上下文；native tint=界面值×−0.001。单色／未知/数值失效拒绝。逆转换只给最近100 K/整数色调近似；原值无法显示时可提供明确未应用5000 K/0草稿，不自动提交。
+- 转换只使用原厂传感器表、现有R/B因子和独立局部上下文；native tint=界面值×−0.001。单色／未知/数值失效拒绝。逆转换只给最近10 K/0.1色调近似；原值无法显示时可提供明确未应用5000 K/0草稿，不自动提交。
 - 首次setter前必须原子保存原模式/current/C3的44字节私有快照；有效原件不覆盖、真实UBIFS/目录/inode验证、文件和目录sync必须成功。partial notification、回滚未知等sticky hold拒绝后续写入。Custom1/2状态保持包含在延迟回调fixture中。
 - 原厂LV/JPEG/新拍IIQ拍摄WB消费者已静态追踪，但未实机执行。RAW像素、校准、位深、Black Ref、压缩保留。不要把host RGB算法替身或队列fixture当相机图像/持久验收。
 

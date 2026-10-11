@@ -331,7 +331,7 @@
       "id": "manual-white-balance",
       "title": "Manual white balance using factory Custom 3",
       "scope": "production",
-      "summary": "Shared Manual/K setting and read-only last eyedropper temperature/tint in the existing LV and IQ WB menus; native settings handler queue for Apply, exact picker completion calls for observation.",
+      "summary": "Manual/K white balance with selectable 10/50/100 K and 0.1/0.5/1 tint steps, plus read-only last eyedropper values in both native WB menus.",
       "sources": [
         "tools/firmware/manual_white_balance_84/backend.cpp",
         "tools/firmware/manual_white_balance_84/conversion.cpp",
@@ -369,7 +369,8 @@
         "Custom3 is repurposed; Custom1/2 remain factory slots. Original values are preserved in an immutable private sidecar before the first write.",
         "Applied verifies RAM only. Native storage has no acknowledgement in these setters; restart persistence and LV/JPEG/as-shot RAW behavior require device acceptance.",
         "Color sensor tables only; unsupported or monochrome sources fail closed. Tint uses the factory displacement scale, not an asserted match to another vendor.",
-        "Eyedropper readout is a factory-model approximation, cached only for the current boot; real LV/replay event and display acceptance pending."
+        "Eyedropper readout is a factory-model approximation, cached only for the current boot; real LV/replay event and display acceptance pending.",
+        "Step selections are RAM-only and reset to100 K/1 on restart. Integer tint API values are tenths since7.0.18; legacy RGB presets and backup format are unchanged."
       ]
     },
     {

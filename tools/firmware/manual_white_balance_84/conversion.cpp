@@ -113,7 +113,7 @@ extern "C" int iq4_manual_wb_values_valid_84(const Iq4ManualWbValues84 *values) 
     return values && values->kelvin >= IQ4_MANUAL_WB_MIN_K84 &&
         values->kelvin <= IQ4_MANUAL_WB_MAX_K84 &&
         (values->kelvin - IQ4_MANUAL_WB_MIN_K84) % IQ4_MANUAL_WB_K_STEP84 == 0 &&
-        values->tint >= IQ4_MANUAL_WB_MIN_TINT84 && values->tint <= IQ4_MANUAL_WB_MAX_TINT84;
+        values->tint_tenths >= IQ4_MANUAL_WB_MIN_TINT84 && values->tint_tenths <= IQ4_MANUAL_WB_MAX_TINT84;
 }
 
 extern "C" int iq4_manual_wb_snapshot_84(uintptr_t processor,
@@ -166,7 +166,7 @@ extern "C" int iq4_manual_wb_encode_84(const Iq4ManualWbSource84 *source,
     const int status = prepare(source, ports, &local);
     if (status != IQ4_MANUAL_WB_OK84) return status;
     float x = NAN, y = NAN;
-    const float native_tint = static_cast<float>(values->tint) * -0.001f;
+    const float native_tint = static_cast<float>(values->tint_tenths) * -0.0001f;
     if ((ports->forward(local.bytes, static_cast<uint32_t>(values->kelvin),
                         native_tint, &x, &y) & 0xff) != 1)
         return IQ4_MANUAL_WB_NATIVE_FAILED84;
@@ -196,12 +196,12 @@ extern "C" int iq4_manual_wb_decode_84(const Iq4ManualWbSource84 *source,
     if ((ports->inverse(local.bytes, rgb->r / sum, rgb->b / sum,
                        &kelvin, &native_tint) & 0xff) != 1)
         return IQ4_MANUAL_WB_NATIVE_FAILED84;
-    const float ui_tint = native_tint * -1000.0f;
-    if (!std::isfinite(ui_tint) || kelvin < IQ4_MANUAL_WB_MIN_K84 - 50 ||
-        kelvin >= IQ4_MANUAL_WB_MAX_K84 + 50 || ui_tint <= -30.5f || ui_tint >= 30.5f)
+    const float ui_tint = native_tint * -10000.0f;
+    if (!std::isfinite(ui_tint) || kelvin < IQ4_MANUAL_WB_MIN_K84 - 5 ||
+        kelvin >= IQ4_MANUAL_WB_MAX_K84 + 5 || ui_tint <= -300.5f || ui_tint >= 300.5f)
         return IQ4_MANUAL_WB_UNSUPPORTED84;
     const Iq4ManualWbValues84 values{
-        ((kelvin + 50) / IQ4_MANUAL_WB_K_STEP84) * IQ4_MANUAL_WB_K_STEP84,
+        ((kelvin + 5) / IQ4_MANUAL_WB_K_STEP84) * IQ4_MANUAL_WB_K_STEP84,
         static_cast<int32_t>(ui_tint >= 0 ? ui_tint + 0.5f : ui_tint - 0.5f)};
     if (!iq4_manual_wb_values_valid_84(&values)) return IQ4_MANUAL_WB_UNSUPPORTED84;
     *out = values;
@@ -284,6 +284,6 @@ extern "C" int iq4_manual_wb_inverse_84(uintptr_t processor, const float rgb[3],
     Iq4ManualWbRgb84 input{rgb[0], rgb[1], rgb[2]};
     Iq4ManualWbValues84 values{};
     status = iq4_manual_wb_decode_84(&source, &stock_ports, &input, &values);
-    if (status == IQ4_MANUAL_WB_OK84) { *kelvin = values.kelvin; *tint = values.tint; }
+    if (status == IQ4_MANUAL_WB_OK84) { *kelvin = values.kelvin; *tint = values.tint_tenths; }
     return status;
 }

@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.0.17",
-    "revision": "last-eyedropper-temperature-tint",
-    "app_version": "7.00.17",
-    "system_version": "9.00.17",
+    "project_version": "7.0.18",
+    "revision": "manual-wb-selectable-steps",
+    "app_version": "7.00.18",
+    "system_version": "9.00.18",
     "date": "2026-10-12",
-    "User_bytes": 14432368,
-    "User_sha256": "e2029fe9c7928e478ff4cd4f5fd16fcd7f51ced3138e07cb360f4d2ed03af88f",
-    "FWP_bytes": 14433443,
-    "FWP_sha256": "2b7b5ebc673d5c8370454a6cced6fac1ac23bfb3cb4d6f8f2614dafc8b39d816",
+    "User_bytes": 14434400,
+    "User_sha256": "3581c686ea5717dfacf0ede8d08f9f3a1ad954d890fe2727d901ea66d033a925",
+    "FWP_bytes": 14435475,
+    "FWP_sha256": "f036169576bfda6c487148306afd5c138c1e8ac2cd4212e55ab43be58d3eaf7e",
     "compiled_objects": 174,
     "hardware_acceptance": false
   },
@@ -20,7 +20,7 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.0.17/SOURCE_BUILD.json",
+    "record": "docs/verification_7.0.18/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
     "validation_status": "Development and default complete builds passed in two fresh macOS arm64 outputs; all174 objects/User/FWP match; no independent clone/Linux/device acceptance claim",
@@ -303,14 +303,26 @@
       "temperature": {
         "min_K": 2500,
         "max_K": 10000,
-        "step_K": 100
+        "steps_K": [
+          10,
+          50,
+          100
+        ],
+        "default_step_K": 100
       },
       "tint": {
         "min": -30,
         "max": 30,
-        "step": 1,
         "native_multiplier": -0.001,
-        "other_vendor_scale_equivalence": false
+        "other_vendor_scale_equivalence": false,
+        "steps": [
+          0.1,
+          0.5,
+          1
+        ],
+        "default_step": 1,
+        "integer_API_unit": "one tenth; 1 means 0.1 tint",
+        "integer_API_native_multiplier": -0.0001
       },
       "apply": "Draft only until Apply; resident event dispatches complete typed mode/current/Custom3 transaction on original SettingsHandlers queue; separate original UI-queue completion",
       "feedback": "Applying is pending; Applied verifies matching active and Custom3 RAM values only; native storage notifications have no ACK",
@@ -333,7 +345,12 @@
         "docs/verification_7.0.16/SOURCE_BUILD.json",
         "docs/verification_7.0.14/MANUAL_WB_UI.json",
         "docs/verification_7.0.14/MANUAL_WB_LINKED_GATES.json",
-        "docs/verification_7.0.14/NATIVE_UI_EMULATION.json"
+        "docs/verification_7.0.14/NATIVE_UI_EMULATION.json",
+        "docs/verification_7.0.18/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.18/SOURCE_BUILD.json",
+        "docs/verification_7.0.18/MANUAL_WB_BACKEND.json",
+        "docs/verification_7.0.18/MANUAL_WB_CONVERSION.json",
+        "docs/verification_7.0.18/MANUAL_WB_UI.json"
       ],
       "guide": "docs/features/manual-white-balance.md",
       "release_changed": true,
@@ -352,7 +369,9 @@
         "record": "docs/verification_7.0.14/DEVICE_UI_USER_REPORT_7.0.13.json"
       },
       "correction": "Native text font0 yields NULL; font5 and native touch arrows added. Only C1/C2 autosave targets; legacy C3 picker target skips preset write.",
-      "eyedropper_isolation": "C1/C2 only; both LV and replay reject stale target7 without persistent migration or writing another slot"
+      "eyedropper_isolation": "C1/C2 only; both LV and replay reject stale target7 without persistent migration or writing another slot",
+      "step_selection": "Manual > Step; shared across both WB trees, RAM only, defaults restored at application start",
+      "fine_value_readback": "Exact last successful draft only while C3 RGB matches; external edits invalidate cache, otherwise nearest10 K/0.1 native inverse approximation"
     },
     "jpeg_cold_start_wakeup": {
       "implementation": "linked",
@@ -410,7 +429,7 @@
   "RAW_and_Black_Ref": {
     "factory_pixel_and_compression_algorithms": "preserved",
     "current_dynamic_range_measurement": "not_performed",
-    "record": "docs/verification_7.0.17/CURRENT_HOST_TESTS.json",
+    "record": "docs/verification_7.0.18/CURRENT_HOST_TESTS.json",
     "manual_WB": "Only native WB properties/as-shot metadata path; shared pixel/calibration/compression functions retained; hardware results pending"
   },
   "camera_accessed_during_repository_cleanup": false,
@@ -430,14 +449,14 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "eyedropper_readout_static_host_two_builds_verified_device_pending",
+    "status": "manual_wb_steps_static_host_two_builds_verified_device_pending",
     "host_groups": 29,
     "tool_tests": 57,
     "production_objects": 174,
     "production_hooks": 100,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "hardware_observation": "No 7.0.17 device observation. User requested the last eyedropper temperature/tint in both languages.",
+    "hardware_observation": "No 7.0.18 device observation. Selectable 10/50/100 K and 0.1/0.5/1 tint requested.",
     "diagnostic_tests": 0,
     "historical_diagnostic_tests": {
       "release": "7.0.7",

@@ -15,6 +15,7 @@ int read_fail = 0, count = 2, forward_ok = 1, inverse_ok = 1;
 int geometry = 0;
 float forward_x = 0.2f, forward_y = 0.3f;
 int32_t inverse_kelvin = 5355;
+uint32_t expected_kelvin=5500;float expected_tint=-0.012f;
 float inverse_tint = -0.0064f;
 
 template <typename T> void put(unsigned char *p, size_t offset, T value) {
@@ -61,8 +62,8 @@ void load_fixture(void *local, uint32_t sensor_enum) {
 
 int forward_fixture(void *local, uint32_t kelvin, float tint, float *x, float *y) {
     ++forwards;
-    assert(local == active_local && kelvin == 5500 && x && y);
-    assert(std::fabs(tint - -0.012f) < 1e-8f);
+    assert(local == active_local && kelvin == expected_kelvin && x && y);
+    assert(std::fabs(tint - expected_tint) < 1e-8f);
     *x = forward_x;
     *y = forward_y;
     return forward_ok;
@@ -93,6 +94,7 @@ void reset() {
     count = 2; forward_ok = inverse_ok = 1;
     forward_x = 0.2f; forward_y = 0.3f;
     inverse_kelvin = 5355; inverse_tint = -0.0064f;
+    expected_kelvin=5500;expected_tint=-0.012f;
 }
 
 Iq4ManualWbSource84 snapshot() {
@@ -106,7 +108,7 @@ Iq4ManualWbSource84 snapshot() {
 
 int main() {
     static_assert(sizeof(uintptr_t) == 8, "fixture uses target-width pointers");
-    const Iq4ManualWbValues84 values{5500, 12};
+    const Iq4ManualWbValues84 values{5500, 120};
     Iq4ManualWbRgb84 rgb{99, 99, 99};
     reset();
     auto source = snapshot();
@@ -117,8 +119,17 @@ int main() {
     Iq4ManualWbValues84 decoded{0, 0};
     const Iq4ManualWbRgb84 proportional{2, 5, 3};
     assert(iq4_manual_wb_decode_84(&source, &ports, &proportional, &decoded) == IQ4_MANUAL_WB_OK84);
-    assert(decoded.kelvin == 5400 && decoded.tint == 6 && inverses == 1);
+    assert(decoded.kelvin == 5360 && decoded.tint_tenths == 64 && inverses == 1);
     assert(std::memcmp(pristine, shared_processor, sizeof(pristine)) == 0);
+
+    // Actual forward request keeps the new 10 K and fractional tint values.
+    for(int delta : {10,50,100})for(int t : {-300,-10,-5,-1,0,1,5,10,300}) {
+        expected_kelvin=5500+delta;expected_tint=float(t)*-0.0001f;
+        const Iq4ManualWbValues84 fine{int32_t(expected_kelvin),t};
+        assert(iq4_manual_wb_encode_84(&source,&ports,&fine,&rgb)==1);
+    }
+    assert(!memcmp(pristine,shared_processor,sizeof pristine));
+    expected_kelvin=5500;expected_tint=-0.012f;
 
     // Malformed or absent borrowed state cannot become a conversion target.
     for (int fail : {1, 2}) {
@@ -156,7 +167,7 @@ int main() {
 
     // No silent tint/temperature clamping or final gain clipping.
     for (Iq4ManualWbValues84 invalid : {Iq4ManualWbValues84{2400, 0}, {10100, 0},
-                                     {5501, 0}, {5500, -31}, {5500, 31}}) {
+                                     {5501, 0}, {5500, -301}, {5500, 301}}) {
         assert(iq4_manual_wb_encode_84(&source, &ports, &invalid, &rgb) == IQ4_MANUAL_WB_INVALID84);
     }
     rgb = {99, 99, 99};
@@ -177,9 +188,9 @@ int main() {
     decoded = {111, 222};
     inverse_ok = 0;
     assert(iq4_manual_wb_decode_84(&source, &ports, &proportional, &decoded) == IQ4_MANUAL_WB_NATIVE_FAILED84);
-    assert(decoded.kelvin == 111 && decoded.tint == 222);
+    assert(decoded.kelvin == 111 && decoded.tint_tenths == 222);
     inverse_ok = 1;
-    for (int32_t invalid : {10050, 2449, std::numeric_limits<int32_t>::max()}) {
+    for (int32_t invalid : {10005, 2494, std::numeric_limits<int32_t>::max()}) {
         inverse_kelvin = invalid;
         assert(iq4_manual_wb_decode_84(&source, &ports, &proportional, &decoded) == IQ4_MANUAL_WB_UNSUPPORTED84);
     }
@@ -193,7 +204,7 @@ int main() {
                                    {NAN, 2, 3}, {1, INFINITY, 3}}) {
         assert(iq4_manual_wb_decode_84(&source, &ports, &invalid, &decoded) == IQ4_MANUAL_WB_NUMERIC_REJECTED84);
     }
-    assert(decoded.kelvin == 111 && decoded.tint == 222);
+    assert(decoded.kelvin == 111 && decoded.tint_tenths == 222);
     // Readout precision is independent of the manual editor's steps/range.
     reset();source=snapshot();inverse_kelvin=5355;inverse_tint=-0.0064f;
     Iq4WbReadout88 measured{111,222};

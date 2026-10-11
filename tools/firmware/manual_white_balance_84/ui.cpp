@@ -19,13 +19,19 @@ static_assert(sizeof(Rect)==24 && sizeof(Color)==4,"native display ABI");
 enum { Temperature, Tint, Apply, Items, Trees=2 };
 enum Status { Unavailable, Edit, Applying, Applied, Failed };
 enum { PickTemperature, PickTint, PickSource, PickStatus, PickItems };
-struct Tree { void *parent,*original,*menu,*items[Items],*pick_menu,*pick_items[PickItems]; };
+enum { StepAxes=2, StepChoices=3 };
+struct Tree { void *parent,*original,*menu,*items[Items],*pick_menu,*pick_items[PickItems];
+    void *step_menu,*step_axes[StepAxes],*step_items[StepAxes][StepChoices]; };
+/* Editor preferences shared by both native WB trees; default to the original
+ * 100 K / 1 tint interaction at each application start. No camera WB write. */
+static unsigned selected_step[StepAxes]={2,2};
+static const int32_t step_values[StepAxes][StepChoices]={{10,50,100},{1,5,10}};
 struct Adjust { const uintptr_t *vtable; unsigned axis; };
 struct Numeric { void *dialog,*label,*control; Adjust adjust; char value[40]; unsigned blocked; };
 static Tree trees[Trees];
 static Numeric numeric[2];
 static Iq4ManualWbValues84 draft;
-static uintptr_t queue,manager,menu_table[24],item_table[22],pick_menu_table[24],pick_item_table[22],icon_table[46],stepper_table[47];
+static uintptr_t queue,manager,menu_table[24],item_table[22],pick_menu_table[24],pick_item_table[22],icon_table[46],stepper_table[47],step_menu_table[24],step_item_table[22];
 static unsigned building,held,tables_ready,icon_ready,draft_valid,draft_dirty;
 static Status status=Unavailable;
 
@@ -170,6 +176,15 @@ static char *number(char *out,int32_t n,int32_t value,const char *suffix) {
     while(suffix&&*suffix&&i+1<sizeof forward)forward[i++]=*suffix++;
     forward[i]=0;return copy(out,n,forward);
 }
+static char *tint_number(char *out,int32_t n,int32_t tenths) {
+    // Preserve the minus sign for -0.x without floating point printf support.
+    char digits[32],fraction[3]={'.',char('0'+(tenths<0?
+        -int64_t(tenths):tenths)%10),0};
+    if(tenths<0&&tenths>-10) {
+        digits[0]='-';number(digits+1,sizeof digits-1,0,fraction);
+    } else number(digits,sizeof digits,tenths/10,fraction);
+    return copy(out,n,digits);
+}
 static void poll_result() {
     if(status!=Applying||!on_ui())return;
     const int result=iq4_manual_wb_status_84();
@@ -218,7 +233,7 @@ static char *item_value(void *p,char *out,int32_t n) {
     poll_result();
     if(a==Apply)return copy(out,n,state_text());
     if(!draft_valid&&!refresh_draft())return copy(out,n,"Unavailable");
-    return number(out,n,a==Temperature?draft.kelvin:draft.tint,a==Temperature?" K":"");
+    return a==Temperature?number(out,n,draft.kelvin," K"):tint_number(out,n,draft.tint_tenths);
 }
 static char *pick_name(void*,char *out,int32_t n) {return copy(out,n,"Pick: Get current values");}
 static const char *pick_status(int result) {
@@ -245,30 +260,25 @@ static char *pick_item_value(void *p,char *out,int32_t n) {
     if(result!=1)return copy(out,n,"--");
     if(axis==PickSource)return copy(out,n,origin==1?"Live View":"Playback");
     if(axis==PickTemperature)return number(out,n,value.kelvin," K");
-    // Preserve the minus sign for -0.x without floating point printf support.
-    char digits[32],fraction[3]={'.',char('0'+(value.tint_tenths<0?
-        -int64_t(value.tint_tenths):value.tint_tenths)%10),0};
-    if(value.tint_tenths<0&&value.tint_tenths>-10) {
-        digits[0]='-';number(digits+1,sizeof digits-1,0,fraction);
-    } else number(digits,sizeof digits,value.tint_tenths/10,fraction);
-    return copy(out,n,digits);
+    return tint_number(out,n,value.tint_tenths);
 }
 static uint32_t pick_no_action(void*) {return 0;}
 static uint32_t pick_read_only(void*) {return 1;} // Legible values; tap is inert.
 static void refresh_numeric(unsigned axis) {
     Numeric &v=numeric[axis];if(!v.label)return;
-    number(v.value,sizeof v.value,axis==Temperature?draft.kelvin:draft.tint,axis==Temperature?" K":"");
+    if(axis==Temperature)number(v.value,sizeof v.value,draft.kelvin," K");
+    else tint_number(v.value,sizeof v.value,draft.tint_tenths);
     set_text(v.label,v.value);
 }
 static void adjust(void *p,int32_t amount) {
     Adjust *a=(Adjust*)p;
     if((p!=&numeric[0].adjust&&p!=&numeric[1].adjust)||a->axis>1||!draft_valid||status==Applying||!on_ui())return;
-    int64_t v=a->axis==Temperature?draft.kelvin:draft.tint;
-    v+=(int64_t)amount*(a->axis==Temperature?IQ4_MANUAL_WB_K_STEP84:1);
+    int64_t v=a->axis==Temperature?draft.kelvin:draft.tint_tenths;
+    v+=(int64_t)amount*step_values[a->axis][selected_step[a->axis]];
     const int32_t lo=a->axis==Temperature?IQ4_MANUAL_WB_MIN_K84:IQ4_MANUAL_WB_MIN_TINT84;
     const int32_t hi=a->axis==Temperature?IQ4_MANUAL_WB_MAX_K84:IQ4_MANUAL_WB_MAX_TINT84;
     if(v<lo)v=lo;if(v>hi)v=hi;
-    int32_t &value=a->axis==Temperature?draft.kelvin:draft.tint;
+    int32_t &value=a->axis==Temperature?draft.kelvin:draft.tint_tenths;
     if(value==(int32_t)v)return;
     value=(int32_t)v;draft_dirty=1;status=Edit;refresh_numeric(a->axis);
 }
@@ -341,7 +351,7 @@ static uint32_t activate(void *p) {
     if(!iq4_manual_wb_values_valid_84(&draft)) {status=Failed;return 0;}
     /* Exactly one backend request per Apply activation. Arrow/hold callbacks
      * never call a native property setter or storage writer. */
-    const int result=iq4_manual_wb_apply_84(draft.kelvin,draft.tint);
+    const int result=iq4_manual_wb_apply_84(draft.kelvin,draft.tint_tenths);
     if(result==IQ4_MANUAL_WB_PENDING84)status=Applying;
     else if(result==1) {draft_dirty=0;status=Applied;}
     else status=Failed;
@@ -352,6 +362,45 @@ static uint32_t enabled(void *p) {
     if(axis>=Items||held||(axis<Apply&&numeric[axis].blocked)||!on_ui())return 0;
     poll_result();
     return status!=Applying&&(draft_valid||refresh_draft())?1u:0u;
+}
+static unsigned step_axis(void *p) {
+    for(const auto &tree:trees)for(unsigned a=0;a<StepAxes;++a)
+        if(p&&p==tree.step_axes[a])return a;
+    return StepAxes;
+}
+static bool step_choice(void *p,unsigned &axis,unsigned &choice) {
+    for(const auto &tree:trees)for(unsigned a=0;a<StepAxes;++a)
+        for(unsigned c=0;c<StepChoices;++c)if(p&&p==tree.step_items[a][c]) {
+            axis=a;choice=c;return true;
+        }
+    return false;
+}
+static char *step_number(char *out,int32_t n,unsigned a,unsigned c) {
+    return a==Temperature?number(out,n,step_values[a][c]," K"):
+        tint_number(out,n,step_values[a][c]);
+}
+static char *step_menu_name(void *p,char *out,int32_t n) {
+    const unsigned a=step_axis(p);
+    return copy(out,n,a==Temperature?"Temperature":a==Tint?"Tint":"Step");
+}
+static char *step_menu_value(void *p,char *out,int32_t n) {
+    const unsigned a=step_axis(p);
+    return a<StepAxes?step_number(out,n,a,selected_step[a]):copy(out,n,"");
+}
+static char *step_item_name(void *p,char *out,int32_t n) {
+    unsigned a,c;return step_choice(p,a,c)?step_number(out,n,a,c):copy(out,n,"");
+}
+static char *step_item_value(void *p,char *out,int32_t n) {
+    unsigned a,c;return copy(out,n,step_choice(p,a,c)&&selected_step[a]==c?"Selected":"");
+}
+static uint32_t step_enabled(void*) {
+    return !held&&on_ui()&&status!=Applying;
+}
+static uint32_t select_step(void *p) {
+    unsigned a,c;
+    if(!step_enabled(p)||!step_choice(p,a,c))return 0;
+    selected_step[a]=c; // Changing increment never changes or applies the draft.
+    return 1; // Native navigator returns to the Step menu.
 }
 static bool tables() {
     if(tables_ready)return true;
@@ -366,6 +415,11 @@ static bool tables() {
     pick_item_table[5]=(uintptr_t)pick_item_name;pick_item_table[6]=(uintptr_t)pick_item_value;
     pick_item_table[12]=(uintptr_t)pick_no_action;
     pick_item_table[2+0x60/8]=(uintptr_t)pick_read_only;
+    memcpy(step_menu_table,menu_table,sizeof menu_table);
+    memcpy(step_item_table,item_table,sizeof item_table);
+    step_menu_table[5]=(uintptr_t)step_menu_name;step_menu_table[6]=(uintptr_t)step_menu_value;
+    step_item_table[5]=(uintptr_t)step_item_name;step_item_table[6]=(uintptr_t)step_item_value;
+    step_item_table[12]=(uintptr_t)select_step;step_item_table[2+0x60/8]=(uintptr_t)step_enabled;
     tables_ready=1;return true;
 }
 static bool construct(void **out,size_t bytes,uintptr_t ctor,uintptr_t *table) {
@@ -385,6 +439,17 @@ static void append(unsigned index,uintptr_t pc,void *parent,void *original) {
     iq4_l10n_title_bind_70(t.menu,IQ4_L10N_MANUAL_WB84);
     for(unsigned i=0;i<Items;++i)if(!construct(t.items+i,0x38,0x4e9d30,item_table)||
         !iq4_f4_menu_append_03(t.menu,t.items[i]))goto fail;
+    if(!construct(&t.step_menu,0x118,0x4e5744,step_menu_table))goto fail;
+    iq4_l10n_title_bind_70(t.step_menu,IQ4_L10N_WB_STEP89);
+    for(unsigned a=0;a<StepAxes;++a) {
+        if(!construct(t.step_axes+a,0x118,0x4e5744,step_menu_table))goto fail;
+        iq4_l10n_title_bind_70(t.step_axes[a],a==Temperature?IQ4_L10N_WB_K_STEP89:IQ4_L10N_WB_TINT_STEP89);
+        for(unsigned c=0;c<StepChoices;++c)
+            if(!construct(&t.step_items[a][c],0x38,0x4e9d30,step_item_table)||
+               !iq4_f4_menu_append_03(t.step_axes[a],t.step_items[a][c]))goto fail;
+        if(!iq4_f4_menu_append_03(t.step_menu,t.step_axes[a]))goto fail;
+    }
+    if(!iq4_f4_menu_append_03(t.menu,t.step_menu))goto fail;
     if(!construct(&t.pick_menu,0x118,0x4e5744,pick_menu_table))goto fail;
     iq4_l10n_title_bind_70(t.pick_menu,IQ4_L10N_WB_PICK88);
     for(unsigned i=0;i<PickItems;++i)if(!construct(t.pick_items+i,0x38,0x4e9d30,pick_item_table)||

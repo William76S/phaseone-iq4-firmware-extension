@@ -17,13 +17,13 @@
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
 
-当前开发候选 **7.0.17**，P1Linux/IQ7.00.17、System9.00.17、日期2026-10-12。新增原WB菜单中的上次吸管色温/色调只读页面，原厂LV/回放完成事件的RGB值经原厂模型换算；本次开机尚未取样不读取预设冒充。实现和精确调用点见[吸管读数研究](../analysis/firmware/wb_pick_readout_88/README.md)。保留冷启动JPEG补扫和同名IIQ记录JPG标记修复。[原因与生产入口](../analysis/firmware/jpeg_cold_wakeup_87/README.md)、[当前验证](verification_7.0.17/README.md)。没有相机访问，设备验收待确认。保留7.0.15的17:6：配置ID8追加，降级至7.0.14前要先保存旧比例，再调整一次透明度，确保备份也兼容。
+当前开发候选 **7.0.18**，P1Linux/IQ7.00.18、System9.00.18、日期2026-10-12。新增原WB菜单中的上次吸管色温/色调只读页面，原厂LV/回放完成事件的RGB值经原厂模型换算；本次开机尚未取样不读取预设冒充。实现和精确调用点见[吸管读数研究](../analysis/firmware/wb_pick_readout_88/README.md)。保留冷启动JPEG补扫和同名IIQ记录JPG标记修复。[原因与生产入口](../analysis/firmware/jpeg_cold_wakeup_87/README.md)、[当前验证](verification_7.0.18/README.md)。没有相机访问，设备验收待确认。保留7.0.15的17:6：配置ID8追加，降级至7.0.14前要先保存旧比例，再调整一次透明度，确保备份也兼容。
 
 先读[手动白平衡合同](features/manual-white-balance.md)：原Custom3枚举7显示Manual／手动，当前WB图标显示K。LV已有WB入口与IQ Settings各持有独立原厂菜单树，共用草稿／后端。色温2500–10000 K、100 K步进；色调−30至+30、步进1，按原厂内部−1000位移尺度映射，不承诺其他软件刻度等价。加减和长按不写设置，Apply经原厂SettingsHandlers队列执行，待设置事务完成并核对当前WB及Custom3的RAM读回。正在应用、已应用和失败要区分；已应用没有存储确认或重启持久化证明。写入前必须成功创建不可覆盖的私有原值快照。单色、未知或表不可用显示不可用，保留原厂WB控件。实现为 `tools/firmware/manual_white_balance_84/`，实际生产连接须用recipes、spec与本版链接收据交叉核对。
 
 普通JPEG仍仅4K/24MP（扩展值0/2），8K退役；经完整校验的旧v1值1只读加载为4K，后续成功setter才原子保存并备份。24MP一次完整RAW ROI走原厂小倍率，14204×10652目标5660×4245，长边≥11320准入，Sensor+及历史IIQ重新加载不支持。
 
-冷启动补扫接口先stat/opendir目录，不能传入带`/*.*`的路径；JPEG筛选由扩展负责。旧测试替身曾错误接受通配符并掩盖实机失败。本版需先读[冷启动扫描依据](../analysis/firmware/jpeg_cold_scan_83/README.md)和[本版说明](RELEASE_7.0.17.md)；实现是`stock_jpeg_gallery_55/cold_scan.inc`，实际接入源为`double_exposure_gallery_78/gallery.cpp`。核对真实枚举合同、搜索句柄、有效目录字符串、重试和范围。格式限制提示见`capture_mode_coupling_79`；使用原厂800×480逻辑canvas重排既有控件、显式换行并隐藏空错误编号，原厂RAW模式门控与确认关闭事件保持。
+冷启动补扫接口先stat/opendir目录，不能传入带`/*.*`的路径；JPEG筛选由扩展负责。旧测试替身曾错误接受通配符并掩盖实机失败。本版需先读[冷启动扫描依据](../analysis/firmware/jpeg_cold_scan_83/README.md)和[本版说明](RELEASE_7.0.18.md)；实现是`stock_jpeg_gallery_55/cold_scan.inc`，实际接入源为`double_exposure_gallery_78/gallery.cpp`。核对真实枚举合同、搜索句柄、有效目录字符串、重试和范围。格式限制提示见`capture_mode_coupling_79`；使用原厂800×480逻辑canvas重排既有控件、显式换行并隐藏空错误编号，原厂RAW模式门控与确认关闭事件保持。
 
 7.0.10加入的优化保留：24MP的有界RGBA字节1/2/3打包、mono行复制及完整consumer fence后的无旋转描述符交换；旋转不走交换捷径。4K原厂像素packer、RAW解码、校准、Black Ref、native processing和质量100保持。JPEG耗时13行含RGB/mono打包，最近普通4K/24MP结果冻结mode；4K用准确新拍收据/原厂job只读匹配。渲染包含解码/缓存/处理/打包，父子项不能相加。
 

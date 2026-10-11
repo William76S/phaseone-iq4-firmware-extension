@@ -124,11 +124,55 @@ def main():
         expected = 0x52800003 | (tag << 5)
         if int.from_bytes(data[va-0x400000+0x9c:va-0x400000+0xa0], 'little') != expected:
             raise SystemExit('native reader tag mismatch: ' + getter['va'])
+    request = evidence['request_contract']
+    if (request['photo_id']['is_catalog_index'] is not False or
+            request['photo_id']['zero_is_valid'] is not True or
+            request['rectangle']['request_order'] != ['x', 'y', 'width', 'height'] or
+            request['rectangle']['settings_order'] != ['y', 'x', 'width', 'height'] or
+            request['rectangle']['derived_order'] != ['y', 'x', 'width', 'height'] or
+            request['rectangle']['zero_degree_full_extent'] != ['width-1', 'height-1']):
+        raise SystemExit('native request contract mismatch')
+    request_words = {
+        0x48DA50: 0xB940DC00,  # photo ID reads node+dc
+        0x8C22B4: 0xB900DC20,  # monotonically assigned node ID
+        0x48C89C: 0x9400046A,  # native photo ID getter, not catalog index
+        0x48C8A0: 0xB900D3E0,  # write request+28
+        0x48C88C: 0xB9407000,  # original signed node angle
+        0x48C890: 0x1E220000,  # scvtf s0,w0, including -90
+        0x48C6B0: 0xAA0103E8,  # original caller passes x8 sret
+        0x48C6BC: 0x97FFEDF7,  # transform the stock full rectangle
+        0x487EA4: 0xAA0803F3,  # callee saves x8 result address
+        0x464678: 0x51000403,  # inclusive first endpoint = start+width-1
+        0x464690: 0x51000401,  # inclusive second endpoint = start+height-1
+        0x487E60: 0x1E603820,  # transformed width is max-min
+        0x487E78: 0x1E603820,  # transformed height is max-min
+        0x7B7B58: 0xB94417E0,  # request+14 -> saved Y
+        0x7B7B60: 0xB94413E0,  # request+10 -> saved X
+        0x7B7DF0: 0x2A0503E1,  # Y is first public Settings coordinate
+        0x7B7DF4: 0x97F3569C,  # construct public rectangle
+        0x48D884: 0xB9000001,  # first public coordinate
+        0x48D890: 0xB9000401,  # second public coordinate
+        0x48E654: 0x3901C01F,  # ctor zeroes flag+70
+        0x48E65C: 0x3901C41F,  # ctor zeroes flag+71
+        0x48EE80: 0x3941C001,  # copy preserves flag+70
+        0x48EE90: 0x3941C401,  # copy preserves flag+71
+        0x9824C8: 0x1E6C1008,  # half-pixel offset
+        0x9825C8: 0x1E680142,  # ceil upper X
+        0x9825D0: 0x1E680121,  # ceil upper Y
+        0x9825D4: 0x1E700080,  # floor lower X
+        0x9825D8: 0x1E7000A3,  # floor lower Y
+        0x9825E8: 0x290002A3,  # derived output Y,X
+    }
+    for va, expected in request_words.items():
+        if int.from_bytes(elf_bytes(data, va, 4), 'little') != expected:
+            raise SystemExit('native request geometry proof mismatch: ' + hex(va))
     result = {'result': 'PASS', 'hooks': len(evidence['hooks']),
                       'abi_windows': len(evidence['abi_windows']),
                       'bytes': sum(x['bytes'] for x in evidence['abi_windows']),
                       'raw_package_is_decoded_view': False,
-                      'reader_tags': len(source['reader_getters'])}
+                      'reader_tags': len(source['reader_getters']),
+                      'request_photo_id_is_catalog_index': False,
+                      'request_geometry_checks': len(request_words)}
     if args.linked_user:
         result['linked_pins_simulation'] = verify_linked(args, evidence, data)
     print(json.dumps(result))

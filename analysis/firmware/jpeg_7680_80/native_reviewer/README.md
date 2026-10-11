@@ -1,7 +1,8 @@
 # 7680 JPEG renderer：原厂调用和候选边界
 
 输入仅为本地提供的 `P1Linux_6.03.21.bin`，SHA-256 见 `hooks.json`。
-`verify_native.py` 验证固定输入、12 个原始 BL 及有限 ABI 窗口；
+`verify_native.py` 验证固定输入、12 个原始 BL、96 个有限 ABI 窗口
+（13,324 字节），以及 29 条请求 ID、矩形、角度、标志及取整指令检查；
 `native_disassembly.txt` 只保留这些窗口。这里的结论属于静态分析与主机端口验证，
 不是 8K 输出、拼缝、资源峰值或关机的实机验收。
 
@@ -19,12 +20,36 @@
   中间图与 8K 输出已经超过 912,261,120 字节可用 arena，尚未计实际 RAW stride。
   候选使用四块偶数起点 RAW ROI、原厂 scale=1 渲染，再按全图坐标采样，
   不读取原厂 4K RGB 来放大。
-* 矩形实际顺序是 **y,x,width,height**。消费者的普通请求 `+71=0` 在 ROI
-  尾部加五像素。`917ad4` 的偶数对齐不移动候选的偶数起点；`9043c8`
+* **Request 的矩形是 x,y,width,height；Settings 和 derived ROI 是
+  y,x,width,height。** `7b7b58..7b7b64` 保存 Request 两个坐标，
+  `7b7dc0..7b7e04` 交换后构造 Settings 的 public rectangle。
+  消费者的普通请求 `+71=0` 在 ROI 尾部加五像素；`982498` 再加
+  半像素偏移，对下界 floor、上界 ceil，并按 active dimensions 裁剪，
+  因此内部块通常是尾部加六，贴右/底边的块裁为剩余宽高。
+  `917ad4` 的偶数对齐不移动候选的偶数起点；`9043c8`
   从 view region 首像素返回，越过对称 padding。各 stage 的镜头校正及
   demosaic 边界视觉一致性仍需实机检查。
 * 节点 `+70` 是有符号整数角度。原厂正 90 度矩阵对应图像顺时针方向。
-  候选接受 0/90/180/270/-90；其他角度拒绝。
+  `48c88c..48c894` 用 signed conversion 直接写 Request `+24`，保留 -90，
+  不把输入角度改成 270。候选接受 0/90/180/270/-90；其他角度拒绝。
+
+原厂 `48c89c → 48da44` 从节点 `+dc` 取得照片 ID，写 Request `+28`。
+`8c2294..8c22b4` 表明这个 ID 来自递增计数器，不能等同 catalog index；
+ID 为零也合法。catalog index 仍用于找节点和 IFM dispatch。
+
+原厂在 `48c674..48c6d8` 先用 `457cf0` 构造 24 字节全幅矩形，再用
+`487e98(rect,node,1)` 变换。后者通过 AArch64 `x8` 返回 24 字节结构，
+同时修改自己的输入矩形。`464658` 取 inclusive endpoint（起点+尺寸−1），
+`487ccc` 写回 transformed max−min，没有再加一；零角全幅请求因而是
+width−1、height−1。7.0.5 使用私有栈矩形调用同一 helper，准确比较原请求，
+随后才将私有 Request 改成 RAW tile。`457ca4` 只恢复 vtable；这里不调用
+会释放对象的 deleting destructor `457cc8`。
+
+普通请求的 `+70/+71` 在 `48e5b4` 构造时均为零，`48c394` 不改这两字段，
+`48ed70` 复制时保留它们。7.0.4 曾将照片 ID 当 catalog index、将原全幅
+请求尺寸当完整节点宽高，并把私有 Request 按 Y,X 写入；这些假设与上述
+原厂接口不符，均已在 7.0.5 的请求接线中修正。状态 9/detail 6 是共用拒绝
+状态，不单凭这个显示断言设备究竟先触发了哪一项比较。
 
 `495094(raw)` 在 `4950a0` 返回 `raw+40` 的 **RAW 数据包**，并非
 `922170` 的 decoded CImageBuffer。原厂消费者在 `7b7960..7b7978` 复制
@@ -70,4 +95,11 @@ JPEG 编码继续走已验证的原厂 `98d8a8` public wrapper。该 wrapper 对
 真实双线程发布 fence、模拟原 setjmp landing 和非 8K 委托。
 RAW 包、metadata reader 和临时像素 view 使用独立替身；包的 `+14/+50`
 填入不合法的视图数值，成功用例要求没有读取这两个错误字段。
+请求替身把照片 ID 4242 与 catalog index 42 分开，另测合法 ID 0；
+零角原全幅矩形为 15×11，而节点为 16×12。它执行真实的 X,Y→Y,X
+转换与零角半像素 floor/ceil/clamp 模型，覆盖四块内部及末端尺寸，
+拒绝错误照片 ID、未变换全幅尺寸和错误角度。旋转端口验证输出覆盖和
+有符号输入角度；其模拟矩形不能替代原厂 portrait 浮点变换的实机检查。
+相同新 fixture 对旧提交 `aa21e1867a94f6647d717ee42ffc0f3ca98eb252`
+源码在第一张渲染成功断言处失败；当前源码通过。
 这些 fixture 不执行原厂 RAW renderer，也不能证明相机上的画质或耗时。

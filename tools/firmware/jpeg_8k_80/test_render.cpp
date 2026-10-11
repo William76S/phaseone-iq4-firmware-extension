@@ -1,7 +1,9 @@
 #include "render.h"
 #include "geometry.h"
 #include <assert.h>
+#include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <stdio.h>
 #include <stdlib.h>
 #include <setjmp.h>
@@ -12,11 +14,13 @@
 namespace {
 using Request=Iq4Jpeg8kRequest80;
 struct RGB {uint32_t format,width,height,stride;uintptr_t pixels;};
+struct NativeRect {uintptr_t vtable;int32_t x,y,w,h;};
+static_assert(sizeof(NativeRect)==24,"native rectangle sret ABI");
 constexpr uintptr_t ifm=0x10000000,manager=0x20000000,queue=0x30000000,renderer=0x40000000;
 constexpr uintptr_t reader=0x41000000;
 /* 495094 returns the RAW package, not the renderer's temporary CImageBuffer.
  * Keep them distinct so a successful fixture cannot invent a shared layout. */
-alignas(16) unsigned char node[0xa0],raw_package[0x2d8a0],raw_view[0x60],raw[0x50],mono[0x50];
+alignas(16) unsigned char node[0xe0],raw_package[0x2d8a0],raw_view[0x60],raw[0x50],mono[0x50];
 thread_local uint64_t current_tid=1;
 Request queued,result;
 unsigned refs,raw_refs=1,mono_refs=1,node_refs=1,allocs,frees,alloc_fail;
@@ -24,6 +28,8 @@ unsigned native_waits,publishes,foreign_publishes,zero_views,render_calls;
 unsigned delegate_borrow,delegate_dispatch,delegate_load,delegate_scale,delegate_submit,delegate_get,delegate_render,delegate_wait;
 bool reject_file,render_fail,timeout_mode,throw_consumer,foreign_consumer,tail_done,pins_ok=true;
 bool wrong_rectangle,wrong_raw,wrong_settings,low_capacity;
+bool wrong_photo_id,wrong_angle,wrong_stock_extent;
+unsigned full_rect_calls,rect_destructors;
 bool invalid_view;
 unsigned package_view_reads;
 uint32_t reader_full_w,reader_full_h,reader_active_w,reader_active_h,reader_crop_x,reader_crop_y;
@@ -46,6 +52,8 @@ static void reset(){
     memset(node,0,sizeof node);memset(raw_package,0,sizeof raw_package);
     memset(raw_view,0,sizeof raw_view);memset(raw,0,sizeof raw);
     poke(node,0x38,16u);poke(node,0x3c,12u);poke(node,0x70,0);poke(node,0x88,(uintptr_t)raw);
+    /* A catalog slot is not the native monotonically assigned photo ID. */
+    poke(node,0xdc,4242u);
     /* These package bytes are deliberately invalid as view geometry. In the
      * native package +14 is part of an owning metadata-vector pointer. */
     poke(raw_package,0x14,0xfeedbeefu);poke(raw_package,0x50,0xa5a5a5a5u);
@@ -57,6 +65,7 @@ static void reset(){
     native_waits=publishes=foreign_publishes=zero_views=render_calls=0;
     delegate_borrow=delegate_dispatch=delegate_load=delegate_scale=delegate_submit=delegate_get=delegate_render=delegate_wait=0;
     reject_file=render_fail=timeout_mode=throw_consumer=foreign_consumer=wrong_rectangle=wrong_raw=wrong_settings=low_capacity=concurrent_publish=invalid_view=false;
+    wrong_photo_id=wrong_angle=wrong_stock_extent=false;full_rect_calls=rect_destructors=0;
     tail_done=false;alloc_fail=0;pins_ok=true;stored_output=0;
     publish_entered=0;publish_exit_allowed=1;memset(&queued,0,sizeof queued);memset(&result,0,sizeof result);
     memset(codec_task,0,sizeof codec_task);memset(codec,0,sizeof codec);memset(codec_dest,0,sizeof codec_dest);
@@ -74,6 +83,27 @@ static uintptr_t release_raw(uintptr_t p){assert(p==(uintptr_t)node&&raw_refs>1)
 static uintptr_t retain_mono(uintptr_t p){assert(p==(uintptr_t)node);++mono_refs;return (uintptr_t)mono;}
 static uintptr_t release_mono(uintptr_t p){assert(p==(uintptr_t)node&&mono_refs>1);--mono_refs;return 0;}
 static uintptr_t raw_image(uintptr_t p){assert(p==(uintptr_t)raw);return (uintptr_t)raw_package;}
+static uint32_t photo_id(uintptr_t p){assert(p==(uintptr_t)node);uint32_t id;memcpy(&id,node+0xdc,4);return id;}
+static void rect_ctor(NativeRect *p,int32_t x,int32_t y,int32_t w,int32_t h){*p={0xb73b98,x,y,w,h};}
+static void rect_dtor(NativeRect *p){p->vtable=0xb73b98;++rect_destructors;}
+static NativeRect full_rect(uintptr_t p,uintptr_t n,uint32_t orientation){
+    assert(n==(uintptr_t)node&&orientation==1);++full_rect_calls;
+    NativeRect &r=*(NativeRect*)p;
+    int32_t degrees;memcpy(&degrees,node+0x70,4);
+    /* The exact zero-angle native contract comes from 464658's inclusive
+     * endpoint and 487ccc's difference without +1. For rotated fixtures use
+     * a deterministic native-port transform; portrait stock floating-point
+     * endpoints remain bound by native pins, not claimed by this host port. */
+    double a[2]={double(r.x),double(r.y)},b[2]={double(r.x+r.w-1),double(r.y+r.h-1)};
+    if(degrees){
+        const double angle=double(degrees)*0.017453292519943295;
+        const double c=std::cos(angle),s=std::sin(angle),cx=r.w*.5,cy=r.h*.5;
+        for(double *q:{a,b}){const double x=q[0]-cx,y=q[1]-cy;q[0]=c*x-s*y+cx;q[1]=s*x+c*y+cy;}
+    }
+    r.x=(int32_t)std::min(a[0],b[0]);r.y=(int32_t)std::min(a[1],b[1]);
+    r.w=(int32_t)std::abs(b[0]-a[0]);r.h=(int32_t)std::abs(b[1]-a[1]);
+    return r;
+}
 static uint32_t full_w(uintptr_t p){assert(p==reader);++reader_calls;return reader_full_w;}
 static uint32_t full_h(uintptr_t p){assert(p==reader);++reader_calls;return reader_full_h;}
 static uint32_t active_w(uintptr_t p){assert(p==reader);++reader_calls;return reader_active_w;}
@@ -101,9 +131,25 @@ static void zero_view(uintptr_t p,uint32_t w,uint32_t h){
     assert(!w&&!h);poke((unsigned char*)p,0x14,w);poke((unsigned char*)p,0x18,h);++zero_views;
 }
 static void matrix_ctor(void *p){memset(p,0,0x118);}
-static void matrix_config(void*,uintptr_t){}
-static void transform_ctor(void *p,void*,uintptr_t){memset(p,0,0x128);}
-static void transform_roi(void*,uintptr_t output,uintptr_t input){memcpy((void*)output,(const void*)input,16);}
+static void matrix_config(void *p,uintptr_t dimensions){memcpy(p,(void*)dimensions,12);}
+static void transform_ctor(void *p,void *matrix,uintptr_t settings){
+    memset(p,0,0x128);memcpy(p,matrix,0x118);memcpy((char*)p+0x120,&settings,8);
+}
+static void transform_roi(void *transform,uintptr_t output,uintptr_t input){
+    uintptr_t settings;memcpy(&settings,(char*)transform+0x120,8);
+    float dims[3],scale;memcpy(dims,(void*)(settings+4),12);memcpy(&scale,(void*)settings,4);
+    assert(dims[2]==0.0f&&scale==1.0f); /* Private tiles use native identity. */
+    int32_t public_rect[4];memcpy(public_rect,(void*)input,16);
+    const double ly=public_rect[0]+.5,lx=public_rect[1]+.5;
+    const double uy=ly+public_rect[3],ux=lx+public_rect[2];
+    /* 982498: reflected/clipped upper edges ceil, clipped lower edges floor.
+     * In particular a +5 trailing border produces +6 before edge clamping. */
+    const int32_t x=(int32_t)std::floor(std::max(0.0,std::min(2.0*dims[0]-ux,lx)));
+    const int32_t y=(int32_t)std::floor(std::max(0.0,std::min(2.0*dims[1]-uy,ly)));
+    const int32_t right=(int32_t)std::ceil(std::min(double(dims[0]),std::max(-lx,ux)));
+    const int32_t bottom=(int32_t)std::ceil(std::min(double(dims[1]),std::max(-ly,uy)));
+    const int32_t derived[4]={y,x,right-x,bottom-y};memcpy((void*)output,derived,16);
+}
 static void noop_dtor(void*){}
 static int pixels(uintptr_t,uintptr_t,uintptr_t rgba,uintptr_t gray,uintptr_t settings,uintptr_t,uintptr_t abort){
     ++delegate_render;++render_calls;
@@ -131,7 +177,9 @@ static void consumer(uintptr_t){
     Request r=iq4_jpeg8k_request_80(foreign_consumer?queue+0x1000:queue+8);
     if(foreign_consumer){iq4_jpeg8k_publish_80(queue+0x2000,(uintptr_t)&r);tail_done=true;return;}
     alignas(16) unsigned char settings[0x2d0]={},rgba[0x58]={},gray[0x58]={};
-    poke(settings,0,1.0f);poke(settings,0x10,get<uint32_t>(r,0x10));poke(settings,0x14,get<uint32_t>(r,0x14));
+    poke(settings,0,1.0f);poke(settings,4,16.0f);poke(settings,8,12.0f);poke(settings,0xc,0.0f);
+    /* Native 7b7b58..64 and 7b7dc0..7e04 convert request X,Y to Settings Y,X. */
+    poke(settings,0x10,get<uint32_t>(r,0x14));poke(settings,0x14,get<uint32_t>(r,0x10));
     poke(settings,0x18,get<uint32_t>(r,0x18)+5);poke(settings,0x1c,get<uint32_t>(r,0x1c)+5);
     if(wrong_settings)poke(settings,0x18,get<uint32_t>(r,0x18)+6);
     /* Poison uninitialized derived fields: the wrapper must compute them. */
@@ -162,8 +210,13 @@ static uintptr_t wait_native(uintptr_t,uint32_t ms,uintptr_t observer){
 }
 static void load(uintptr_t,int32_t index,uintptr_t rgb,uint32_t cap,uintptr_t gray){
     ++delegate_load;if(foreign_consumer)return;
-    Request r={};set(r,0x10,0u);set(r,0x14,0u);set(r,0x18,16u);set(r,0x1c,12u);
-    set(r,0x20,1.0f);set(r,0x24,0.0f);set(r,0x28,(uint32_t)index);set(r,0x2c,cap);
+    assert(index==42);NativeRect rect;rect_ctor(&rect,0,0,16,12);
+    const NativeRect stock=full_rect((uintptr_t)&rect,(uintptr_t)node,1);
+    Request r={};set(r,0x10,stock.x);set(r,0x14,stock.y);set(r,0x18,stock.w);set(r,0x1c,stock.h);
+    int32_t degrees;memcpy(&degrees,node+0x70,4);
+    set(r,0x20,1.0f);set(r,0x24,wrong_angle?45.0f:(float)degrees);
+    set(r,0x28,wrong_photo_id?(uint32_t)index:photo_id((uintptr_t)node));set(r,0x2c,cap);
+    if(wrong_stock_extent){set(r,0x18,16u);set(r,0x1c,12u);}
     set(r,0x38,reject_file?(uintptr_t)0x9999:0);set(r,0x40,wrong_raw?(uintptr_t)0:(uintptr_t)raw);
     set(r,0x48,rgb);set(r,0x50,gray);set(r,0x58,(uintptr_t)node);set(r,0x60,queue+0x789);
     set(r,0x68,8u);set(r,0x6c,6u);if(wrong_rectangle)set(r,0x10,1u);
@@ -232,6 +285,7 @@ extern "C" uintptr_t iq4_jpeg8k_test_target_80(uintptr_t f){
     TARGET(0x4979d0,borrow);TARGET(0x497a9c,release_ifm);TARGET(0x8c253c,retain_node);TARGET(0x8c2568,release_node);
     TARGET(0x8c25c0,retain_raw);TARGET(0x8c2668,release_raw);TARGET(0x8c2750,retain_mono);TARGET(0x8c27e0,release_mono);
     TARGET(0x495094,raw_image);TARGET(0x41497c,bool_get);TARGET(0x4149b0,bool_set);TARGET(0x70f2f8,event_notify);
+    TARGET(0x457cf0,rect_ctor);TARGET(0x487e98,full_rect);TARGET(0x457ca4,rect_dtor);TARGET(0x48da44,photo_id);
     TARGET(0x943378,full_w);TARGET(0x9431f8,full_h);TARGET(0x943978,active_w);
     TARGET(0x943c88,active_h);TARGET(0x943078,crop_x);TARGET(0x9437f8,crop_y);
     TARGET(0x48fff8,property_set);TARGET(0x490098,property_get);TARGET(0x48f390,clamp);TARGET(0x40c8b4,dispatch);
@@ -246,6 +300,23 @@ extern "C" uintptr_t iq4_jpeg8k_test_target_80(uintptr_t f){
 }
 int main(){
     reset();uint32_t w,h;
+    NativeRect stock;rect_ctor(&stock,0,0,16,12);
+    stock=full_rect((uintptr_t)&stock,(uintptr_t)node,1);
+    assert(stock.x==0&&stock.y==0&&stock.w==15&&stock.h==11&&photo_id((uintptr_t)node)==4242);
+    /* Independently model the stock half-pixel transformation on each native
+     * public Y,X rectangle. Direct copying would give 13x11 and miss clamps. */
+    for(unsigned i=0;i<4;++i){
+        alignas(16) unsigned char settings[0x2d0]={},matrix[0x118],transform[0x128];
+        poke(settings,0,1.0f);poke(settings,4,16.0f);poke(settings,8,12.0f);
+        const uint32_t x=(i&1)?8:0,y=(i&2)?6:0;
+        poke(settings,0x10,y);poke(settings,0x14,x);poke(settings,0x18,13u);poke(settings,0x1c,11u);
+        matrix_ctor(matrix);matrix_config(matrix,(uintptr_t)(settings+4));
+        transform_ctor(transform,matrix,(uintptr_t)settings);
+        transform_roi(transform,(uintptr_t)(settings+0x2b8),(uintptr_t)(settings+0x10));
+        int32_t derived[4];memcpy(derived,settings+0x2b8,16);
+        assert(derived[0]==(int32_t)y&&derived[1]==(int32_t)x);
+        assert(derived[2]==((i&1)?8:14)&&derived[3]==((i&2)?6:12));
+    }
     uint64_t decoded;
     assert(iq4_jpeg8k_decoded_bytes_80(16,12,0,0,16,12,&decoded)&&decoded==384);
     assert(iq4_jpeg8k_decoded_bytes_80(17,13,6,4,16,12,&decoded)&&decoded==1024);
@@ -264,18 +335,20 @@ int main(){
     assert(iq4_jpeg8k_shape_80(14204,10652,7680,&w,&h)&&w==7680&&h==5760);
     assert(!iq4_jpeg8k_shape_80(7102,5326,7680,&w,&h));
     assert(iq4_jpeg8k_shape_80(10652,14204,7680,&w,&h)&&w==5760&&h==7680);
-    for(unsigned degrees: {0u,90u,180u,270u}){
-        reset();poke(node,0x70,(int32_t)degrees);assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==0);
+    for(int32_t degrees: {0,90,180,270,-90}){
+        reset();poke(node,0x70,degrees);assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==0);
         stored_output=iq4_jpeg8k_borrow_80(ifm);iq4_jpeg8k_dispatch_80(ifm+0xb58,42);
-        assert(!iq4_jpeg8k_failure_80()&&!iq4_jpeg8k_detail_80()&&publishes==4&&render_calls==4&&!package_view_reads&&reader_calls==24);check_pixels(degrees);
+        assert(!iq4_jpeg8k_failure_80()&&!iq4_jpeg8k_detail_80()&&publishes==4&&render_calls==4&&!package_view_reads&&reader_calls==24);
+        assert(full_rect_calls==5&&rect_destructors==2);check_pixels(degrees==-90?270u:(unsigned)degrees);
         foreign_consumer=true;consume_now();assert(foreign_publishes==1&&publishes==4);
         release_ifm(ifm);assert(iq4_jpeg8k_end_80(0)==0);
     }
+    reset();poke(node,0xdc,0u);assert(run()==0&&!iq4_jpeg8k_detail_80()&&publishes==4); /* ID zero is valid. */
     /* The native reader supplies physical dimensions independently from the
      * active node geometry. Crop+active width 22 makes a 64-byte decoded row;
      * crop+active height 16 exceeds node height 12. Neither is unsupported. */
     reset();reader_full_w=17;reader_full_h=13;reader_crop_x=6;reader_crop_y=4;
-    const uint64_t cropped_budget=UINT64_C(16)*64+UINT64_C(141)*139*5+UINT64_C(67108864);
+    const uint64_t cropped_budget=UINT64_C(16)*64+UINT64_C(142)*140*5+UINT64_C(67108864);
     workspace_capacity=cropped_budget;
     assert(run()==0&&!iq4_jpeg8k_detail_80()&&render_calls==4&&reader_calls==24&&!package_view_reads);
     reset();reader_full_w=17;reader_full_h=13;reader_crop_x=6;reader_crop_y=4;
@@ -292,6 +365,9 @@ int main(){
     reset();reject_file=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_FILE_SOURCE80&&publishes==0&&render_calls==0);
     reset();wrong_raw=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&publishes==0);
     reset();wrong_rectangle=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&publishes==0);
+    reset();wrong_stock_extent=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&publishes==0);
+    reset();wrong_photo_id=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&publishes==0);
+    reset();wrong_angle=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&publishes==0);
     reset();wrong_settings=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&render_calls==0&&zero_views==2);
     reset();alloc_fail=1;assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==10);
     reset();pins_ok=false;assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_INTERFACE80);
@@ -353,5 +429,5 @@ int main(){
     assert(iq4_jpeg8k_normalize_pins_80(0x8e1940,&original,4));original^=1;
     assert(!iq4_jpeg8k_normalize_pins_80(0x8e1940,&original,4));
     assert(!iq4_jpeg8k_normalize_pins_80(0x8e1941,&original,3));
-    puts("jpeg8k render: package/reader/view separation, decoded budget, geometry, four tiles/orientation, leases, failure, late result, fence, delegation PASS");
+    puts("jpeg8k render: stock photo ID/rectangle, Request XY to Settings YX, half-pixel/clamp, package/reader/view, budget, four tiles/orientation, leases, failures, late result, fence, delegation PASS");
 }

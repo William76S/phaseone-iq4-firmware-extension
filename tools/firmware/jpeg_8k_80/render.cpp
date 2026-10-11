@@ -17,6 +17,11 @@ static_assert(sizeof(RGB)==24,"stock descriptor ABI");
 static_assert(sizeof(uintptr_t)==8,"native AArch64 pointer ABI");
 using Request=Iq4Jpeg8kRequest80;
 static_assert(sizeof(Request)==128,"stock request sret ABI");
+/* The catalog request uses X,Y; the consumer converts it to Settings Y,X.
+ * Stock full-image construction transforms inclusive endpoints before it
+ * stores the four rectangle fields. Use that exact native construction. */
+struct NativeRect {uintptr_t vtable;int32_t x,y,w,h;};
+static_assert(sizeof(NativeRect)==24&&alignof(NativeRect)==8,"stock rectangle sret ABI");
 #ifndef IQ4_JPEG8K_HOST80
 #include "render_pins.h"
 #endif
@@ -50,7 +55,9 @@ template<class T>static void put(Request&r,size_t o,T v){memcpy((char*)&r+o,&v,s
 
 struct Job {
     unsigned lock,busy; /* 0 idle, 1 producer, 2 detached late consumer, 3 cleanup */
-    uint32_t failure,index,w,h,ow,oh,orientation,x,y,tw,th;
+    uint32_t failure,index,photo_id,w,h,ow,oh,orientation,x,y,tw,th;
+    int32_t initial_rect[4];
+    float source_angle;
     uintptr_t task,ifm,manager,node,raw,mono,queue;
     uint64_t owner,consumer,generation,consumed_generation;
     uint64_t covered;
@@ -77,8 +84,8 @@ static int request_matches(const Request&r){
         field<uintptr_t>(r,0x50)==(uintptr_t)&job.gray&&
         field<uintptr_t>(r,0x58)==job.node&&field<uintptr_t>(r,0x40)==job.raw&&
         !field<uintptr_t>(r,0x38)&&field<uintptr_t>(r,0x60)==(uintptr_t)&job.abort&&
-        field<uint32_t>(r,0x28)==job.index&&field<uint32_t>(r,0x10)==job.y&&
-        field<uint32_t>(r,0x14)==job.x&&field<uint32_t>(r,0x18)==job.tw&&
+        field<uint32_t>(r,0x28)==job.photo_id&&field<uint32_t>(r,0x10)==job.x&&
+        field<uint32_t>(r,0x14)==job.y&&field<uint32_t>(r,0x18)==job.tw&&
         field<uint32_t>(r,0x1c)==job.th&&field<uint32_t>(r,0x68)==job.tw&&
         field<uint32_t>(r,0x6c)==job.th&&field<float>(r,0x20)==1.0f&&
         field<float>(r,0x24)==0.0f;
@@ -244,6 +251,19 @@ extern "C" uint32_t iq4_jpeg8k_begin_80(uintptr_t task,uintptr_t ifm,uint32_t in
     }
     try{
         call(0x8c253c,node);job.node=node;
+        job.photo_id=native<uint32_t(*)(uintptr_t)>(0x48da44)(node);
+        job.source_angle=(float)degrees;
+        NativeRect rect;
+        native<void(*)(NativeRect*,int32_t,int32_t,int32_t,int32_t)>(0x457cf0)
+            (&rect,0,0,(int32_t)job.w,(int32_t)job.h);
+        NativeRect transformed=native<NativeRect(*)(uintptr_t,uintptr_t,uint32_t)>(0x487e98)
+            ((uintptr_t)&rect,node,1);
+        job.initial_rect[0]=transformed.x;job.initial_rect[1]=transformed.y;
+        job.initial_rect[2]=transformed.w;job.initial_rect[3]=transformed.h;
+        /* These non-deleting destructors only restore the native vtable.
+         * Both objects and the transform matrix have stack-only ownership. */
+        native<void(*)(NativeRect*)>(0x457ca4)(&transformed);
+        native<void(*)(NativeRect*)>(0x457ca4)(&rect);
         job.raw=call(0x8c25c0,node);
         if(job.raw!=slot)return reject_source(IQ4_JPEG8K_DETAIL_CACHE80);
         job.mono=call(0x8c2750,node);
@@ -330,14 +350,16 @@ extern "C" void iq4_jpeg8k_submit_80(uintptr_t property,uintptr_t request){
     if(!read(request,&r)||!read(job.manager+0x4d0,&queue)||property!=queue+8||
        field<uintptr_t>(r,0x48)!=(uintptr_t)&job.tile||field<uintptr_t>(r,0x50)!=(uintptr_t)&job.gray||
        field<uintptr_t>(r,0x58)!=job.node||field<uintptr_t>(r,0x40)!=job.raw||
-       field<uint32_t>(r,0x28)!=job.index||
-       field<uint32_t>(r,0x10)||field<uint32_t>(r,0x14)||
-       field<uint32_t>(r,0x18)!=job.w||field<uint32_t>(r,0x1c)!=job.h||
+       field<uint32_t>(r,0x28)!=job.photo_id||
+       field<int32_t>(r,0x10)!=job.initial_rect[0]||field<int32_t>(r,0x14)!=job.initial_rect[1]||
+       field<int32_t>(r,0x18)!=job.initial_rect[2]||field<int32_t>(r,0x1c)!=job.initial_rect[3]||
+       field<float>(r,0x24)!=job.source_angle||
        field<uint8_t>(r,0x70)||field<uint8_t>(r,0x71)){
         failure(9,IQ4_JPEG8K_DETAIL_REQUEST80);return;}
     if(field<uintptr_t>(r,0x38)){failure(9,IQ4_JPEG8K_DETAIL_FILE_SOURCE80);return;}
-    /* Native rectangle order is y, x, width, height (982498). */
-    put(r,0x10,job.y);put(r,0x14,job.x);put(r,0x18,job.tw);put(r,0x1c,job.th);
+    /* Request is X,Y. 7b7dc0..7b7df4 swaps it into Settings Y,X,
+     * whose derived rectangle is then transformed by 982498. */
+    put(r,0x10,job.x);put(r,0x14,job.y);put(r,0x18,job.tw);put(r,0x1c,job.th);
     put(r,0x20,1.0f);put(r,0x24,0.0f);put(r,0x60,(uintptr_t)&job.abort);
     put(r,0x68,job.tw);put(r,0x6c,job.th);
     job.queue=queue;job.result=r;job.result_property=queue+0x1e0;

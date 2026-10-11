@@ -170,11 +170,17 @@ ICE 到 `0x7b7810` 才取得自己的 RAW 引用。若任务还没有出队，pr
 
 ## 局部渲染坐标与临时视图
 
-原厂矩形使用 `{y, x, width, height}` 顺序。请求矩形包含 vtable，四个数值在
-`+0x10/+0x14/+0x18/+0x1c`；Settings 中的普通矩形则从 `+0x10` 开始。
+原厂 **Request 使用 `{x, y, width, height}`，Settings 使用
+`{y, x, width, height}`**。请求矩形包含 vtable，四个数值在
+`+0x10/+0x14/+0x18/+0x1c`；consumer 在 `0x7b7dc0..0x7b7e04`
+交换两个坐标后，写到 Settings 从 `+0x10` 开始的普通矩形。
 `0x982498` 分别把 height 加到第一坐标、width 加到第二坐标，
 `0x963de8..0x963e30` 把 derived y 乘 stride、derived x 乘两个字节，
-可相互核对这一约定。不能根据常见的 x/y 顺序重写这条 ABI。
+可相互核对 Settings 的约定。旧文本把 Request 也写成 y,x 是错误的；
+不能因偏移相同而把两个对象当作同一种 ABI。
+完整交换、零角矩阵、半像素取整与贴边覆盖证明见
+[REQUEST_GEOMETRY.md](../REQUEST_GEOMETRY.md)。本目录的资源研究和该文档
+是当前分析入口，旧冻结报告保留当时的检查记录，不会因后来修正而被重写。
 
 consumer 在请求 `+0x71=0`、scale=1 时，仅把宽高各增加 5 个像素作为原厂
 邻域；`0x7b7d90/0x7b7dac` 对应的两个 leading 分支不进入，所以请求原点

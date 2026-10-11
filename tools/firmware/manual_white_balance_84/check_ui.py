@@ -15,7 +15,7 @@ STOCK=ROOT/'analysis/firmware/extracted/P1Linux_6.03.21.bin'
 SHA='9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb'
 PINFILE=Path(__file__).with_name('ui_pins.h')
 REVISION=ROOT/'analysis/firmware/manual_white_balance/ui/runtime_pin_grid_fix'
-EVIDENCE=REVISION/'UI_CONTRACT.json'
+EVIDENCE=ROOT/'analysis/firmware/manual_white_balance_ui_fix_86/UI_CONTRACT.json'
 FIXTURE=REVISION/'linked_user_fixture.h'
 LEGACY_AUDIT=REVISION/'LEGACY_RUNTIME_AUDIT.json'
 LEGACY_USER=ROOT/'build/repro7.0.12/linked/P1Linux_RatioMask_JPEG_7.00.12.bin'
@@ -27,9 +27,12 @@ SHOW_BRIDGE=(0x4e12f8,'40003fd6','iq4_capture_mode_show_79')
 HOOKS=[('lv_append',0x4ee924,'e5dbff97',0x4e58b8,'iq4_manual_wb_append_lv_84',2),
        ('iq_append',0x4f0e74,'91d2ff97',0x4e58b8,'iq4_manual_wb_append_iq_84',2),
        ('enum_icon_init',0x4b81f4,'93000094',0x4b8440,'iq4_manual_wb_icon_init_84',1),
-       ('grid_cell_ctor',0x508640,'8afdff97',0x507c68,'iq4_manual_wb_grid_ctor_84',6)]
+       ('grid_cell_ctor',0x508640,'8afdff97',0x507c68,'iq4_manual_wb_grid_ctor_84',6),
+       ('autosave_target_ctor',0x64f964,'2921fd97',0x597e08,'iq4_manual_wb_autosave_ctor_86',6),
+       ('replay_picker_target',0x5026dc,'23040094',0x503768,'iq4_manual_wb_picker_target_86',1),
+       ('lv_picker_target',0x51ceb0,'2e9aff97',0x503768,'iq4_manual_wb_picker_target_86',1)]
 PINS=[('submenu_ctor',0x4e5744,0x30),('item_ctor',0x4e9d30,0x30),
-      ('append',0x4e58b8,0x38),('numeric_ctor',0x545600,0x74),
+      ('append',0x4e58b8,0x38),('numeric_ctor',0x545600,0xd0),
       ('numeric_repeat',0x545768,0x54),('numeric_tap',0x545830,0xcc),
       ('numeric_hold',0x545904,0x128),('dialog_show_before_bridge',0x4e12c8,0x30),
       ('dialog_show_after_bridge',0x4e12fc,4),
@@ -47,7 +50,13 @@ PINS=[('submenu_ctor',0x4e5744,0x30),('item_ctor',0x4e9d30,0x30),
       ('menu_inner_ctor',0x4cf204,0x30),('menu_sentinel_ctor',0x70b9f0,0x28),
       ('wb_enum_ctor',0x597e08,0x50),('ui_queue_identity',0x4ed5bc,0x48),
       ('ui_manager_bind',0x4edbf4,0x54),('manager_queue_base',0x4e1b54,0x18),
-      ('manager_vtable',0x4e1ba8,0x10),('observer_queue',0x70fe3c,0x44)]
+      ('manager_vtable',0x4e1ba8,0x10),('observer_queue',0x70fe3c,0x44),
+      ('stepper_ctor',0x4d277c,0x514),('stepper_repeat',0x4d2c90,0x54),
+      ('stepper_events',0x4d2ce4,0x38c),('stepper_destructors',0x4d3a04,0xb8),
+      ('stepper_vtable',0xb8c498,47*8),('title_id_setter',0x4fa688,0x2c),
+      ('text_font_id',0x457b58,0x48),('font_lookup',0x6b99b4,0x300),('text_draw',0x4ad450,0xc8),('autosave_metadata',0xf54490,72),
+      ('picker_enum_getter',0x503768,0x34),
+      ('replay_picker_switch',0x5026e0,0x28),('lv_picker_switch',0x51ceb4,0x28)]
 
 def load():
     b=STOCK.read_bytes()
@@ -104,6 +113,10 @@ def contract(b,segments):
         adjustment_offset=264,adjustment_vtable_increment_offset=96,
         completion='iq4_manual_wb_refresh_ui_84',menu_event_offset=96,
         event_notify='0x70f2f8',item_enabled_offset=96,
+        stepper_ctor='0x4d277c',stepper_bytes=232,stepper_vtable='0xb8c4a8',
+        stepper_arrows=[1384,1383],stepper_callbacks=[344,352],
+        stepper_center_offset=144,stepper_xy=[10,140],stepper_size=[780,100],
+        value_label_stretch_flags=15,value_font_id=5,title_id_cleared=True,
         tap='0x545830',hold='0x545904',repeat='0x545768',title='0x4fa65c',
         value_label_ctor='0x4ad164',value_label_set='0x457b10',
         retained_text=True,arrow_writes='shared draft only; Apply invokes backend once'),
@@ -146,7 +159,13 @@ def linked_audit(user,report,require_hooks=False):
     assert digest==j['candidate_sha256'] and len(b)==j['candidate_bytes']
     assert j['baseline_sha256']==SHA and j['baseline_bytes']==11874544
     hooks=j['hooks']+j.get('auxiliary_hooks',[])
-    for name,va,size in PINS:
+    # A re-read of the historical image must verify its frozen windows and
+    # counts, rather than relabel the current enlarged contract as old proof.
+    windows=PINS
+    if not require_hooks and digest==LEGACY_SHA:
+        windows=[(p.get('name','legacy'),int(p['va'],16),p['size'])
+                 for p in json.loads(LEGACY_AUDIT.read_text())['audited_runtime_pins']]
+    for name,va,size in windows:
         collisions=[h for h in hooks if va<h['va']+4 and h['va']<va+size]
         assert not collisions, (name,'runtime pin overlaps a registered hook',collisions)
         assert span(b,s,va,size)==span(*load(),va,size), (name,'patched runtime window differs')
@@ -169,7 +188,7 @@ def linked_audit(user,report,require_hooks=False):
         assert h['symbol']==sym and h['old_bytes']==original and actual.hex()==h['new_bytes']
         assert branch(site,actual)==j['own_symbols'][sym]==h['new_target']
     return dict(user_sha256=digest,user_bytes=len(b),registered_hooks=len(hooks),
-        strict_runtime_pins=len(PINS),runtime_pin_hook_intersections=[],
+        strict_runtime_pins=len(windows),runtime_pin_hook_intersections=[],
         bridge_va=hex(va),bridge_bytes=data.hex(),bridge_target=hex(target),bridge_symbol=symbol,
         legacy_stock_window_would_reject=True,legacy_mismatch_addresses=mismatches,
         runtime_contract_passed=True),new_window,target
@@ -206,7 +225,7 @@ def fixture_header(window,target):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--write',action='store_true')
-    parser.add_argument('--user',type=Path,help='also validate all four hooks and runtime pins in a final User')
+    parser.add_argument('--user',type=Path,help='also validate all current hooks and runtime pins in a final User')
     parser.add_argument('--link-report',type=Path,help='LINK_REPORT for --user (defaults to same directory)')
     parser.add_argument('--legacy-user',type=Path,help='optionally re-read the frozen 7.0.12 User for regression')
     parser.add_argument('--legacy-link-report',type=Path,help='LINK_REPORT for --legacy-user')
@@ -223,7 +242,8 @@ def main():
     c['7.0.12_runtime_regression']=legacy
     h=header(c);j=json.dumps(c,ensure_ascii=False,indent=2)+'\n';fixture=fixture_header(window,target)
     if a.write:
-        PINFILE.write_text(h);EVIDENCE.parent.mkdir(parents=True,exist_ok=True);EVIDENCE.write_text(j);FIXTURE.write_text(fixture)
+        PINFILE.write_text(h);EVIDENCE.parent.mkdir(parents=True,exist_ok=True);EVIDENCE.write_text(j)
+        assert FIXTURE.read_text()==fixture, 'Frozen prior User fixture must not change'
     else:
         if PINFILE.read_text()!=h or EVIDENCE.read_text()!=j or FIXTURE.read_text()!=fixture:
             raise SystemExit('UI pins/revision evidence/actual User fixture stale')
@@ -240,7 +260,7 @@ def main():
     assert span(b,s,SHOW_BRIDGE[0],4).hex()==SHOW_BRIDGE[1]
     if a.user:
         current,_,_=linked_audit(a.user,a.link_report or a.user.with_name('LINK_REPORT.json'),True)
-        print('Final User runtime pins and four UI hooks verified: '+current['user_sha256'])
+        print('Final User runtime pins and UI hooks verified: '+current['user_sha256'])
     elif a.link_report:parser.error('--link-report requires --user')
     # Static ABI conditions that distinguish correct native controls from menu-only mocks.
     assert struct.unpack('<Q',span(b,s,0xb848f0+0xa0,8))[0]==0x4add30

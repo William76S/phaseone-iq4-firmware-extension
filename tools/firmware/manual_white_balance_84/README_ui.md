@@ -13,6 +13,9 @@ The two exact append replacements preserve the native append operation once:
 | `0x4f0e74` | `91d2ff97` | `0x4e58b8` | `iq4_manual_wb_append_iq_84(parent, original)` |
 | `0x4b81f4` | `93000094` | `0x4b8440` | `iq4_manual_wb_icon_init_84(control)` |
 | `0x508640` | `8afdff97` | `0x507c68` | `iq4_manual_wb_grid_ctor_84(cell, DTO, index, style, icon_map, secondary)` |
+| `0x64f964` | `2921fd97` | `0x597e08` | `iq4_manual_wb_autosave_ctor_86(property, raw, id, metadata, count, flag)` |
+| `0x5026dc` | `23040094` | `0x503768` | `iq4_manual_wb_picker_target_86(property)` (replay picker) |
+| `0x51ceb0` | `2e9aff97` | `0x503768` | `iq4_manual_wb_picker_target_86(property)` (LV picker) |
 
 The first two wrappers contain their source PC as a fixed constant. They do
 not interpret an incoming third argument. Admission checks native parent title
@@ -26,8 +29,14 @@ append three original rows; this module adds the fourth Manual row.
 
 The page uses native `SubMenu`/static menu leaves. Temperature and Tint open
 native `UiIQ4NumericParameterDialog` (`0x545600`, 288 bytes) with its original
-Back/close and tap/hold button handling. The adapter interface's `VT+0x60`
-changes only a draft. A native text control displays the draft through
+Back/close and physical tap/hold handling. Its constructor does not add touchscreen arrows. The adapter interface's `VT+0x60`
+changes only a draft. A native arrow stepper (`0x4d277c`, 232 bytes) at
+(10,140), size 780×100, supplies the existing left/right images, touch observers
+and hold timer. Only its increment/decrement slots are overridden. Its centre
+panel owns the draft label with fill flags 15. Font ID 5 is explicitly set:
+the default ID 0 returns NULL from the stock font lookup, causing the entire
+label to be skipped. The title clears its old localization ID before setting
+the translated Temperature or Tint text. A native text control displays the draft through
 `0x457b10`; its character buffer lives as long as its resident dialog. Native
 hold repeats use one unit per callback, without accelerated jumps. Kelvin
 steps are 100 K in 2500–10000 K; tint steps are one in -30–30.
@@ -92,7 +101,7 @@ prevent extension operations.
 
 ## Offline validation
 
-`check_ui.py` binds four hook instructions and 40 native ABI spans to immutable
+`check_ui.py` binds seven hook instructions and 53 native ABI spans to immutable
 P1Linux 6.03.21, 11,874,544 bytes, SHA-256
 `9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb`.
 The 7.0.12 device feedback exposed an all-UI rejection: its old contiguous
@@ -164,3 +173,18 @@ drafts, invalid numeric rejection, exact enum/icon
 mapping, preserved icon slots/clip/color/background/visibility and failure admission. It does not
 validate native firmware execution or screen layout. Font rendering, dialog
 layout, gesture behavior and device persistence remain device acceptance work.
+
+## Eyedropper isolation
+
+Only the Auto-save target property (ID 125, metadata `0xf54490`, count 3) is
+constructed with count 2. The main WB property retains all nine entries and
+Manual remains selectable. Both the LV and replay eyedropper read the target
+through a narrow getter wrapper: a previously stored target 7 (Custom3) is
+returned as unsupported 0 to that picker switch. Its original default branch
+skips saving a preset. C1/C2 and other values pass through. This neither rewrites
+the persistent target on boot nor silently overwrites C1/C2. Users with an old
+C3 target must select C1 or C2 once to resume automatic preset saving.
+
+7.0.13 camera photographs show the Manual parent page but blank numerical
+pages. The regression and correction are documented in
+[the numeric UI and key report](../../../analysis/firmware/manual_white_balance_ui_fix_86/README.md).

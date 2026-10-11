@@ -20,7 +20,8 @@ static bool current_ok=true,throw_append=false,bad_pins=false;
 static unsigned bridge_failure;
 static int get_result=1,apply_result=1,available_result=1,backend_status=1;
 static int32_t camera_k=5500,camera_t=-2,last_k,last_t;
-static void *host_q,*host_m,*host_style,*host_font;
+static void *host_q,*host_m,*host_style,*host_font,*host_images;
+static unsigned steppers,autosave_count,enum_reads;
 static const Rect *last_clip;
 static std::vector<Rect> painted;
 static std::vector<Color> painted_inks;
@@ -73,14 +74,30 @@ extern "C" int iq4_manual_wb_apply_84(int32_t k,int32_t t) {++backend_applies;la
 extern "C" int iq4_manual_wb_values_valid_84(const Iq4ManualWbValues84 *v) {return v&&v->kelvin>=2500&&v->kelvin<=10000&&v->kelvin%100==0&&v->tint>=-30&&v->tint<=30;}
 extern "C" void ui84_host_numeric_ctor(void *p,const char *name,void *m,uint32_t id,void *a,bool b) {
     assert(!strcmp(name,"ManualWB84")&&m==host_m&&id==1260&&b);++constructs;
-    memory(p,0,0xba5f60);memory(p,0xb0,(uintptr_t)m);memory(p,0xd8,(uintptr_t)make(0xa0));memory(p,0x108,(uintptr_t)a);
+    memory(p,0,0xba5f60);memory(p,0xb0,(uintptr_t)m);memory(p,0xd8,(uintptr_t)make(0xa0));memory(p,0x108,(uintptr_t)a);void *title=make(0xa8);memory(p,0xe0,(uintptr_t)title);u32(title,0x88,id);
 }
 extern "C" void ui84_host_repeat(void*,uint32_t t1,int32_t s1,uint32_t t2,int32_t s2) {assert(t1==5&&s1==1&&t2==10&&s2==1);}
 extern "C" void *ui84_host_style(void *m) {assert(m==host_m);return host_style;}
-extern "C" void ui84_host_text_ctor(void *p,int32_t w,int32_t h,void *font,uint32_t a,uint32_t b) {assert(w==10&&h==80&&font==host_font&&a==1&&b==1);memory(p,0,0xb846f0);}
+extern "C" void ui84_host_text_ctor(void *p,int32_t w,int32_t h,void *font,uint32_t a,uint32_t b) {assert(w==556&&h==100&&font==host_font&&a==1&&b==1);memory(p,0,0xb846f0);u32(p,0x38,w);u32(p,0x3c,h);u32(p,0x88,UINT32_MAX);}
 extern "C" void ui84_host_text(void *p,const char *s) {memory(p,0x80,(uintptr_t)s);}
-extern "C" void ui84_host_title(void*,const char *s) {assert(!strcmp(s,"Temperature")||!strcmp(s,"Tint"));}
-extern "C" void ui84_host_attach(void *p,void *c,int32_t x,int32_t y,uint32_t flags,int32_t inset) {assert(x==0&&y==100&&flags==3&&inset==20);memory(c,8,(uintptr_t)p);}
+extern "C" void ui84_host_font_id(void *p,uint32_t id) {u32(p,0x9c,id);}
+extern "C" void ui84_host_title_id(void *p,uint32_t id) {u32((void*)at(p,0xe0),0x88,id);}
+extern "C" void ui84_host_title(void *p,const char *s) {
+    assert(val32((void*)at(p,0xe0),0x88)==UINT32_MAX); // ID would override literal.
+    assert(!strcmp(s,"Temperature")||!strcmp(s,"Tint"));memory((void*)at(p,0xe0),0x80,(uintptr_t)s);
+}
+extern "C" void ui84_host_stepper_ctor(void *p,int32_t w,int32_t h,void *q,uint32_t n,void *font,void *images) {
+    assert(w==780&&h==100&&q==host_q&&n==4&&font==host_font&&images==host_images);++steppers;
+    memory(p,0,0xb8c4a8);u32(p,0x38,w);u32(p,0x3c,h);memory(p,0x80,0xb8c620);memory(p,0x88,0xb8c648);
+    void *center=make(0x80);memory(center,8,(uintptr_t)p);u32(center,0x30,112);u32(center,0x38,556);u32(center,0x3c,100);memory(p,0x90,(uintptr_t)center);
+    for(unsigned i=0;i<2;++i) {void *button=make(0xc8);memory(button,8,(uintptr_t)p);u32(button,0x88,i?1383:1384);memory(p,0x98+8*i,(uintptr_t)button);}
+}
+extern "C" void ui84_host_stepper_repeat(void*,uint32_t t1,int32_t n1,uint32_t t2,int32_t n2) {assert(t1==5&&n1==1&&t2==10&&n2==1);}
+extern "C" void ui84_host_autosave_ctor(void *p,void *raw,uint32_t id,const void *meta,uint32_t count,bool flag) {
+    ++autosave_count;memory(p,0,0xbbb8c8);memory(p,8,(uintptr_t)raw);memory(p,0x10,(uintptr_t)meta);u32(p,0x18,count);u32(p,0x1c,id);u32(p,0x20,flag);
+}
+extern "C" uint32_t ui84_host_enum_get(void *raw) {++enum_reads;return val32(raw,0xc0);}
+extern "C" void ui84_host_attach(void *p,void *c,int32_t x,int32_t y,uint32_t flags,int32_t inset) {assert(inset==0);memory(c,8,(uintptr_t)p);u32(c,0x30,x);u32(c,0x34,y);u32(c,0x44,flags);}
 extern "C" void ui84_host_show(void *p) {
     ++shows;uintptr_t h=(uintptr_t)host_m+0x78;void *node=make(0x20);
     memory(node,8,h);memory(node,16,h);memory(node,24,(uintptr_t)p);memory(host_m,0x80,(uintptr_t)node);memory(host_m,0x88,(uintptr_t)node);
@@ -110,9 +127,9 @@ extern "C" void ui84_host_grid_ctor(void *p,void *dto,uint32_t index,void *s,voi
 }
 extern "C" void ui84_host_notify(void *p) {++notifications;notified.push_back(p);}
 static void setup() {
-    host_q=make(0xa00);host_m=make(0x858);host_style=make(0x200);host_font=make(8);
+    host_q=make(0xa00);host_m=make(0x858);host_style=make(0x200);host_font=make(8);host_images=make(8);
     memory(host_q,0,0xb91f48);memory(host_q,0x1c8,(uintptr_t)host_m);memory(host_m,0,0xb8f358);memory(host_m,8,(uintptr_t)host_q);
-    memory(host_m,0x80,(uintptr_t)host_m+0x78);memory(host_m,0x88,(uintptr_t)host_m+0x78);memory(host_style,0x10,(uintptr_t)host_font);
+    memory(host_m,0x80,(uintptr_t)host_m+0x78);memory(host_m,0x88,(uintptr_t)host_m+0x78);memory(host_style,0x10,(uintptr_t)host_font);memory(host_style,8,(uintptr_t)host_images);
 }
 static void *property() {void *p=make(0x48);memory(p,0,0xbbb8c8);memory(p,8,(uintptr_t)make(0x100));
     memory(p,0x10,0xf51fb8);u32(p,0x18,9);u32(p,0x1c,107);presentations.push_back({p,8});return p;}
@@ -130,7 +147,18 @@ static std::string text_value(void *p,bool name=false) {char b[128];uintptr_t ta
 static uint32_t action(void *p) {return ((uint32_t(*)(void*))at((void*)at(p),0x50))(p);}
 static void close_dialogs() {memory(host_m,0x80,(uintptr_t)host_m+0x78);memory(host_m,0x88,(uintptr_t)host_m+0x78);}
 static void numeric_step(unsigned axis,int32_t amount) {assert(numeric[axis].dialog);void *a=(void*)at(numeric[axis].dialog,0x108);auto f=(void(*)(void*,int32_t))at((void*)at(a),0x60);f(a,amount);}
+static void picker_protocol() {
+    void *dto=make(0x48),*raw=make(0xe0);
+    iq4_manual_wb_autosave_ctor_86(dto,raw,125,(void*)0xf54490,3,false);
+    assert(autosave_count==1&&val32(dto,0x18)==2&&at(dto,8)==(uintptr_t)raw);
+    assert(val32(dto,0x1c)==125&&at(dto,0x10)==0xf54490);
+    for(unsigned v=0;v<10;++v) {u32(raw,0xc0,v);assert(iq4_manual_wb_picker_target_86(raw)==(v==7?0:v));assert(val32(raw,0xc0)==v);}
+    assert(enum_reads==10); // Read only, no C1/C2 migration or native setters.
+    iq4_manual_wb_autosave_ctor_86(dto,raw,107,(void*)0xf51fb8,9,false);
+    assert(val32(dto,0x18)==9); // WB mode list still contains Manual.
+}
 static void protocol() {
+    picker_protocol();
     void *o0,*o1;void *p0=parent(&o0),*p1=parent(&o1);
     iq4_manual_wb_append_lv_84(p0,o0);iq4_manual_wb_append_iq_84(p1,o1);
     assert(stock_appends==2&&own_appends==8&&trees[0].menu&&trees[1].menu&&trees[0].menu!=trees[1].menu);
@@ -141,6 +169,16 @@ static void protocol() {
     assert(text_value(trees[1].items[Temperature])=="5500 K"&&text_value(trees[0].items[Tint])=="-2");
     assert(action(trees[0].items[Temperature])==0&&shows==1&&constructs==1);
     assert(backend_applies==0&&at(numeric[0].label,0x80)==(uintptr_t)numeric[0].value);
+    assert(steppers==1&&val32(numeric[0].label,0x9c)==5); // Font 0 cannot draw.
+    assert(val32(numeric[0].label,0x88)==UINT32_MAX&&val32(numeric[0].label,0x44)==15);
+    assert(at(numeric[0].label,8)==at(numeric[0].control,0x90));
+    assert(at(numeric[0].control,8)==at(numeric[0].dialog,0xd8));
+    assert(val32(numeric[0].control,0x30)==10&&val32(numeric[0].control,0x34)==140);
+    auto up=(void(*)(void*,int32_t))at((void*)at(numeric[0].control),0x158);
+    auto down=(void(*)(void*,int32_t))at((void*)at(numeric[0].control),0x160);
+    up(numeric[0].control,1);assert(draft.kelvin==5600&&backend_applies==0);
+    down(numeric[0].control,1);assert(draft.kelvin==5500);
+    down(numeric[0].control,INT32_MIN);assert(draft.kelvin==5500);
     numeric_step(0,1);assert(draft.kelvin==5600&&backend_applies==0);
     assert(text_value(trees[1].items[Temperature])=="5600 K");
     numeric_step(0,INT32_MAX);assert(draft.kelvin==10000);numeric_step(0,INT32_MIN);assert(draft.kelvin==2500);

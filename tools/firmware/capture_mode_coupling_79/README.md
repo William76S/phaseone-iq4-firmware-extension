@@ -1,6 +1,6 @@
 # RAW capture modes and the selected output format
 
-This adapter couples the output policy to the original Frame Averaging and Dual EXP tools. These tools depend on the original RAW capture sequence. When the current final output is JPEG Only, opening either tool displays a translated explanation instead of changing the capture configuration. A native message dialog provides the explanation and its original close button returns to the previous screen.
+This adapter couples the output policy to the original Frame Averaging and Dual EXP tools. These tools depend on the original RAW capture sequence. When the current final output is JPEG Only, opening either tool displays a translated explanation instead of changing the capture configuration. A native message dialog provides the explanation and its original close button returns to the previous screen. A short press of the upper-left physical key also dismisses this warning, without a hold.
 
 The explanation reuses the original MessageDialog and its 800 × 480 logical canvas. The original dialog reserves a left icon column and bottom-anchors its right-hand text; simply hiding its icon leaves the explanation off-centre. The adapter now repositions the existing 612 × 440 text panel and 128 × 128 confirmation target around the logical horizontal centre. The original text label receives explicit line breaks in both languages, because its renderer does not automatically wrap a long line. The default error number is cleared and its footer hidden. No child is attached twice, and the original text alignment, display projection and confirmation observer remain in use.
 
@@ -21,3 +21,12 @@ For verification:
 - Build with the current source recipe. The adapter is compiled as a new AArch64 object; a historical object is not an input.
 
 These are static and host checks. Current firmware still needs camera acceptance for the warning, repeated mode changes, card insertion and removal, late card readiness, and ordinary/Black Ref capture. The bridges cover the original on-camera model paths; they do not claim to intercept unknown external SDK or service commands. An absent card or uninitialised backend remains unknown rather than being guessed as JPEG Only.
+
+The warning owns a copy of its secondary key vtable at `dialog+0x80`.
+Only its first, short-key handler changes: key 0 closes the warning if it is
+still the topmost dialog. A foreign receiver, other key, stale callback or an
+overlaid dialog causes no close. The original hold/repeat and destructor slots
+are copied unchanged. Other MessageDialog instances and all capture gates are
+untouched. The stock CommonDialog handler `0x4fa70c` independently identifies
+key 0 as Back; the stock MessageDialog instead inherits the inert handler
+`0x4c1248`. Tests exercise both short-key close and touchscreen confirmation.

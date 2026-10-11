@@ -125,6 +125,28 @@ static int warning_in_stack(void *manager,void *dialog){
         if(p==(uintptr_t)dialog)return 1;node=next;
     }return 0;
 }
+/* MessageDialog inherits the no-op key handler. Only this resident warning
+ * gains the normal upper-left Back key, matching CommonDialog's key 0.
+ * The receiver is the secondary interface at +0x80, not the primary widget.
+ * Leave hold/repeat handlers and both original destructor thunks intact. */
+static uintptr_t warning_keys[7];
+static uint32_t warning_short_key(void *receiver,unsigned key,void *){
+    uintptr_t tail,dialog;
+    if(!warning.dialog||receiver!=(char*)warning.dialog+0x80||key!=0||
+        !warning.manager||!object((uintptr_t)warning.manager,manager_vt))return 0;
+    const uintptr_t head=(uintptr_t)warning.manager+0x78;
+    if(!word(head+16,&tail)||tail==head||tail>UINTPTR_MAX-32||
+        !word(tail+24,&dialog)||dialog!=(uintptr_t)warning.dialog)return 0;
+    ui_call(0x4e1320,warning.dialog);return 1;
+}
+static int bind_warning_keys(void *p){
+    if(!object((uintptr_t)p+0x80,0xb9b790))return 0;
+    for(unsigned i=0;i!=7;++i)
+        if(!word(0xb9b780+i*8,warning_keys+i))return 0;
+    warning_keys[2]=(uintptr_t)warning_short_key;
+    const uintptr_t vt=(uintptr_t)(warning_keys+2);
+    memcpy((char*)p+0x80,&vt,sizeof vt);return 1;
+}
 static int warning_layout(void *p,uintptr_t *button){
     uintptr_t panel,label,footer;uint32_t width,height;
     /* UiDialog's original constructor uses an 800 x 480 logical canvas.
@@ -161,7 +183,7 @@ static void warn(void *manager,const char *text){
         ui_call(0x522f3c,p,(uintptr_t)(int32_t)-1);
         ui_call(0x522ffc,p,(uintptr_t)(int32_t)-1);
         uintptr_t button;
-        if(!warning_layout(p,&button))return;
+        if(!warning_layout(p,&button)||!bind_warning_keys(p))return;
         warning.button=(void*)button;observer={observer_vt,&warning};
         ui_call(0x4ac6a0,warning.button,(uintptr_t)&observer,0x100,close_tag);
     }

@@ -90,6 +90,14 @@ def main():
     # line to the label width; catalogue explanations therefore supply lines.
     assert word(0x4ad544) == 0x7100281f  # compare byte with newline (10)
     assert word(0x4ad548) == 0x540002c1  # non-newline skips line split
+    # MessageDialog's secondary key interface has an inert tap handler.
+    # CommonDialog maps key 0 to its Back callback; patch only our warning's
+    # secondary vtable, preserving native hold callbacks and destructors.
+    assert [pointer(0xb9b780+i*8) for i in range(7)] == [
+        2**64-128,0xb9b818,0x4c1248,0x4c1264,0x4c1288,0x4f8fb0,0x4f8ff0]
+    assert word(0x4fa734) == 0x7100001f  # cmp key, 0
+    assert word(0x4fa738) == 0x540000c0  # key 0 -> Back branch
+    assert word(0x4fa758) == 0x91070000  # primary vtable +1c0
     def target(va):
         instruction = word(va)
         assert instruction >> 26 == 0x25, 'expected original BL'
@@ -160,7 +168,10 @@ def main():
         'raw_modes': ['original Frame Averaging', 'original Dual EXP'],
         'boundary': 'reject before original dialog.open changes capture configuration',
         'format_change': 'refuse JPEG Only while either RAW dialog remains in either native dialog stack',
-        'warning': 'reuse original 536-byte MessageDialog; original close button with tap observer',
+        'warning': 'reuse original 536-byte MessageDialog; touch confirmation and upper-left physical short press close only the frontmost owned warning',
+        'warning_key_interface': {'offset':128,'original_vtable':'0xb9b790',
+            'original_tap':'0x4c1248','back_key':0,'reference':'0x4fa70c',
+            'scope':'resident extension warning only; original hold/destructor slots preserved'},
         'warning_layout': {
             'logical_canvas': [800,480],
             'original_problem': 'left icon column retained after icon was hidden; text bottom-anchored, unwrapped; default #000 visible',

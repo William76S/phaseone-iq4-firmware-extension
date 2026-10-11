@@ -60,6 +60,14 @@ static void tap(){
     uintptr_t *table=get<uintptr_t*>(observer);
     ((void(*)(void*,void*,void*,unsigned))table[2])(observer,button,event,observer_tag);
 }
+static unsigned short_key(unsigned key,void *receiver=nullptr){
+    uintptr_t *table=get<uintptr_t*>(message,0x80);
+    assert(table[-2]==(uintptr_t)-128&&table[-1]==0xb9b818);
+    assert(table[1]==0x4c1264&&table[2]==0x4c1288);
+    assert(table[3]==0x4f8fb0&&table[4]==0x4f8ff0);
+    return ((unsigned(*)(void*,unsigned,void*))table[0])(
+        receiver?receiver:(char*)message+0x80,key,event);
+}
 static void reset_queries(){reads=flip=throw_getter=0;}
 static void expect_unknown(){uint32_t f=42,p=43,m=44;
     assert(!iq4_stock_storage_effective_output_79(&f,&p,&m));assert(f==42&&p==43&&m==44);
@@ -71,6 +79,9 @@ static void pump(){assert(native_observer&&native_event);
 }
 }
 extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void*out,size_t n){
+    static const uintptr_t stock_keys[]={ (uintptr_t)-128,0xb9b818,
+        0x4c1248,0x4c1264,0x4c1288,0x4f8fb0,0x4f8ff0 };
+    if(p>=0xb9b780&&p+n<=0xb9b7b8){memcpy(out,(const char*)stock_keys+p-0xb9b780,n);return 1;}
     if(p==0xf553d0&&n==4){uint32_t kind=1;memcpy(out,&kind,n);return 1;}
     if(p==0xf553a8&&n==8){uintptr_t engine=0x123000;memcpy(out,&engine,n);return 1;}
     for(const auto &r:regions)if(p>=r.p&&n<=r.n&&p-r.p<=r.n-n){memcpy(out,(void*)p,n);return 1;}return 0;
@@ -150,6 +161,7 @@ extern "C" void iq4_mode_test_ui_call_79(uintptr_t fn,void*p,uintptr_t a,uintptr
     case 0x522788:
         assert(!a&&b==(uintptr_t)manager&&!message);++ui_ctors;message=p;
         regions.push_back({(uintptr_t)p,0x218});put(p,0,(uintptr_t)0xb9b598);
+        put(p,0x80,(uintptr_t)0xb9b790);
         put(p,0xd8,(uintptr_t)message_panel);put(p,0xe0,(uintptr_t)message_label);
         put(p,0x100,(uintptr_t)message_footer);put(p,0xf8,(uintptr_t)button);
         bounds(p,0,0,800,480);bounds(message_panel,168,20,612,440);
@@ -216,7 +228,11 @@ int main(){
     iq4_capture_mode_show_79(manager,frame,0x4e28f8);
     assert(!delegates&&ui_ctors==1&&shows==1&&hidden==2&&binds==1);
     assert(strstr(text,"IIQ")&&strstr(text,"Please select"));expect_layout();iq4_capture_mode_show_79(manager,dual,0x4e28f8);
-    assert(!delegates&&ui_ctors==1&&shows==1);tap();assert(closes==1);
+    assert(!delegates&&ui_ctors==1&&shows==1);
+    assert(!short_key(1)&&!short_key(2)&&!short_key(3));
+    assert(!short_key(0,frame+0x80)&&closes==0);
+    append(popup);assert(!short_key(0)&&closes==0);remove(popup);
+    assert(short_key(0)==1&&closes==1);assert(!short_key(0)&&closes==1);
     zh=1;iq4_capture_mode_show_79(manager,dual,0x4e28f8);assert(shows==2&&strstr(text,"此模式"));expect_layout();tap();
     /* Original Black Ref/unknown dialogs, including their thrown exceptions,
      * stay on their native path even when only JPEG is requested. */

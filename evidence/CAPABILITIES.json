@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.0.13",
-    "revision": "manual-white-balance-ui-fix",
-    "app_version": "7.00.13",
-    "system_version": "9.00.13",
+    "project_version": "7.0.14",
+    "revision": "manual-wb-controls-picker-isolation-short-back",
+    "app_version": "7.00.14",
+    "system_version": "9.00.14",
     "date": "2026-10-12",
-    "User_bytes": 14424304,
-    "User_sha256": "1a480503b200e65672ca184d3169f3bdbfef22453394320181ae67748a77ab4d",
-    "FWP_bytes": 14425379,
-    "FWP_sha256": "e26297c17eb77c9184a293d5496d2b999a22ff9c1b0aee8c40704b985c355d90",
+    "User_bytes": 14428216,
+    "User_sha256": "4cd7072058c97d62cc7c1729b2c582ef001daa286f9de6c47636d640aff07feb",
+    "FWP_bytes": 14429291,
+    "FWP_sha256": "5c6cda7fc36c824195675b24766bf304f1a4669722d28ee6742750432ebe6bbf",
     "compiled_objects": 174,
     "hardware_acceptance": false
   },
@@ -20,12 +20,12 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.0.13/SOURCE_BUILD.json",
+    "record": "docs/verification_7.0.14/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
     "validation_status": "Development and default complete builds passed in two fresh macOS arm64 outputs; all174 objects/User/FWP match; no independent clone/Linux/device acceptance claim",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
-    "hooks": 95,
+    "hooks": 98,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
     "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
   },
@@ -83,7 +83,7 @@
       "reported_file_state": "Files survive restart; native replay entries were missing",
       "current_release_hardware_acceptance": "pending",
       "records": [
-        "docs/verification_7.0.13/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.14/CURRENT_HOST_TESTS.json",
         "docs/verification_7.0.11/NATIVE_DIRECTORY_ABI.json",
         "docs/verification_7.0.11/HOST_NEGATIVE_REGRESSION.json"
       ],
@@ -98,7 +98,7 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "Original 4K pre-RGB result 7 only; same receipt/inode, no partial publication, released JPEG-task tokens; native timer retries",
       "records": [
-        "docs/verification_7.0.13/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.14/CURRENT_HOST_TESTS.json"
       ]
     },
     "JPEG_only_RAW_mode_coupling": {
@@ -107,13 +107,15 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "Stable effective output on XQD/SD; native Frame Averaging and Dual EXP entry/start rejected only under known JPEG Only; other factory events preserved",
       "records": [
-        "docs/verification_7.0.13/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.14/CURRENT_HOST_TESTS.json",
         "docs/verification_7.0.11/HOST_WARNING.json",
         "docs/verification_7.0.11/STATIC_WARNING.json",
-        "docs/verification_7.0.11/LAYOUT_PINS.json"
+        "docs/verification_7.0.11/LAYOUT_PINS.json",
+        "docs/verification_7.0.14/WARNING_KEY_CONTRACT.json"
       ],
       "warning_layout": "Existing native 800x480 dialog: centred explicit bilingual lines and original128x128 confirm button; clear/hide #000 footer; owned copied text and close observer retained.",
-      "host_output_plans": 54
+      "host_output_plans": 54,
+      "warning_exit": "Touch confirmation or one short upper-left physical key press; only frontmost owned extension warning closes"
     },
     "RAW_only_two_shot_overlay": {
       "implementation": "linked",
@@ -121,13 +123,13 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "IIQ Only guide preview copied independently of recycled RAW node; composite saving forced off; ordinary originals follow format",
       "records": [
-        "docs/verification_7.0.13/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.14/CURRENT_HOST_TESTS.json"
       ]
     },
     "24MP_JPEG_native_small_scale": {
       "implementation": "linked_candidate",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending7.0.13; unchanged7.0.10 optimization; previous7.0.9 user success recorded separately",
+      "current_release_hardware_acceptance": "pending7.0.14; unchanged7.0.10 optimization; previous7.0.9 user success recorded separately",
       "target_long_edge_px": 5660,
       "example_input": [
         14204,
@@ -156,8 +158,8 @@
       ],
       "records": [
         "docs/verification_7.0.10/NATIVE_24MP_CHECKS.json",
-        "docs/verification_7.0.13/CURRENT_HOST_TESTS.json",
-        "docs/verification_7.0.13/SOURCE_BUILD.json",
+        "docs/verification_7.0.14/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.14/SOURCE_BUILD.json",
         "analysis/firmware/jpeg_24_native_81/README.md",
         "docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json",
         "docs/verification_7.0.10/NATIVE_PACKING_CHECKS.json",
@@ -219,7 +221,7 @@
       "records": [
         "docs/JPEG_8K_TIMING.md",
         "docs/verification_7.0.10/PROFILE_ABI.json",
-        "docs/verification_7.0.13/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.14/CURRENT_HOST_TESTS.json",
         "docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json",
         "docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json"
       ],
@@ -270,8 +272,8 @@
       },
       "retired_choice_1": "Only validated legacy config1 normalizes read-only to4K. Next atomic0/2 save preserves exact legacy record in backup; startup performs no config write.",
       "records": [
-        "docs/verification_7.0.13/CURRENT_HOST_TESTS.json",
-        "docs/verification_7.0.13/SOURCE_BUILD.json"
+        "docs/verification_7.0.14/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.14/SOURCE_BUILD.json"
       ]
     },
     "manual_temperature_tint_white_balance": {
@@ -314,28 +316,30 @@
       "records": [
         "docs/verification_7.0.13/MANUAL_WB_BACKEND.json",
         "docs/verification_7.0.13/MANUAL_WB_CONVERSION.json",
-        "docs/verification_7.0.13/MANUAL_WB_UI.json",
-        "docs/verification_7.0.13/CURRENT_HOST_TESTS.json",
-        "docs/verification_7.0.13/SOURCE_BUILD.json",
-        "docs/verification_7.0.13/MANUAL_WB_LINKED_GATES.json",
-        "docs/verification_7.0.13/MANUAL_WB_UI_HOST.json",
-        "docs/verification_7.0.13/MANUAL_WB_STAGE_TIMING.json"
+        "docs/verification_7.0.14/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.14/SOURCE_BUILD.json",
+        "docs/verification_7.0.14/MANUAL_WB_UI.json",
+        "docs/verification_7.0.14/MANUAL_WB_LINKED_GATES.json",
+        "docs/verification_7.0.14/NATIVE_UI_EMULATION.json"
       ],
       "guide": "docs/features/manual-white-balance.md",
       "release_changed": true,
-      "UI": "Two distinct native WB settings trees share Manual numerical draft; current-mode and native preset-grid Custom3 both have K drawing",
+      "UI": "Original numeric dialog + native arrow stepper, explicit font5 and parameter title; shared draft only until Apply; K current/grid icons retained",
       "previous_user_feedback": {
         "validation_level": "user_reported_device_failure",
-        "candidate_version_from_conversation": "7.0.12",
+        "candidate_version_from_conversation": "7.0.13",
         "device_version_independently_read": false,
         "device_package_hash_independently_read": false,
-        "Manual_label_visible": true,
-        "numeric_submenu_visible": false,
-        "K_grid_icon_visible": false,
+        "Manual_parent_page_visible": true,
+        "temperature_and_tint_numeric_pages_blank": true,
+        "eyedropper_auto_save_still_offered_Manual": true,
+        "JPEG_Only_warning_required_upper_left_long_press": true,
         "camera_accessed_by_agent": false,
-        "record": "docs/verification_7.0.13/DEVICE_UI_USER_REPORT_7.0.12.json"
+        "source": "User messages and camera photographs in this task; private photographs not included",
+        "record": "docs/verification_7.0.14/DEVICE_UI_USER_REPORT_7.0.13.json"
       },
-      "correction": "Exact registered show BL target rather than all-stock self-rejection; enum label atDTO+1c=U+24 with complete identity; separate native grid-cell hook"
+      "correction": "Native text font0 yields NULL; font5 and native touch arrows added. Only C1/C2 autosave targets; legacy C3 picker target skips preset write.",
+      "eyedropper_isolation": "C1/C2 only; both LV and replay reject stale target7 without persistent migration or writing another slot"
     }
   },
   "unimplemented": [
@@ -361,7 +365,7 @@
   "RAW_and_Black_Ref": {
     "factory_pixel_and_compression_algorithms": "preserved",
     "current_dynamic_range_measurement": "not_performed",
-    "record": "docs/verification_7.0.13/CURRENT_HOST_TESTS.json",
+    "record": "docs/verification_7.0.14/CURRENT_HOST_TESTS.json",
     "manual_WB": "Only native WB properties/as-shot metadata path; shared pixel/calibration/compression functions retained; hardware results pending"
   },
   "camera_accessed_during_repository_cleanup": false,
@@ -381,14 +385,14 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "manual_WB_runtime_gate_DTO_identity_and_native_grid_UI_fix_static_host_two_source_builds_verified_device_acceptance_pending",
+    "status": "manual_WB_native_controls_picker_isolation_warning_short_back_static_host_local_AArch64_emulation_two_source_builds_verified_device_pending",
     "host_groups": 29,
     "tool_tests": 57,
     "production_objects": 174,
-    "production_hooks": 95,
+    "production_hooks": 98,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "hardware_observation": "User7.0.12 photographs show Manual label only, missing numeric submenu and K grid icon;7.0.13 has no device installation/WB output/persistence acceptance",
+    "hardware_observation": "7.0.13 user photographs: Manual parent visible, numerical pages blank; target still Manual. JPEG Only warning requires hold. 7.0.14 not installed/verified by agent.",
     "diagnostic_tests": 0,
     "historical_diagnostic_tests": {
       "release": "7.0.7",
@@ -414,20 +418,21 @@
       "native_packing_bytes": 1092
     },
     "static_instruction_counts": {
-      "linked_pin_windows": 999,
+      "linked_pin_windows": 1015,
       "new_cold_directory_windows": 8,
       "cold_directory_calls": 6,
       "new_warning_layout_windows": 7,
       "new_warning_layout_bytes": 1468,
-      "warning_runtime_total_windows": 62,
+      "warning_runtime_total_windows": 65,
       "manual_WB_backend_windows": 54,
       "manual_WB_conversion_windows": 22,
       "manual_WB_conversion_runtime_instruction_pins": 29,
-      "manual_WB_UI_windows": 40,
-      "manual_WB_hooks": 7
+      "manual_WB_UI_windows": 53,
+      "manual_WB_hooks": 10
     },
     "previous_release_user_reported_device_failure": true,
-    "actual_linked_manual_WB_runtime_windows": 116
+    "actual_linked_manual_WB_runtime_windows": 129,
+    "native_UI_emulation": "docs/verification_7.0.14/NATIVE_UI_EMULATION.json"
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {

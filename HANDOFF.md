@@ -4,9 +4,11 @@
 
 ## 当前候选
 
-**7.0.13 · 2026-10-12**，P1Linux/IQ7.00.13，System9.00.13。修复7.0.12实机反馈中缺失的Manual数值子页、错误的原厂枚举属性识别、WB网格C3未变K。开发与默认完整源码构建各174对象／95hooks，各7检查通过，逐对象/User/FWP一致；29正式主机组、57工具测试、999个原件pin窗口通过。精确身份见[release.json](tools/repro/release.json)、[源码复建](docs/verification_7.0.13/SOURCE_BUILD.json)和[主机检查](docs/verification_7.0.13/CURRENT_HOST_TESTS.json)。本轮离线，修复版相机画面、存储与持久化尚未验收。
+**7.0.14 · 2026-10-12**，P1Linux/IQ7.00.14，System9.00.14。修复手动WB空白数字页，移除吸管自动保存中的Manual，并给JPEG Only限制提示加入左上实体键短按返回。两个完整构建各174对象/98 hooks，1015个原件窗口通过，29组主机/57工具测试通过，User/FWP一致。相机未连接，本版硬件验收待用户反馈。
 
-7.0.12的用户照片只证实Manual标签，未出现子页或K。UI旧字节窗口覆盖已经替换的show分派BL；现在分开严格检查原厂邻近窗口，并要求BL准确指向登记的`iq4_capture_mode_show_79`。后端枚举DTO从U+8开始，label在DTO+1c=U+24，U+18是元数据指针；host已按原厂完整布局修正，旧代码负对照失败。原WB网格单元走独立`0x508640→0x507c68`构造路径，新hook仅对WB索引8绘K。原厂启动/initarray、stage100、成熟UI manager与两WB树时序已核对。详见[运行时/网格修复](analysis/firmware/manual_white_balance_ui_fix_85/README.md)及[最终User校验](docs/verification_7.0.13/MANUAL_WB_LINKED_GATES.json)。默认UI checker不依赖旧完整User，冻结小fixture和旧审计记录留在仓库；可选传入旧User复查。
+7.0.13用户照片说明父页可见，数字页为空。新增原厂字体查询和绘制准入仿真证实字体ID0返回NULL，原有host mock未覆盖。现在字体5、原厂箭头stepper与具体参数标题接通。自动保存DTO仅C1/C2；LV/回放getter阻止旧target7覆盖Manual，不做启动持久迁移。提示页只改其自身次级按键VT+0x80，键0关闭最上层该提示，原厂其它窗口不受影响。
+
+参见[修复和精确ABI](analysis/firmware/manual_white_balance_ui_fix_86/README.md)、[本版验证](docs/verification_7.0.14/README.md)、[release.json](tools/repro/release.json)。旧7.0.12运行时/网格修复记录保留原身份，不把局部仿真当真实画面或WB转换验收。
 
 ## 手动白平衡生产接线
 
@@ -18,7 +20,7 @@
 - 首次setter前必须原子保存原模式/current/C3的44字节私有快照；有效原件不覆盖、真实UBIFS/目录/inode验证、文件和目录sync必须成功。partial notification、回滚未知等sticky hold拒绝后续写入。Custom1/2状态保持包含在延迟回调fixture中。
 - 原厂LV/JPEG/新拍IIQ拍摄WB消费者已静态追踪，但未实机执行。RAW像素、校准、位深、Black Ref、压缩保留。不要把host RGB算法替身或队列fixture当相机图像/持久验收。
 
-[功能指南](docs/features/manual-white-balance.md)、模块README和[本版说明](docs/RELEASE_7.0.13.md)包含入口、单位与恢复边界。首次安装前另存XFSystem.set；私有快照不是已验证恢复工具，回装旧固件不撤销存储过的WB参数。下一步先验证LV/拍摄WB/重启保存，再回归既有功能。
+[功能指南](docs/features/manual-white-balance.md)、模块README和[本版说明](docs/RELEASE_7.0.14.md)包含入口、单位与恢复边界。首次安装前另存XFSystem.set；私有快照不是已验证恢复工具，回装旧固件不撤销存储过的WB参数。下一步先验证LV/拍摄WB/重启保存，再回归既有功能。
 
 ## 保留的7.0.11修复
 
@@ -49,6 +51,8 @@ v1魔数、版本和20字节布局不变。完整校验的旧choice1只读加载
 JPEG耗时现在13行，新增RGB/mono打包，最近普通4K或24MP结果冻结来源，切菜单不改名，重启清空。4K只观察准确的新拍普通收据和匹配原厂job：请求身份、producer/consumer、完成边界只读跟踪。foreign/replay/不匹配任务不借入测量，不改变4K请求、原厂packer或像素结果。渲染包含解码/缓存/处理/打包，父子耗时不能相加；4K未独立测得的packing不得据零值推断无需打包。
 
 ## 下一步设备验收
+
+首先检查色温/色调页面的数字、原厂触屏箭头与短长按，确认编辑只改草稿；吸管只列C1/C2，旧Manual目标不会覆盖手动值。JPEG Only下拒绝进入帧平均/Dual EXP后，短按左上实体键应立即返回。
 
 先按[手动WB验收顺序](docs/features/manual-white-balance.md#安装后的验收顺序)检查两个原WB入口、草稿不自动提交、Apply、K图标、自动/预设/Custom1/2互切、LV、JPEG和新拍RAW的拍摄WB，正常重启确认模式和原厂Custom3保存。相机实际结果未取得；失败保留具体状态，不盲重复写入。
 

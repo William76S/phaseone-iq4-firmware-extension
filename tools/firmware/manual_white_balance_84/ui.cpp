@@ -20,11 +20,11 @@ enum { Temperature, Tint, Apply, Items, Trees=2 };
 enum Status { Unavailable, Edit, Applying, Applied, Failed };
 struct Tree { void *parent,*original,*menu,*items[Items]; };
 struct Adjust { const uintptr_t *vtable; unsigned axis; };
-struct Numeric { void *dialog,*label; Adjust adjust; char value[40]; unsigned blocked; };
+struct Numeric { void *dialog,*label,*control; Adjust adjust; char value[40]; unsigned blocked; };
 static Tree trees[Trees];
 static Numeric numeric[2];
 static Iq4ManualWbValues84 draft;
-static uintptr_t queue,manager,menu_table[24],item_table[22],icon_table[46];
+static uintptr_t queue,manager,menu_table[24],item_table[22],icon_table[46],stepper_table[47];
 static unsigned building,held,tables_ready,icon_ready,draft_valid,draft_dirty;
 static Status status=Unavailable;
 
@@ -36,7 +36,13 @@ extern "C" void ui84_host_repeat(void*,uint32_t,int32_t,uint32_t,int32_t);
 extern "C" void *ui84_host_style(void*);
 extern "C" void ui84_host_text_ctor(void*,int32_t,int32_t,void*,uint32_t,uint32_t);
 extern "C" void ui84_host_text(void*,const char*);
+extern "C" void ui84_host_font_id(void*,uint32_t);
 extern "C" void ui84_host_title(void*,const char*);
+extern "C" void ui84_host_title_id(void*,uint32_t);
+extern "C" void ui84_host_stepper_ctor(void*,int32_t,int32_t,void*,uint32_t,void*,void*);
+extern "C" void ui84_host_stepper_repeat(void*,uint32_t,int32_t,uint32_t,int32_t);
+extern "C" void ui84_host_autosave_ctor(void*,void*,uint32_t,const void*,uint32_t,bool);
+extern "C" uint32_t ui84_host_enum_get(void*);
 extern "C" void ui84_host_attach(void*,void*,int32_t,int32_t,uint32_t,int32_t);
 extern "C" void ui84_host_show(void*);
 extern "C" void ui84_host_icon_update(void*);
@@ -51,10 +57,13 @@ static void stock_append(void *p,void *c) { ui84_host_append(p,c); }
 static void numeric_ctor(void *p,void *a) { ui84_host_numeric_ctor(p,"ManualWB84",(void*)manager,IQ4_L10N_MANUAL_WB84,a,true); }
 static void repeat(void *p) { ui84_host_repeat(p,5,1,10,1); }
 static void *style(void *p) { return ui84_host_style(p); }
-static void text_ctor(void *p,void *font) { ui84_host_text_ctor(p,10,80,font,1,1); }
+static void text_ctor(void *p,void *font) { ui84_host_text_ctor(p,556,100,font,1,1);ui84_host_font_id(p,5); }
 static void set_text(void *p,const char *s) { ui84_host_text(p,s); }
-static void title(void *p,const char *s) { ui84_host_title(p,s); }
-static void attach(void *p,void *c) { ui84_host_attach(p,c,0,100,3,20); }
+static void title(void *p,const char *s) { ui84_host_title_id(p,UINT32_MAX);ui84_host_title(p,s); }
+static void stepper_ctor(void *p,void *font,void *images) { ui84_host_stepper_ctor(p,780,100,(void*)queue,4,font,images);ui84_host_stepper_repeat(p,5,1,10,1); }
+static void autosave_ctor(void *p,void *raw,uint32_t id,const void *meta,uint32_t count,bool flag) {ui84_host_autosave_ctor(p,raw,id,meta,count,flag);}
+static uint32_t enum_get(void *p) {return ui84_host_enum_get(p);}
+static void attach(void *p,void *c,int32_t x,int32_t y,uint32_t flags) { ui84_host_attach(p,c,x,y,flags,0); }
 static void show(void *p) { ui84_host_show(p); }
 static void icon_update(void *p) { ui84_host_icon_update(p); }
 static void grid_ctor(void *p,void *dto,uint32_t i,void *s,void *m,bool secondary) { ui84_host_grid_ctor(p,dto,i,s,m,secondary); }
@@ -69,10 +78,18 @@ static void stock_append(void *p,void *c) { ((void(*)(void*,void*))0x4e58b8)(p,c
 static void numeric_ctor(void *p,void *a) { ((void(*)(void*,const char*,void*,uint32_t,void*,bool))0x545600)(p,"ManualWB84",(void*)manager,IQ4_L10N_MANUAL_WB84,a,true); }
 static void repeat(void *p) { ((void(*)(void*,uint32_t,int32_t,uint32_t,int32_t))0x545768)(p,5,1,10,1); }
 static void *style(void *p) { return ((void*(*)(void*))0x4f6938)(p); }
-static void text_ctor(void *p,void *font) { ((void(*)(void*,int32_t,int32_t,void*,uint32_t,uint32_t))0x4ad164)(p,10,80,font,1,1); }
+static void text_ctor(void *p,void *font) { ((void(*)(void*,int32_t,int32_t,void*,uint32_t,uint32_t))0x4ad164)(p,556,100,font,1,1);((void(*)(void*,uint32_t))0x457b58)(p,5); }
 static void set_text(void *p,const char *s) { ((void(*)(void*,const char*))0x457b10)(p,s); }
-static void title(void *p,const char *s) { ((void(*)(void*,const char*))0x4fa65c)(p,s); }
-static void attach(void *p,void *c) { ((void(*)(void*,void*,int32_t,int32_t,uint32_t,int32_t))0x4ab898)(p,c,0,100,3,20); }
+static void title(void *p,const char *s) { ((void(*)(void*,uint32_t))0x4fa688)(p,UINT32_MAX);((void(*)(void*,const char*))0x4fa65c)(p,s); }
+static void stepper_ctor(void *p,void *font,void *images) {
+    ((void(*)(void*,int32_t,int32_t,void*,uint32_t,void*,void*))0x4d277c)(p,780,100,(void*)queue,4,font,images);
+    ((void(*)(void*,uint32_t,int32_t,uint32_t,int32_t))0x4d2c90)(p,5,1,10,1);
+}
+static void autosave_ctor(void *p,void *raw,uint32_t id,const void *meta,uint32_t count,bool flag) {
+    ((void(*)(void*,void*,uint32_t,const void*,uint32_t,bool))0x597e08)(p,raw,id,meta,count,flag);
+}
+static uint32_t enum_get(void *p) {return ((uint32_t(*)(void*))0x503768)(p);}
+static void attach(void *p,void *c,int32_t x,int32_t y,uint32_t flags) { ((void(*)(void*,void*,int32_t,int32_t,uint32_t,int32_t))0x4ab898)(p,c,x,y,flags,0); }
 static void show(void *p) { ((void(*)(void*))0x4e12c8)(p); }
 static void icon_update(void *p) { ((void(*)(void*))0x4b8440)(p); }
 static void grid_ctor(void *p,void *dto,uint32_t i,void *s,void *m,bool secondary) { ((void(*)(void*,void*,uint32_t,void*,void*,bool))0x507c68)(p,dto,i,s,m,secondary); }
@@ -219,6 +236,27 @@ static void adjust(void *p,int32_t amount) {
     if(value==(int32_t)v)return;
     value=(int32_t)v;draft_dirty=1;status=Edit;refresh_numeric(a->axis);
 }
+/* The numeric dialog routes physical keys only. Its constructor does not
+ * create touchscreen controls. Derive the native arrow stepper, retaining its
+ * two button observers, hit testing, hold timer and widget layout. */
+static void stepper_change(void *p,int32_t count,bool increase) {
+    if(count<=0)return;
+    for(auto &v:numeric)if(v.control==p) {
+        adjust(&v.adjust,increase?count:-count);return;
+    }
+}
+static void stepper_up(void *p,int32_t n) {stepper_change(p,n,true);}
+static void stepper_down(void *p,int32_t n) {stepper_change(p,n,false);}
+static bool stepper_vtable() {
+    if(stepper_table[2])return true;
+    for(unsigned i=0;i<47;++i)if(!word(0xb8c498+8*i,stepper_table+i))return false;
+    /* Base has pure/empty destructor slots, but provides these exact complete
+     * and deleting destructors for its 0xe8-byte object. */
+    stepper_table[2]=0x4d3a04;stepper_table[3]=0x4d3a88;
+    stepper_table[2+0x158/8]=(uintptr_t)stepper_up;
+    stepper_table[2+0x160/8]=(uintptr_t)stepper_down;
+    return true;
+}
 static const uintptr_t adjustment_table[13]={0,0,0,0,0,0,0,0,0,0,0,0,(uintptr_t)adjust};
 static bool in_stack(void *dialog) {
     const uintptr_t h=manager+0x78;uintptr_t node;
@@ -238,14 +276,21 @@ static bool open_numeric(unsigned axis) {
             /* A constructor failure has ambiguous intrusive ownership. Hold
              * this axis after one attempt, preventing repeated resident leaks. */
             const Status previous=status;v.blocked=1;status=Unavailable;
-            void *dialog=nullptr,*label=nullptr;uintptr_t panel,font;
+            void *dialog=nullptr,*label=nullptr,*control=nullptr;uintptr_t panel,font,images,center;
             if(!iq4_f4_menu_new_03(0x120,&dialog)||!dialog)return false;
             v.adjust={adjustment_table,axis};numeric_ctor(dialog,&v.adjust);repeat(dialog);
             if(!word((uintptr_t)dialog+0xd8,&panel)||!pointer((void*)panel))return false;
             void *s=style((void*)manager);
             if(!word((uintptr_t)s+0x10,&font)||!pointer((void*)font)||
+               !word((uintptr_t)s+8,&images)||!pointer((void*)images)||!stepper_vtable()||
+               !iq4_f4_menu_new_03(0xe8,&control)||!control||
                !iq4_f4_menu_new_03(0xa8,&label)||!label)return false;
-            text_ctor(label,(void*)font);attach((void*)panel,label);v.dialog=dialog;v.label=label;
+            stepper_ctor(control,(void*)font,(void*)images);
+            put(control,0,(uintptr_t)&stepper_table[2]);
+            if(!word((uintptr_t)control+0x90,&center)||!pointer((void*)center))return false;
+            text_ctor(label,(void*)font);attach((void*)center,label,0,0,15);
+            attach((void*)panel,control,10,140,0);
+            v.dialog=dialog;v.label=label;v.control=control;
             v.blocked=0;status=previous;
         }
         title(v.dialog,iq4_l10n_text_70(axis==Temperature?"Temperature":"Tint"));
@@ -381,4 +426,19 @@ extern "C" void iq4_manual_wb_refresh_ui_84(void) {
         try { notify((char*)t.menu+0x60); }
         catch(...) { /* Never unwind a queued callback; still refresh the other tree. */ }
     }
+}
+
+/* The auto-save destination is a different enum from the WB mode selector.
+ * Keep C3/Manual available as a WB mode, but offer only C1/C2 to the picker. */
+extern "C" void iq4_manual_wb_autosave_ctor_86(void *p,void *raw,uint32_t id,
+                                              const void *meta,uint32_t count,bool flag) {
+    const bool exact=id==125&&(uintptr_t)meta==0xf54490&&count==3;
+    autosave_ctor(p,raw,id,meta,exact?2:count,flag);
+}
+extern "C" uint32_t iq4_manual_wb_picker_target_86(void *raw) {
+    const uint32_t target=enum_get(raw);
+    /* Both exact picker callsites use 0 as their no-write/default case. This
+     * also protects a previously persisted C3 target before the user changes
+     * it. Do not silently redirect a write into someone else's C1/C2 preset. */
+    return target==7?0:target;
 }

@@ -17,6 +17,8 @@ void iq4_manual_wb_icon_init_84(void *control);
  * cell constructor once, then derives only WB presentation index 8's icon. */
 void iq4_manual_wb_grid_ctor_84(void *cell, void *property, uint32_t index,
                                void *style, void *icon_map, bool secondary);
+void iq4_manual_wb_autosave_ctor_86(void*,void*,uint32_t,const void*,uint32_t,bool);
+uint32_t iq4_manual_wb_picker_target_86(void*);
 /* Backend queues this on the original UI configurator after transaction
  * completion. Publishes the result through each native SubMenu's event. */
 void iq4_manual_wb_refresh_ui_84(void);

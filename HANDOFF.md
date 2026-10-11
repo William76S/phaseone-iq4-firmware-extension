@@ -2,31 +2,37 @@
 
 这个文件帮助新开发者或 agent 接续项目，不依赖原研究会话。
 
-首次接手按 [AGENT_START_HERE](docs/AGENT_START_HERE.md) 开始；功能导航用 `python3 tools/repro/navigate.py --feature ID`。完整接线看 [ADDING_A_FEATURE](docs/ADDING_A_FEATURE.md)，共享资源看 [RESOURCE_LIFECYCLES](docs/RESOURCE_LIFECYCLES.md)，构建冻结与交付看 [RELEASE_WORKFLOW](docs/RELEASE_WORKFLOW.md)。当前7.0.6修正8K候选的双来源选择与缓存准入，两次完整源码构建、静态和主机回归均通过，本版设备结果仍缺。
+首次接手按 [AGENT_START_HERE](docs/AGENT_START_HERE.md) 开始；功能导航用 `python3 tools/repro/navigate.py --feature ID`。完整接线看 [ADDING_A_FEATURE](docs/ADDING_A_FEATURE.md)，共享资源看 [RESOURCE_LIFECYCLES](docs/RESOURCE_LIFECYCLES.md)，构建冻结与交付看 [RELEASE_WORKFLOW](docs/RELEASE_WORKFLOW.md)。当前7.0.7候选针对7.0.6已保存但内容错误的8K图像，改用16块ROI并捕捉原厂工作区不足。两次完整构建和正式回归已通过，当前没有7.0.7实机结果。
 
 ## 当前交付
 
-当前修复候选 **7.0.6（2026-10-11）**，机内P1Linux/IQ **7.00.6**、System **9.00.6**。只替换IQ4的Linux User应用，基线见 `BUILD.md`。FWP为14,324,404字节，SHA-256 `d20e2161a77b0a61d62ac0dbb5972db50d59d716bd6d38292552433451a6eac3`；User为14,323,336字节，SHA-256 `7b3542af8af8cbe23c420612b506775710b68f13099aab913bdc896a2388b64f`。身份入口为[SHA256SUMS](deploy/iq4_7.0.6/SHA256SUMS)。用法见 `docs/RELEASE_7.0.6.md`，限制见 `docs/KNOWN_ISSUES.md`。
+当前修复候选 **7.0.7（2026-10-11）**，机内 P1Linux/IQ **7.00.7**、System **9.00.7**。只替换IQ4的Linux User应用，基线见 `BUILD.md`。开发和默认完整构建各170对象、83 hooks，7项构建检查全部通过，逐对象/User/FWP一致。FWP为14,324,676字节，SHA-256 `4156b8369eb5b37c4950d46a38551b1282318d9fd62641b4f5c7d40091e979c9`；User为14,323,608字节，SHA-256 `e585e8398a80f9e8640cbc628f8a766884368ecec61725eae11986cab4abe6ef`。当前说明见 [RELEASE_7.0.7](docs/RELEASE_7.0.7.md)、[安装校验](deploy/iq4_7.0.7/README.md)和[验证记录](docs/verification_7.0.7/README.md)。
 
-7.0.5用户反馈“8K文件来源未接通”（来源阶段9、原因7）。该分支在submit的入队前拒绝，所以不是原厂实际文件读取失败。原厂请求可以同时带loader和缓存RAW，consumer优先loader；7.0.6核对并额外持有现存RAW/mono wrapper与各包、RAW blob及非零字节数，仅把私有请求的loader字段清零，选择完整缓存。原输入及producer局部loader不变，原厂正常close/unlock继续执行。纯file-only及历史文件加载仍未支持。 原厂photo ID/完整端点矩形/Request X/Y→Settings Y/X以及reader预算等此前修正继续保留；旧反馈与冻结收据不改写成成功。
+**本轮从真实错图继续，不是从“8K已可用”继续。** 用户的7.0.6、IIQ 16 Large EX、8K原始JPEG可严格解码为7680×5760，但约79.86%是黑区，上下有彩色条带。1600×1200旧缓存以大图stride读取的模型与条带边界及重复像素高度吻合；这是缓存旧像素的强证据，尚不是相机本次实际打印OOM日志的证据。私人照片不进入Git。
 
-本轮8K从完整RAW进行原厂四ROI渲染，全局取样拼成长边7680独立RGB，再按orientation旋转并通过100MiB有界原厂编码写卡。只准入已存在且精确匹配的RAW/mono缓存、非空包及RAW blob/字节数；8K额外保留它们直到消费者完整结束。历史fileloader不支持，Sensor+不放大。失败保留RAW，不改变原厂RAW格式。原件/线程/超时/编码清理见[8K模块](tools/firmware/jpeg_8k_80/README.md)、[调用证据](analysis/firmware/jpeg_7680_80/native_reviewer/README.md)、[资源证据](analysis/firmware/jpeg_7680_80/resource/README.md)。
+静态复核确认：旧2×2分块预算约5B/px，漏掉多级处理的两个6B/px中间图；该路径最低需求已超过原厂arena。`919d58`分配失败会记录错误后void返回，而外层`963a28`仍可能return1，因此描述符合法不能证明像素更新。证据见[工作区失败分析](analysis/firmware/jpeg_7680_80/WORKSPACE_FAILURE.md)和[缓存模型](analysis/firmware/jpeg_7680_80/cache_raster_model.json)。
 
-旧4K、存储策略、JPEG Only退休、冷扫描、RAW模式门控、叠加、录像与中文均保留。8K尺寸独立配置，菜单实际getter勾选；收据冻结每张尺寸，失败保留RAW。DE合成仍为4K，使用独立缩小副本，一轮不要切尺寸。超时不等于原厂已停止；未出队请求可能保留有界源资源并阻止下一8K，直到实际完成或重启，不能凭时间提前释放。4K仍原路径，实际关机需验收。
+7.0.7的生产修正：
 
-开发与默认两次完整源码构建各重编译170对象、连接82 hooks，7项构建检查全部通过；逐对象、User和FWP完全一致，`exact_release_reproduced=true`。8K的12连接点、108窗口/14,320字节、29请求语义、35来源语义及114资源检查全部通过；23组正式主机回归和57项工具测试通过，记录见[verification_7.0.6](docs/verification_7.0.6/README.md)。同一新fixture旧95c877c确定性SIGABRT、新实现隔离PASS；synthetic消费异常释放只是替身，不证明原厂异常landing。开发/默认采用同一macOS arm64源码根两个全新输出目录，不是独立克隆；Linux、真实8K颜色/接缝/耗时、卡发布与关机待验收。
+- 完整RAW分成4×4、16块偶数边界ROI；分配按最大分段尺寸，仍以全图坐标取样拼成长边7680独立RGB，旋转后交给原厂有界编码。
+- 每块预检使用`32 × (derived width+128) × (derived height+128) + decoded RAW + 64MiB`，这是保守守卫，不是精确原厂需求公式。
+- 新增准确`91af0c → 74654c` OOM日志调用拦截，签名与四参数不变；仅当前consumer TID/generation的8K工作标记RESOURCE失败并abort。原日志始终委托；外层即使返回1也清空视图，不复制或把失败当成功发布。
+- `view_bounds`按实际布局读取region Y(+0xc)、X(+0x10)，主机替身用不对称原点、padding和独立stride的RGBA/灰度平面验证实际转换。
 
+7.0.6新增的RAW/mono来源选择和生命周期保护继续保留：现存槽、实际包、RAW blob及非零字节数精确匹配，引用保持到对应consumer完成；只清零私有请求的文件loader，原producer正常close/unlock。纯file-only、历史IIQ重新加载仍未支持；Sensor+不放大。旧4K、卡路由、JPEG Only失败保留RAW、同名删除、冷扫描、RAW模式门控、Ratio Mask、Dual EXP、叠加、录像及中文保留。DE合成固定4K，一轮不要切尺寸。超时不等于原厂停止，迟到writer必须持有原引用到精确完成。
+
+隔离host fixture已覆盖16块完整覆盖、真实尺寸分区边界、四方向、非对称视图复制、第一/第二/最后一块OOM而外层仍成功、异常完成资源回收及foreign4K日志委托。移除OOM guard的负对照确定性SIGABRT。它没有执行真实RAW renderer；不能证明已解决相机上的条带、颜色、接缝或关机问题。正式23组主机回归、57项构建工具测试和7项诊断工具测试通过；8K检查覆盖13连接点、116窗口/15,264字节、29项请求语义、35项来源语义和31项工作区检查，114项资源检查另已通过。开发与默认采用同一macOS arm64源码根两个全新输出目录，不是独立克隆；Linux和设备另验。7.0.6及更早验证仍只属于各自原始产物。
 ## 接续顺序
 
 1. 阅读 `AGENTS.md` 和 `docs/DEVELOPMENT.md`，了解原厂/扩展的边界和当前模块。
-2. 按 `BUILD.md` 准备Python 3.12+、匹配原厂包和工具链，运行 `tools/repro`；以当前清单与实际完成的7.0.6记录为准。7.0.5构建、7.0.4两输出目录以及7.0三源码目录复现是历史证据，不将旧结论当成本版成功。
+2. 按 `BUILD.md` 准备Python 3.12+、匹配原厂包和工具链，运行 `tools/repro`；以当前清单和7.0.7最终核验记录为准；完整主机构建成功不能当作设备图像验收。7.0.5构建、7.0.4两输出目录以及7.0三源码目录复现是历史证据，不将旧结论当成本版成功。
 3. 复用当前生产源码和最小版本证据。目录名中的数字是研究阶段标识，不等于固件版本排序；使用当前构建清单判断生效模块。
 4. 对计划修改的功能补足必要主机检查，完成源码和包的身份记录。
 5. 如用户提供自有 IQ4 并授权操作，先备份所改文件与配置，确认恢复边界，再由唯一设备执行者进行实际测试。
 
 ## 下一步值得验证的内容
 
-- 首先明确完整RAW格式和新拍来源，用IIQ+JPEG验证8K是否通过请求准入并完成四块。失败记录版本、具体中英状态和源上下文，不能从7.0.4的通用请求不匹配推断输入格式。通过后检查实际长边、四块边界/颜色、横竖向、耗时、卡文件与正常关机；再覆盖JPEG Only、双卡、连续拍摄和冷启动回放。不能声称8K已在设备跑通。
+- 在新安装物身份完成核验后，用与已失败样本相同的IIQ 16 Large EX、新拍、IIQ+JPEG条件验证8K。检查原始文件实际尺寸、整幅细节、16块接缝/颜色和黑区；出现“8K工作内存不足”时保留RAW并记录版本/状态。再检查横竖向、耗时、切回4K、正常关机、JPEG Only、双卡、连续拍摄和冷启动回放。7.0.6保存成功只证明文件存在，不能当作8K图像成功。
 
 - 本版中文/英文切换、三个 LV 页面标题和格式相关的剩余张数显示。
 - 拍后立即进入六宫格，退出回放后检查 IIQ+JPEG/JPEG Only 的实际文件；覆盖 XQD、SD 和双卡。
@@ -39,7 +45,7 @@
 
 ## 不应重新引入的内容
 
-50%、Sensor+、24MP旧JPEG实验已撤回；本版四块ROI的8K是独立候选，不恢复旧实验；1080p 内录曾受 CPU 编码吞吐限制，当前只开放 764p/480p。旧报告和原型不代表产品能力。Capture One 同时传输 IIQ+JPEG（包括无卡 JPEG）、LUT 和硬件视频编码仍没有完成实现；存储卡 IIQ+JPEG 不能作为联机 JPEG 已接通的证据。
+50%、Sensor+、24MP旧JPEG实验已撤回；本版16块ROI的8K是独立候选，不恢复旧实验；1080p 内录曾受 CPU 编码吞吐限制，当前只开放 764p/480p。旧报告和原型不代表产品能力。Capture One 同时传输 IIQ+JPEG（包括无卡 JPEG）、LUT 和硬件视频编码仍没有完成实现；存储卡 IIQ+JPEG 不能作为联机 JPEG 已接通的证据。
 
 设备曾出现 Lock Basic 提示，之后经临时权限状态恢复，并由用户确认冷启动后保存设置成功。原因没有查实，不能归咎用户或宣称调试绝对无因果。公开文档不保留安全码、设备安全原件或私人信息；该事故不构成继续修改安全记录的授权。
 

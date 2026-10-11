@@ -45,6 +45,10 @@ struct Iq4Jpeg8kRequest80 iq4_jpeg8k_request_80(uintptr_t property);
 int iq4_jpeg8k_pixels_80(uintptr_t renderer, uintptr_t metadata,
                        uintptr_t rgba, uintptr_t mono, uintptr_t settings,
                        uintptr_t color, uintptr_t abort_flag);
+/* Native CRawProcessor reports allocation failure through this void logger
+ * call; its outer pixel-rendering function can still return success. */
+void iq4_jpeg8k_workspace_error_80(uint32_t kind, uintptr_t source,
+                                  uint32_t line, uintptr_t message);
 void iq4_jpeg8k_publish_80(uintptr_t property, uintptr_t request);
 void iq4_jpeg8k_consume_80(uintptr_t thread);
 void iq4_jpeg8k_memdest_80(uintptr_t compress, uintptr_t buffer_pointer,

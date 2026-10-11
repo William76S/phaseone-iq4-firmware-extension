@@ -1,8 +1,8 @@
-# 从源码构建 IQ4 7.0.6 固件
+# 从源码构建 IQ4 7.0.7 固件
 
 本指南区分两种构建：无需相机原件的主机测试，以及从扩展源码生成可安装 `.fwp` 的完整构建。主机测试通过不能证明相机已经接受或运行固件。
 
-当前修复候选 **7.0.6**，机内P1Linux/IQ **7.00.6**、System **9.00.6**，日期 **2026-10-11**。默认构建身份跟随 `tools/repro/release.json`；本版两次完整构建与精确产物身份已核对，校验入口为[7.0.6 SHA256SUMS](deploy/iq4_7.0.6/SHA256SUMS)。本轮未连接设备，源码成功不等于8K成功。
+当前修复候选 **7.0.7**，机内P1Linux/IQ **7.00.7**、System **9.00.7**，日期 **2026-10-11**。默认构建身份跟随 `tools/repro/release.json`；本版两次完整构建与精确产物身份已核对，校验入口为[7.0.7 SHA256SUMS](deploy/iq4_7.0.7/SHA256SUMS)。本轮未连接设备，源码成功不等于8K成功。
 
 ## 获取源码和工具
 
@@ -24,7 +24,7 @@ sh src/display/build_host.sh
 
 ## 完整固件构建
 
-`tools/repro/bootstrap.py` 和 `tools/repro/build.py` 分别负责准备输入与完整构建。本版在macOS arm64同一源码根两个全新目录完成170对象/82 hooks的完整源码构建：开发 `build/repro7.00.6`、默认 `build/repro7.0.6`。两次7项构建检查全部通过，每个对象、User和FWP逐字节相同，`exact_release_reproduced=true`，结果见[SOURCE_BUILD.json](docs/verification_7.0.6/SOURCE_BUILD.json)、[REPRODUCIBILITY.json](docs/verification_7.0.6/REPRODUCIBILITY.json)。未加载旧.o；两输出不是独立源码克隆，Linux与设备另验。
+`tools/repro/bootstrap.py` 和 `tools/repro/build.py` 分别负责准备输入与完整构建。本版在macOS arm64同一源码根两个全新目录完成170对象/83 hooks的完整源码构建：开发 `build/repro7.00.7`、默认 `build/repro7.0.7`。两次7项构建检查全部通过，每个对象、User和FWP逐字节相同，`exact_release_reproduced=true`，结果见[SOURCE_BUILD.json](docs/verification_7.0.7/SOURCE_BUILD.json)、[REPRODUCIBILITY.json](docs/verification_7.0.7/REPRODUCIBILITY.json)。未加载旧.o；两输出不是独立源码克隆，Linux与设备另验。
 
 历史 7.0 源码构建修订曾在 macOS arm64 的三个独立源码目录重编译全部 166 个对象，三次 User 与 FWP 逐字节相同。该三目录结果属于 7.0。Linux 构建逻辑尚未实测，不能当作已验证平台。
 
@@ -35,7 +35,7 @@ python3 tools/repro/bootstrap.py --firmware /path/to/XFSystem8.02.0.fwp
 python3 tools/repro/build.py --jobs 4
 ```
 
-准备工具提取并验证User、容器和所需原库，准备固定版Zig/OpenH264；已有Zig时准备命令可加 `--zig /path/to/zig`。使用 `--help` 查看实际参数。当前默认输出为 `deploy/rebuilt7.0.6/IQ4_7.0.6.fwp`，过程保存在 `build/repro7.0.6`；已存在输出被拒绝，避免覆盖原件和旧证据。
+准备工具提取并验证User、容器和所需原库，准备固定版Zig/OpenH264；已有Zig时准备命令可加 `--zig /path/to/zig`。使用 `--help` 查看实际参数。当前默认输出为 `deploy/rebuilt7.0.7/IQ4_7.0.7.fwp`，过程保存在 `build/repro7.0.7`；已存在输出被拒绝，避免覆盖原件和旧证据。
 
 原厂输入必须匹配下列身份：
 
@@ -47,11 +47,11 @@ python3 tools/repro/build.py --jobs 4
 
 原件不会提交到 Git。使用者应从官方渠道取得原件，交给准备工具校验和提取。任何下载失败、哈希不符、原指令不符或源构建缺项都应让工具报错，不得跳过检查或悄悄换成已编译对象。
 
-### 当前 7.0.6 修复
+### 当前 7.0.7 修复
 
-7.0.5用户反馈“8K文件来源未接通”（来源阶段9、原因7）。该分支在submit的入队前拒绝，所以不是原厂实际文件读取失败。原厂请求可以同时带loader和缓存RAW，consumer优先loader；7.0.6核对并额外持有现存RAW/mono wrapper与各包、RAW blob及非零字节数，仅把私有请求的loader字段清零，选择完整缓存。原输入及producer局部loader不变，原厂正常close/unlock继续执行。纯file-only及历史文件加载仍未支持。 保留四ROI、原比例长边7680、质量100、reader内部预算、原厂有界编码、4K/DE固定4K与RAW保护。详见[发布说明](docs/RELEASE_7.0.6.md)。
+7.0.6已能保存8K JPEG，但用户提供的原始文件严格解码为7680×5760且约79.86%为黑区。当前修正将完整RAW分为4×4、16个偶数边界ROI，使用32B/px加边界、解码区及64MiB的保守预算，捕捉原厂内部OOM后外层仍返回成功的情况，并修正视图region Y/X校验。新拍RAW/mono精确缓存与原producer loader清理契约保留，历史file-only仍未支持；4K、DE固定4K、质量100及失败保RAW不变。详见[发布说明](docs/RELEASE_7.0.7.md)。
 
-本版User为14,323,336字节，SHA-256 `7b3542af8af8cbe23c420612b506775710b68f13099aab913bdc896a2388b64f`；FWP为14,324,404字节，SHA-256 `d20e2161a77b0a61d62ac0dbb5972db50d59d716bd6d38292552433451a6eac3`。身份见[release.json](tools/repro/release.json)、[SHA256SUMS](deploy/iq4_7.0.6/SHA256SUMS)、[FINAL_VERIFICATION.json](deploy/iq4_7.0.6/FINAL_VERIFICATION.json)。
+本版User为14,323,608字节，SHA-256 `e585e8398a80f9e8640cbc628f8a766884368ecec61725eae11986cab4abe6ef`；FWP为14,324,676字节，SHA-256 `4156b8369eb5b37c4950d46a38551b1282318d9fd62641b4f5c7d40091e979c9`。身份见[release.json](tools/repro/release.json)、[SHA256SUMS](deploy/iq4_7.0.7/SHA256SUMS)、[FINAL_VERIFICATION.json](deploy/iq4_7.0.7/FINAL_VERIFICATION.json)。
 
 ### 历史 7.0 源码构建修订与基线
 
@@ -66,9 +66,9 @@ python3 tools/repro/build.py --jobs 4
 
 新旧 7.0 User 同样大小，差异只有 59 字节，全部位于本项目的 131,072 字节只读扩展校验区域；该区域以外逐字节相同。这个区域保存扩展身份和完整性校验信息，区别不是新图像算法。历史基线与收据保存在 [docs/verification_7.0/](docs/verification_7.0/README.md) 和 [deploy/iq4_7.0/](deploy/iq4_7.0/README.md)；当前逐对象源码/命令及预处理依赖在 `tools/repro/recipes.json`。
 
-7.0 的三个独立源码目录默认构建均已完成：166 个对象全部重新编译，每个对象匹配当时修订基线，User 和 FWP 逐字节相同。其中一次从普通 Git 克隆开始，使用默认准备命令下载官方工具链。三个目录均未预载旧对象或旧收据；由准备工具从匹配原厂包提取输入并准备工具链。验证限于 macOS arm64 和 7.0，不能替代 7.0.6 复现、设备安装、稳定性和恢复验收。
+7.0 的三个独立源码目录默认构建均已完成：166 个对象全部重新编译，每个对象匹配当时修订基线，User 和 FWP 逐字节相同。其中一次从普通 Git 克隆开始，使用默认准备命令下载官方工具链。三个目录均未预载旧对象或旧收据；由准备工具从匹配原厂包提取输入并准备工具链。验证限于 macOS arm64 和 7.0，不能替代 7.0.7 复现、设备安装、稳定性和恢复验收。
 
-历史 7.0 源码构建修订的机内版本仍为 7.00.0，所以仅看该版本号不能区分当时原发布包与源码构建修订。7.0历史安装包必须匹配上表哈希；7.0.6冻结后的身份见[SHA256SUMS](deploy/iq4_7.0.6/SHA256SUMS)。Linux和设备验收仍需单独完成。
+历史 7.0 源码构建修订的机内版本仍为 7.00.0，所以仅看该版本号不能区分当时原发布包与源码构建修订。7.0历史安装包必须匹配上表哈希；7.0.7冻结后的身份见[SHA256SUMS](deploy/iq4_7.0.7/SHA256SUMS)。Linux和设备验收仍需单独完成。
 
 ## 当前功能的主机回归
 
@@ -78,19 +78,19 @@ python3 tools/repro/build.py --jobs 4
 python3 tests/run_current.py
 ```
 
-默认使用Clang；GCC需同时指定 `CC=gcc CXX=g++ python3 tests/run_current.py`。结果写入 `build/current-host-tests/RESULTS.json`。本版23组正式回归与57项工具测试全部通过，见[CURRENT_HOST_TESTS.json](docs/verification_7.0.6/CURRENT_HOST_TESTS.json)。新来源fixture隔离通过，旧95c877c在同一BOTH来源成功断言确定性SIGABRT；检查原Request/loader不改、额外缓存租约、缺包/blob/空长度、晚到消费与foreign4K。异常释放是host替身，不证明native exception landing。旧菜单、卡、收据、RAW/Black Ref、回放与合成用例保留。
+默认使用Clang；GCC需同时指定 `CC=gcc CXX=g++ python3 tests/run_current.py`。结果写入 `build/current-host-tests/RESULTS.json`。本版23组正式主机回归、57项构建工具测试和7项诊断工具测试全部通过，见[CURRENT_HOST_TESTS.json](docs/verification_7.0.7/CURRENT_HOST_TESTS.json)。隔离fixture覆盖16块/四旋转、非对称RGBA/灰度复制、内部OOM而外层成功的拒绝与回收；去掉该错误保护的负对照失败。旧菜单、卡、收据、RAW/Black Ref、回放与合成用例保留。异常释放是host替身，不证明native exception landing。
 
-本版[8K精确接口窗口检查](analysis/firmware/jpeg_7680_80/native_reviewer/README.md)的12连接点、108窗口/14,320字节、29请求语义及35来源语义全部通过；[资源检查](analysis/firmware/jpeg_7680_80/resource/README.md)114项与[全包原指令检查](docs/verification_7.0.6/ORIGINAL_PIN_CHECK.json)通过并绑定当前User。此前真实JPEG decoder读主机生成7680 JPEG只证明解码兼容，不证明RAW渲染或相机回放。
+本版[8K精确接口窗口检查](analysis/firmware/jpeg_7680_80/native_reviewer/README.md)的13连接点、116窗口/15,264字节、29请求语义、35来源语义及31工作区检查通过；[资源检查](analysis/firmware/jpeg_7680_80/resource/README.md)114项与[全包原指令检查](docs/verification_7.0.7/ORIGINAL_PIN_CHECK.json)通过并绑定当前User。主机和构建成功不证明相机已生成正确8K图像。
 
 ## 修改源码后构建
 
 使用 `python3 tools/repro/navigate.py --feature ID` 和[模块地图](docs/DEVELOPMENT.md#当前模块地图)找到当前生效实现，不要按文件夹编号猜测最新代码。开发模式允许明确的对象变更，但继续核对原厂身份、原指令、ELF、异常展开和完整性检查。使用新的版本号：
 
 ```sh
-python3 tools/repro/build.py --development --app-version 7.00.7 --system-version 9.00.7 --date YYYY-MM-DD --jobs 4
+python3 tools/repro/build.py --development --app-version 7.00.8 --system-version 9.00.8 --date YYYY-MM-DD --jobs 4
 ```
 
-把日期占位值换成实际发布日期。7.00.7/9.00.7是下一修订示例，开发版本必须高于当前冻结的app/system。旧版本源码构建身份保持在其历史收据中，不能覆盖成新结果。
+把日期占位值换成实际发布日期。7.00.8/9.00.8是下一修订示例，开发版本必须高于当前冻结的app/system。旧版本源码构建身份保持在其历史收据中，不能覆盖成新结果。
 
 完整后续步骤见 [发布工作流](docs/RELEASE_WORKFLOW.md)：开发构建 → `promote.py` 预览/冻结 → 默认完整复建 → `release_bundle.py` 预览/归集 → 人工编写使用和验收说明。两工具不连接设备、不自动发布。默认工具输出必须匹配实际成功的开发产物，不能只手动改 `release.json` 的最终哈希。
 
@@ -100,8 +100,8 @@ python3 tools/repro/build.py --development --app-version 7.00.7 --system-version
 
 新构建增加 `BUILD_CONTEXT.json`，记录构建时的清单和公开驱动身份；文件在构建期间变化会报错。主机测试报告另绑定 runner、用例清单和登记源/头文件，避免将过期报告用于新的冻结。只读功能导航及发布工具的自身检查可在没有原厂包时运行：`python3 -m unittest discover -s tools/repro -p 'test_*.py'`。
 
-构建只处理主机文件，不连接或部署相机。设备测试和恢复验证是单独阶段，见[开发指南](docs/DEVELOPMENT.md)和[发布说明](docs/RELEASE_7.0.6.md)。第三方许可文件必须保留；原厂库、字体、SDK、备份、照片和安全记录不得随构建日志或附件发布。
+构建只处理主机文件，不连接或部署相机。设备测试和恢复验证是单独阶段，见[开发指南](docs/DEVELOPMENT.md)和[发布说明](docs/RELEASE_7.0.7.md)。第三方许可文件必须保留；原厂库、字体、SDK、备份、照片和安全记录不得随构建日志或附件发布。
 
 ## 隐私清理后的重新获取
 
-仓库历史曾重写以移除个人路径和旧试验产物；7.0历史验证继续保留，当前修复候选为7.0.6。持有清理前克隆先保存个人改动，再重新克隆；不把旧历史merge回来，不再次推送私人目录、备份或旧日志。
+仓库历史曾重写以移除个人路径和旧试验产物；7.0历史验证继续保留，当前修复候选为7.0.7。持有清理前克隆先保存个人改动，再重新克隆；不把旧历史merge回来，不再次推送私人目录、备份或旧日志。

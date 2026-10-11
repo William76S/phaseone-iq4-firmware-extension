@@ -1,0 +1,149 @@
+{
+  "schema": "jpeg_cache_raster_model_v1",
+  "sha256": "a941d20d5700259277aab88fd2381b3ccf3db2f91ffd1292c1202343591c663b",
+  "bytes": 15917788,
+  "source_modified": false,
+  "parameters": {
+    "assumed_raw_dimensions": [
+      14204,
+      10652
+    ],
+    "output_dimensions": [
+      7680,
+      5760
+    ],
+    "sample_formula": "floor((global_output_coordinate*14204+3840)/7680)-raw_tile_origin",
+    "cache_dimensions": [
+      1600,
+      1200
+    ],
+    "cache_rgba_bytes": 7680000,
+    "following_mono_bytes_hypothesis": 1920000,
+    "format_bytes_per_pixel": 4,
+    "padding_xy": [
+      40,
+      40
+    ],
+    "alignment_bytes": 32,
+    "native_address_bias_bytes": 0,
+    "observed_mean_rgb_threshold": 20
+  },
+  "cache_pixel_coverage_fraction": 0.542996,
+  "quadrants": [
+    {
+      "quadrant": 0,
+      "derived_region_width": 7108,
+      "stride_rgba_pixels": 7192,
+      "stride_bytes": 28768,
+      "predicted_last_cache_pixel_yx": [
+        122,
+        3724
+      ],
+      "observed_last_clear_pixel_yx": [
+        122,
+        3686
+      ],
+      "predicted_first_next_plane_pixel_yx": [
+        159,
+        0
+      ],
+      "observed_first_noisy_pixel_yx": [
+        159,
+        0
+      ],
+      "held_out_identical_address_comparison": {
+        "pixels": 0,
+        "mean_absolute_rgb_difference": null,
+        "median_absolute_channel_difference": null
+      }
+    },
+    {
+      "quadrant": 1,
+      "derived_region_width": 7102,
+      "stride_rgba_pixels": 7184,
+      "stride_bytes": 28736,
+      "predicted_last_cache_pixel_yx": [
+        123,
+        990
+      ],
+      "observed_last_clear_pixel_yx": [
+        123,
+        952
+      ],
+      "predicted_first_next_plane_pixel_yx": [
+        159,
+        273
+      ],
+      "observed_first_noisy_pixel_yx": [
+        159,
+        273
+      ],
+      "held_out_identical_address_comparison": {
+        "pixels": 225605,
+        "mean_absolute_rgb_difference": 1.469112,
+        "median_absolute_channel_difference": 1.0
+      }
+    },
+    {
+      "quadrant": 2,
+      "derived_region_width": 7108,
+      "stride_rgba_pixels": 7192,
+      "stride_bytes": 28768,
+      "predicted_last_cache_pixel_yx": [
+        122,
+        3724
+      ],
+      "observed_last_clear_pixel_yx": [
+        122,
+        3686
+      ],
+      "predicted_first_next_plane_pixel_yx": [
+        158,
+        2717
+      ],
+      "observed_first_noisy_pixel_yx": [
+        158,
+        2718
+      ],
+      "held_out_identical_address_comparison": {
+        "pixels": 259256,
+        "mean_absolute_rgb_difference": 1.975542,
+        "median_absolute_channel_difference": 1.0
+      }
+    },
+    {
+      "quadrant": 3,
+      "derived_region_width": 7102,
+      "stride_rgba_pixels": 7184,
+      "stride_bytes": 28736,
+      "predicted_last_cache_pixel_yx": [
+        122,
+        3839
+      ],
+      "observed_last_clear_pixel_yx": [
+        122,
+        3839
+      ],
+      "predicted_first_next_plane_pixel_yx": [
+        159,
+        0
+      ],
+      "observed_first_noisy_pixel_yx": [
+        159,
+        0
+      ],
+      "held_out_identical_address_comparison": {
+        "pixels": 361636,
+        "mean_absolute_rgb_difference": 1.775008,
+        "median_absolute_channel_difference": 1.0
+      }
+    }
+  ],
+  "limitations": [
+    "RAW dimensions are the explicit model assumption, not read from this JPEG",
+    "a color threshold cannot identify the exact end of allocated memory",
+    "JPEG ringing and chroma sampling can move measured color boundaries",
+    "low repeated-address error supports this layout but does not identify the faulty native call",
+    "observations contain only some small-cache pixels, not recoverable 8K detail"
+  ]
+}

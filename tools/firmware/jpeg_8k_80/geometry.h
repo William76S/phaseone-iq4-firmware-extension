@@ -1,6 +1,17 @@
 #ifndef IQ4_JPEG8K80_GEOMETRY_H
 #define IQ4_JPEG8K80_GEOMETRY_H
 #include <stdint.h>
+/* Four even-aligned segments per axis limit native intermediate workspace.
+ * Boundaries partition the complete RAW; sampling remains global, so changing
+ * tile count does not change the output scale or introduce seam rounding. */
+static inline int iq4_jpeg8k_segment_80(uint32_t dimension,uint32_t index,
+                                      uint32_t *start,uint32_t *length) {
+    if(!start||!length||dimension<8||(dimension&1)||index>=4)return 0;
+    const uint32_t a=(uint32_t)(((uint64_t)dimension*index/4)&~UINT64_C(1));
+    const uint32_t b=(uint32_t)(((uint64_t)dimension*(index+1)/4)&~UINT64_C(1));
+    if(b<=a)return 0;
+    *start=a;*length=b-a;return 1;
+}
 /* Native 9227b0 constructs a 16-bit decoded view using the initialized
  * RenderEngine reader. A RAW package pointer is a different object type.
  * 922170 uses max(full, crop+active) and a 32-byte row alignment. Validate

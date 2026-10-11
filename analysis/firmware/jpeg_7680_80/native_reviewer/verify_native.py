@@ -214,6 +214,64 @@ def main():
     for va, expected in source_words.items():
         if int.from_bytes(elf_bytes(data, va, 4), 'little') != expected:
             raise SystemExit('native source selection proof mismatch: ' + hex(va))
+    workspace = evidence['workspace_failure_contract']
+    if (workspace['return_type'] != 'void' or
+            workspace['stride_alignment_bytes'] != 32 or
+            workspace['capacity_is_after_decoded_raw'] is not True or
+            workspace['output_views_initialized_before_capacity_check'] is not True or
+            workspace['multistage_intermediates'] != {
+                'condition': 'stage_count > 1', 'count': 2, 'format': 3} or
+            workspace['outer_render_ignores_void_processor_result'] is not True or
+            workspace['runtime_out_of_memory_observed'] is not False):
+        raise SystemExit('native workspace failure contract mismatch')
+    format_bytes = struct.unpack('<19I', elf_bytes(data, 0xDC4628, 76))
+    for format_id, size in workspace['format_bytes'].items():
+        if format_bytes[int(format_id)-1] != size:
+            raise SystemExit('native workspace pixel format mismatch: ' + format_id)
+    message = workspace['capacity_error_message_text'].encode('ascii') + b'\0'
+    if (elf_bytes(data, 0xDC6560, len(message)) != message or
+            workspace['capacity_error_callsite'] != '0x91af0c' or
+            workspace['capacity_error_native_target'] != '0x74654c' or
+            workspace['capacity_error_level'] != 4 or
+            workspace['capacity_error_source'] != '0xdc64b0' or
+            workspace['capacity_error_line'] != 104):
+        raise SystemExit('native workspace diagnostic ABI mismatch')
+    workspace_words = {
+        0x903F78: 0x531F7863,  # twice the border in pixels
+        0x903F80: 0x0B010069,  # physical width = width + 2*border
+        0x903F84: 0x0B020067,  # physical height = height + 2*border
+        0x903FA4: 0x510004A8,  # alignment minus one
+        0x903FAC: 0x4B0503EA,  # alignment negated for mask
+        0x903FB4: 0x0A0A0108,  # aligned stride
+        0x903FCC: 0x1B037CE9,  # bytes = physical height * aligned stride
+        0x919E3C: 0x52800405,  # final image uses 32-byte alignment
+        0x919E54: 0x97FFA847,  # assign output view before testing capacity
+        0x919E70: 0x97FFA936,  # test whether mono view is initialized
+        0x919EBC: 0x528001A4,  # optional auxiliary plane format 13 (2 bytes)
+        0x919ED4: 0x97FFA827,  # assign optional auxiliary view
+        0x919EF4: 0x54007BC8,  # stage_count > 1 creates two intermediates
+        0x919F00: 0xF9400800,  # load processor's remaining workspace capacity
+        0x919F08: 0x54007F63,  # insufficient single-stage capacity -> error
+        0x91AE70: 0x52800405,  # intermediates also align to 32 bytes
+        0x91AE78: 0x52800064,  # first intermediate is format 3 (6 bytes)
+        0x91AE94: 0x97FFA437,  # first intermediate view
+        0x91AEC4: 0x52800064,  # second intermediate is format 3
+        0x91AEC8: 0x97FFA42A,  # second intermediate view
+        0x91AEEC: 0xEB01001F,  # compare total plane bytes to capacity
+        0x91AEF0: 0x54FF80E2,  # capacity >= required enters processing
+        0x91AF00: 0x9112C021,  # diagnostic source dc64b0
+        0x91AF04: 0x52800D02,  # diagnostic source line 104
+        0x91AF08: 0x52800080,  # diagnostic severity 4
+        0x91AF0C: 0x97F8AD90,  # exact OOM log call, no format varargs
+        0x91AA40: 0xD65F03C0,  # common epilogue: no bool result assignment
+        0x964860: 0x97FED53E,  # outer full-scale path calls void processor
+        0x964864: 0xAA1503E0,  # immediately prepares destructor, not bool test
+        0x964868: 0x97FED416,  # destroy processor
+        0x96486C: 0x17FFFDF4,  # continue normal outer completion
+    }
+    for va, expected in workspace_words.items():
+        if int.from_bytes(elf_bytes(data, va, 4), 'little') != expected:
+            raise SystemExit('native workspace allocation proof mismatch: ' + hex(va))
     result = {'result': 'PASS', 'hooks': len(evidence['hooks']),
                       'abi_windows': len(evidence['abi_windows']),
                       'bytes': sum(x['bytes'] for x in evidence['abi_windows']),
@@ -223,7 +281,10 @@ def main():
                       'request_geometry_checks': len(request_words),
                       'source_selection_checks': len(source_words),
                       'file_source_priority': True,
-                      'cache_bridge_supports_file_only': False}
+                      'cache_bridge_supports_file_only': False,
+                      'workspace_allocation_checks': len(workspace_words),
+                      'processor_return_type': 'void',
+                      'runtime_out_of_memory_observed': False}
     if args.linked_user:
         result['linked_pins_simulation'] = verify_linked(args, evidence, data)
     print(json.dumps(result))

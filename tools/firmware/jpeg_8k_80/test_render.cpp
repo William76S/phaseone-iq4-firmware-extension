@@ -26,6 +26,7 @@ static_assert(offsetof(NativeView,region_y)==0xc&&offsetof(NativeView,region_x)=
               offsetof(NativeView,base)==0x28&&offsetof(NativeView,bytes)==0x30,"native CImageBuffer ABI");
 constexpr uintptr_t ifm=0x10000000,manager=0x20000000,queue=0x30000000,renderer=0x40000000;
 constexpr uintptr_t reader=0x41000000;
+constexpr uint32_t source_w=32,source_h=24;
 /* 495094 returns the RAW package, not the renderer's temporary CImageBuffer.
  * Keep them distinct so a successful fixture cannot invent a shared layout. */
 alignas(16) unsigned char node[0xe0],raw_package[0x2d8a0],mono_package[0x60],raw_blob[0x40],raw_view[0x60],raw[0x50],mono[0x50];
@@ -44,6 +45,10 @@ unsigned native_waits,publishes,foreign_publishes,zero_views,render_calls;
 unsigned delegate_borrow,delegate_dispatch,delegate_load,delegate_scale,delegate_submit,delegate_get,delegate_render,delegate_wait;
 bool render_fail,timeout_mode,throw_consumer,foreign_consumer,tail_done,pins_ok=true;
 bool wrong_rectangle,wrong_raw,wrong_settings,low_capacity;
+unsigned workspace_fail_tile,workspace_logs;
+bool foreign_workspace_error;
+uint32_t logged_kind,logged_line;
+uintptr_t logged_source,logged_message;
 bool wrong_photo_id,wrong_angle,wrong_stock_extent;
 unsigned full_rect_calls,rect_destructors;
 bool invalid_view,invalid_region,short_view;
@@ -78,7 +83,7 @@ static void reset(){
     memset(node,0,sizeof node);memset(raw_package,0,sizeof raw_package);
     memset(mono_package,0,sizeof mono_package);memset(raw_blob,0,sizeof raw_blob);
     memset(raw_view,0,sizeof raw_view);memset(raw,0,sizeof raw);memset(mono,0,sizeof mono);
-    poke(node,0x38,16u);poke(node,0x3c,12u);poke(node,0x70,0);
+    poke(node,0x38,source_w);poke(node,0x3c,source_h);poke(node,0x70,0);
     poke(node,0x88,(uintptr_t)raw);poke(node,0x90,(uintptr_t)mono);
     /* A catalog slot is not the native monotonically assigned photo ID. */
     poke(node,0xdc,4242u);
@@ -94,11 +99,13 @@ static void reset(){
     consumer_raw_acquires=consumer_raw_releases=consumer_mono_acquires=consumer_mono_releases=0;
     raw_package_gets=mono_package_gets=0;
     package_view_reads=0;
-    reader_full_w=reader_active_w=16;reader_full_h=reader_active_h=12;
+    reader_full_w=reader_active_w=source_w;reader_full_h=reader_active_h=source_h;
     reader_crop_x=reader_crop_y=0;workspace_capacity=0;reader_calls=0;missing_reader=false;
     native_waits=publishes=foreign_publishes=zero_views=render_calls=0;
     delegate_borrow=delegate_dispatch=delegate_load=delegate_scale=delegate_submit=delegate_get=delegate_render=delegate_wait=0;
     render_fail=timeout_mode=throw_consumer=foreign_consumer=wrong_rectangle=wrong_raw=wrong_settings=low_capacity=concurrent_publish=invalid_view=invalid_region=short_view=false;
+    workspace_fail_tile=workspace_logs=0;foreign_workspace_error=false;
+    logged_kind=logged_line=0;logged_source=logged_message=0;
     native_rgb_copies=native_gray_copies=native_padded_rows=native_origins=0;
     memset(native_arena,0xa7,sizeof native_arena);memcpy(native_snapshot,native_arena,sizeof native_arena);
     wrong_photo_id=wrong_angle=wrong_stock_extent=false;full_rect_calls=rect_destructors=0;
@@ -240,8 +247,8 @@ static void write_native_plane(uintptr_t out,unsigned channels,unsigned tile_num
     static const uint32_t rgb_x[4]={4,2,5,3},rgb_y[4]={1,5,2,4};
     static const uint32_t gray_x[4]={2,5,1,4},gray_y[4]={4,1,3,2};
     NativeView v={};v.flags=1;v.format=channels==4?5:12;v.alignment=16;
-    v.region_x=(channels==4?rgb_x:gray_x)[tile_number];
-    v.region_y=(channels==4?rgb_y:gray_y)[tile_number];
+    v.region_x=(channels==4?rgb_x:gray_x)[tile_number%4];
+    v.region_y=(channels==4?rgb_y:gray_y)[tile_number%4];
     /* The native image includes trailing border pixels. Consumer copy clamps
      * them to the request; neither these nor row padding belong in the tile. */
     v.width=width+1;v.height=height+2;
@@ -304,14 +311,30 @@ static int pixels(uintptr_t,uintptr_t,uintptr_t rgba,uintptr_t gray,uintptr_t se
     uint32_t y,x;memcpy(&y,(void*)(settings+0x10),4);memcpy(&x,(void*)(settings+0x14),4);
     RGB *tile=(RGB*)get<uintptr_t>(queued,0x48),*g=(RGB*)get<uintptr_t>(queued,0x50);
     memset(native_arena,0xa7,sizeof native_arena);
-    const unsigned tile_number=(x?1u:0u)|(y?2u:0u);
+    const unsigned tile_number=render_calls-1;
     write_native_plane(rgba,4,tile_number,x,y,tile->width,tile->height);
     write_native_plane(gray,1,tile_number,x,y,g->width,g->height);
     memcpy(native_snapshot,native_arena,sizeof native_arena);
     if(invalid_view)poke((unsigned char*)rgba,0x24,1u);
     if(invalid_region){const NativeView v=read_view(rgba);poke((unsigned char*)rgba,0x10,v.whole_w-v.width+1);}
     if(short_view){const NativeView v=read_view(rgba);poke((unsigned char*)rgba,0x30,(v.region_y+v.height-1)*v.stride+(v.region_x+v.width)*4-1);}
+    if(foreign_workspace_error){
+        const uint64_t saved_tid=current_tid;current_tid=99;
+        iq4_jpeg8k_workspace_error_80(4,0xdc64b0,104,0xdc6560);
+        current_tid=saved_tid;
+        assert(!iq4_jpeg8k_failure_80()&&!*(uint8_t*)abort);
+    }
+    if(workspace_fail_tile==render_calls){
+        /* 919d58 emits this void log and returns without producing a new
+         * image; the outer 963a28 still returns 1. Even valid old view
+         * dimensions must not authorize a copy or final image publication. */
+        iq4_jpeg8k_workspace_error_80(4,0xdc64b0,104,0xdc6560);
+        assert(*(uint8_t*)abort&&iq4_jpeg8k_failure_80()==10);
+    }
     return 1;
+}
+static void workspace_log(uint32_t kind,uintptr_t source,uint32_t line,uintptr_t message){
+    ++workspace_logs;logged_kind=kind;logged_source=source;logged_line=line;logged_message=message;
 }
 static void consumer(uintptr_t){
     tail_done=false;
@@ -328,7 +351,7 @@ static void consumer(uintptr_t){
          * which leases the real native exception landing releases. */
         ConsumerCacheScope source(r);
         alignas(16) unsigned char settings[0x2d0]={},rgba[0x58]={},gray[0x58]={};
-        poke(settings,0,1.0f);poke(settings,4,16.0f);poke(settings,8,12.0f);poke(settings,0xc,0.0f);
+        poke(settings,0,1.0f);poke(settings,4,(float)source_w);poke(settings,8,(float)source_h);poke(settings,0xc,0.0f);
         /* Native 7b7b58..64 and 7b7dc0..7e04 convert request X,Y to Settings Y,X. */
         poke(settings,0x10,get<uint32_t>(r,0x14));poke(settings,0x14,get<uint32_t>(r,0x10));
         poke(settings,0x18,get<uint32_t>(r,0x18)+5);poke(settings,0x1c,get<uint32_t>(r,0x1c)+5);
@@ -361,13 +384,13 @@ static uintptr_t wait_native(uintptr_t,uint32_t ms,uintptr_t observer){
 static void load(uintptr_t,int32_t index,uintptr_t rgb,uint32_t cap,uintptr_t gray){
     ++delegate_load;if(foreign_consumer)return;
     ProducerLoaderScope loader;
-    assert(index==42);NativeRect rect;rect_ctor(&rect,0,0,16,12);
+    assert(index==42);NativeRect rect;rect_ctor(&rect,0,0,source_w,source_h);
     const NativeRect stock=full_rect((uintptr_t)&rect,(uintptr_t)node,1);
     Request r={};set(r,0x10,stock.x);set(r,0x14,stock.y);set(r,0x18,stock.w);set(r,0x1c,stock.h);
     int32_t degrees;memcpy(&degrees,node+0x70,4);
     set(r,0x20,1.0f);set(r,0x24,wrong_angle?45.0f:(float)degrees);
     set(r,0x28,wrong_photo_id?(uint32_t)index:photo_id((uintptr_t)node));set(r,0x2c,cap);
-    if(wrong_stock_extent){set(r,0x18,16u);set(r,0x1c,12u);}
+    if(wrong_stock_extent){set(r,0x18,source_w);set(r,0x1c,source_h);}
     const bool has_file=source_mode==Source::BOTH||source_mode==Source::FILE_ONLY;
     const bool has_cache=source_mode==Source::BOTH||source_mode==Source::CACHE_ONLY;
     set(r,0x38,has_file?(uintptr_t)&loader.loader:0);
@@ -413,7 +436,7 @@ static uint32_t run(){assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)no
     iq4_jpeg8k_dispatch_80(ifm+0xb58,42);release_ifm(ifm);return iq4_jpeg8k_end_80(0);}
 static void check_pixels(unsigned degrees){
     RGB *o=(RGB*)stored_output;const uint32_t ow=8,oh=6;
-    assert(native_rgb_copies==4&&native_gray_copies==4&&native_padded_rows==48&&native_origins==15);
+    assert(native_rgb_copies==16&&native_gray_copies==16&&native_padded_rows==192&&native_origins==15);
     allocation_guards();
     assert(o->width==((degrees==90||degrees==270)?oh:ow));
     assert(o->height==((degrees==90||degrees==270)?ow:oh));
@@ -421,7 +444,7 @@ static void check_pixels(unsigned degrees){
         uint32_t dx=x,dy=y;if(degrees==90){dx=oh-1-y;dy=x;}
         if(degrees==180){dx=ow-1-x;dy=oh-1-y;}if(degrees==270){dx=y;dy=ow-1-x;}
         const uint8_t *p=(uint8_t*)o->pixels+(size_t)dy*o->stride+dx*3;
-        const uint32_t sx=iq4_jpeg8k_sample_80(x,16,8,16),sy=iq4_jpeg8k_sample_80(y,16,8,12);
+        const uint32_t sx=iq4_jpeg8k_sample_80(x,source_w,8,source_w),sy=iq4_jpeg8k_sample_80(y,source_w,8,source_h);
         assert(p[0]==sx&&p[1]==sy&&p[2]==sx+sy*3);
     }
 }
@@ -466,6 +489,7 @@ extern "C" uintptr_t iq4_jpeg8k_test_target_80(uintptr_t f){
     TARGET(0x943c88,active_h);TARGET(0x943078,crop_x);TARGET(0x9437f8,crop_y);
     TARGET(0x48fff8,property_set);TARGET(0x490098,property_get);TARGET(0x48f390,clamp);TARGET(0x40c8b4,dispatch);
     TARGET(0x904010,zero_view);TARGET(0x963a28,pixels);TARGET(0x713a18,wait_native);TARGET(0x48c394,load);
+    TARGET(0x74654c,workspace_log);
     TARGET(0x496ab0,ifm_worker);TARGET(0x7b749c,consumer);
     TARGET(0x984670,matrix_ctor);TARGET(0x9846c0,matrix_config);TARGET(0x9834e8,transform_ctor);
     TARGET(0x982498,transform_roi);TARGET(0x983540,noop_dtor);TARGET(0x9846b8,noop_dtor);
@@ -476,23 +500,55 @@ extern "C" uintptr_t iq4_jpeg8k_test_target_80(uintptr_t f){
 }
 int main(){
     reset();uint32_t w,h;
-    NativeRect stock;rect_ctor(&stock,0,0,16,12);
+    NativeRect stock;rect_ctor(&stock,0,0,source_w,source_h);
     stock=full_rect((uintptr_t)&stock,(uintptr_t)node,1);
-    assert(stock.x==0&&stock.y==0&&stock.w==15&&stock.h==11&&photo_id((uintptr_t)node)==4242);
+    assert(stock.x==0&&stock.y==0&&stock.w==31&&stock.h==23&&photo_id((uintptr_t)node)==4242);
     /* Independently model the stock half-pixel transformation on each native
      * public Y,X rectangle. Direct copying would give 13x11 and miss clamps. */
-    for(unsigned i=0;i<4;++i){
+    for(unsigned i=0;i<16;++i){
         alignas(16) unsigned char settings[0x2d0]={},matrix[0x118],transform[0x128];
-        poke(settings,0,1.0f);poke(settings,4,16.0f);poke(settings,8,12.0f);
-        const uint32_t x=(i&1)?8:0,y=(i&2)?6:0;
-        poke(settings,0x10,y);poke(settings,0x14,x);poke(settings,0x18,13u);poke(settings,0x1c,11u);
+        poke(settings,0,1.0f);poke(settings,4,(float)source_w);poke(settings,8,(float)source_h);
+        /* Keep every segment at least six pixels wide/high, as real 8K RAW
+         * segments are. Smaller synthetic segments are dominated by the
+         * stock five-pixel trailing border and reflected edge transform. */
+        const uint32_t xs[4]={0,8,16,24},ys[4]={0,6,12,18};
+        const uint32_t x=xs[i%4],y=ys[i/4],tw=8,th=6;
+        uint32_t got_start,got_length;
+        assert(iq4_jpeg8k_segment_80(source_w,i%4,&got_start,&got_length)&&got_start==x&&got_length==tw);
+        assert(iq4_jpeg8k_segment_80(source_h,i/4,&got_start,&got_length)&&got_start==y&&got_length==th);
+        poke(settings,0x10,y);poke(settings,0x14,x);poke(settings,0x18,tw+5);poke(settings,0x1c,th+5);
         matrix_ctor(matrix);matrix_config(matrix,(uintptr_t)(settings+4));
         transform_ctor(transform,matrix,(uintptr_t)settings);
         transform_roi(transform,(uintptr_t)(settings+0x2b8),(uintptr_t)(settings+0x10));
         int32_t derived[4];memcpy(derived,settings+0x2b8,16);
         assert(derived[0]==(int32_t)y&&derived[1]==(int32_t)x);
-        assert(derived[2]==((i&1)?8:14)&&derived[3]==((i&2)?6:12));
+        assert(derived[2]==(int32_t)std::min(source_w-x,tw+6)&&derived[3]==(int32_t)std::min(source_h-y,th+6));
     }
+    for(uint32_t dimension:{8u,10u,12u,16u,10652u,14204u}){
+        uint32_t previous=0;
+        std::vector<unsigned> coverage(dimension,0);
+        for(uint32_t i=0;i<4;++i){uint32_t start,length;
+            assert(iq4_jpeg8k_segment_80(dimension,i,&start,&length));
+            assert(start==previous&&!(start&1)&&!(length&1)&&length);
+            for(uint32_t p=start;p<start+length;++p)++coverage[p];
+            previous=start+length;
+        }
+        assert(previous==dimension);
+        for(unsigned count:coverage)assert(count==1);
+        /* Every globally sampled output coordinate has exactly one owner,
+         * including seams and the right/bottom edge of the real 151MP RAW. */
+        for(uint32_t p=0;p<7680;++p){
+            const uint32_t sample=iq4_jpeg8k_sample_80(p,14204,7680,dimension);
+            unsigned owners=0;for(uint32_t i=0;i<4;++i){uint32_t start,length;
+                assert(iq4_jpeg8k_segment_80(dimension,i,&start,&length));
+                owners+=sample>=start&&sample<start+length;}
+            assert(owners==1);
+        }
+    }
+    assert(!iq4_jpeg8k_segment_80(6,0,&w,&h));
+    assert(!iq4_jpeg8k_segment_80(9,0,&w,&h));
+    assert(!iq4_jpeg8k_segment_80(16,4,&w,&h));
+    assert(!iq4_jpeg8k_segment_80(16,0,nullptr,&h));
     uint64_t decoded;
     assert(iq4_jpeg8k_decoded_bytes_80(16,12,0,0,16,12,&decoded)&&decoded==384);
     assert(iq4_jpeg8k_decoded_bytes_80(17,13,6,4,16,12,&decoded)&&decoded==1024);
@@ -514,39 +570,59 @@ int main(){
     for(int32_t degrees: {0,90,180,270,-90}){
         reset();poke(node,0x70,degrees);assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==0);
         stored_output=iq4_jpeg8k_borrow_80(ifm);iq4_jpeg8k_dispatch_80(ifm+0xb58,42);
-        assert(!iq4_jpeg8k_failure_80()&&!iq4_jpeg8k_detail_80()&&publishes==4&&render_calls==4&&!package_view_reads&&reader_calls==24);
-        assert(full_rect_calls==5&&rect_destructors==2);check_pixels(degrees==-90?270u:(unsigned)degrees);
-        assert(consumer_caches==4&&!consumer_files&&producer_loaders==4&&producer_unlocks==4&&producer_closes==4);
+        assert(!iq4_jpeg8k_failure_80()&&!iq4_jpeg8k_detail_80()&&publishes==16&&render_calls==16&&!package_view_reads&&reader_calls==96);
+        assert(full_rect_calls==17&&rect_destructors==2);check_pixels(degrees==-90?270u:(unsigned)degrees);
+        assert(consumer_caches==16&&!consumer_files&&producer_loaders==16&&producer_unlocks==16&&producer_closes==16);
         const Request private_request=queued;
         set(queued,0x38,(uintptr_t)&foreign_loader);set(queued,0x40,(uintptr_t)raw);
         const Request foreign_request=queued;
-        foreign_consumer=true;consume_now();assert(foreign_publishes==1&&publishes==4&&consumer_files==1);
+        foreign_consumer=true;consume_now();assert(foreign_publishes==1&&publishes==16&&consumer_files==1);
         assert(!memcmp(&queued,&foreign_request,sizeof queued)&&foreign_loader.locked&&!foreign_loader.closed);
         assert(!foreign_loader.unlocks&&!foreign_loader.closes&&raw_refs==2&&mono_refs==2);
         queued=private_request;
         release_ifm(ifm);assert(iq4_jpeg8k_end_80(0)==0);
     }
-    reset();poke(node,0xdc,0u);assert(run()==0&&!iq4_jpeg8k_detail_80()&&publishes==4); /* ID zero is valid. */
-    reset();source_mode=Source::CACHE_ONLY;assert(run()==0&&publishes==4&&consumer_caches==4&&!consumer_files);
-    assert(raw_package_gets>=5&&mono_package_gets>=5&&consumer_raw_acquires==4&&consumer_raw_releases==4);
-    assert(consumer_mono_acquires==4&&consumer_mono_releases==4);
+    reset();poke(node,0xdc,0u);assert(run()==0&&!iq4_jpeg8k_detail_80()&&publishes==16); /* ID zero is valid. */
+    reset();source_mode=Source::CACHE_ONLY;assert(run()==0&&publishes==16&&consumer_caches==16&&!consumer_files);
+    assert(raw_package_gets>=17&&mono_package_gets>=17&&consumer_raw_acquires==16&&consumer_raw_releases==16);
+    assert(consumer_mono_acquires==16&&consumer_mono_releases==16);
     /* The native reader supplies physical dimensions independently from the
-     * active node geometry. Crop+active width 22 makes a 64-byte decoded row;
-     * crop+active height 16 exceeds node height 12. Neither is unsupported. */
-    reset();reader_full_w=17;reader_full_h=13;reader_crop_x=6;reader_crop_y=4;
-    const uint64_t cropped_budget=UINT64_C(16)*64+UINT64_C(142)*140*5+UINT64_C(67108864);
+     * active node geometry. Crop+active width 38 makes a 96-byte decoded row;
+     * crop+active height 28 exceeds node height 24. Neither is unsupported. */
+    reset();reader_full_w=33;reader_full_h=25;reader_crop_x=6;reader_crop_y=4;
+    const uint64_t cropped_budget=UINT64_C(28)*96+UINT64_C(142)*140*32+UINT64_C(67108864);
     workspace_capacity=cropped_budget;
-    assert(run()==0&&!iq4_jpeg8k_detail_80()&&render_calls==4&&reader_calls==24&&!package_view_reads);
-    reset();reader_full_w=17;reader_full_h=13;reader_crop_x=6;reader_crop_y=4;
+    assert(run()==0&&!iq4_jpeg8k_detail_80()&&render_calls==16&&reader_calls==96&&!package_view_reads);
+    reset();reader_full_w=33;reader_full_h=25;reader_crop_x=6;reader_crop_y=4;
     workspace_capacity=cropped_budget-1;
     assert(run()==10&&render_calls==0&&zero_views==2&&!package_view_reads);
     reset();missing_reader=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&reader_calls==0);
     reset();reader_full_w=0;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&!package_view_reads);
-    reset();reader_active_w=15;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&!package_view_reads);
+    reset();reader_active_w=source_w-1;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&!package_view_reads);
     reset();reader_full_w=UINT32_MAX;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&!package_view_reads);
     reset();reader_crop_x=UINT32_MAX;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&!package_view_reads);
     reset();render_fail=true;assert(run()==11&&zero_views==2&&publishes==1);
     reset();low_capacity=true;assert(run()==10&&zero_views==2&&render_calls==0);
+    for(unsigned fail_at:{1u,2u,16u}){
+        reset();workspace_fail_tile=fail_at;
+        assert(run()==10&&iq4_jpeg8k_failure_80()==10&&!iq4_jpeg8k_detail_80());
+        assert(render_calls==fail_at&&zero_views==2&&publishes==fail_at&&rendered_ok==0);
+        assert(native_rgb_copies==fail_at-1&&native_gray_copies==fail_at-1);
+        assert(workspace_logs==1&&logged_kind==4&&logged_source==0xdc64b0&&logged_line==104&&logged_message==0xdc6560);
+        assert(allocs==frees&&raw_refs==1&&mono_refs==1&&node_refs==1);
+        assert(producer_loaders==producer_unlocks&&producer_loaders==producer_closes);
+    }
+    reset();foreign_workspace_error=true;assert(run()==0&&workspace_logs==16&&publishes==16);
+    reset();workspace_fail_tile=1;throw_consumer=true;
+    assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==0);
+    stored_output=iq4_jpeg8k_borrow_80(ifm);
+    try{iq4_jpeg8k_dispatch_80(ifm+0xb58,42);assert(false);}catch(int){current_tid=1;}
+    release_ifm(ifm);
+    assert(iq4_jpeg8k_end_80(8)==10);
+    assert(workspace_logs==1&&zero_views==2);
+    assert(publishes==1&&!get<uint8_t>(result,0)); /* Failure wakeup, never a saved image. */
+    assert(allocs==frees&&raw_refs==1&&mono_refs==1&&node_refs==1);
+    assert(consumer_raw_acquires==consumer_raw_releases&&consumer_mono_acquires==consumer_mono_releases);
     reset();invalid_view=true;assert(run()==11&&zero_views==2&&publishes==1);
     assert(!native_rgb_copies&&!native_gray_copies);
     reset();invalid_region=true;assert(run()==11&&zero_views==2&&publishes==1);
@@ -612,7 +688,7 @@ int main(){
     std::atomic<bool> returned{false};std::thread producer([&]{current_tid=1;iq4_jpeg8k_dispatch_80(ifm+0xb58,42);returned=true;});
     while(!publish_entered.load())std::this_thread::yield();assert(!returned.load());
     publish_exit_allowed=1;producer.join();for(auto &t:threads)t.join();threads.clear();
-    assert(returned&&publishes==4);check_pixels(0);release_ifm(ifm);assert(iq4_jpeg8k_end_80(0)==0);
+    assert(returned&&publishes==16);check_pixels(0);release_ifm(ifm);assert(iq4_jpeg8k_end_80(0)==0);
     for(unsigned c=0;c<5;++c){
         reset();assert(iq4_jpeg8k_begin_80((uintptr_t)codec_task,ifm,42,(uintptr_t)node)==0);
         stored_output=iq4_jpeg8k_borrow_80(ifm);iq4_jpeg8k_dispatch_80(ifm+0xb58,42);
@@ -632,6 +708,8 @@ int main(){
     reset();assert(codec_invoke(0,(uintptr_t)(codec_task+0x1f8))==77&&codec_dest[3]==0x9a26e8); /* 4K. */
     reset();
     /* Every nonmatching hook delegates with the original argument ABI. */
+    iq4_jpeg8k_workspace_error_80(7,0x12345678,819,0x87654321);
+    assert(!iq4_jpeg8k_failure_80()&&workspace_logs==1&&logged_kind==7&&logged_source==0x12345678&&logged_line==819&&logged_message==0x87654321);
     iq4_jpeg8k_borrow_80(ifm);release_ifm(ifm);iq4_jpeg8k_dispatch_80(ifm+1,17);
     float a=.25f,b=.01f,c=.49f;assert(iq4_jpeg8k_scale_80(&a,&b,&c)==&a);
     assert(iq4_jpeg8k_wait_80(1,17,2)==2);
@@ -652,5 +730,5 @@ int main(){
     assert(iq4_jpeg8k_normalize_pins_80(0x8e1940,&original,4));original^=1;
     assert(!iq4_jpeg8k_normalize_pins_80(0x8e1940,&original,4));
     assert(!iq4_jpeg8k_normalize_pins_80(0x8e1941,&original,3));
-    puts("jpeg8k render: BOTH/cache source, producer loader preservation, independent cache leases, missing slot/package/blob, stock photo ID/rectangle, Request XY to Settings YX, half-pixel/clamp, reader budget, padded asymmetric RGBA/gray planes to packed tiles, canaries/edge bounds, tiles/orientation, synthetic unwind, late result, fence, foreign4K sources PASS");
+    puts("jpeg8k render: BOTH/cache source, producer loader preservation, independent cache leases, missing slot/package/blob, stock photo ID/rectangle, Request XY to Settings YX, half-pixel/clamp, conservative reader budget, padded asymmetric RGBA/gray planes to packed tiles, sixteen even RAW tiles/all rotations, workspace log rejects false-success/stale pixels, canaries/edge bounds, synthetic unwind, late result, fence, foreign4K sources/logging PASS");
 }

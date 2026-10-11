@@ -72,6 +72,12 @@
       "original": "74540094",
       "original_target": "0x9a28d0",
       "symbol": "iq4_jpeg8k_memdest_80"
+    },
+    {
+      "va": "0x91af0c",
+      "original": "90adf897",
+      "original_target": "0x74654c",
+      "symbol": "iq4_jpeg8k_workspace_error_80"
     }
   ],
   "abi_windows": [
@@ -614,6 +620,46 @@
       "va": "0x7b797c",
       "bytes": 24,
       "sha256": "e48a79558e4d4f35da8f9cf3305db4962d3b7da0659b995c3d1fdd01743011a0"
+    },
+    {
+      "va": "0x919d58",
+      "bytes": 176,
+      "sha256": "e87e44c64167aa8abd7fd726a28cc5f659cb05af670a497a61c9ebe664e6d392"
+    },
+    {
+      "va": "0x919e6c",
+      "bytes": 156,
+      "sha256": "3c25adac861807e42f8fee49184a59f48cf399137301be8ebe72e6517409cb19"
+    },
+    {
+      "va": "0x91ae6c",
+      "bytes": 176,
+      "sha256": "fcaa03976365b683706dddbeed3a8729e162a6491a32a3fceeb3cc225b365838"
+    },
+    {
+      "va": "0x91af10",
+      "bytes": 52,
+      "sha256": "e18f90cfe3e5e7f957ab22212fb3a75987b58d3833b2f961636f9751af300182"
+    },
+    {
+      "va": "0x91aa20",
+      "bytes": 36,
+      "sha256": "9c7c60b6da05591d24c2b1ef1ee544edcd6f9f68e73f167dbcb34c27d8bd52f4"
+    },
+    {
+      "va": "0x96483c",
+      "bytes": 52,
+      "sha256": "3e07db76198f494eaaedfec13b1e5eb8392e1dc30605ea88bbe5c023e4b053ca"
+    },
+    {
+      "va": "0xdc4628",
+      "bytes": 76,
+      "sha256": "691fd8b10982d3135dfbe47b77d5a440dfa01897c5b5a230798c2589b7fd171e"
+    },
+    {
+      "va": "0xdc64b0",
+      "bytes": 220,
+      "sha256": "0dfd6dbf010f5c9c786336d6593e918adc8c6fb7f1fefc4e214cb566ae5d8e58"
     }
   ],
   "raw_source_contract": {
@@ -749,5 +795,35 @@
     ],
     "consumer_missing_package_release_tests_package_not_wrapper": true,
     "file_only_source_supported_by_cache_bridge": false
+  },
+  "workspace_failure_contract": {
+    "processor": "0x919d58",
+    "return_type": "void",
+    "capacity_error_callsite": "0x91af0c",
+    "capacity_error_native_target": "0x74654c",
+    "capacity_error_level": 4,
+    "capacity_error_source": "0xdc64b0",
+    "capacity_error_line": 104,
+    "capacity_error_message": "0xdc6560",
+    "capacity_error_message_text": "P1::IC::CRawProcessor::Run:: Out of memory\n",
+    "format_bytes_table": "0xdc4628",
+    "format_bytes": {
+      "3": 6,
+      "5": 4,
+      "12": 1,
+      "13": 2
+    },
+    "stride_alignment_bytes": 32,
+    "stride_formula": "align32((width + 2 * border) * bytes_per_pixel)",
+    "capacity_is_after_decoded_raw": true,
+    "output_views_initialized_before_capacity_check": true,
+    "multistage_intermediates": {
+      "condition": "stage_count > 1",
+      "count": 2,
+      "format": 3
+    },
+    "outer_render_ignores_void_processor_result": true,
+    "runtime_out_of_memory_observed": false,
+    "document": "analysis/firmware/jpeg_7680_80/WORKSPACE_FAILURE.md"
   }
 }

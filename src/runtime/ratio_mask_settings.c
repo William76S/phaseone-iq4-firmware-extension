@@ -149,8 +149,8 @@ static uint32_t get32(const unsigned char *p) {return (uint32_t)p[0]|(uint32_t)p
 static void put32(unsigned char *p,uint32_t n){for(unsigned i=0;i<4;++i)p[i]=(unsigned char)(n>>(i*8));}
 static uint32_t checksum(const unsigned char *p,unsigned n){uint32_t h=2166136261u;for(unsigned i=0;i<n;++i)h=(h^p[i])*16777619u;return h;}
 static int values(const struct Iq4RatioMaskSettings *s){
-    return s&&s->mode<=7u&&s->opacity<=100u&&s->opacity%5u==0&&
-           s->remembered_mode>=1u&&s->remembered_mode<=7u&&
+    return s&&s->mode<IQ4_RATIO_MASK_MODE_COUNT&&s->opacity<=100u&&s->opacity%5u==0&&
+           s->remembered_mode>=1u&&s->remembered_mode<IQ4_RATIO_MASK_MODE_COUNT&&
            (!s->mode||s->remembered_mode==s->mode);
 }
 static void encode(unsigned char *p,const struct Iq4RatioMaskSettings *s){

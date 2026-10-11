@@ -56,7 +56,7 @@ static int endpoint(int edge,int b,int full,int ro,int rw,int samples,int skip,i
 static void check(F1Facts16 f,unsigned m){
  F1Plan16 p;float s=(float)f.destination.w/f.source_w,sy=(float)f.destination.h/f.source_h;
  float normal;int wx=f.projected.x,wy=f.projected.y,sw=f.source_w,sh=f.source_h,xskip=0,yskip=0;
- int ww,wh,bw,bh,bkw,bkh,bx,by,l,t,r,b,x,y;unsigned n[]={0,65,16,3,1,5,7,21},d[]={0,24,9,2,1,4,6,9};
+ int ww,wh,bw,bh,bkw,bkh,bx,by,l,t,r,b,x,y;unsigned n[]={0,65,16,3,1,5,7,21,17},d[]={0,24,9,2,1,4,6,9,6};
  if(sy<s)s=sy;
  if(wx<f.clip.x){xskip=(int)((float)(f.clip.x-wx)/s);sw-=xskip;wx=f.clip.x;}
  if(wy<f.clip.y){yskip=(int)((float)(f.clip.y-wy)/s);sh-=yskip;wy=f.clip.y;}
@@ -91,7 +91,7 @@ static void check(F1Facts16 f,unsigned m){
 }
 static void geometry(void){
  unsigned m;F1Facts16 f;F1Plan16 p;
- for(m=1;m<=7;m++){
+ for(m=1;m<=8;m++){
  f=base();check(f,m);
  f.roi=rect(320,240,640,480);f.scale_bits=bits(1);check(f,m);
  f.roi=rect(0,0,640,480);check(f,m);

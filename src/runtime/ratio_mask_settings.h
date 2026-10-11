@@ -1,6 +1,8 @@
 #ifndef IQ4_RATIO_MASK_SETTINGS_H
 #define IQ4_RATIO_MASK_SETTINGS_H
 #include <stdint.h>
+/* Persistent IDs 0..7 retain their meaning; 8 appends the 17:6 mask. */
+#define IQ4_RATIO_MASK_MODE_COUNT 9u
 #ifdef __cplusplus
 extern "C" {
 #endif

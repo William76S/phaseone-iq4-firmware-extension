@@ -16,7 +16,7 @@ extern void iq4_grid_fixture_clear_77(void);
 static unsigned newgroups;
 static int in(const F1Rect16*r,int x,int y){return x>=r->x&&y>=r->y&&x<(int64_t)r->x+r->w&&y<(int64_t)r->y+r->h;}
 static void frame_geometry(void){
- unsigned src,m,z,pan;for(src=0;src<3;src++)for(m=1;m<=7;m++)for(z=1;z<=4;z++)for(pan=0;pan<3;pan++){
+ unsigned src,m,z,pan;for(src=0;src<3;src++)for(m=1;m<=8;m++)for(z=1;z<=4;z++)for(pan=0;pan<3;pan++){
  F1Facts16 f=base();Iq4GridGeometry77 g;F1Plan16 p;
  f.engine_w=14204;f.engine_h=10652;f.normal_scale_bits=bits(22);f.scale_bits=bits(22.0f/z);
  f.roi=rect((f.engine_w-f.engine_w/(int)z)*(int)pan/2,(f.engine_h-f.engine_h/(int)z)*(int)pan/2,f.engine_w/(int)z,f.engine_h/(int)z);
@@ -95,6 +95,16 @@ static void grid_ingress(void){
  ++newgroups;mode=0;fill_count=0;iq4_f1_after_stock_draw_16(&c);assert(fill_count==0);++newgroups;
  opacity=65;free(source);free(screen);
 }
+static void panorama_exact(void){
+ F1Facts16 f=base();Iq4GridGeometry77 g;F1Plan16 p;
+ assert(iq4_ratio_grid_geometry_77(&f,8,&g));
+ assert(g.full.x==80&&g.full.y==127&&g.full.w==640&&g.full.h==225);
+ assert(iq4_f1_plan_16(&f,8,&p)==F1_DRAW16&&p.count==2);
+ assert(p.bands[0].y==0&&p.bands[0].h==127);
+ assert(p.bands[1].y==352&&p.bands[1].h==128);
+ assert(iq4_f1_plan_16(&f,9,&p)==F1_BAD_MODE16);
+ ++newgroups;
+}
 static void landscape_exact(void){
  F1Facts16 f=base();Iq4GridGeometry77 g;F1Plan16 p;
  for(unsigned m=5;m<=6;++m){
@@ -107,5 +117,5 @@ static void landscape_exact(void){
   ++newgroups;
  }
 }
-int main(void){int r=old_main();assert(r==0);frame_geometry();cache_and_dispatch();grid_ingress();landscape_exact();
+int main(void){int r=old_main();assert(r==0);frame_geometry();cache_and_dispatch();grid_ingress();landscape_exact();panorama_exact();
  printf("{\"grid_groups\":%u,\"bounds_calls\":%u,\"dispatch_calls\":%u}\n",newgroups,bounds_calls,dispatch_calls);return 0;}

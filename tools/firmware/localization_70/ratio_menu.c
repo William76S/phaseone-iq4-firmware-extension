@@ -36,8 +36,8 @@ static int save_failed(void) {
     return result == IQ4_RATIO_SETTINGS_INVALID || result == IQ4_RATIO_SETTINGS_IO;
 }
 #define MENUS 2u
-#define ITEMS 7u
-#define MODES 8u
+#define ITEMS (IQ4_RATIO_MASK_MODE_COUNT-1u)
+#define MODES IQ4_RATIO_MASK_MODE_COUNT
 #define OPACITY_ITEMS 21u
 static void *own_menu[MENUS], *own_items[MENUS][ITEMS];
 static void *opacity_menu[MENUS], *opacity_items[MENUS][OPACITY_ITEMS];
@@ -46,7 +46,7 @@ static unsigned building[MENUS];
 static uintptr_t menu_table[24], item_table[22];
 /* Mode IDs stay compatible with saved records; only nonzero modes are menu
  * choices. Enable/disable belongs to the dedicated LV shortcut. */
-static const char *const labels[MODES] = {"Off", "XPan 65:24", "16:9", "3:2", "1:1", "5:4", "7:6", "21:9"};
+static const char *const labels[MODES] = {"Off", "XPan 65:24", "16:9", "3:2", "1:1", "5:4", "7:6", "21:9", "17:6"};
 
 /* Keep the existing display callback ABI, without diagnostic collection or UI. */
 void iq4_f1_report_16(unsigned code,const F1Facts16 *f,unsigned filled) {
@@ -150,7 +150,7 @@ static char *item_value(void *p, char *b, int32_t n) {
 }
 unsigned iq4_f1_mode_get_01(void) { return __atomic_load_n(&requested_mode, __ATOMIC_RELAXED); }
 int iq4_f1_mode_set_on_ui_01(unsigned mode) {
-    if (mode > 7) return 0;
+    if (mode >= MODES) return 0;
     if(mode!=iq4_f1_mode_get_01()||save_failed())
         save_settings(mode,__atomic_load_n(&requested_opacity,__ATOMIC_RELAXED));
     if(mode) __atomic_store_n(&remembered_mode,mode,__ATOMIC_RELAXED);

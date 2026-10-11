@@ -1,5 +1,6 @@
 #include "../ratio_grid_77/grid.h"
 #include "../ratio_grid_77/cache.inc"
+#include "../../../src/runtime/ratio_mask_settings.h"
 
 _Static_assert(sizeof(F1Rect16)==24,"native Rectangle size");
 _Static_assert(offsetof(F1Rect16,x)==8,"native Rectangle coordinates");
@@ -103,7 +104,7 @@ static enum F1Reason16 plan77(const F1Facts16 *f,unsigned mode,F1Plan16 *p,Iq4Gr
     if(g){g->full.w=0;g->full.h=0;}
     if(!p)return F1_SHAPE16;clear_plan(p);
     if(mode==0)return F1_OFF16;
-    if(mode>7)return F1_BAD_MODE16;
+    if(mode>=IQ4_RATIO_MASK_MODE_COUNT)return F1_BAD_MODE16;
     if(!f||!shape(&f->destination)||!shape(&f->projected)||!shape(&f->clip)||
        !shape(&f->roi)||!shape(&f->surface_bounds))return F1_SHAPE16;
     /* The sampled RGB frame belongs to the locked ROI. Config+4/+8 is the
@@ -180,8 +181,8 @@ static enum F1Reason16 plan77(const F1Facts16 *f,unsigned mode,F1Plan16 *p,Iq4Gr
     written.w=(int32_t)((float)sw*scale);written.h=(int32_t)((float)sh*scale);
     if(!contains(&f->clip,&written)||!contains(&f->surface_bounds,&written))
         return F1_COVERAGE16;
-    rn=mode==1?65u:mode==2?16u:mode==3?3u:mode==4?1u:mode==5?5u:mode==6?7u:21u;
-    rd=mode==1?24u:mode==2?9u:mode==3?2u:mode==4?1u:mode==5?4u:mode==6?6u:9u;
+    rn=mode==1?65u:mode==2?16u:mode==3?3u:mode==4?1u:mode==5?5u:mode==6?7u:mode==7?21u:17u;
+    rd=mode==1?24u:mode==2?9u:mode==3?2u:mode==4?1u:mode==5?4u:mode==6?6u:mode==7?9u:6u;
     if(f->rotation==90||f->rotation==270){uint32_t t=rn;rn=rd;rd=t;}
     if(f->roi.x==0&&f->roi.y==0&&f->roi.w==f->engine_w&&
        f->roi.h==f->engine_h&&f->scale_bits==f->normal_scale_bits&&
@@ -297,7 +298,7 @@ void iq4_f1_after_stock_draw_16(const F1Call16 *c) {
     F1Facts16 f;F1Plan16 plan;F1Color16 black={0,0,0,0};Iq4GridGeometry77 geometry;
     enum F1Reason16 reason;
     grid_clear77();
-    if(mode==0||mode>7||opacity>100u||!c){return;}
+    if(mode==0||mode>=IQ4_RATIO_MASK_MODE_COUNT||opacity>100u||!c){return;}
     s=c->caller_sp;
     /* Exact BL provenance plus native on-stack objects. No fake external owner.
      * The stack belongs to the active original LV callback for this call only. */

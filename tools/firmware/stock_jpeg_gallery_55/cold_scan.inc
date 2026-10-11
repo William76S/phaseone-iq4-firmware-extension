@@ -100,21 +100,12 @@ static int cold_reconcile55(const ColdDirectory55*g){
   if(!found)e={};
  }return 1;
 }
-/* 2 appended, 4 adopted/rebound genuine native JPEG, 1 unchanged/RAW pair,
- * 0 finite refusal. No RAW node/name/flag is modified on any path. */
+/* 2 appended, 4 changed JPEG presence/adopted JPEG, 1 unchanged,
+ * 0 refusal. RAW nodes/names and RAW presence bits are never changed. */
 static int insert_jpeg(const ColdDirectory55*g,const char*name,uint32_t timestamp){
  char path[260],raw[13];
  if(!cold_path55(g,name,path))return 0;
  memcpy(raw,name,13);memcpy(raw+strlen(raw)-4,".IIQ",5);
- /* Avoid file reads for an ordinary RAW+JPEG pair; its entire original
-  * renderer and metadata remain authoritative. */
- {Lock55 lock(g->cat+0x1c0);uintptr_t map;uint32_t count;
-  if(!cold_directory_same55(g)||!catalog_shape(g->cat,&map,&count))return 0;
-  for(uint32_t i=0;i<count;++i){uintptr_t p=call(0x48f4f0,map,i);char existing[13];uint8_t flags;
-   if(!name13(p,existing)||!stable(p+0xe,&flags))return 0;
-   if(!memcmp(existing,raw,13)&&(flags&6))return 1;
-  }
- }
  Iq4JpegDecodeResult55 meta={};
  const int rc=iq4_stock_jpeg_probe_file_55(path,cold_guard55,(void*)g,&meta);
  uint32_t angle;if(rc< -1){setHeld();return 0;}
@@ -128,7 +119,14 @@ static int insert_jpeg(const ColdDirectory55*g,const char*name,uint32_t timestam
  for(uint32_t i=0;i<count;++i){char existing[13];uint8_t flags;uint16_t attr;uintptr_t node;
   p=call(0x48f4f0,map,i);
   if(!name13(p,existing)||!stable(p+0xe,&flags))return 0;
-  if(!memcmp(existing,raw,13)&&(flags&6))return 1;
+  if(!memcmp(existing,raw,13)&&(flags&6)){
+   /* Native 493598 uses the matching .IIQ basename and ORs 0x10 at
+    * record+0xe (493898..4938c4). Here the actual JPEG was also probed
+    * under its card lease. Keep its RAW renderer/node and every other bit;
+    * do not register it as a standalone JPEG or touch RAW metadata. */
+   if(flags&16)return 1;
+   put<uint8_t>(p+0xe,(uint8_t)(flags|16));return 4;
+  }
   if(memcmp(existing,name,13))continue;
   /* Native prepare_route clears bit16 globally. Only a pre-existing exact
    * registry path/card may restore that cleared byte after probing. An

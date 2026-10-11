@@ -158,16 +158,21 @@ extern "C" uintptr_t iq4_stock_jpeg_test_call(uintptr_t pc,uintptr_t a,uintptr_t
  if(pc==0x71384c){++wait_calls;assert(a==task||is("wait_wrong")||is("cold_wrong"));
   if(!strncmp(scenario,"cold_",5)){
    if(is("cold_wrong")){assert(b==0);return 0x12345678;}
+   if(is("cold_late_request")||is("cold_late_request_short")){
+    assert(b==(is("cold_late_request_short")?200u:600u));
+    if(wait_calls==1){assert(!cold_pending&&!cold_drains);cold_pending=1;return 0;}
+    assert(cold_drains==1&&!cold_pending);return 0x12345678;
+   }
    if(cold_pending){assert(b==600);
     if(is("cold_event")){assert(video_mode&&!cold_drains);return 0x12345678;}
     if(wait_calls==1){video_mode=0;pending=0;return 0;}
     assert(!"unexpected pending cold wait");
    }
-   assert(b==(is("cold_long_timeout")?9000u:0u));return 0x12345678;
+   assert(b==600);return 0x12345678;
   }
   if((is("wait_timeout")||is("wait_pending")||is("wait_card"))&&wait_calls==1){assert(b==600&&replay_pending);video_mode=0;pending=0;return 0;}
   if(is("wait_event")&&wait_calls==1)assert(b==600&&replay_pending&&video_mode);
-  else assert(b==0);
+  else assert(b==(is("wait_wrong")?0u:600u));
   return 0x12345678;
  }
  if(pc==0x8e0928){assert(a==task&&b==group[0]&&c==ifm&&d==power[0]&&e==power[1]&&f==fs[0]);put(task,0xdbce40);put(task+0x1b0,fs[0]);put(task+0x1b8,16,4);put(task+0x1c8,b);put(task+0x1d0,c);put(task+0x1d8,d);put(task+0x1e0,e);put(task+0x1e8,0,4);put(task+0x1ec,0,4);put(task+0x1f0,encoder);put(power[0]+0x70,0xdbc878);put(power[1]+0x70,0xdbc878);return 0;}
@@ -415,13 +420,13 @@ int main(int argc,char**argv){assert(argc==2);scenario=argv[1];setup();
   if(is("cold_route_dirty")||is("cold_de_priority")){
    assert(iq4_stock_jpeg_4k_01(task,1)==0&&cold_dirty_calls==1&&cold_pending&&cleanup_done&&!receipt_active);
    if(is("cold_route_dirty"))replay_pending=0;
-  }else cold_pending=1;
+  }else cold_pending=(is("cold_late_request")||is("cold_late_request_short"))?0u:1u;
   if(is("cold_video")||is("cold_event"))video_mode=1;
   if(is("cold_native_pending"))pending=1;
   if(is("cold_wrong")){
    assert(iq4_de_replay_wait_77(task+8,0)==0x12345678&&cold_pending&&!cold_drains);
   }else{
-   assert(iq4_de_replay_wait_77(task,is("cold_long_timeout")?9000:0)==0x12345678);
+   assert(iq4_de_replay_wait_77(task,is("cold_long_timeout")?9000:is("cold_late_request_short")?200:0)==0x12345678);
    if(is("cold_event")){
     assert(cold_pending&&!cold_drains);video_mode=0;assert(iq4_de_replay_wait_77(task,0)==0x12345678);
    }

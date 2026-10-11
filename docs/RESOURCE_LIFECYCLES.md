@@ -193,7 +193,7 @@ OpenH264 context 与 I420/reference 内存由录像 worker 持有，跨帧保留
 
 - JPEG 的 `active`／worker TID、收据的 `lock`、叠加的 `state.lock`、录像的 `activity` 以及原厂卡 client 是不同的保护范围。没有一把覆盖整个相机的“扩展总锁”。
 - [native_activity_01](../tools/firmware/native_activity_01/activity.c) 定义 JPEG 与 MOVIE actor，但当前生产源码中 `iq4_activity_try_01` 的调用者是录像 controller；JPEG storage worker 使用自己的状态与原厂 token。不能认为取得 activity lease 就已和所有 JPEG 工作互斥。
-- 回放补登记利用 JPEG worker 空闲时间；录像模式下不执行冷启动补扫。它不新增扫描线程，也不通过修改 pending 完成拍摄任务。入口为 `iq4_de_replay_wait_77`，实现见 [gallery.cpp](../tools/firmware/double_exposure_gallery_78/gallery.cpp)。
+- 回放补登记利用 JPEG worker 空闲时间；录像模式下不执行冷启动补扫。它不新增扫描线程，也不通过修改 pending 完成拍摄任务。7.0.16起，已验证JPEG任务在无待办时也使用最长600ms的原厂等待，避免后到卡请求困在无限等待；无待办时不扫描或租用卡，真实队列事件原样交给原厂。已验证同名JPEG可补原IIQ记录的JPEG存在位，不改变RAW存在位或采用其RAW节点作为JPEG解码节点。入口为 `iq4_de_replay_wait_77`，实现见 [gallery.cpp](../tools/firmware/double_exposure_gallery_78/gallery.cpp)。
 - 收据和图库的状态锁没有一套可随意推广的全局锁顺序。收据 retry 复制身份、解锁进行目录核对、再锁内复核；图库 pending guard 不跨卡等待、编解码、原厂 mutex、同步属性回调或 lease 清理。新调用应逐个检查 callback／异常是否可能重入，不从“这里已有一个锁”推导可再调用原厂接口。
 - UI 控件构造、页面切换和原厂 MessageDialog 只在验证过的 UI queue/TID 执行。物理键线程和 worker 发送事件；不能直接改 UI。格式耦合实现与静态证据见 [capture_mode_coupling_79](../tools/firmware/capture_mode_coupling_79/README.md)。
 

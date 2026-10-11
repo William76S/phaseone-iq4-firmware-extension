@@ -779,27 +779,38 @@ static int replay_pins77(){
  return 1;
 }
 extern "C" uintptr_t iq4_de_replay_wait_77(uintptr_t task,uint32_t timeout){
- if(!iq4_de_gallery_pending_77()&&!iq4_stock_jpeg_gallery_cold_pending_55())return call(0x71384c,task,timeout);
+ /* A card notification can arrive AFTER this worker begins waiting with no
+  * pending work. It only marks our atomic request; it does not enqueue an
+  * event on this JPEG task. Never fall back to an infinite wait on a valid
+  * worker merely because the request was clear at entry. */
  for(;;){
-  if(task!=binding.task||!iq4_stock_jpeg_bound_01())return call(0x71384c,task,timeout);
-#ifdef IQ4_STOCK_JPEG_TEST
-  const unsigned video=iq4_de_replay_test_video_77();
-#else
-  const unsigned video=iq4_f4_mode_enabled_62();
-#endif
-  if(!video&&iq4_stock_storage_normalize_idle_55()){
-   if(iq4_de_gallery_pending_77()){
-    if(iq4_de_gallery_drain_77()<0)return call(0x71384c,task,timeout);
-   }else if(iq4_stock_jpeg_gallery_cold_pending_55()&&
-            iq4_stock_jpeg_gallery_cold_drain_55()<0)return call(0x71384c,task,timeout);
+  const bool ready=__atomic_load_n(&bound,__ATOMIC_ACQUIRE)!=0;
+  if(ready){
+   if(task!=binding.task||__atomic_load_n(&held,__ATOMIC_ACQUIRE))
+    return call(0x71384c,task,timeout);
+  }else{
+   /* The original constructor may start its thread before our binding is
+    * published. Do no card work then, but allow binding to become visible. */
+   uintptr_t vt;if(!word(task,&vt)||vt!=0xdbce40)return call(0x71384c,task,timeout);
   }
-  if(!iq4_de_gallery_pending_77()&&!iq4_stock_jpeg_gallery_cold_pending_55())return call(0x71384c,task,timeout);
-  /* Native wait has an existing millisecond timeout API. A zero timeout
-   * result must not escape: stock caller logs event->name at70fdbc.
-   * Real queued events always return unchanged and retain ordinary handling.
-   * Busy publication or a bounded cold batch gets another idle chance
-   * without a third photo, queue injection, timer reschedule, or new thread.
-   * Cap the yield at 600 ms, including callers with a longer native timeout. */
+  const bool pending=iq4_de_gallery_pending_77()||iq4_stock_jpeg_gallery_cold_pending_55();
+  if(ready&&pending){
+   if(!iq4_stock_jpeg_bound_01())return call(0x71384c,task,timeout);
+#ifdef IQ4_STOCK_JPEG_TEST
+   const unsigned video=iq4_de_replay_test_video_77();
+#else
+   const unsigned video=iq4_f4_mode_enabled_62();
+#endif
+   if(!video&&iq4_stock_storage_normalize_idle_55()){
+    if(iq4_de_gallery_pending_77()){
+     if(iq4_de_gallery_drain_77()<0)return call(0x71384c,task,timeout);
+    }else if(iq4_stock_jpeg_gallery_cold_pending_55()&&
+             iq4_stock_jpeg_gallery_cold_drain_55()<0)return call(0x71384c,task,timeout);
+   }
+  }
+  /* Preserve every real event and consume only timeout NULL internally:
+   * the native caller immediately dereferences event->name. No new thread,
+   * synthetic event or card lease is needed while no work is pending. */
   const uintptr_t event=call(0x71384c,task,timeout&&timeout<600?timeout:600);
   if(event)return event;
  }

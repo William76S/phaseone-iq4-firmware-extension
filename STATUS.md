@@ -21,3 +21,5 @@ JPEG耗时页保留13项，新增“RGB/灰度转换”。最后一次新拍4K�
 本轮无动态范围/Black Ref实拍。全尺寸JPEG、LUT、Capture One双文件/无卡JPEG、1080p60内录、硬件编码、视频回放、XF所有快门未完成或未验收。XQD慢Ready原因未查实，User启动失败的独立恢复未验证。
 
 [发布说明](docs/RELEASE_7.0.10.md) · [安装与恢复](deploy/iq4_7.0.10/README.md) · [验证](docs/verification_7.0.10/README.md) · [能力](evidence/CAPABILITIES.json) · [交接](HANDOFF.md)
+
+2026-10-12新增手动色温／色调白平衡接入研究：已找到原厂 Kelvin/tint 转换、传感器色温表和 C1/C2/C3 参数后端。当前仅静态定位，未改生产源码或 7.0.10 安装物；菜单、保存、LV/JPEG 同步和设备效果未实现或验收。[接入范围](docs/features/manual-white-balance.md)

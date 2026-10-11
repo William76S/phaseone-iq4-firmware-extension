@@ -150,7 +150,9 @@ static int view_bounds(uintptr_t p,uint32_t format,uint32_t components,
     uint32_t values[9],bytes;uintptr_t base;
     if(iq4_native_self_read_01(nullptr,p+4,values,sizeof values)!=1||
        !read(p+0x28,&base)||!read(p+0x30,&bytes))return 0;
-    const uint32_t wholew=values[0],wholeh=values[1],x=values[2],y=values[3];
+    /* CImageBuffer stores region Y at +0xc and X at +0x10.
+     * 9043c8 forms base + Y*stride + X*bytes_per_pixel. */
+    const uint32_t wholew=values[0],wholeh=values[1],y=values[2],x=values[3];
     const uint32_t w=values[4],h=values[5],fmt=values[6],stride=values[8];
     if(fmt!=format||w<job.tw||h<job.th||w>job.tw+128||h>job.th+128||
        (uint64_t)x+w>wholew||(uint64_t)y+h>wholeh||

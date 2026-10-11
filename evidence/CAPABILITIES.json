@@ -116,7 +116,7 @@
     "8K_JPEG_native_RAW_ROI": {
       "implementation": "linked_candidate",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending",
+      "current_release_hardware_acceptance": "failed_image_correctness_user_report",
       "long_edge_px": 7680,
       "aspect_ratio": "original",
       "quality": 100,
@@ -145,7 +145,7 @@
         "exact_rejection_subcondition": "7.0.5 submit rejects nonzero fileloader after exact RAW wrapper/request checks and before enqueue; not evidence of native file I/O or pixel rendering",
         "successful_8K_export_reported": false
       },
-      "current_fix": "Validate and retain existing RAW+mono packages; clear only private request fileloader to select complete cached source, preserve original producer Request and normal loader close/unlock. Static/native-linked, meaningful host regression and full source reproduction passed; no current device success claimed.",
+      "current_fix": "Frozen 7.0.6 validates and retains existing RAW+mono packages and clears only the private request fileloader to select the cached source. Its static/native-linked, host regression and source reproduction results remain valid within their recorded scope. The subsequent user test reports saved JPEG files with corrupted pixels, so this version has not passed 8K image acceptance.",
       "feedback_history": [
         {
           "delivery_version": "7.0.3",
@@ -173,6 +173,24 @@
           "new_capture_or_historical_replay": "not_reported",
           "exact_rejection_subcondition": "7.0.5 submit rejects nonzero fileloader after exact RAW wrapper/request checks and before enqueue; not evidence of native file I/O or pixel rendering",
           "successful_8K_export_reported": false
+        },
+        {
+          "delivery_version": "7.0.6",
+          "reported_mode": "8K",
+          "reported_RAW_format": "IIQ16EX",
+          "reported_capture_and_JPEG_save": true,
+          "reported_image_defect": "Repeated stretched color bands near the top of each half, repeated content and large black regions",
+          "valid_8K_image_accepted": false,
+          "current_4K_test": "not_performed",
+          "device_package_hash_independently_read": false,
+          "original_JPEG_received": false,
+          "available_attachment": "1280x960 screenshot, not the original 7680-long-edge JPEG",
+          "actual_JPEG_dimensions_independently_verified": false,
+          "root_cause": "not_established",
+          "reported_JPEG_dimensions": [
+            5760,
+            7680
+          ]
         }
       ],
       "host_fixture_requirement": "Default successful native ports carry BOTH sources; exact private copy selects cache without modifying producer Request or loader cleanup. Cover cache-only, file-only/none, missing slots/packages/blob/length, independent cache leases, late consumer after loader close, foreign4K both sources",
@@ -183,7 +201,35 @@
         "new_fixture_result": "PASS",
         "native_RAW_renderer_executed": false
       },
-      "file_only_supported": false
+      "file_only_supported": false,
+      "current_user_feedback": {
+        "delivery_version": "7.0.6",
+        "reported_mode": "8K",
+        "reported_RAW_format": "IIQ16EX",
+        "reported_capture_and_JPEG_save": true,
+        "reported_image_defect": "Repeated stretched color bands near the top of each half, repeated content and large black regions",
+        "valid_8K_image_accepted": false,
+        "current_4K_test": "not_performed",
+        "device_package_hash_independently_read": false,
+        "original_JPEG_received": false,
+        "available_attachment": "1280x960 screenshot, not the original 7680-long-edge JPEG",
+        "actual_JPEG_dimensions_independently_verified": false,
+        "root_cause": "not_established",
+        "reported_JPEG_dimensions": [
+          5760,
+          7680
+        ]
+      },
+      "development_follow_up": {
+        "status": "source_verified_host_not_released",
+        "confirmed_code_change": "Correct X/Y correspondence in view_bounds validation",
+        "test_work": "Independent RGBA/gray planes, asymmetric region origin, padded strides, packed conversion, four ROI assembly and canaries; 23 formal groups PASS and three intentional layout/stride mutations rejected",
+        "image_corruption_root_cause_confirmed": false,
+        "new_FWP_generated": false,
+        "installed_artifact_version": "7.0.6",
+        "new_hardware_result": "none",
+        "host_checks": "analysis/firmware/jpeg_7680_80/PIXEL_HOST_CHECKS.json"
+      }
     }
   },
   "unimplemented": [
@@ -228,7 +274,7 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "static_and_host_verified_device_pending",
+    "status": "static_and_host_verified_user_reported_image_failure",
     "static_instruction_counts": {
       "8K_hooks": 12,
       "native_windows": 108,
@@ -242,6 +288,7 @@
     "production_objects": 170,
     "production_hooks": 82,
     "exact_release_reproduced": true,
-    "hardware_success_claimed": false
+    "hardware_success_claimed": false,
+    "hardware_observation": "User reports 7.0.6, 8K selection and IIQ16EX capture with JPEG saved but repeated color strips/black regions; current 4K untested, original JPEG and independently read device package hash unavailable"
   }
 }

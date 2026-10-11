@@ -9,8 +9,16 @@ or modify RAW pixels.
 
 The supported binary is the unchanged 6.03.21 User, SHA-256
 `9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb`.
-Runtime gates verify 52 bounded native code/type windows and all 29 conversion
+Runtime gates verify 54 bounded native code/type windows and all 29 conversion
 instruction pins. Packaging owns the exact original BL instructions separately.
+
+The WB enum is a nested DTO at `U+8`: raw bridge at DTO+8, metadata at
+DTO+0x10 (`0xf51fb8`), count 9 at DTO+0x18, and property ID 107 at
+DTO+0x1c (`U+0x24`). Its layout differs from RGB DTOs, whose ID is at DTO+0x10.
+The stock constructors `0x597e08` and `0x598234` pin these stores. Host fixtures
+model the complete relevant DTO prefixes and validate malformed metadata,
+count, ID and raw bridges independently. The earlier 7.0.12 backend read
+`U+0x18` as the ID; this is the metadata pointer and rejected every real binding.
 
 | Original startup call | Replacement | Borrowed identity |
 | --- | --- | --- |
@@ -23,6 +31,9 @@ The first two use `void(x0=this,x1=borrowed)`. The handler uses seven integer
 arguments: handler, queue, raw enum, active UI RGB, Custom1, Custom2, Custom3.
 Objects and two native event/observer pairs are retained for process lifetime.
 An uncertain attachment/delivery retains its storage and prohibits a new write.
+Registration traversal is bounded at 4096 total native subscriptions, matching
+the existing mature UI queue observer. Excess or malformed/nonterminating
+chains fail before any WB setter; both queue boundaries are covered on host.
 
 `get_84` decodes saved Custom3 into a nearest 100K/one-unit UI approximation,
 leaving outputs unchanged on failure. `available_84` validates a supported
@@ -79,3 +90,17 @@ worker ownership, UI completion refresh, negative conversion results, failed
 backup, unstable reads, invalid floats, rate rejection, restore failures,
 Custom1/Custom2 preservation, reentry, and partial notification exceptions.
 They do not execute native ARM instructions or access a camera.
+
+The checker also records stock constructor and native TLS instructions that
+establish every WB field and owning queue used here. Constructor captures run
+before UI admission and do not read installation stage or require UI TLS. The
+original thread entry installs its OsThread in TLS before invoking its run
+callback. The UI queue's manager starts null and is assigned during setup;
+the UI module separately validates that mature queue/manager relationship.
+
+`--compare-linked <local ELF>` checks every unadjusted backend/conversion runtime
+pin against a linked application, detecting pins that cover replaced hooks.
+`--regression-old-source <frozen 7.0.12 backend.cpp>` runs that exact prior source
+with the current DTO fixture and requires the first valid get to fail. The
+7.0.12 linked-pin and old-source regression reports are retained beside the
+backend analysis; they remain offline evidence, without device acceptance.

@@ -1,6 +1,9 @@
 # 当前限制与待验收项
 
-适用版本：**7.0.12候选**，P1Linux/IQ **7.00.12**、System **9.00.12**，2026-10-12。本版源码新增Manual／手动白平衡，保留7.0.11冷启动JPEG回放与模式提示修复以及此前功能。静态、主机和完整源码构建的实际结果见[本版证据](verification_7.0.12/README.md)，对象数、hooks和安装物身份以[release.json](../tools/repro/release.json)为准。agent未连接相机，**尚无本版白平衡下游效果、真实保存、重启持久化或完整设备验收**。7.0.9用户报告24MP跑通、总计9.781秒属于[历史反馈](verification_7.0.9/DEVICE_TIMING_USER_REPORT.json)，原图与设备hash未独立核验。
+7.0.12用户照片确认Manual名称存在但数值子页缺失、图标仍C3；其host通过不能代表UI接入成功。7.0.13修复运行时指令自拒、原厂枚举DTO字段错位与网格绘制路径，尚需新安装物实机确认。
+
+
+适用版本：**7.0.13候选**，P1Linux/IQ **7.00.13**、System **9.00.13**，2026-10-12。本版源码新增Manual／手动白平衡，保留7.0.11冷启动JPEG回放与模式提示修复以及此前功能。静态、主机和完整源码构建的实际结果见[本版证据](verification_7.0.13/README.md)，对象数、hooks和安装物身份以[release.json](../tools/repro/release.json)为准。agent未连接相机，**尚无本版白平衡下游效果、真实保存、重启持久化或完整设备验收**。7.0.9用户报告24MP跑通、总计9.781秒属于[历史反馈](verification_7.0.9/DEVICE_TIMING_USER_REPORT.json)，原图与设备hash未独立核验。
 
 ## 手动白平衡
 
@@ -56,7 +59,7 @@
 
 ## 构建与恢复
 
-本版完整源码构建、正式主机和工具检查以[7.0.12验证](verification_7.0.12/README.md)中的实际收据为准；[release.json](../tools/repro/release.json)和[安装物hash](../deploy/iq4_7.0.12/SHA256SUMS)绑定产物。同一macOS源码根的全新输出不代表独立克隆或Linux验证，也不证明白平衡存储或相机图像。构建仍需合法匹配原厂包，见[BUILD](../BUILD.md)。
+本版完整源码构建、正式主机和工具检查以[7.0.13验证](verification_7.0.13/README.md)中的实际收据为准；[release.json](../tools/repro/release.json)和[安装物hash](../deploy/iq4_7.0.13/SHA256SUMS)绑定产物。同一macOS源码根的全新输出不代表独立克隆或Linux验证，也不证明白平衡存储或相机图像。构建仍需合法匹配原厂包，见[BUILD](../BUILD.md)。
 
 正常启动后用原厂菜单回装，和修改后应用无法启动时独立恢复，是两种能力。本版回装未实机验证，底层升级标记的完整原始擦除块与独立失败恢复证据仍有缺口。构建和打包成功不能解除这一限制；不含大图试验的 7.0.2 基线及其正常回装路线见[安装与恢复](../deploy/iq4_7.0.2/README.md)。
 

@@ -6,6 +6,7 @@
 #include "../f4_native_menu_03/native_calls.h"
 #include "../f4_native_source_02/native_calls.h"
 #include "../native_runtime_01/self_read.h"
+#include "../capture_mode_coupling_79/policy.h"
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -39,6 +40,8 @@ extern "C" void ui84_host_title(void*,const char*);
 extern "C" void ui84_host_attach(void*,void*,int32_t,int32_t,uint32_t,int32_t);
 extern "C" void ui84_host_show(void*);
 extern "C" void ui84_host_icon_update(void*);
+extern "C" void ui84_host_grid_ctor(void*,void*,uint32_t,void*,void*,bool);
+extern "C" uintptr_t ui84_host_capture_show_target(void);
 extern "C" uint32_t ui84_host_index(void*);
 extern "C" Rect ui84_host_icon_draw(void*,void*,const Rect*,const Rect*);
 extern "C" void ui84_host_fill(void*,const Rect*,const Rect*,const Color*);
@@ -54,6 +57,8 @@ static void title(void *p,const char *s) { ui84_host_title(p,s); }
 static void attach(void *p,void *c) { ui84_host_attach(p,c,0,100,3,20); }
 static void show(void *p) { ui84_host_show(p); }
 static void icon_update(void *p) { ui84_host_icon_update(p); }
+static void grid_ctor(void *p,void *dto,uint32_t i,void *s,void *m,bool secondary) { ui84_host_grid_ctor(p,dto,i,s,m,secondary); }
+static uintptr_t capture_show_target() { return ui84_host_capture_show_target(); }
 static uint32_t current_index(void *p) { return ui84_host_index(p); }
 static Rect stock_icon_draw(void *p,void *s,const Rect *d,const Rect *c) { return ui84_host_icon_draw(p,s,d,c); }
 static void fill(void *s,const Rect *r,const Rect *c,const Color *ink) { ui84_host_fill(s,r,c,ink); }
@@ -70,6 +75,8 @@ static void title(void *p,const char *s) { ((void(*)(void*,const char*))0x4fa65c
 static void attach(void *p,void *c) { ((void(*)(void*,void*,int32_t,int32_t,uint32_t,int32_t))0x4ab898)(p,c,0,100,3,20); }
 static void show(void *p) { ((void(*)(void*))0x4e12c8)(p); }
 static void icon_update(void *p) { ((void(*)(void*))0x4b8440)(p); }
+static void grid_ctor(void *p,void *dto,uint32_t i,void *s,void *m,bool secondary) { ((void(*)(void*,void*,uint32_t,void*,void*,bool))0x507c68)(p,dto,i,s,m,secondary); }
+static uintptr_t capture_show_target() { return (uintptr_t)&iq4_capture_mode_show_79; }
 static uint32_t current_index(void *p) { return ((uint32_t(*)(void*))0x5aef54)(p); }
 static Rect stock_icon_draw(void *p,void *s,const Rect *d,const Rect *c) { return ((Rect(*)(void*,void*,const Rect*,const Rect*))0x4add30)(p,s,d,c); }
 static void fill(void *s,const Rect *r,const Rect *c,const Color *ink) { ((void(*)(void*,const Rect*,const Rect*,const Color*))0x46f370)(s,r,c,ink); }
@@ -82,6 +89,16 @@ static int rd(uintptr_t p,void *out,size_t n) {
 static int word(uintptr_t p,uintptr_t *out) { uintptr_t again; return rd(p,out,8)&&rd(p,&again,8)&&again==*out; }
 static bool pointer(const void *p) { return (uintptr_t)p>=4096&&!((uintptr_t)p&7); }
 template<class T> static void put(void *p,size_t o,T v) { memcpy((char*)p+o,&v,sizeof v); }
+static bool show_bridge() {
+    /* UiDialog::show includes an existing exact BL replacement. Its neighbours
+     * stay stock-pinned; this instruction must name the registered wrapper. */
+    uint32_t instruction,again;
+    if(!rd(0x4e12f8,&instruction,4)||!rd(0x4e12f8,&again,4)||instruction!=again||
+       (instruction&0xfc000000u)!=0x94000000u)return false;
+    int64_t displacement=instruction&0x03ffffffu;
+    if(displacement&0x02000000)displacement-=0x04000000;
+    return 0x4e12f8+displacement*4==(int64_t)capture_show_target();
+}
 static bool pins() {
     static unsigned checked,allowed;
     if(!checked) {
@@ -93,6 +110,7 @@ static bool pins() {
             }
             if(!allowed)break;
         }
+        if(allowed&&!show_bridge())allowed=0;
     }
     return allowed!=0;
 }
@@ -112,7 +130,9 @@ static bool wb_property(uintptr_t dto) {
 static bool wb_tree(void *p,void *original) {
     uintptr_t v,node,child,dto;uint32_t id;
     if(!pointer(p)||!pointer(original)||!word((uintptr_t)p,&v)||v!=0xb8f9b8||
-       !rd((uintptr_t)p+0x14,&id,4)||id!=107||!word((uintptr_t)original,&v)||v!=0xb8fd40)return false;
+       !rd((uintptr_t)p+0x14,&id,4)||id!=107||!word((uintptr_t)original,&v)||v!=0xb8fd40||
+       !word((uintptr_t)p+0x18,&v)||v!=0xb8faa0||!word((uintptr_t)p+0x20,&v)||v!=0xc22908||
+       !word((uintptr_t)p+0x28,&v)||v!=0xc22960)return false;
     /* The first native leaf is the WhiteBalance DTO in both constructor paths.
      * The hooked third child belongs to a separate native preset setting. */
     if(!word((uintptr_t)p+0x30,&node)||node==(uintptr_t)p+0x28||
@@ -285,15 +305,33 @@ fail:
      * ownership cannot be proven after an allocation exception remain resident. */
     held=1;building=0;status=Unavailable;
 }
+static bool k_icon(void *p) {
+    uintptr_t parent,dto,v,child,cell,panel;uint32_t index,image;
+    if(!word((uintptr_t)p+8,&parent)||!word(parent,&v))return false;
+    if(v==0xb86c20) {
+        return word(parent+0xc8,&child)&&child==(uintptr_t)p&&word(parent+0xb8,&dto)&&
+            wb_property(dto)&&current_index((void*)dto)==8;
+    }
+    /* Grid icons are below a native panel, not the enum current-value control.
+     * Selection may be another WB mode: the cell's own index identifies C3. */
+    return v==0xb84aa0&&word(parent+8,&cell)&&word(cell,&v)&&v==0xb96820&&
+        word(cell+0x90,&panel)&&panel==parent&&word(cell+0xa0,&child)&&child==(uintptr_t)p&&
+        word(cell+0x80,&dto)&&wb_property(dto)&&rd(cell+0x88,&index,4)&&index==8&&
+        rd((uintptr_t)p+0x88,&image,4)&&image==0x2a7;
+}
 static Rect icon_draw(void *p,void *surface,const Rect *dest,const Rect *clip) {
-    uintptr_t parent,dto,v;
-    if(!dest||!clip||dest->width<12||dest->height<16||!on_ui()||
-       !word((uintptr_t)p+8,&parent)||!word(parent,&v)||v!=0xb86c20||
-       !word(parent+0xb8,&dto)||!wb_property(dto)||current_index((void*)dto)!=8)
+    if(!dest||!clip||dest->width<12||dest->height<16||!on_ui()||!k_icon(p))
         return stock_icon_draw(p,surface,dest,clip);
     /* Reuse the native widget foreground colour and clipped Rectangle fill.
      * No firmware resource/image number is assigned to the new K glyph. */
-    Color ink;if(!rd((uintptr_t)p+0x8c,&ink,sizeof ink))return stock_icon_draw(p,surface,dest,clip);
+    Color ink,background;uint8_t transparent,guard,visible;
+    if(!rd((uintptr_t)p+0x8c,&ink,sizeof ink)||!rd((uintptr_t)p+0x90,&background,sizeof background)||
+       !rd((uintptr_t)p+0x40,&transparent,1)||!rd((uintptr_t)p+0x9c,&guard,1)||
+       !rd((uintptr_t)p+0x9d,&visible,1))return stock_icon_draw(p,surface,dest,clip);
+    /* Match the native icon draw's visibility and background branches. Drawing
+     * the original bitmap first would leave C3 visible below the new glyph. */
+    if(guard&&!visible)return {0xb73b98,0,0,0,0};
+    if(!transparent)fill(surface,dest,clip,&background);
     const int32_t h=dest->height<32?dest->height-4:28,w=h*3/4,stroke=h>=24?3:2;
     const int32_t x=dest->x+(dest->width-w)/2,y=dest->y+(dest->height-h)/2;
     Rect stem={0xb73b98,x,y,stroke,h};fill(surface,&stem,clip,&ink);
@@ -304,6 +342,13 @@ static Rect icon_draw(void *p,void *surface,const Rect *dest,const Rect *clip) {
     }
     return *dest;
 }
+static bool derive_icon(uintptr_t child) {
+    if(!icon_ready) {
+        for(unsigned i=0;i<46;++i)if(!word(0xb848e0+8*i,icon_table+i))return false;
+        icon_table[2+0xa0/8]=(uintptr_t)icon_draw;icon_ready=1;
+    }
+    put((void*)child,0,(uintptr_t)&icon_table[2]);return true;
+}
 }
 extern "C" void iq4_manual_wb_append_lv_84(void *p,void *o) { append(0,0x4ee924,p,o); }
 extern "C" void iq4_manual_wb_append_iq_84(void *p,void *o) { append(1,0x4f0e74,p,o); }
@@ -313,11 +358,20 @@ extern "C" void iq4_manual_wb_icon_init_84(void *p) {
     if(iq4_extensions_installation_stage_02()!=100||!pins()||!pointer(p)||
        !word((uintptr_t)p,&v)||v!=0xb86c20||!word((uintptr_t)p+0xb8,&dto)||!wb_property(dto)||
        !word((uintptr_t)p+0xc8,&child)||!word(child,&v)||v!=0xb848f0||!capture_ui())return;
-    if(!icon_ready) {
-        for(unsigned i=0;i<46;++i)if(!word(0xb848e0+8*i,icon_table+i))return;
-        icon_table[2+0xa0/8]=(uintptr_t)icon_draw;icon_ready=1;
-    }
-    put((void*)child,0,(uintptr_t)&icon_table[2]);
+    derive_icon(child);
+}
+
+extern "C" void iq4_manual_wb_grid_ctor_84(void *p,void *dto,uint32_t index,
+                                           void *s,void *mapping,bool secondary) {
+    grid_ctor(p,dto,index,s,mapping,secondary); /* Native ownership/throw ABI. */
+    uintptr_t v,stored,child;uint32_t stored_index;
+    if(index!=8||iq4_extensions_installation_stage_02()!=100||!pins()||!pointer(p)||
+       !wb_property((uintptr_t)dto)||!word((uintptr_t)p,&v)||v!=0xb96820||
+       !word((uintptr_t)p+0x80,&stored)||stored!=(uintptr_t)dto||
+       !rd((uintptr_t)p+0x88,&stored_index,4)||stored_index!=8||
+       !word((uintptr_t)p+0xa0,&child)||!word(child,&v)||v!=0xb848f0||
+       !k_icon((void*)child)||!capture_ui())return;
+    derive_icon(child);
 }
 
 extern "C" void iq4_manual_wb_refresh_ui_84(void) {

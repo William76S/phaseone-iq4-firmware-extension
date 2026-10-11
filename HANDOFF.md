@@ -4,19 +4,21 @@
 
 ## 当前候选
 
-**7.0.12 · 2026-10-12**，P1Linux/IQ7.00.12，System9.00.12。新功能是共享原厂WB入口的Manual／手动色温与色调，原Custom3枚举7保留，当前模式K图标。开发与默认完整源码构建各174对象／94hooks，各7检查通过，逐对象/User/FWP一致；29正式主机组、57工具测试、984原件pin窗口通过。精确身份见[release.json](tools/repro/release.json)、[源码复建](docs/verification_7.0.12/SOURCE_BUILD.json)与[主机检查](docs/verification_7.0.12/CURRENT_HOST_TESTS.json)。两输出来自同一macOS源码根，不代表独立克隆或Linux验证。本轮只离线开发，白平衡、旧JPEG修复和兼容性仍待相机验收。
+**7.0.13 · 2026-10-12**，P1Linux/IQ7.00.13，System9.00.13。修复7.0.12实机反馈中缺失的Manual数值子页、错误的原厂枚举属性识别、WB网格C3未变K。开发与默认完整源码构建各174对象／95hooks，各7检查通过，逐对象/User/FWP一致；29正式主机组、57工具测试、999个原件pin窗口通过。精确身份见[release.json](tools/repro/release.json)、[源码复建](docs/verification_7.0.13/SOURCE_BUILD.json)和[主机检查](docs/verification_7.0.13/CURRENT_HOST_TESTS.json)。本轮离线，修复版相机画面、存储与持久化尚未验收。
+
+7.0.12的用户照片只证实Manual标签，未出现子页或K。UI旧字节窗口覆盖已经替换的show分派BL；现在分开严格检查原厂邻近窗口，并要求BL准确指向登记的`iq4_capture_mode_show_79`。后端枚举DTO从U+8开始，label在DTO+1c=U+24，U+18是元数据指针；host已按原厂完整布局修正，旧代码负对照失败。原WB网格单元走独立`0x508640→0x507c68`构造路径，新hook仅对WB索引8绘K。原厂启动/initarray、stage100、成熟UI manager与两WB树时序已核对。详见[运行时/网格修复](analysis/firmware/manual_white_balance_ui_fix_85/README.md)及[最终User校验](docs/verification_7.0.13/MANUAL_WB_LINKED_GATES.json)。默认UI checker不依赖旧完整User，冻结小fixture和旧审计记录留在仓库；可选传入旧User复查。
 
 ## 手动白平衡生产接线
 
 `tools/firmware/manual_white_balance_84/`分转换、后端、UI、备份四对象；用 `python3 tools/repro/navigate.py --feature manual-white-balance` 读取当前recipe/hook/正式测试，不照搬阶段号作为版本。
 
-- 原厂两个WB设置树共用数据，但不能把同一控件挂两个父节点。LV与IQ Settings各有resident子页，共用草稿。2500–10000 K/100 K，色调−30～+30/1；数值编辑不写设置，Apply才提交。Custom3选项名称Manual／手动，当前模式显示K。
+- 原厂两个WB设置树共用数据，但不能把同一控件挂两个父节点。LV与IQ Settings各有resident子页，共用草稿。2500–10000 K/100 K，色调−30～+30/1；数值编辑不写设置，Apply才提交。Custom3选项名称Manual／手动，当前模式与选择网格显示K。
 - 三个原厂构造hook捕获UI/raw settings、初始化转换器和WbCustomHandler的原厂SettingsHandlers队列。原厂WB通知异步入队；整个typed enum/current/Custom3事务必须在该队列运行，然后经独立UI队列刷新。Apply返回2是pending，最终1只证明RAM读回；没有存储ACK。
 - 转换只使用原厂传感器表、现有R/B因子和独立局部上下文；native tint=界面值×−0.001。单色／未知/数值失效拒绝。逆转换只给最近100 K/整数色调近似；原值无法显示时可提供明确未应用5000 K/0草稿，不自动提交。
 - 首次setter前必须原子保存原模式/current/C3的44字节私有快照；有效原件不覆盖、真实UBIFS/目录/inode验证、文件和目录sync必须成功。partial notification、回滚未知等sticky hold拒绝后续写入。Custom1/2状态保持包含在延迟回调fixture中。
 - 原厂LV/JPEG/新拍IIQ拍摄WB消费者已静态追踪，但未实机执行。RAW像素、校准、位深、Black Ref、压缩保留。不要把host RGB算法替身或队列fixture当相机图像/持久验收。
 
-[功能指南](docs/features/manual-white-balance.md)、模块README和[本版说明](docs/RELEASE_7.0.12.md)包含入口、单位与恢复边界。首次安装前另存XFSystem.set；私有快照不是已验证恢复工具，回装旧固件不撤销存储过的WB参数。下一步先验证LV/拍摄WB/重启保存，再回归既有功能。
+[功能指南](docs/features/manual-white-balance.md)、模块README和[本版说明](docs/RELEASE_7.0.13.md)包含入口、单位与恢复边界。首次安装前另存XFSystem.set；私有快照不是已验证恢复工具，回装旧固件不撤销存储过的WB参数。下一步先验证LV/拍摄WB/重启保存，再回归既有功能。
 
 ## 保留的7.0.11修复
 

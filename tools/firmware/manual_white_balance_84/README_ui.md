@@ -12,11 +12,17 @@ The two exact append replacements preserve the native append operation once:
 | `0x4ee924` | `e5dbff97` | `0x4e58b8` | `iq4_manual_wb_append_lv_84(parent, original)` |
 | `0x4f0e74` | `91d2ff97` | `0x4e58b8` | `iq4_manual_wb_append_iq_84(parent, original)` |
 | `0x4b81f4` | `93000094` | `0x4b8440` | `iq4_manual_wb_icon_init_84(control)` |
+| `0x508640` | `8afdff97` | `0x507c68` | `iq4_manual_wb_grid_ctor_84(cell, DTO, index, style, icon_map, secondary)` |
 
 The first two wrappers contain their source PC as a fixed constant. They do
 not interpret an incoming third argument. Admission checks native parent title
 107, its first PropertyEnum child, WhiteBalance DTO vtable `0xbbb8c8`, metadata
 `0xf51fb8`, count 9, and the original configurator thread/manager identities.
+The native list occupies `parent+0x18`: its two base vtable headers are
+`0xb8faa0` and `0xc22908`, followed by the sentinel at `+0x28`. Its next link
+at `+0x30` points to the first node, whose leaf payload is at `node+0x18`.
+These offsets are verified from the actual constructors. Both native paths
+append three original rows; this module adds the fourth Manual row.
 
 The page uses native `SubMenu`/static menu leaves. Temperature and Tint open
 native `UiIQ4NumericParameterDialog` (`0x545600`, 288 bytes) with its original
@@ -50,6 +56,18 @@ remaining vtable slots and native lifetime remain intact. The child's parent
 at `+8` is proven by `0x4ab898` → parent `VT+0x50` (`0x70c6c8`) → store at
 `0x70c770`. No image resource number is guessed.
 
+The graphical preset grid uses a separate `UiDataObjectIconDialog` path. Its
+cell constructor is `0x507c68`, called at `0x508640` with six arguments. The
+cell vtable is `0xb96820`; DTO, presentation index, panel and image child are
+at `+0x80`, `+0x88`, `+0x90` and `+0xa0`. The child belongs to panel
+`0xb84aa0`, whose parent is the cell. After the stock constructor completes,
+the new wrapper clones only the image child's draw slot when the DTO is the
+WhiteBalance setting and this cell's index is 8. The immutable icon mapping
+maps localization ID 116 to image `0x2a7` (679); the wrapper verifies this
+existing image. This K is drawn even when another WB mode is selected. The
+native name label and secondary selection indicator remain intact. Both icon
+paths preserve the native visibility flags and foreground/background fills.
+
 Stock preset selector rows are separate 40-byte enum leaves (`0x4e6504`,
 vtable `0xb8fde8`). Their original icon method `0x4e6c8c` supplies only a
 selected checkmark (`0xe1`) or no icon. Their label uses original localization
@@ -74,11 +92,38 @@ prevent extension operations.
 
 ## Offline validation
 
-`check_ui.py` binds all hook instructions and native ABI spans to immutable
+`check_ui.py` binds four hook instructions and 40 native ABI spans to immutable
 P1Linux 6.03.21, 11,874,544 bytes, SHA-256
 `9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb`.
-It verifies generated runtime pins and the inspectable JSON contract in
-`analysis/firmware/manual_white_balance/ui/UI_CONTRACT.json`.
+The 7.0.12 device feedback exposed an all-UI rejection: its old contiguous
+`0x4e12c8` pin included `0x4e12f8`, which was already patched by the registered
+`iq4_capture_mode_show_79` hook. A raw stock comparison therefore rejected
+append and icon operations. The revised contract strictly pins the stock
+neighbours and separately decodes that instruction as BL, requiring its target
+to equal the linked `iq4_capture_mode_show_79` symbol. Original BLR, a different
+BL target, wrong branch kind or changed stock neighbours all fail admission.
+
+The checker compares every revised runtime window to the **actual final**
+7.0.12 User image and audits every registered hook for overlap. Its small
+show-window host fixture includes the actual patched bytes `4af3f994` and
+exact linked target `0x435e020`. This fixes the earlier tests' stock-only
+assumption. New evidence lives in
+`analysis/firmware/manual_white_balance/ui/runtime_pin_grid_fix/`;
+the old `UI_CONTRACT.json` and frozen 7.0.12 evidence remain unchanged.
+The default checker uses the checked-in small fixture and its frozen
+`LEGACY_RUNTIME_AUDIT.json`; it does not require the old complete User or old
+build directory. To independently re-read the old ELF, pass `--legacy-user`
+and `--legacy-link-report`. This verifies the previously recorded audit and
+file hashes without presenting the frozen record as a new full-image read.
+
+`STAGE_TIMING.json` records the startup ordering. The executable entry supplies
+CSU callback `0x9ef0b0` to libc startup, which completes its init array before
+main `0x40b4e8`. The added initializer synchronously publishes stage 100 after
+the sealed-link/RTTI checks pass. Main then reaches application startup
+`0x40b994`, native startup constructor `0x418e00`, and the UI configurator
+constructor at call `0x4270dc`. The UI manager is initialized at `0x4edc44`
+before the WB append sites. Failed extension admission intentionally retains
+its earlier stage and skips these additions. The stage guard is unchanged.
 
 ```sh
 python3 tools/firmware/manual_white_balance_84/check_ui.py
@@ -86,9 +131,17 @@ clang++ -std=c++17 -fexceptions -Wall -Wextra -Werror \
   tools/firmware/manual_white_balance_84/test_ui.cpp -o /tmp/iq4_test_manual_wb_ui84
 /tmp/iq4_test_manual_wb_ui84
 /tmp/iq4_test_manual_wb_ui84 pins
+/tmp/iq4_test_manual_wb_ui84 bridge-stock
+/tmp/iq4_test_manual_wb_ui84 bridge-wrong
+/tmp/iq4_test_manual_wb_ui84 bridge-kind
+/tmp/iq4_test_manual_wb_ui84 show-neighbor
 /tmp/iq4_test_manual_wb_ui84 allocation
 /tmp/iq4_test_manual_wb_ui84 numeric-allocation
 /tmp/iq4_test_manual_wb_ui84 foreign
+/tmp/iq4_test_manual_wb_ui84 legacy-list-layout
+/tmp/iq4_test_manual_wb_ui84 dto-old-id-offset
+/tmp/iq4_test_manual_wb_ui84 manager-uninitialized
+/tmp/iq4_test_manual_wb_ui84 manager-wrong-back
 /tmp/iq4_test_manual_wb_ui84 thread
 /tmp/iq4_test_manual_wb_ui84 stage
 ```
@@ -97,10 +150,17 @@ If the macOS toolchain does not find libc++ headers, add its selected SDK's
 `usr/include/c++/v1` directory with `-isystem`; no dependency installation is
 required. The production recipe requires C++17 and exceptions.
 
-The synthetic fixture exercises both native trees, shared draft, native numeric
+After linking a new User, additionally run `check_ui.py --user <User path>
+--link-report <LINK_REPORT path>`. This requires all four UI hooks to point
+at the exact linked wrapper symbols and checks all runtime windows against
+that final image.
+
+The host fixture models the three native rows and exact list/DTO headers,
+both separate icon paths and the graphical grid's nested parent chain. It
+also exercises shared draft, native numeric
 adapter callback and retained text, limit saturation, stack reentry, Apply
 result semantics, pending input freeze, UI completion notifications, fallback
 drafts, invalid numeric rejection, exact enum/icon
-mapping, preserved icon slots/clip/color and failure admission. It does not
+mapping, preserved icon slots/clip/color/background/visibility and failure admission. It does not
 validate native firmware execution or screen layout. Font rendering, dialog
 layout, gesture behavior and device persistence remain device acceptance work.

@@ -1,6 +1,7 @@
 #ifndef IQ4_MANUAL_WHITE_BALANCE_UI84_H
 #define IQ4_MANUAL_WHITE_BALANCE_UI84_H
 #include <stdint.h>
+#include <stdbool.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -12,6 +13,10 @@ void iq4_manual_wb_append_iq_84(void *parent, void *original);
  * Native property subscriptions/resources survive; only WB's child paint is
  * derived. Enum 7 is represented with a K glyph through native clipped fill. */
 void iq4_manual_wb_icon_init_84(void *control);
+/* Exact six-argument BL replacement at 0x508640. Preserves the original grid
+ * cell constructor once, then derives only WB presentation index 8's icon. */
+void iq4_manual_wb_grid_ctor_84(void *cell, void *property, uint32_t index,
+                               void *style, void *icon_map, bool secondary);
 /* Backend queues this on the original UI configurator after transaction
  * completion. Publishes the result through each native SubMenu's event. */
 void iq4_manual_wb_refresh_ui_84(void);

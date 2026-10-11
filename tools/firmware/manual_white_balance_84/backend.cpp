@@ -67,9 +67,13 @@ static bool ui_rgb(uintptr_t ui,uintptr_t raw,uint32_t label) {
         equals(raw,0xbb3db8)&&equals(0xbb3db8+0x40,0x52147c)&&equals(0xbb3db8+0x48,0x50379c);
 }
 static bool settings_identity(uintptr_t ui,uintptr_t raw) {
-    uint32_t label;
-    return pointer(ui,0x680)&&pointer(raw,0x4a8)&&equals(ui,0xbb98e0)&&equals(raw,0xbb19d8)&&
-        equals(ui+8,0xbbb8c8)&&equals(ui+0x10,raw+8)&&stable(ui+0x18,&label)&&label==107&&
+    uint32_t count,label;
+    const uintptr_t mode_ui=ui+8;
+    /* 597e08 stores metadata at DTO+10, count at +18 and ID at +1c.
+     * This nested enum has a different layout from the RGB DTO at 598234. */
+    return pointer(ui,0x688)&&pointer(raw,0x4a8)&&equals(ui,0xbb98e0)&&equals(raw,0xbb19d8)&&
+        equals(mode_ui,0xbbb8c8)&&equals(mode_ui+8,raw+8)&&equals(mode_ui+0x10,0xf51fb8)&&
+        stable(mode_ui+0x18,&count)&&count==9&&stable(mode_ui+0x1c,&label)&&label==107&&
         equals(raw+8,0xbb3f58)&&equals(0xbb3f58+0x40,mode_get)&&equals(0xbb3f58+0x48,mode_set)&&
         ui_rgb(ui+0x308,raw+0xe8,117)&&ui_rgb(ui+0x3e8,raw+0x1d8,118)&&
         ui_rgb(ui+0x4c8,raw+0x2c8,119)&&ui_rgb(ui+0x5a8,raw+0x3b8,120);
@@ -167,7 +171,7 @@ static int registered(const Wake &wake) {
         unsigned count=0,found=0;
         if(!stable(head+8,&p)||!stable(head+16,&tail))goto done;
         while(p!=head) {
-            if(++count>256||!pointer(p,32)||!stable(p,&vt)||vt!=0xc23cb8||
+            if(++count>4096||!pointer(p,32)||!stable(p,&vt)||vt!=0xc23cb8||
                !stable(p+8,&next)||!stable(p+16,&back)||back!=prev||!stable(p+24,&entry)||
                !pointer(entry,0x88)||p!=entry+0x68||!stable(next+16,&back)||back!=p||
                !stable(entry+8,&event)||!stable(entry+0x30,&queue)||queue!=wake.queue||

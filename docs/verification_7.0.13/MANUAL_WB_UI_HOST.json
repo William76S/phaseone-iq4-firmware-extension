@@ -1,0 +1,181 @@
+{
+  "level": "offline exact-stock and actual prior linked ELF verification; host protocol; no camera access or hardware acceptance",
+  "compiler": "clang++ -std=c++17 -fexceptions -Wall -Wextra -Werror -isystem <selected SDK>/usr/include/c++/v1 test_ui.cpp",
+  "runtime_fixture": "checked-in 7.0.12 patched show window 4af3f994",
+  "runs": [
+    {
+      "case": "protocol",
+      "arguments": [],
+      "exit_code": 0,
+      "stdout": "Manual WB UI host protocol passed",
+      "stderr": ""
+    },
+    {
+      "case": "pins",
+      "arguments": [
+        "pins"
+      ],
+      "exit_code": 0,
+      "stdout": "Manual WB UI host protocol passed",
+      "stderr": ""
+    },
+    {
+      "case": "bridge-stock",
+      "arguments": [
+        "bridge-stock"
+      ],
+      "exit_code": 0,
+      "stdout": "Manual WB UI host protocol passed",
+      "stderr": ""
+    },
+    {
+      "case": "bridge-wrong",
+      "arguments": [
+        "bridge-wrong"
+      ],
+      "exit_code": 0,
+      "stdout": "Manual WB UI host protocol passed",
+      "stderr": ""
+    },
+    {
+      "case": "bridge-kind",
+      "arguments": [
+        "bridge-kind"
+      ],
+      "exit_code": 0,
+      "stdout": "Manual WB UI host protocol passed",
+      "stderr": ""
+    },
+    {
+      "case": "show-neighbor",
+      "arguments": [
+        "show-neighbor"
+      ],
+      "exit_code": 0,
+      "stdout": "Manual WB UI host protocol passed",
+      "stderr": ""
+    },
+    {
+      "case": "allocation",
+      "arguments": [
+        "allocation"
+      ],
+      "exit_code": 0,
+      "stdout": "Manual WB UI host protocol passed",
+      "stderr": ""
+    },
+    {
+      "case": "numeric-allocation",
+      "arguments": [
+        "numeric-allocation"
+      ],
+      "exit_code": 0,
+      "stdout": "Manual WB UI host numeric allocation failure passed",
+      "stderr": ""
+    },
+    {
+      "case": "foreign",
+      "arguments": [
+        "foreign"
+      ],
+      "exit_code": 0,
+      "stdout": "Manual WB UI host protocol passed",
+      "stderr": ""
+    },
+    {
+      "case": "legacy-list-layout",
+      "arguments": [
+        "legacy-list-layout"
+      ],
+      "exit_code": 0,
+      "stdout": "Manual WB UI host protocol passed",
+      "stderr": ""
+    },
+    {
+      "case": "dto-old-id-offset",
+      "arguments": [
+        "dto-old-id-offset"
+      ],
+      "exit_code": 0,
+      "stdout": "Manual WB UI host protocol passed",
+      "stderr": ""
+    },
+    {
+      "case": "manager-uninitialized",
+      "arguments": [
+        "manager-uninitialized"
+      ],
+      "exit_code": 0,
+      "stdout": "Manual WB UI host protocol passed",
+      "stderr": ""
+    },
+    {
+      "case": "manager-wrong-back",
+      "arguments": [
+        "manager-wrong-back"
+      ],
+      "exit_code": 0,
+      "stdout": "Manual WB UI host protocol passed",
+      "stderr": ""
+    },
+    {
+      "case": "thread",
+      "arguments": [
+        "thread"
+      ],
+      "exit_code": 0,
+      "stdout": "Manual WB UI host protocol passed",
+      "stderr": ""
+    },
+    {
+      "case": "stage",
+      "arguments": [
+        "stage"
+      ],
+      "exit_code": 0,
+      "stdout": "Manual WB UI host protocol passed",
+      "stderr": ""
+    }
+  ],
+  "default_checker": {
+    "exit_code": 0,
+    "stdout": "Manual WB UI: 4 exact BL hooks; 40 native pins verified (9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb)."
+  },
+  "optional_legacy_reread": {
+    "exit_code": 0,
+    "stdout": "Optional 7.0.12 final User re-read verified: 74193065393ab7d9337cfb7145ddd81f464736e171f7ecf504f04d591d2dc337\nManual WB UI: 4 exact BL hooks; 40 native pins verified (9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb)."
+  },
+  "default_without_legacy_files": true,
+  "sources": [
+    {
+      "path": "tools/firmware/manual_white_balance_84/ui.cpp",
+      "bytes": 21361,
+      "sha256": "feecfbf83f32bf9a8611013b8ea6ba8be6b28c176dd2b1a3a4360fb1e14ba313"
+    },
+    {
+      "path": "tools/firmware/manual_white_balance_84/ui.h",
+      "bytes": 1256,
+      "sha256": "ac7199e1d13f6db8909a87d2acbaf177ebb321db16568edbbf8daacbc7f50f63"
+    },
+    {
+      "path": "tools/firmware/manual_white_balance_84/ui_pins.h",
+      "bytes": 33668,
+      "sha256": "2350ea41a19cd8bfea159b8f75e9aadeb911c4ae29ab16ada1987d5e1138ae08"
+    },
+    {
+      "path": "tools/firmware/manual_white_balance_84/test_ui.cpp",
+      "bytes": 21474,
+      "sha256": "7a1dd340a114e270e84df4da39b83783b4973f9b71d69d010e60fb0008a56ae8"
+    },
+    {
+      "path": "tools/firmware/manual_white_balance_84/check_ui.py",
+      "bytes": 17171,
+      "sha256": "137307bbfa4c208558551b3e592a02c4a90a75459289ce2435e21437acd7bae4"
+    },
+    {
+      "path": "tools/firmware/manual_white_balance_84/README_ui.md",
+      "bytes": 10034,
+      "sha256": "75dd9968c63c9000e0cd513a7c5f4af9a1811bd9def8d675c45962ba877b455a"
+    }
+  ]
+}

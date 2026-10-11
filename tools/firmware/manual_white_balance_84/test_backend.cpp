@@ -14,13 +14,48 @@
 
 namespace {
 struct Rgb {float r,g,b;};
+/* The native constructor's complete WB-relevant prefix, including the enum
+ * metadata and opaque nested event, rather than fields chosen by the gate. */
+struct EnumUiDto {
+    uintptr_t vt,raw,metadata;
+    uint32_t count,id;
+    unsigned char event[0xe0];
+};
+struct RgbUiDto {
+    uintptr_t vt,raw;
+    uint32_t id,padding;
+    unsigned char event[0xc8];
+};
+struct UiWbPrefix {
+    uintptr_t vt;
+    EnumUiDto mode;
+    unsigned char intervening[0x200];
+    RgbUiDto active,custom1,custom2,custom3;
+};
+struct RawEnumDto {uintptr_t vt;unsigned char event[0xb8];uint32_t value;unsigned char rest[0x1c];};
+struct RawRgbDto {uintptr_t vt;unsigned char event[0xb8];Rgb value;unsigned char rest[0x24];};
+struct RawWbPrefix {uintptr_t vt;RawEnumDto mode;RawRgbDto active,custom1,custom2,custom3;};
+static_assert(sizeof(EnumUiDto)==0x100&&offsetof(EnumUiDto,raw)==8&&
+    offsetof(EnumUiDto,metadata)==0x10&&offsetof(EnumUiDto,count)==0x18&&offsetof(EnumUiDto,id)==0x1c,
+    "597e08 exact enum DTO stores");
+static_assert(sizeof(RgbUiDto)==0xe0&&offsetof(RgbUiDto,raw)==8&&offsetof(RgbUiDto,id)==0x10,
+    "598234 exact RGB DTO stores");
+static_assert(offsetof(UiWbPrefix,mode)==8&&offsetof(UiWbPrefix,active)==0x308&&
+    offsetof(UiWbPrefix,custom1)==0x3e8&&offsetof(UiWbPrefix,custom2)==0x4c8&&
+    offsetof(UiWbPrefix,custom3)==0x5a8&&sizeof(UiWbPrefix)==0x688,"595bf0 WB members");
+static_assert(offsetof(RawEnumDto,value)==0xc0&&sizeof(RawEnumDto)==0xe0&&
+    offsetof(RawRgbDto,value)==0xc0&&sizeof(RawRgbDto)==0xf0,"503768/52147c native value offsets");
+static_assert(offsetof(RawWbPrefix,mode)==8&&offsetof(RawWbPrefix,active)==0xe8&&
+    offsetof(RawWbPrefix,custom1)==0x1d8&&offsetof(RawWbPrefix,custom2)==0x2c8&&
+    offsetof(RawWbPrefix,custom3)==0x3b8&&sizeof(RawWbPrefix)==0x4a8,"57ec34 raw WB members");
 alignas(16) unsigned char ui[0x700],raw[0x600],processor[0x160],helper[0x40],queue[0x1d0],otherqueue[0x1d0],handler[0x40],handlerqueue[0x1a8],entries[2][0x88];
+alignas(16) unsigned char existing_entries[2][4096][0x88];
 struct Observer {uintptr_t *vt;uintptr_t queue;const char *name;void *extension;};
 Observer *observers[2];void *events[2];unsigned observers_count,event_count,pending[2],stock_mode_pending,stock_rgb_pending,refreshes;
 int notify_throws,completion_throws,bad_registration,wrong_worker;
 uint64_t tick;
 uintptr_t owner;
-unsigned ui_ctors,processor_ctors,setters,backups,mode_calls,rgb_calls;
+unsigned ui_ctors,processor_ctors,setters,backups,mode_calls,rgb_calls,chain_reads;
 int bad_pin,fail_read,unstable_mode,unstable_rgb,throw_get,throw_current_once,throw_rollback,
     no_slot_event,reenter,forward_status,inverse_status,backup_status,backup_mutates,invalid_forward;
 int reentrant_result;
@@ -28,19 +63,24 @@ Iq4ManualWbBackup84 saved;
 char order[32];unsigned order_len;
 template<class T> void put(unsigned char *p,size_t off,const T &v){memcpy(p+off,&v,sizeof v);}
 template<class T> T get(const unsigned char *p,size_t off){T v;memcpy(&v,p+off,sizeof v);return v;}
-uint32_t mode(){return get<uint32_t>(raw,0xc8);}
-Rgb active(){return get<Rgb>(raw,0x1a8);}
-Rgb c3(){return get<Rgb>(raw,0x478);}
+uint32_t mode(){return get<uint32_t>(raw,offsetof(RawWbPrefix,mode)+offsetof(RawEnumDto,value));}
+Rgb active(){return get<Rgb>(raw,offsetof(RawWbPrefix,active)+offsetof(RawRgbDto,value));}
+Rgb c3(){return get<Rgb>(raw,offsetof(RawWbPrefix,custom3)+offsetof(RawRgbDto,value));}
 bool equal(Rgb a,Rgb b){return !memcmp(&a,&b,sizeof a);}
 void mark(char c){if(order_len<sizeof order)order[order_len++]=c;}
 void ui_ctor(uintptr_t u,uintptr_t s){
     assert(u==(uintptr_t)ui&&s==(uintptr_t)raw);++ui_ctors;
     put(ui,0,uintptr_t(0xbb98e0));put(raw,0,uintptr_t(0xbb19d8));
-    put(ui,8,uintptr_t(0xbbb8c8));put(ui,0x10,(uintptr_t)raw+8);put(ui,0x18,uint32_t(107));
+    const EnumUiDto mode_dto{0xbbb8c8,(uintptr_t)raw+8,0xf51fb8,9,107,{}};
+    put(ui,offsetof(UiWbPrefix,mode),mode_dto);
     put(raw,8,uintptr_t(0xbb3f58));
-    for(auto pair:{std::pair<size_t,size_t>(0x308,0xe8),{0x3e8,0x1d8},{0x4c8,0x2c8},{0x5a8,0x3b8}}){
-        put(ui,pair.first,uintptr_t(0xbbb510));put(ui,pair.first+8,(uintptr_t)raw+pair.second);
-        put(ui,pair.first+0x10,uint32_t(117+(pair.first-0x308)/0xe0));put(raw,pair.second,uintptr_t(0xbb3db8));
+    struct CtorArgs {size_t member,raw;uint32_t id;};
+    const CtorArgs args[]={{offsetof(UiWbPrefix,active),0xe8,117},
+        {offsetof(UiWbPrefix,custom1),0x1d8,118},{offsetof(UiWbPrefix,custom2),0x2c8,119},
+        {offsetof(UiWbPrefix,custom3),0x3b8,120}};
+    for(const auto &arg:args){
+        const RgbUiDto dto{0xbbb510,(uintptr_t)raw+arg.raw,arg.id,0,{}};
+        put(ui,arg.member,dto);put(raw,arg.raw,uintptr_t(0xbb3db8));
     }
 }
 void processor_ctor(uintptr_t p,uintptr_t h){
@@ -59,10 +99,26 @@ void observer_ctor(void *p,const char *n,uintptr_t q){
 void subscribe(void *observer,void *event){
     unsigned i=((Observer*)observer)->queue==(uintptr_t)handlerqueue?0:1;
     unsigned char *entry=entries[i],*q=(unsigned char *)((Observer*)observer)->queue;
-    uintptr_t node=(uintptr_t)entry+0x68,head=(uintptr_t)q+0x78;
+    uintptr_t node=(uintptr_t)entry+0x68,head=(uintptr_t)q+0x78,tail=get<uintptr_t>(q,0x88);
     put(entry,8,(uintptr_t)event);put(entry,0x30,(uintptr_t)q);put(entry,0x40,(uintptr_t)observer);
-    put(entry,0x68,uintptr_t(0xc23cb8));put(entry,0x70,head);put(entry,0x78,head);put(entry,0x80,(uintptr_t)entry);
-    put(q,0x80,node);put(q,0x88,node);
+    put(entry,0x68,uintptr_t(0xc23cb8));put(entry,0x70,head);put(entry,0x78,tail);put(entry,0x80,(uintptr_t)entry);
+    put((unsigned char*)tail,8,node);put(q,0x88,node);
+}
+void existing_chain(unsigned char *q,unsigned which,unsigned count,bool cycle){
+    assert(count<=4096);if(!count)return;
+    uintptr_t head=(uintptr_t)q+0x78;
+    for(unsigned i=0;i<count;++i){
+        unsigned char *entry=existing_entries[which][i];
+        uintptr_t previous=i?(uintptr_t)existing_entries[which][i-1]+0x68:head;
+        uintptr_t next=i+1<count?(uintptr_t)existing_entries[which][i+1]+0x68:head;
+        put(entry,8,uintptr_t(0x10000+i*0x10));put(entry,0x30,(uintptr_t)q);
+        put(entry,0x40,uintptr_t(0x20000+i*0x10));put(entry,0x68,uintptr_t(0xc23cb8));
+        put(entry,0x70,next);put(entry,0x78,previous);put(entry,0x80,(uintptr_t)entry);
+    }
+    uintptr_t first=(uintptr_t)existing_entries[which][0]+0x68;
+    uintptr_t last=(uintptr_t)existing_entries[which][count-1]+0x68;
+    put(q,0x80,first);put(q,0x88,last);
+    if(cycle){put((unsigned char*)last,8,first);put((unsigned char*)first,16,last);}
 }
 void event_notify(void *event){
     unsigned i=event==events[0]?0:1;assert(event==events[i]);++pending[i];
@@ -112,19 +168,21 @@ void native_rgb_set(uintptr_t p,Rgb v){
 bool in(uintptr_t p,size_t n,const unsigned char *base,size_t size){
     return p>=(uintptr_t)base&&p<=(uintptr_t)base+size&&n<=((uintptr_t)base+size-p);
 }
-void fixture(){
+void fixture(unsigned handler_nodes=0,unsigned ui_nodes=0,bool cycle=false){
     iq4_manual_wb_backend_reset_test_84();
     memset(ui,0,sizeof ui);memset(raw,0,sizeof raw);memset(processor,0,sizeof processor);memset(helper,0,sizeof helper);
     memset(&saved,0,sizeof saved);memset(order,0,sizeof order);order_len=0;
-    memset(entries,0,sizeof entries);observers_count=event_count=stock_mode_pending=stock_rgb_pending=refreshes=0;
+    memset(entries,0,sizeof entries);memset(existing_entries,0,sizeof existing_entries);
+    observers_count=event_count=stock_mode_pending=stock_rgb_pending=refreshes=0;
     memset(pending,0,sizeof pending);notify_throws=completion_throws=bad_registration=wrong_worker=0;
-    ui_ctors=processor_ctors=setters=backups=mode_calls=rgb_calls=0;
+    ui_ctors=processor_ctors=setters=backups=mode_calls=rgb_calls=chain_reads=0;
     bad_pin=fail_read=unstable_mode=unstable_rgb=throw_get=throw_current_once=throw_rollback=0;
     no_slot_event=reenter=backup_mutates=invalid_forward=0;forward_status=inverse_status=backup_status=1;
     reentrant_result=0;tick=1000000000ull;owner=(uintptr_t)queue;
     put(queue,0,uintptr_t(0xb91f48));put(otherqueue,0,uintptr_t(0xb91f48));
     put(handlerqueue,0,uintptr_t(0xc23b98));
     for(unsigned char *q:{queue,otherqueue,handlerqueue}){uintptr_t head=(uintptr_t)q+0x78;put(q,0x80,head);put(q,0x88,head);}
+    existing_chain(handlerqueue,0,handler_nodes,cycle);existing_chain(queue,1,ui_nodes,cycle);
     put(raw,0xc8,uint32_t(1));put(raw,0x1a8,Rgb{1.1f,1.0f,1.2f});put(raw,0x478,Rgb{2.4f,1.0f,1.05f});
     put(raw,0x298,Rgb{1.5f,1.0f,1.1f});put(raw,0x388,Rgb{1.6f,1.0f,1.2f});
     iq4_manual_wb_bind_84((uintptr_t)ui,(uintptr_t)raw);
@@ -154,7 +212,9 @@ extern "C" int iq4_native_self_read_01(void *,uintptr_t address,void *out,size_t
     }
     if(in(address,n,ui,sizeof ui)||in(address,n,raw,sizeof raw)||in(address,n,processor,sizeof processor)||
        in(address,n,helper,sizeof helper)||in(address,n,queue,sizeof queue)||in(address,n,otherqueue,sizeof otherqueue)||
-       in(address,n,handler,sizeof handler)||in(address,n,handlerqueue,sizeof handlerqueue)||in(address,n,(unsigned char*)entries,sizeof entries)){
+       in(address,n,handler,sizeof handler)||in(address,n,handlerqueue,sizeof handlerqueue)||in(address,n,(unsigned char*)entries,sizeof entries)||
+       in(address,n,(unsigned char*)existing_entries,sizeof existing_entries)){
+        if(in(address,n,(unsigned char*)existing_entries,sizeof existing_entries))++chain_reads;
         memcpy(out,(const void *)address,n);return 1;
     }
     for(unsigned i=0;i<event_count;++i)if(in(address,n,(const unsigned char*)events[i],0xb8)){memcpy(out,(const void*)address,n);return 1;}
@@ -207,6 +267,8 @@ int main(){
     int32_t k=123,t=456;
     assert(iq4_manual_wb_get_84(&k,&t)==IQ4_MANUAL_WB_UNBOUND_BACKEND84&&k==123&&t==456);
     fixture();Rgb original_active=active(),original_c3=c3();
+    const EnumUiDto dto=get<EnumUiDto>(ui,offsetof(UiWbPrefix,mode));
+    assert(dto.metadata==0xf51fb8&&dto.count==9&&dto.id==107&&get<uint32_t>(ui,0x18)==0xf51fb8);
     assert(iq4_manual_wb_get_84(&k,&t)==1&&k==6000&&t==5&&setters==0&&backups==0);
     assert(apply()==1&&mode()==7&&equal(active(),c3()));
     assert(saved.mode==1&&!memcmp(saved.active,&original_active,12)&&!memcmp(saved.custom3,&original_c3,12));
@@ -242,6 +304,11 @@ int main(){
     fixture();bad_pin=1;assert(apply()==IQ4_MANUAL_WB_IDENTITY_BACKEND84&&!setters);
     fixture();fail_read=1;assert(apply()==IQ4_MANUAL_WB_IDENTITY_BACKEND84&&!setters);
     fixture();put(ui,0x5b0,(uintptr_t)raw+0x2c8);assert(apply()==IQ4_MANUAL_WB_IDENTITY_BACKEND84&&!setters);
+    fixture();put(ui,0x18,uintptr_t(0xf51fb8+24));assert(apply()==IQ4_MANUAL_WB_IDENTITY_BACKEND84&&!setters);
+    fixture();put(ui,0x20,uint32_t(8));assert(apply()==IQ4_MANUAL_WB_IDENTITY_BACKEND84&&!setters);
+    fixture();put(ui,0x24,uint32_t(108));assert(apply()==IQ4_MANUAL_WB_IDENTITY_BACKEND84&&!setters);
+    fixture();put(ui,0x10,(uintptr_t)raw+0xe8);assert(apply()==IQ4_MANUAL_WB_IDENTITY_BACKEND84&&!setters);
+    fixture();put(ui,0x318,uint32_t(118));assert(apply()==IQ4_MANUAL_WB_IDENTITY_BACKEND84&&!setters);
     fixture();put(processor,0x158,(uintptr_t)helper+8);assert(apply()==IQ4_MANUAL_WB_IDENTITY_BACKEND84&&!setters);
     fixture();tick=0;assert(apply()==IQ4_MANUAL_WB_NATIVE_BACKEND84&&!setters&&!backups);
 
@@ -272,6 +339,14 @@ int main(){
     fixture();completion_throws=1;assert(apply()==IQ4_MANUAL_WB_UNKNOWN_BACKEND84&&setters==3);
     assert(apply()==IQ4_MANUAL_WB_UNKNOWN_BACKEND84&&setters==3);
     fixture();wrong_worker=1;assert(apply()==IQ4_MANUAL_WB_THREAD_BACKEND84&&!setters&&!backups);
+    // Each bridge may be the 4096th legitimate native subscription. A further
+    // node and a nonterminating chain both refuse admission before WB setters.
+    fixture(4095);assert(apply()==1&&setters==3&&refreshes==1);
+    fixture(0,4095);assert(apply()==1&&setters==3&&refreshes==1);
+    fixture(4096);assert(apply()==IQ4_MANUAL_WB_IDENTITY_BACKEND84&&!setters&&!backups&&chain_reads<4096u*100);
+    fixture(0,4096);assert(apply()==IQ4_MANUAL_WB_IDENTITY_BACKEND84&&!setters&&!backups&&chain_reads<4096u*100);
+    fixture(2,0,true);assert(apply()==IQ4_MANUAL_WB_IDENTITY_BACKEND84&&!setters&&!backups&&chain_reads<4096u*100);
+    fixture(0,2,true);assert(apply()==IQ4_MANUAL_WB_IDENTITY_BACKEND84&&!setters&&!backups&&chain_reads<4096u*100);
     assert(iq4_manual_wb_get_84(nullptr,&t)==IQ4_MANUAL_WB_VALUE_BACKEND84);
     assert(iq4_manual_wb_get_84(&k,&k)==IQ4_MANUAL_WB_VALUE_BACKEND84);
     puts("backend84: synthetic native events, ABI dispatch, UI ownership, backup gate, rollback and fail-closed cases passed; no device access");

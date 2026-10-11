@@ -5,6 +5,23 @@ the unchanged 6.03.21 User input. `HOST_BACKEND.json` binds its identity, finite
 native windows, three constructor call contracts, object offsets, queue owner,
 default RGB initialization and current source hashes. No device was accessed.
 
+The 7.0.12 review found an independently reproducible binding error. Enum DTO
+constructor `0x597e08` stores metadata at DTO+0x10, count at DTO+0x18, and ID
+at DTO+0x1c. The nested WB enum begins at U+8, so its ID is U+0x24. The prior
+backend checked U+0x18, which contains metadata `0xf51fb8`, against ID107.
+The corrected host fixture represents the full relevant native DTO prefixes,
+including metadata and count, and the exact old backend now deterministically
+fails its first valid read. RGB DTO constructor `0x598234` has a different ID
+offset, +0x10; its original gate was already correct. The current checker pins
+both constructors and records every member/label/raw bridge instruction.
+
+`REGRESSION_7.0.12.json` retains the prior source hash and expected fixture
+failure. `LINKED_RUNTIME_PIN_7.0.12.json` compares all current 54 backend byte
+windows and 29 conversion words to the linked 7.0.12 ELF without adjusting any
+patched byte. All match; backend/conversion pins do not self-reject an installed
+hook. The separate UI module's overlapping pin caused the absent row/icon and
+is outside this backend finding.
+
 The implementation and public ABI are documented in
 [README_backend.md](../../../../tools/firmware/manual_white_balance_84/README_backend.md).
 The reproducible checker is

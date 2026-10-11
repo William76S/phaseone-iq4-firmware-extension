@@ -1,6 +1,7 @@
 #ifndef IQ4_MANUAL_WHITE_BALANCE_BACKEND84_H
 #define IQ4_MANUAL_WHITE_BALANCE_BACKEND84_H
 #include <stdint.h>
+#include "conversion.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -48,6 +49,14 @@ int iq4_manual_wb_apply_84(int32_t kelvin, int32_t tint);
 /* Original UI thread only. 0 means no request yet, 2 means pending/running,
  * 1 means final RAM Applied, negative means final/refused error. */
 int iq4_manual_wb_status_84(void);
+
+/* Exact picker completion calls. Each executes its native getter once and
+ * returns it unchanged; the additional observation never calls a setter. */
+Iq4ManualWbRgb84 iq4_manual_wb_pick_lv_88(uintptr_t property);
+uintptr_t iq4_manual_wb_pick_replay_88(uintptr_t handle);
+/* UI thread only. 0=no pick this session; 1=approximate readout; negative=
+ * unavailable. Outputs change only on 1. origin 1=LV, 2=playback. */
+int iq4_manual_wb_last_pick_88(Iq4WbReadout88 *out, uint32_t *origin);
 
 #ifdef IQ4_MANUAL_WB_BACKEND_HOST84
 /* Synthetic test process only; this symbol is absent from production. */

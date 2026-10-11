@@ -220,8 +220,12 @@ extern "C" int iq4_native_self_read_01(void *,uintptr_t address,void *out,size_t
     for(unsigned i=0;i<event_count;++i)if(in(address,n,(const unsigned char*)events[i],0xb8)){memcpy(out,(const void*)address,n);return 1;}
     return 0;
 }
+static Iq4ManualWbRgb84 pick_get(uintptr_t);
+static uintptr_t pick_handle(uintptr_t);
 extern "C" uintptr_t iq4_manual_wb_backend_test_target_84(uintptr_t address){
     switch(address){
+    case 0x52147c:return (uintptr_t)&pick_get;
+    case 0x48dbd4:return (uintptr_t)&pick_handle;
     case 0x595bf0:return (uintptr_t)&ui_ctor;
     case 0x7e1fe4:return (uintptr_t)&processor_ctor;
     case 0x503768:return (uintptr_t)&native_mode_get;
@@ -263,7 +267,44 @@ extern "C" int iq4_manual_wb_backup_84(const Iq4ManualWbBackup84 *b){
     return backup_status;
 }
 
+static unsigned lv_pick_reads,replay_pick_reads,readout_calls;
+static Iq4ManualWbRgb84 captured;
+static int readout_status=1;
+static Iq4ManualWbRgb84 pick_get(uintptr_t p){++lv_pick_reads;Iq4ManualWbRgb84 r;memcpy(&r,(void*)(p+0xc0),sizeof r);return r;}
+static uintptr_t pick_handle(uintptr_t p){++replay_pick_reads;return get<uintptr_t>((unsigned char*)p,8);}
+extern "C" int iq4_manual_wb_readout_88(uintptr_t ctx,const Iq4ManualWbRgb84 *rgb,Iq4WbReadout88 *out){
+    assert(ctx==(uintptr_t)processor);++readout_calls;captured=*rgb;
+    if(readout_status==1)*out={5355,-64};return readout_status;
+}
+static void picker_tests(){
+    fixture();Iq4WbReadout88 value={111,222};uint32_t origin=99;
+    assert(iq4_manual_wb_last_pick_88(&value,&origin)==0&&value.kelvin==111&&origin==99);
+    put(raw,0x4a8,uintptr_t(0xbb3db8));Iq4ManualWbRgb84 sample{1.25f,1,2.75f};put(raw,0x568,sample);
+    unsigned char before[sizeof raw];memcpy(before,raw,sizeof raw);
+    auto r=iq4_manual_wb_pick_lv_88((uintptr_t)raw+0x4a8);
+    assert(!memcmp(&r,&sample,sizeof r)&&lv_pick_reads==1&&readout_calls==1);
+    assert(!memcmp(raw,before,sizeof raw)&&!setters&&!backups&&!pending[0]&&!pending[1]);
+    assert(iq4_manual_wb_last_pick_88(&value,&origin)==1&&value.kelvin==5355&&value.tint_tenths==-64&&origin==1);
+    // Manual application and unrelated preset getters cannot overwrite provenance.
+    assert(apply()==1);unsigned reads=readout_calls;
+    iq4_manual_wb_pick_lv_88((uintptr_t)raw+0x3b8);
+    assert(readout_calls==reads&&iq4_manual_wb_last_pick_88(&value,&origin)==1&&origin==1);
+    // Replay uses its held result, not the camera's current WB or selected C3.
+    put(processor,8,(uintptr_t)helper);put(processor,0x90,uint8_t(1));put(processor,0x94,sample);
+    put(raw,0x580,(uintptr_t)processor);memcpy(before,raw,sizeof raw);
+    assert(iq4_manual_wb_pick_replay_88((uintptr_t)raw+0x578)==(uintptr_t)processor);
+    assert(replay_pick_reads==1&&readout_calls==reads+1&&!memcmp(&captured,&sample,sizeof sample));
+    assert(iq4_manual_wb_last_pick_88(&value,&origin)==1&&origin==2&&!memcmp(raw,before,sizeof raw));
+    put(processor,0x90,uint8_t(0));iq4_manual_wb_pick_replay_88((uintptr_t)raw+0x578);assert(readout_calls==reads+1);
+    readout_status=-1;iq4_manual_wb_pick_lv_88((uintptr_t)raw+0x4a8);
+    value={111,222};origin=99;assert(iq4_manual_wb_last_pick_88(&value,&origin)<0&&value.kelvin==111&&origin==99);
+    readout_status=1;owner=(uintptr_t)otherqueue;reads=readout_calls;
+    iq4_manual_wb_pick_lv_88((uintptr_t)raw+0x4a8);assert(readout_calls==reads);
+    assert(iq4_manual_wb_last_pick_88(&value,&origin)==IQ4_MANUAL_WB_THREAD_BACKEND84);
+    fixture();assert(iq4_manual_wb_last_pick_88(&value,&origin)==0); // restart clears provenance.
+}
 int main(){
+    picker_tests();iq4_manual_wb_backend_reset_test_84();
     int32_t k=123,t=456;
     assert(iq4_manual_wb_get_84(&k,&t)==IQ4_MANUAL_WB_UNBOUND_BACKEND84&&k==123&&t==456);
     fixture();Rgb original_active=active(),original_c3=c3();

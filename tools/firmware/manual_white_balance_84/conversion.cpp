@@ -208,6 +208,50 @@ extern "C" int iq4_manual_wb_decode_84(const Iq4ManualWbSource84 *source,
     return IQ4_MANUAL_WB_OK84;
 }
 
+extern "C" int iq4_manual_wb_measure_88(const Iq4ManualWbSource84 *source,
+        const Iq4ManualWbNativePorts84 *ports, const Iq4ManualWbRgb84 *rgb,
+        Iq4WbReadout88 *out) {
+    if (!rgb || !out) return IQ4_MANUAL_WB_INVALID84;
+    if (!std::isfinite(rgb->r) || !std::isfinite(rgb->g) || !std::isfinite(rgb->b) ||
+        rgb->r <= 0 || rgb->g <= 0 || rgb->b <= 0)
+        return IQ4_MANUAL_WB_NUMERIC_REJECTED84;
+    const float gb_minimum = rgb->g < rgb->b ? rgb->g : rgb->b;
+    const float minimum = rgb->r < gb_minimum ? rgb->r : gb_minimum;
+    const float gb_maximum = rgb->g > rgb->b ? rgb->g : rgb->b;
+    const float maximum = rgb->r > gb_maximum ? rgb->r : gb_maximum;
+    if (!std::isfinite(maximum / minimum) || maximum / minimum > 8)
+        return IQ4_MANUAL_WB_NUMERIC_REJECTED84;
+    const float sum = (rgb->r + rgb->g) + rgb->b;
+    if (!std::isfinite(sum) || sum <= 0) return IQ4_MANUAL_WB_NUMERIC_REJECTED84;
+    LocalContext local;
+    const int status = prepare(source, ports, &local);
+    if (status != IQ4_MANUAL_WB_OK84) return status;
+    int32_t kelvin = 0;
+    float native_tint = NAN;
+    if ((ports->inverse(local.bytes, rgb->r / sum, rgb->b / sum,
+                       &kelvin, &native_tint) & 0xff) != 1)
+        return IQ4_MANUAL_WB_NATIVE_FAILED84;
+    const int32_t count = field<int32_t>(local.bytes, kNodeCountOffset);
+    const uint32_t low = field<uint32_t>(local.bytes, kNodeOffset + 8);
+    const uint32_t high = field<uint32_t>(local.bytes,
+        kNodeOffset + kNodeStride * (count - 1) + 8);
+    const float tenths = native_tint * -10000.0f;
+    // Numeric guards, not clipping to the manual editor's narrower policy.
+    if (kelvin <= 0 || uint32_t(kelvin) < low || uint32_t(kelvin) > high ||
+        !std::isfinite(tenths) || tenths <= -10000 || tenths >= 10000)
+        return IQ4_MANUAL_WB_UNSUPPORTED84;
+    *out = {kelvin, static_cast<int32_t>(tenths >= 0 ? tenths + 0.5f : tenths - 0.5f)};
+    return IQ4_MANUAL_WB_OK84;
+}
+
+extern "C" int iq4_manual_wb_readout_88(uintptr_t processor,
+        const Iq4ManualWbRgb84 *rgb, Iq4WbReadout88 *out) {
+    Iq4ManualWbSource84 source{};
+    const int status = iq4_manual_wb_snapshot_84(processor, &stock_ports, &source);
+    return status == IQ4_MANUAL_WB_OK84
+        ? iq4_manual_wb_measure_88(&source, &stock_ports, rgb, out) : status;
+}
+
 extern "C" int iq4_manual_wb_supported_84(uintptr_t processor) {
     Iq4ManualWbSource84 source{};
     int status = iq4_manual_wb_snapshot_84(processor, &stock_ports, &source);

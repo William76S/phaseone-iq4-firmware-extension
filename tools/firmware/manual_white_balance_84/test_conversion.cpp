@@ -194,5 +194,20 @@ int main() {
         assert(iq4_manual_wb_decode_84(&source, &ports, &invalid, &decoded) == IQ4_MANUAL_WB_NUMERIC_REJECTED84);
     }
     assert(decoded.kelvin == 111 && decoded.tint == 222);
+    // Readout precision is independent of the manual editor's steps/range.
+    reset();source=snapshot();inverse_kelvin=5355;inverse_tint=-0.0064f;
+    Iq4WbReadout88 measured{111,222};
+    assert(iq4_manual_wb_measure_88(&source,&ports,&proportional,&measured)==1);
+    assert(measured.kelvin==5355&&measured.tint_tenths==64);
+    inverse_kelvin=12001;inverse_tint=0.0003f;
+    assert(iq4_manual_wb_measure_88(&source,&ports,&proportional,&measured)==1);
+    assert(measured.kelvin==12001&&measured.tint_tenths==-3);
+    for(int k:{799,20001}) {inverse_kelvin=k;measured={111,222};
+        assert(iq4_manual_wb_measure_88(&source,&ports,&proportional,&measured)<0&&measured.kelvin==111);}
+    inverse_kelvin=5355;inverse_tint=NAN;
+    assert(iq4_manual_wb_measure_88(&source,&ports,&proportional,&measured)<0&&measured.kelvin==111);
+    inverse_tint=0;inverse_ok=0;
+    assert(iq4_manual_wb_measure_88(&source,&ports,&proportional,&measured)<0&&measured.kelvin==111);
+    assert(!memcmp(shared_processor,pristine,sizeof pristine));
     std::puts("PASS manual WB conversion guards: explicit native fixtures, immutable shared context, local calibration, malformed/mono tables, numerical boundaries, truthful UI rounding. No AArch64 algorithm or camera execution.");
 }

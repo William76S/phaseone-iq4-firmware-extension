@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.0.16",
-    "revision": "cold-jpeg-wakeup-and-pair-flags",
-    "app_version": "7.00.16",
-    "system_version": "9.00.16",
+    "project_version": "7.0.17",
+    "revision": "last-eyedropper-temperature-tint",
+    "app_version": "7.00.17",
+    "system_version": "9.00.17",
     "date": "2026-10-12",
-    "User_bytes": 14428496,
-    "User_sha256": "bfade0a2eafdb012169a97205b1bf21097424b57623765134894fe72cb3524a7",
-    "FWP_bytes": 14429571,
-    "FWP_sha256": "21f9f9458ec3d9ad760142be4e9aa3ce4d7b46684e8439f93cb5f1622cb93230",
+    "User_bytes": 14432368,
+    "User_sha256": "e2029fe9c7928e478ff4cd4f5fd16fcd7f51ced3138e07cb360f4d2ed03af88f",
+    "FWP_bytes": 14433443,
+    "FWP_sha256": "2b7b5ebc673d5c8370454a6cced6fac1ac23bfb3cb4d6f8f2614dafc8b39d816",
     "compiled_objects": 174,
     "hardware_acceptance": false
   },
@@ -20,12 +20,12 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.0.16/SOURCE_BUILD.json",
+    "record": "docs/verification_7.0.17/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
     "validation_status": "Development and default complete builds passed in two fresh macOS arm64 outputs; all174 objects/User/FWP match; no independent clone/Linux/device acceptance claim",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
-    "hooks": 98,
+    "hooks": 100,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
     "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
   },
@@ -364,6 +364,27 @@
         "analysis/firmware/jpeg_cold_wakeup_87/HOST_NEGATIVE_REGRESSION.json",
         "docs/verification_7.0.16/CURRENT_HOST_TESTS.json"
       ]
+    },
+    "last_eyedropper_readout": {
+      "status": "implemented_host_verified_device_pending",
+      "entry_en": "White Balance > Pick: Get current values",
+      "entry_zh": "白平衡 > 选择时：当前值获取",
+      "sources": [
+        "LV completion RGB property",
+        "held playback picker result"
+      ],
+      "scope": "Last observed pick in current boot only; shared between both native WB menu trees",
+      "conversion": "Native color sensor model, integer Kelvin, tint rounded to 0.1; approximate, not guaranteed same tint scale as Capture One",
+      "does_not_write": [
+        "native WB properties",
+        "C1/C2/C3",
+        "camera configuration",
+        "RAW or JPEG pixels"
+      ],
+      "reset": "RAM only; no sample after restart; no inference from persisted presets",
+      "record": "analysis/firmware/wb_pick_readout_88/NATIVE_CONTRACT.json",
+      "host_evidence": "docs/verification_7.0.17/CURRENT_HOST_TESTS.json",
+      "hardware_acceptance": false
     }
   },
   "unimplemented": [
@@ -389,7 +410,7 @@
   "RAW_and_Black_Ref": {
     "factory_pixel_and_compression_algorithms": "preserved",
     "current_dynamic_range_measurement": "not_performed",
-    "record": "docs/verification_7.0.16/CURRENT_HOST_TESTS.json",
+    "record": "docs/verification_7.0.17/CURRENT_HOST_TESTS.json",
     "manual_WB": "Only native WB properties/as-shot metadata path; shared pixel/calibration/compression functions retained; hardware results pending"
   },
   "camera_accessed_during_repository_cleanup": false,
@@ -409,14 +430,14 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "cold_JPEG_wait_race_and_pair_presence_static_host_two_builds_verified_device_pending",
+    "status": "eyedropper_readout_static_host_two_builds_verified_device_pending",
     "host_groups": 29,
     "tool_tests": 57,
     "production_objects": 174,
-    "production_hooks": 98,
+    "production_hooks": 100,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "hardware_observation": "User reports JPEG-only and IIQ+JPEG badges appear after first new capture; exact installed package unconfirmed. No 7.0.16 camera test.",
+    "hardware_observation": "No 7.0.17 device observation. User requested the last eyedropper temperature/tint in both languages.",
     "diagnostic_tests": 0,
     "historical_diagnostic_tests": {
       "release": "7.0.7",
@@ -442,20 +463,20 @@
       "native_packing_bytes": 1092
     },
     "static_instruction_counts": {
-      "linked_pin_windows": 1017,
+      "linked_pin_windows": 1022,
       "new_cold_directory_windows": 8,
       "cold_directory_calls": 6,
       "new_warning_layout_windows": 7,
       "new_warning_layout_bytes": 1468,
       "warning_runtime_total_windows": 65,
-      "manual_WB_backend_windows": 54,
+      "manual_WB_backend_windows": 59,
       "manual_WB_conversion_windows": 22,
       "manual_WB_conversion_runtime_instruction_pins": 29,
       "manual_WB_UI_windows": 53,
-      "manual_WB_hooks": 10
+      "manual_WB_hooks": 12
     },
-    "previous_release_user_reported_device_failure": true,
-    "actual_linked_manual_WB_runtime_windows": 129,
+    "previous_release_user_reported_device_failure": false,
+    "actual_linked_manual_WB_runtime_windows": 134,
     "native_UI_emulation": "docs/verification_7.0.14/NATIVE_UI_EMULATION.json"
   },
   "historical_features": {

@@ -18,13 +18,14 @@ struct Color { uint8_t alpha,r,g,b; };
 static_assert(sizeof(Rect)==24 && sizeof(Color)==4,"native display ABI");
 enum { Temperature, Tint, Apply, Items, Trees=2 };
 enum Status { Unavailable, Edit, Applying, Applied, Failed };
-struct Tree { void *parent,*original,*menu,*items[Items]; };
+enum { PickTemperature, PickTint, PickSource, PickStatus, PickItems };
+struct Tree { void *parent,*original,*menu,*items[Items],*pick_menu,*pick_items[PickItems]; };
 struct Adjust { const uintptr_t *vtable; unsigned axis; };
 struct Numeric { void *dialog,*label,*control; Adjust adjust; char value[40]; unsigned blocked; };
 static Tree trees[Trees];
 static Numeric numeric[2];
 static Iq4ManualWbValues84 draft;
-static uintptr_t queue,manager,menu_table[24],item_table[22],icon_table[46],stepper_table[47];
+static uintptr_t queue,manager,menu_table[24],item_table[22],pick_menu_table[24],pick_item_table[22],icon_table[46],stepper_table[47];
 static unsigned building,held,tables_ready,icon_ready,draft_valid,draft_dirty;
 static Status status=Unavailable;
 
@@ -219,6 +220,41 @@ static char *item_value(void *p,char *out,int32_t n) {
     if(!draft_valid&&!refresh_draft())return copy(out,n,"Unavailable");
     return number(out,n,a==Temperature?draft.kelvin:draft.tint,a==Temperature?" K":"");
 }
+static char *pick_name(void*,char *out,int32_t n) {return copy(out,n,"Pick: Get current values");}
+static const char *pick_status(int result) {
+    return result==1?"Approximate values":result==0?"No sample yet":"Unavailable";
+}
+static char *pick_summary(void*,char *out,int32_t n) {
+    Iq4WbReadout88 value;uint32_t origin;
+    return copy(out,n,pick_status(iq4_manual_wb_last_pick_88(&value,&origin)));
+}
+static unsigned pick_axis(void *p) {
+    for(const auto &tree:trees)for(unsigned i=0;i<PickItems;++i)
+        if(p&&p==tree.pick_items[i])return i;
+    return PickItems;
+}
+static char *pick_item_name(void *p,char *out,int32_t n) {
+    const char *const names[]={"Temperature","Tint","Last pick source","Status"};
+    const unsigned axis=pick_axis(p);return copy(out,n,axis<PickItems?names[axis]:"");
+}
+static char *pick_item_value(void *p,char *out,int32_t n) {
+    const unsigned axis=pick_axis(p);if(axis>=PickItems)return copy(out,n,"");
+    Iq4WbReadout88 value;uint32_t origin;
+    const int result=iq4_manual_wb_last_pick_88(&value,&origin);
+    if(axis==PickStatus)return copy(out,n,pick_status(result));
+    if(result!=1)return copy(out,n,"--");
+    if(axis==PickSource)return copy(out,n,origin==1?"Live View":"Playback");
+    if(axis==PickTemperature)return number(out,n,value.kelvin," K");
+    // Preserve the minus sign for -0.x without floating point printf support.
+    char digits[32],fraction[3]={'.',char('0'+(value.tint_tenths<0?
+        -int64_t(value.tint_tenths):value.tint_tenths)%10),0};
+    if(value.tint_tenths<0&&value.tint_tenths>-10) {
+        digits[0]='-';number(digits+1,sizeof digits-1,0,fraction);
+    } else number(digits,sizeof digits,value.tint_tenths/10,fraction);
+    return copy(out,n,digits);
+}
+static uint32_t pick_no_action(void*) {return 0;}
+static uint32_t pick_read_only(void*) {return 1;} // Legible values; tap is inert.
 static void refresh_numeric(unsigned axis) {
     Numeric &v=numeric[axis];if(!v.label)return;
     number(v.value,sizeof v.value,axis==Temperature?draft.kelvin:draft.tint,axis==Temperature?" K":"");
@@ -324,6 +360,12 @@ static bool tables() {
     menu_table[5]=(uintptr_t)menu_name;menu_table[6]=(uintptr_t)menu_value;
     item_table[5]=(uintptr_t)item_name;item_table[6]=(uintptr_t)item_value;item_table[12]=(uintptr_t)activate;
     item_table[2+0x60/8]=(uintptr_t)enabled;
+    memcpy(pick_menu_table,menu_table,sizeof menu_table);
+    memcpy(pick_item_table,item_table,sizeof item_table);
+    pick_menu_table[5]=(uintptr_t)pick_name;pick_menu_table[6]=(uintptr_t)pick_summary;
+    pick_item_table[5]=(uintptr_t)pick_item_name;pick_item_table[6]=(uintptr_t)pick_item_value;
+    pick_item_table[12]=(uintptr_t)pick_no_action;
+    pick_item_table[2+0x60/8]=(uintptr_t)pick_read_only;
     tables_ready=1;return true;
 }
 static bool construct(void **out,size_t bytes,uintptr_t ctor,uintptr_t *table) {
@@ -343,7 +385,11 @@ static void append(unsigned index,uintptr_t pc,void *parent,void *original) {
     iq4_l10n_title_bind_70(t.menu,IQ4_L10N_MANUAL_WB84);
     for(unsigned i=0;i<Items;++i)if(!construct(t.items+i,0x38,0x4e9d30,item_table)||
         !iq4_f4_menu_append_03(t.menu,t.items[i]))goto fail;
-    if(!iq4_f4_menu_append_03(parent,t.menu))goto fail;
+    if(!construct(&t.pick_menu,0x118,0x4e5744,pick_menu_table))goto fail;
+    iq4_l10n_title_bind_70(t.pick_menu,IQ4_L10N_WB_PICK88);
+    for(unsigned i=0;i<PickItems;++i)if(!construct(t.pick_items+i,0x38,0x4e9d30,pick_item_table)||
+        !iq4_f4_menu_append_03(t.pick_menu,t.pick_items[i]))goto fail;
+    if(!iq4_f4_menu_append_03(parent,t.menu)||!iq4_f4_menu_append_03(parent,t.pick_menu))goto fail;
     t.parent=parent;t.original=original;building=0;return;
 fail:
     /* No partially built submenu is attached. Objects whose native intrusive

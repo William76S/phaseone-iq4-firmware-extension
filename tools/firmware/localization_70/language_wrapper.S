@@ -8,7 +8,7 @@ iq4_l10n_language_wrapper_70:
  b.eq .Lmanual84
  cmp w1,#1252
  b.lo .Lfactory70
- cmp w1,#1260
+ cmp w1,#1261
  b.hi .Lfactory70
  /* AAPCS64 const char* GetText(Language*, int): tail return, x0/x1 and
   * caller LR unchanged. Extension title IDs and Custom 3 (116) are admitted. */

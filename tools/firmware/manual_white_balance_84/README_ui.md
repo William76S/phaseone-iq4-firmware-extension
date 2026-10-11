@@ -188,3 +188,14 @@ C3 target must select C1 or C2 once to resume automatic preset saving.
 7.0.13 camera photographs show the Manual parent page but blank numerical
 pages. The regression and correction are documented in
 [the numeric UI and key report](../../../analysis/firmware/manual_white_balance_ui_fix_86/README.md).
+
+
+## Last eyedropper readout page (7.0.17)
+
+Both existing WB menu trees append a distinct `Pick: Get current values` submenu,
+localized as `选择时：当前值获取`. Title ID1261 is handled by the native language
+bridge. Four native rows display Temperature, Tint, Last pick source and Status;
+their activation callback is inert. They share the UI-owner backend observation,
+not the Manual draft. The result is approximate; before a pick the rows show
+`--` and `No sample yet`. Restart clears the RAM record. No additional dialog,
+worker, Apply button or persistent configuration is created.

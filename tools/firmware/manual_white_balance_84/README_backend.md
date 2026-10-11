@@ -104,3 +104,15 @@ pin against a linked application, detecting pins that cover replaced hooks.
 with the current DTO fixture and requires the first valid get to fail. The
 7.0.12 linked-pin and old-source regression reports are retained beside the
 backend analysis; they remain offline evidence, without device acceptance.
+
+
+## Last eyedropper observation (7.0.17)
+
+`iq4_manual_wb_pick_lv_88` wraps the exact completion getter call at `0x51ce58`;
+`iq4_manual_wb_pick_replay_88` wraps the held-result accessor at `0x50266c`.
+Both call the original once and preserve its return. They observe before the
+native auto-save branches and do not issue setters. The UI owner caches only
+converted values, source and status; no borrowed image/pointer is retained.
+`iq4_manual_wb_last_pick_88` reports no sample after boot, approximate values on
+success, or unavailable after failed conversion. Mode changes and Manual Apply
+do not replace the record. See the [native evidence and tests](../../../analysis/firmware/wb_pick_readout_88/README.md).

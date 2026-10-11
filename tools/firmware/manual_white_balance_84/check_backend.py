@@ -79,6 +79,11 @@ WINDOWS = [
     ("handler_vt",0xc04970,0x18),
     ("settings_queue_startup",0x41c054,0x30),
     ("settings_queue_name",0x9f4918,0x11),
+    ("replay_picker_result_handle",0x48dbd4,0x18),
+    ("replay_picker_valid_branch",0x50262c,0x40),
+    ("replay_picker_result_copy",0x502670,0x50),
+    ("lv_picker_completion_event",0x51cdd4,0x84),
+    ("lv_picker_result_and_autosave",0x51ce5c,0x3c),
 ]
 
 def segments(data:bytes)->list[tuple[int,int,int]]:

@@ -35,6 +35,10 @@ typedef struct Iq4ManualWbRgb84 {
     float b;
 } Iq4ManualWbRgb84;
 
+/* Read-only inverse result: native Kelvin and one decimal tint, not rounded
+ * to the manual editor's 100 K / integer grid. Still a model approximation. */
+typedef struct Iq4WbReadout88 { int32_t kelvin, tint_tenths; } Iq4WbReadout88;
+
 /* A single read snapshots the initialized source fields before conversion.
  * The caller owns/validates the source processor and borrowed helper lifetime. */
 typedef struct Iq4ManualWbSource84 {
@@ -72,6 +76,11 @@ int iq4_manual_wb_decode_84(const Iq4ManualWbSource84 *source,
                           const Iq4ManualWbNativePorts84 *ports,
                           const Iq4ManualWbRgb84 *rgb,
                           Iq4ManualWbValues84 *out);
+int iq4_manual_wb_measure_88(const Iq4ManualWbSource84 *source,
+                           const Iq4ManualWbNativePorts84 *ports,
+                           const Iq4ManualWbRgb84 *rgb, Iq4WbReadout88 *out);
+int iq4_manual_wb_readout_88(uintptr_t stock_processor,
+                           const Iq4ManualWbRgb84 *rgb, Iq4WbReadout88 *out);
 
 /* Production convenience APIs; callers must gate stock identity and processor
  * ownership first. Arrays use original property order R,G,B. */

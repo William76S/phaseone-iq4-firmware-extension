@@ -23,6 +23,8 @@ constexpr uintptr_t mode_get=0x503768, mode_set=0x50385c;
 constexpr uintptr_t rgb_get=0x6a8c84, rgb_set=0x6a8ce8, current_thread=0x710b0c;
 struct Binding { uintptr_t ui,raw,processor,helper,queue,handler,handler_queue; unsigned invalid,hold,busy; uint64_t last_write; };
 static Binding binding;
+struct Pick { Iq4WbReadout88 value; uint32_t origin; int status; };
+static Pick last_pick; // UI-owner RAM only. Never inferred from C1/C2/C3 at boot.
 struct NativeObserver {const uintptr_t *vt;uintptr_t queue;const char *name;void *extension;};
 struct Wake {alignas(16) unsigned char event[0xb8];NativeObserver observer;uintptr_t table[5];uintptr_t queue;unsigned attempted,ready;};
 static Wake wake;
@@ -353,6 +355,43 @@ extern "C" int iq4_manual_wb_status_84(void) {
         return __atomic_load_n(&request.status,__ATOMIC_ACQUIRE);
     } catch (...) {return IQ4_MANUAL_WB_NATIVE_BACKEND84;}
 }
+namespace {
+static void observe_pick(const Iq4ManualWbRgb84 &rgb, uint32_t origin) {
+    // Run only at the two pinned completion calls, including auto-save Off.
+    // All native calls and return values belong to the caller as before.
+    last_pick.status=IQ4_MANUAL_WB_CONVERSION_BACKEND84;
+    last_pick.origin=origin;
+    Iq4WbReadout88 value;
+    if(iq4_manual_wb_readout_88(binding.processor,&rgb,&value)==1) {
+        last_pick.value=value;last_pick.status=1;
+    }
+}
+}
+extern "C" Iq4ManualWbRgb84 iq4_manual_wb_pick_lv_88(uintptr_t property) {
+    const auto rgb=native<Iq4ManualWbRgb84(*)(uintptr_t)>(0x52147c)(property);
+    try {
+        if(property==binding.raw+0x4a8 && gate()==1 && equals(property,0xbb3db8))
+            observe_pick(rgb,1);
+    } catch(...) { last_pick.status=IQ4_MANUAL_WB_NATIVE_BACKEND84; }
+    return rgb; // Preserve s0/s1/s2, even when the readout is unavailable.
+}
+extern "C" uintptr_t iq4_manual_wb_pick_replay_88(uintptr_t handle) {
+    const uintptr_t result=native<uintptr_t(*)(uintptr_t)>(0x48dbd4)(handle);
+    try {
+        uint8_t valid;Iq4ManualWbRgb84 rgb;
+        if(pointer(result,0xa0) && gate()==1 && stable(result+0x90,&valid) && valid==1 &&
+            stable(result+0x94,&rgb))observe_pick(rgb,2);
+    } catch(...) { last_pick.status=IQ4_MANUAL_WB_NATIVE_BACKEND84; }
+    return result; // The native shared handle owns this object; retain nothing.
+}
+extern "C" int iq4_manual_wb_last_pick_88(Iq4WbReadout88 *out,uint32_t *origin) {
+    if(!out||!origin)return IQ4_MANUAL_WB_VALUE_BACKEND84;
+    try {
+        const int result=gate();if(result!=1)return result;
+        if(last_pick.status==1){*out=last_pick.value;*origin=last_pick.origin;}
+        return last_pick.status;
+    } catch(...) {return IQ4_MANUAL_WB_NATIVE_BACKEND84;}
+}
 #ifdef IQ4_MANUAL_WB_BACKEND_HOST84
-extern "C" void iq4_manual_wb_backend_reset_test_84(void) {memset(&binding,0,sizeof binding);memset(&wake,0,sizeof wake);memset(&ui_wake,0,sizeof ui_wake);memset(&request,0,sizeof request);}
+extern "C" void iq4_manual_wb_backend_reset_test_84(void) {memset(&binding,0,sizeof binding);memset(&wake,0,sizeof wake);memset(&ui_wake,0,sizeof ui_wake);memset(&request,0,sizeof request);memset(&last_pick,0,sizeof last_pick);}
 #endif

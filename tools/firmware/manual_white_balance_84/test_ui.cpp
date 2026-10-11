@@ -19,6 +19,7 @@ static std::vector<void*> notified;
 static bool current_ok=true,throw_append=false,bad_pins=false;
 static unsigned bridge_failure;
 static int get_result=1,apply_result=1,available_result=1,backend_status=1;
+static int pick_result;static Iq4WbReadout88 pick_value={5355,-3};static uint32_t pick_origin=1;
 static int32_t camera_k=5500,camera_t=-2,last_k,last_t;
 static void *host_q,*host_m,*host_style,*host_font,*host_images;
 static unsigned steppers,autosave_count,enum_reads;
@@ -67,6 +68,7 @@ extern "C" int iq4_f4_menu_append_03(void *p,void *c) {++own_appends;list_append
 extern "C" void iq4_l10n_title_bind_70(void *p,uint32_t id) {u32(p,0x14,id);}
 extern "C" const char *iq4_l10n_text_70(const char *s) {return s;}
 extern "C" char *iq4_l10n_copy_70(char *out,int32_t n,const char *s) {if(n>0){size_t c=strlen(s);if(c>=(size_t)n)c=n-1;memcpy(out,s,c);out[c]=0;}return out;}
+extern "C" int iq4_manual_wb_last_pick_88(Iq4WbReadout88 *out,uint32_t *origin) {if(pick_result==1){*out=pick_value;*origin=pick_origin;}return pick_result;}
 extern "C" int iq4_manual_wb_get_84(int32_t *k,int32_t *t) {if(get_result==1){*k=camera_k;*t=camera_t;}return get_result;}
 extern "C" int iq4_manual_wb_available_84(void) {return available_result;}
 extern "C" int iq4_manual_wb_status_84(void) {return backend_status;}
@@ -161,10 +163,24 @@ static void protocol() {
     picker_protocol();
     void *o0,*o1;void *p0=parent(&o0),*p1=parent(&o1);
     iq4_manual_wb_append_lv_84(p0,o0);iq4_manual_wb_append_iq_84(p1,o1);
-    assert(stock_appends==2&&own_appends==8&&trees[0].menu&&trees[1].menu&&trees[0].menu!=trees[1].menu);
-    assert(children(p0)==4&&children(p1)==4); /* Three native rows plus Manual. */
-    assert(at((void*)at(p0,0x38),0x18)==(uintptr_t)trees[0].menu);
+    assert(stock_appends==2&&own_appends==18&&trees[0].menu&&trees[1].menu&&trees[0].menu!=trees[1].menu);
+    assert(children(p0)==5&&children(p1)==5); /* Three native rows, Manual and last-pick readout. */
+    assert(at((void*)at(p0,0x38),0x18)==(uintptr_t)trees[0].pick_menu);
     assert(val32(trees[0].menu,0x14)==1260&&text_value(trees[0].menu,true)=="Manual");
+    assert(trees[0].pick_menu!=trees[1].pick_menu&&val32(trees[0].pick_menu,0x14)==1261);
+    assert(text_value(trees[0].pick_menu,true)=="Pick: Get current values");
+    assert(text_value(trees[0].pick_menu)=="No sample yet");
+    assert(text_value(trees[0].pick_items[PickTemperature])=="--");
+    pick_result=1;
+    assert(text_value(trees[1].pick_items[PickTemperature])=="5355 K");
+    assert(text_value(trees[0].pick_items[PickTint])=="-0.3");
+    assert(text_value(trees[1].pick_items[PickSource])=="Live View");
+    assert(text_value(trees[1].pick_items[PickStatus])=="Approximate values");
+    for(auto &tree:trees)for(void *item:tree.pick_items)assert(action(item)==0);
+    assert(!backend_applies&&!shows);pick_origin=2;
+    assert(text_value(trees[0].pick_items[PickSource])=="Playback");
+    pick_result=-4;assert(text_value(trees[0].pick_menu)=="Unavailable");
+    assert(text_value(trees[1].pick_items[PickTemperature])=="--");pick_result=0;
     assert(text_value(trees[0].menu)=="Edit values");assert(backend_applies==0);
     assert(text_value(trees[1].items[Temperature])=="5500 K"&&text_value(trees[0].items[Tint])=="-2");
     assert(action(trees[0].items[Temperature])==0&&shows==1&&constructs==1);

@@ -4,7 +4,7 @@
 
 ## 当前交付
 
-**7.0.9 · 2026-10-12**，P1Linux/IQ7.00.9，System9.00.9。新增约24MP原厂小倍率JPEG候选，保留4K和8K。170对象/86hooks的开发与默认完整构建逐对象/User/FWP相同，23主机组和57工具测试通过。精确hash见[release.json](tools/repro/release.json)、[安装说明](deploy/iq4_7.0.9/README.md)与[验证](docs/verification_7.0.9/README.md)。本轮未连相机、未推GitHub；尚无24MP硬件结果。
+**7.0.9 · 2026-10-12**，P1Linux/IQ7.00.9，System9.00.9。新增约24MP原厂小倍率JPEG候选，保留4K和8K。170对象/86hooks的开发与默认完整构建逐对象/User/FWP相同，23主机组和57工具测试通过。精确hash见[release.json](tools/repro/release.json)、[安装说明](deploy/iq4_7.0.9/README.md)与[验证](docs/verification_7.0.9/README.md)。agent未连相机、未推GitHub；用户已报告24MP能跑及9781ms总计。[原读数](docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json)按计时页顺序映射，块数/设备精确身份/原图未确认，完整持久验收仍待完成。
 
 ## 新24MP分支
 
@@ -18,7 +18,9 @@
 
 [小倍率原件证据](analysis/firmware/jpeg_24_native_81/README.md)有61精确指令、15窗口/1704B与可重跑checker。[模块](tools/firmware/jpeg_8k_80/README.md)、[当前原生接口检查](docs/verification_7.0.9/NATIVE_24MP_CHECKS.json)、[源码闭包](docs/verification_7.0.9/SOURCE_LOCK.json)与正式host报告分别证明不同层级；替身未执行native RAW processor。
 
-## 下一步实际验收
+## 实机反馈与下一步验收
+
+用户报告总计9781ms、渲染6467、解码934、缓存216、RAW处理3843、拼接1058、JPEG编码2091、写卡156。渲染内未分项1474ms，顶层残差9ms；父子耗时不相加。不同尺寸的24MP与旧8K不能作为同尺寸纯提速比较。
 
 用IIQ16EX、IIQ+JPEG、2400万像素、关闭DE合成保存，新拍一张；读实际JPEG尺寸/完整图像和JPEG状态，JPEG耗时来源应24MP、成功1块，记录总计/渲染/RAW处理/编码/写卡及关机。失败时读完整友好状态，不重复盲试。4K切回、8K保持、四旋转、连续保存、JPEG Only成功/失败保RAW、双卡、回放/重启、Black Ref需要回归。
 
@@ -28,7 +30,7 @@
 
 7.0.6原始8K文件能严格解码，但79.86%黑区，像素地址与旧1600×1200缓存相符。原厂void内存失败/外层成功解释已证，设备该次OOM未捕获。7.0.7改16块和精确OOM保护，用户报告画面正确。7.0.8用户抄录总计43936ms、RAW处理25992ms、16块，设备hash/新文件未独立取得。[原读数](docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json)
 
-8K保留完整倍率16个偶数ROI与全局取样。native decoder按缺失行缓存工作，调用次数不代表整张解压次数；渲染父项含内层耗时，不能直接相加。新24MP将处理输出缩小并减少请求次数，收益要由新设备读数决定。早期50%/Sensor+/24MP实验仍撤回，本版重新接通的小倍率实现独立验证，不复用旧成功结论。
+8K保留完整倍率16个偶数ROI与全局取样。native decoder按缺失行缓存工作，调用次数不代表整张解压次数；渲染父项含内层耗时，不能直接相加。新24MP将处理输出缩小并减少请求次数，用户本次报告总计9.781秒；继续优化应先查RAW处理3.843秒与渲染内未分项1.474秒，其次编码2.091秒。早期50%/Sensor+/24MP实验仍撤回，本版重新接通的小倍率实现独立验证，不复用旧成功结论。
 
 ## 开发与设备边界
 

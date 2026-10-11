@@ -2,7 +2,7 @@
 
 本项目为 Phase One IQ4 数码后背增加构图遮罩、JPEG 保存、原厂 Dual EXP 曝光差调节、两张叠加和机内录像，复用后背原厂菜单、Live View 与存储服务。
 
-**当前固件：7.0.9 · 2026-10-12**，P1Linux/IQ **7.00.9**、System **9.00.9**。本版新增约24MP JPEG：从完整 RAW 接入原厂小倍率处理分支，151MP输入目标为 **5660×4245**。4K原厂路径与8K的16块路径保留。完整双构建与主机检查通过，**本版24MP尚未实机验证图像、速度或连续保存**。
+**当前固件：7.0.9 · 2026-10-12**，P1Linux/IQ **7.00.9**、System **9.00.9**。本版新增约24MP JPEG：从完整 RAW 接入原厂小倍率处理分支，151MP输入目标为 **5660×4245**。4K原厂路径与8K的16块路径保留。完整双构建与主机检查通过；用户在本版交付后报告 **24MP跑通、单次总计9.781秒**。这是[用户实机反馈](docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json)，实际文件尺寸、画质、设备版本/哈希及连续保存尚未独立核验。
 
 [English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.0.9.md) · [安装与恢复](deploy/iq4_7.0.9/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md)
 
@@ -31,7 +31,7 @@ JPEG Only仍经过正常RAW成像流程；全部必需JPEG成功关闭并发布�
 
 24MP不是放大4K或缩小已生成的8K。实际请求倍率约0.39848；源图长边需至少11320像素，因此约7102长边的Sensor+不进入本分支。输入仍限新拍普通照片中可准确持有的RAW/mono缓存，历史IIQ文件重新加载未接通。两种大图失败都保留RAW，不用小图冒充成功。DE合成固定4K；一轮两张之间不要切JPEG尺寸。
 
-**存储设置→JPEG尺寸→JPEG耗时**显示最后一个8K/24MP任务的来源尺寸及阶段耗时；RAM记录重启清空，4K不会覆盖它。渲染包含RAW解码、缓存和处理，不能把父子项相加。7.0.8曾收到用户抄录的8K总计43936ms、RAW处理25992ms、16块；这是[旧版设备读数](docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json)，不代表新24MP速度。[测量步骤](docs/JPEG_8K_TIMING.md)
+**存储设置→JPEG尺寸→JPEG耗时**显示最后一个8K/24MP任务的来源尺寸及阶段耗时；RAM记录重启清空，4K不会覆盖它。渲染包含RAW解码、缓存和处理，不能把父子项相加。新24MP反馈总计9781ms；按页面顺序映射的渲染请求为6467ms、RAW处理3843ms。用户未逐项提供标签或块数，完整读数与条件缺口见[本次记录](docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json)。[旧8K记录](docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json)为43936ms、16块，输出尺寸不同，不能作为同尺寸提速对照。[测量步骤](docs/JPEG_8K_TIMING.md)
 
 原厂RAW位深、黑参考、校准、压缩、像素处理参数和热保护保留；本轮未做动态范围或Black Ref实拍验证。完整原厂分配检查和OOM检测仍生效，容量估算不能证明实际峰值。超时后资源持有到精确消费者完成，未知的应用启动失败恢复仍未验证。
 

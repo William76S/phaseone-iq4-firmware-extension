@@ -2,7 +2,7 @@
 
 Source-built extensions add composition masks, JPEG card storage, native Dual EXP adjustment, two-shot overlay/compositing and internal H.264/MP4 recording. This repository does not contain the proprietary camera source. Extensions link into the exact User binary from XFSystem8.02.0 / P1Linux6.03.21; the package replaces User only.
 
-**Current candidate:7.0.9 ·2026-10-12**, P1Linux/IQ7.00.9 / System9.00.9. New **24MP** JPEG uses one whole-frame native low-scale request, targeting **5660×4245** from14204×10652 RAW. It preserves factory4K and the existing sixteen-ROI8K route. Builds and host checks pass; **24MP images, timing and device compatibility remain untested**.
+**Current candidate:7.0.9 ·2026-10-12**, P1Linux/IQ7.00.9 / System9.00.9. New **24MP** JPEG uses one whole-frame native low-scale request, targeting **5660×4245** from14204×10652 RAW. It preserves factory4K and the existing sixteen-ROI8K route. Builds and host checks pass. After this delivery, the user reported **a working 24MP capture and 9.781 seconds total**.[Device feedback](verification_7.0.9/DEVICE_TIMING_USER_REPORT.json) has not independently confirmed file dimensions, image quality, installed version/hash or repeated saving.
 
 [Release](RELEASE_7.0.9.md) · [Installation and recovery](../deploy/iq4_7.0.9/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Known limits](KNOWN_ISSUES.md)
 
@@ -23,7 +23,7 @@ Native completion rewrites its ROI extent from output/scale:14204×10653 differs
 
 JPEG Only retires only the exact ordinary RAW after every required JPEG closes and publishes. Black Ref, calibration and unknown identity are excluded. Native RAW algorithms, bit depth, compression and thermal protection remain unchanged; current dynamic range and Black Ref need device tests.
 
-JPEG Size→**JPEG Timing** shows the last8K/24MP task and its frozen source size. Data clears at restart;4K does not replace it. Render contains RAW decode/cache/processing; do not add parent and child timings. The prior7.0.8 user readout was43936ms and16ROIs, not a new24MP speed result.[Measurement guide](JPEG_8K_TIMING.md)
+JPEG Size→**JPEG Timing** shows the last8K/24MP task and its frozen source size. Data clears at restart;4K does not replace it. Render contains RAW decode/cache/processing; do not add parent and child timings. The new24MP feedback reports9781ms total; mapping unlabeled values in page order gives6467ms render and3843ms RAW processing. Labels and tile count were not supplied.[Recorded feedback](verification_7.0.9/DEVICE_TIMING_USER_REPORT.json) The prior7.0.8 readout was43936ms for a different8K output size, so this is not a same-size speed comparison.[Measurement guide](JPEG_8K_TIMING.md)
 
 ## Verification and development
 

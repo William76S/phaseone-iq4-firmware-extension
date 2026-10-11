@@ -17,7 +17,7 @@
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
 
-当前候选 **7.0.9**，P1Linux/IQ7.00.9、System9.00.9、日期2026-10-12；170对象/86hooks双构建、23正式主机组与57工具测试通过，尚无本版设备验收。新增24MP用一次完整RAW ROI的原厂小倍率图，151MP目标5660×4245；4K与16ROI的8K保留。新来源、矩形、独立缓冲与完成契约见[模块](../tools/firmware/jpeg_8k_80/README.md)和[发布说明](RELEASE_7.0.9.md)。源长边≥11320才进入24MP，Sensor+拒绝，历史IIQ文件loader仍不支持。主机PASS或JPEG尺寸正确不证明实际像素与速度。
+当前候选 **7.0.9**，P1Linux/IQ7.00.9、System9.00.9、日期2026-10-12；170对象/86hooks双构建、23正式主机组与57工具测试通过。交付后用户报告24MP跑通、单次总计9.781秒，见[实机反馈](verification_7.0.9/DEVICE_TIMING_USER_REPORT.json)；精确设备版本/哈希、实际尺寸与画质、RAW和卡条件未重新确认，agent未连接设备，不能写成完整持久验收。新增24MP用一次完整RAW ROI的原厂小倍率图，151MP目标5660×4245；4K与16ROI的8K保留。新来源、矩形、独立缓冲与完成契约见[模块](../tools/firmware/jpeg_8k_80/README.md)和[发布说明](RELEASE_7.0.9.md)。源长边≥11320才进入24MP，Sensor+拒绝，历史IIQ文件loader仍不支持。主机PASS或JPEG尺寸正确不证明实际像素与速度。
 
 先用只读导航缩小阅读范围，它不需要原厂包或编译器：
 

@@ -1,5 +1,7 @@
 # 原厂色温与色调转换静态检查
 
+本页记录最初的只读转换研究。7.0.12已将其接入[生产模块](../../../tools/firmware/manual_white_balance_84/README_backend.md)，两处原WB入口共享Manual设置；当前源码、完整构建与设备待验收状态见[功能指南](../../../docs/features/manual-white-balance.md)。下列静态记录本身不证明机内执行。
+
 [功能接入范围](../../../docs/features/manual-white-balance.md) · [C1/C2/C3 参数后端](BACKEND.md)
 
 此目录回答一个有限的问题：原厂 IQ4 User 应用是否已有色温、色调与白平衡分量之间的转换，能够作为手动白平衡设置的后端研究起点。

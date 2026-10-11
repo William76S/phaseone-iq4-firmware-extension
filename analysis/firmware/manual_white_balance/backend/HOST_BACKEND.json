@@ -1,0 +1,442 @@
+{
+  "schema": "iq4-manual-wb-backend-static-84",
+  "stock_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "stock_bytes": 11874544,
+  "verification": "static only; no device accessed",
+  "hooks": [
+    {
+      "name": "ui_settings",
+      "site": "0x41af40",
+      "expected_hex": "2ceb0594",
+      "original": "0x595bf0",
+      "replacement": "iq4_manual_wb_bind_84",
+      "abi": "void(x0=this,x1=borrowed)",
+      "calls_original": "exactly once before capture"
+    },
+    {
+      "name": "processor",
+      "site": "0x41e108",
+      "expected_hex": "b70f0f94",
+      "original": "0x7e1fe4",
+      "replacement": "iq4_manual_wb_processor_84",
+      "abi": "void(x0=this,x1=borrowed)",
+      "calls_original": "exactly once before capture"
+    },
+    {
+      "name": "custom_handler",
+      "site": "0x42842c",
+      "expected_hex": "c2000a94",
+      "original": "0x6a8734",
+      "replacement": "iq4_manual_wb_handler_84",
+      "abi": "void(x0=handler,x1=queue,x2=mode,x3=active,x4=C1,x5=C2,x6=C3)",
+      "calls_original": "exactly once before capture"
+    }
+  ],
+  "bindings": {
+    "raw_container": "S:0xbb19d8",
+    "ui_container": "U:0xbb98e0",
+    "mode_raw": "S+0x8:0xbb3f58",
+    "active_ui": "U+0x308 -> S+0xe8",
+    "custom3_ui": "U+0x5a8 -> S+0x3b8",
+    "processor_helper": "processor+0x158"
+  },
+  "native_abi": {
+    "0x503768": "uint32_t(x0=raw enum)",
+    "0x50385c": "void(x0=raw enum,w1=value)",
+    "0x6a8c84": "HFA3<float> R,G,B(x0=UI RGB wrapper)",
+    "0x6a8ce8": "void(x0=UI RGB wrapper,s0=R,s1=G,s2=B)",
+    "0x710b0c": "uintptr_t current native thread; require VT0xb91f48"
+  },
+  "apply_order": [
+    "policy/identity/UI thread guard",
+    "one native event posts resident draft to SettingsHandlers FIFO",
+    "worker verifies current native thread is exact captured handler queue",
+    "local conversion",
+    "stable original snapshot",
+    "separate backup succeeds",
+    "revalidate original",
+    "set enum7",
+    "set current RGB",
+    "typed set Custom3 RGB",
+    "double readback",
+    "publish final in-process status",
+    "native completion event marshals UI refresh to saved UiConfigurator queue"
+  ],
+  "persistent_route": {
+    "WhiteBalance_key": 8,
+    "Custom3_key": 11,
+    "registration": "0x6a60c4 / 0x6a6148 -> 0x6a4d4c -> SettingsStorage 0x717d94",
+    "event": "typed C3 setter -> 0x70f2f8 -> storage callback0x718178 -> driverVT+0x50",
+    "rate_limit": "stock storage refuses >15 writes/sec; backend additionally spaces writes by >=500ms",
+    "ack": "no native setter storage acknowledgement; success is RAM applied only"
+  },
+  "native_queue": {
+    "handler_owner": "startup41c074 constructs SettingsHandlers queue70ff38, saves sp1760 at41c078; H ctor42842c receives same queue",
+    "notification": "WbCustomHandler registers via70fed8; listener VTc23c90+10=710820 always calls713c6c enqueue",
+    "ordering": "private transaction is enqueued on the captured SettingsHandlers FIFO; preceding native notifications drain first and new native handler callbacks see final consistent enum/active/C3",
+    "resident": "two bounded process-lifetime event0xb8/observer32 pairs, exact queue registration inspected under original global recursive mutex",
+    "unknown_delivery": "retain resident event/request, latch unknown, prohibit another apply; never retry an uncertain notification"
+  },
+  "default_custom3": {
+    "value": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "global": "3eaa998",
+    "initializer": "5802ac/b0/b4 fmov s2/s1/s0=1; 5802c0 -> 48d8dc stores three floats",
+    "raw_ctor": "57ed14..57ed38 loads three values and invokes58054c for S+3b8"
+  },
+  "boundaries": [
+    "No direct calibration or RAW pixel writes",
+    "LVAccess shares native enum/current objects; immediate color output unverified",
+    "JPEG/IIQ WB metadata and reboot persistence require current device acceptance",
+    "Rollback readback failure latches further writes until restart"
+  ],
+  "pins": [
+    {
+      "name": "ui_ctor_bindings",
+      "address": "0x595bf0",
+      "bytes": 312,
+      "sha256": "871c3fe08a796605a2b18cea9771bb417c43b8f78d9aad70a8106dd591790a64"
+    },
+    {
+      "name": "raw_container_ctor",
+      "address": "0x57ec34",
+      "bytes": 312,
+      "sha256": "8220979a1b221a94c62bf706b18f416ac38bd676def10937c3ee929cc9f952be"
+    },
+    {
+      "name": "default_rgb_initializer",
+      "address": "0x580280",
+      "bytes": 108,
+      "sha256": "7d5fd8bf9d51b13b396bad525a64942b849dad89968e47e024571916d68662d7"
+    },
+    {
+      "name": "default_rgb_ctor",
+      "address": "0x48d8dc",
+      "bytes": 68,
+      "sha256": "ae7368050bd6682493a86dcebe7ae3a4f04386cfe752b22b61501919053c681b"
+    },
+    {
+      "name": "processor_ctor",
+      "address": "0x7e1fe4",
+      "bytes": 120,
+      "sha256": "abb5edecc8dc306772336111b6285495543cbbe0fd3ad83b383d38edb80cb93f"
+    },
+    {
+      "name": "enum_getter",
+      "address": "0x503768",
+      "bytes": 52,
+      "sha256": "cbaede503f5bac221fdfe9809f7663c356c6ace67945a200cf36dc083af83687"
+    },
+    {
+      "name": "enum_setter",
+      "address": "0x50385c",
+      "bytes": 128,
+      "sha256": "988c422a28c1637553671e25d504afdd9fd8097c2311efdca477162ec668604b"
+    },
+    {
+      "name": "rgb_get_adapter",
+      "address": "0x6a8c84",
+      "bytes": 100,
+      "sha256": "41b0e877405c309e951553cb35379f8cd7c20b64d1bf0215cf166b7c4e8bfc00"
+    },
+    {
+      "name": "rgb_set_adapter",
+      "address": "0x6a8ce8",
+      "bytes": 92,
+      "sha256": "0bf34ef2c267b2867326f8798b8d744bb55706f1870c67e7bff99ebb2ea157bf"
+    },
+    {
+      "name": "rgb_typed_getter",
+      "address": "0x52147c",
+      "bytes": 128,
+      "sha256": "c64bda16ef8c7be80901e8871262aaf026cd19141c818324a480170679f97a22"
+    },
+    {
+      "name": "rgb_typed_setter",
+      "address": "0x50379c",
+      "bytes": 192,
+      "sha256": "abc66ae1a5e07082f647d3b362b50027a5debec5cdfdf6cf9f919d122363b5fe"
+    },
+    {
+      "name": "custom_handler_ctor",
+      "address": "0x6a8734",
+      "bytes": 284,
+      "sha256": "7c0acc921514756605017223caeb590f21207032deba85f8410dcaa8bf4dc6fa"
+    },
+    {
+      "name": "custom_handler_callback_a",
+      "address": "0x6a8850",
+      "bytes": 512,
+      "sha256": "82d0bb1dbcf6cf0d2d38d69b3a7292c37d3379becd235c1edb336078b2164c4d"
+    },
+    {
+      "name": "custom_handler_callback_b",
+      "address": "0x6a8a50",
+      "bytes": 512,
+      "sha256": "aeb1ce052a25010d5e88bbca4c6a55c1c9a895c039c516b61f9de1c46bae246a"
+    },
+    {
+      "name": "custom_handler_callback_c",
+      "address": "0x6a8c50",
+      "bytes": 52,
+      "sha256": "72179f3fecedf8e423e0fb869a58e3982d41ddcfeb3d4e757cb07c202b79e585"
+    },
+    {
+      "name": "current_thread",
+      "address": "0x710b0c",
+      "bytes": 20,
+      "sha256": "f191f7a68c1e344f66b91638320bcf0ea29fc3c3e70f49027ab634ab43d9c89e"
+    },
+    {
+      "name": "thread_tls",
+      "address": "0x713f60",
+      "bytes": 20,
+      "sha256": "b1c8a10f8f74da354865e66cd2bfe2f2306606c340d039da00da7e58803b3592"
+    },
+    {
+      "name": "enum_storage_registration",
+      "address": "0x6a60c4",
+      "bytes": 32,
+      "sha256": "553f5f4ca92bb5b1e66fdb97e209dcf20f84c4fece0502fa3eb58e78da7a72fb"
+    },
+    {
+      "name": "custom3_storage_registration",
+      "address": "0x6a6148",
+      "bytes": 32,
+      "sha256": "fc53d8453dda2599e2cea45f56e9fd950d13ae83759f1320740870b4ca5e1c0e"
+    },
+    {
+      "name": "storage_registration",
+      "address": "0x717d94",
+      "bytes": 64,
+      "sha256": "7b642753ff6ec07db794baea008c3a6d277ae555fcf205547537768c50bdc75f"
+    },
+    {
+      "name": "storage_event_callback",
+      "address": "0x718178",
+      "bytes": 64,
+      "sha256": "13be146234fa1fd3535eb4655b1ca2d92ac395407c8e2ab1d3d5c133e4ec760a"
+    },
+    {
+      "name": "storage_write",
+      "address": "0x7183e8",
+      "bytes": 68,
+      "sha256": "faa41e1d07f8f9c3720a7ef285d2a3897be0ae83f503c376e583b6d96875a732"
+    },
+    {
+      "name": "storage_limiter",
+      "address": "0x718468",
+      "bytes": 64,
+      "sha256": "69f91ca0b2604ff4614074108e3c2f0b3e489019b5bf0db5b0d6ae467c828809"
+    },
+    {
+      "name": "queue_vt",
+      "address": "0xb91f48",
+      "bytes": 32,
+      "sha256": "1e4b20c7b61a3e5f54f73ec22c26b7441dbc20c6da595f15d93c224be7789f90"
+    },
+    {
+      "name": "raw_container_vt",
+      "address": "0xbb19d8",
+      "bytes": 32,
+      "sha256": "6b470cee47d128bc6e2f190e6272d5c0d40264bae578a245697b202993fe4f33"
+    },
+    {
+      "name": "ui_container_vt",
+      "address": "0xbb98e0",
+      "bytes": 32,
+      "sha256": "3b1b05d717773f1467e38cd6840a9e2f911c4683f7de7c8c0e1aad2b5fbed5b3"
+    },
+    {
+      "name": "enum_ui_vt",
+      "address": "0xbbb8c8",
+      "bytes": 80,
+      "sha256": "815f93f22d1606fedce69e4e47514cdae484fe88c109719f23ae867ac78d93fa"
+    },
+    {
+      "name": "rgb_ui_vt",
+      "address": "0xbbb510",
+      "bytes": 80,
+      "sha256": "18fdc0f3dc6dc23d61c3699e77d4d680b8ba56fe0bfe254e5c1560d039a9fee7"
+    },
+    {
+      "name": "enum_raw_vt",
+      "address": "0xbb3f58",
+      "bytes": 80,
+      "sha256": "59dfaca146b680abdaddef101f51ca76d7b76229c00ba47271276a550c0f3331"
+    },
+    {
+      "name": "rgb_raw_vt",
+      "address": "0xbb3db8",
+      "bytes": 80,
+      "sha256": "9b51ecb3b5edd5067dd113d39a4aa9d90ce6a9eafe4fb79b01a984e6e6723958"
+    },
+    {
+      "name": "queue_rtti",
+      "address": "0xb920c8",
+      "bytes": 24,
+      "sha256": "60746e5751bd3bb5c607e3c8e72d007b7789eb8820877f9778467f2e0b57f13c"
+    },
+    {
+      "name": "queue_name",
+      "address": "0xb920e0",
+      "bytes": 20,
+      "sha256": "5a1f5d38102664bed001fb186f0ea093b6554a2718ee2961a88354230dc6e36a"
+    },
+    {
+      "name": "event_construct",
+      "address": "0x70f12c",
+      "bytes": 220,
+      "sha256": "4a6dedf7b2a7cad44d72e7c00953b49278f692e6433b01b130f78b0db25e0131"
+    },
+    {
+      "name": "event_notify",
+      "address": "0x70f2f8",
+      "bytes": 492,
+      "sha256": "7db1f330436f386b3106e11bfc1ed7e2be8142964eb008176454b273011613ae"
+    },
+    {
+      "name": "observer_construct",
+      "address": "0x70fe3c",
+      "bytes": 68,
+      "sha256": "72cfbbaf527d3af31de90471f5f3e273bde3eadfe0eac12ddd32ad802276242b"
+    },
+    {
+      "name": "observer_subscribe",
+      "address": "0x70fed8",
+      "bytes": 48,
+      "sha256": "bde39012f5658168bc9950161edcb06a5477ad86f006efb9117ab3eead821d9c"
+    },
+    {
+      "name": "queue_registration",
+      "address": "0x710060",
+      "bytes": 252,
+      "sha256": "c098b1e7e534b11f8af9a721cb578369eff66de99f907e7149f8ad2ae15153ee"
+    },
+    {
+      "name": "listener_notify",
+      "address": "0x710820",
+      "bytes": 68,
+      "sha256": "8a7b4d232b4f0b0d967207efd6722b67bac7a9917b2387aba268882b15d17a91"
+    },
+    {
+      "name": "queue_enqueue",
+      "address": "0x713c6c",
+      "bytes": 212,
+      "sha256": "cbda9486e79ee617538ffc4b070abca05b04b3ffae62c23c1db6bd4292de17c5"
+    },
+    {
+      "name": "queue_mutex_lock",
+      "address": "0x71242c",
+      "bytes": 56,
+      "sha256": "1d11721af343b727c4847f2651ef6f4cfc5d2116ca4b88fd75420cec249ecbb9"
+    },
+    {
+      "name": "queue_mutex_lock_thunk",
+      "address": "0x7123d8",
+      "bytes": 28,
+      "sha256": "f2f4911af10a4992458f52a799353530cbffa1a04327c2b04cf63249fd0aa6f3"
+    },
+    {
+      "name": "queue_mutex_lock_impl",
+      "address": "0x712324",
+      "bytes": 60,
+      "sha256": "e913d1d85e0435c3fed4178202065c97c845ed54325b959c48e4f68b7c0b222d"
+    },
+    {
+      "name": "queue_mutex_active",
+      "address": "0x712000",
+      "bytes": 28,
+      "sha256": "fab00fd00a8b944f0a322fcea098945554d5acbb220bf10535fe627946300666"
+    },
+    {
+      "name": "pthread_lock_plt",
+      "address": "0x40aae0",
+      "bytes": 16,
+      "sha256": "f5c6349387d97a03cd5bd5410c885138104c9f9bbe1816c1f5b6e78944f15473"
+    },
+    {
+      "name": "pthread_unlock_plt",
+      "address": "0x40a730",
+      "bytes": 16,
+      "sha256": "55e43a18e593d5818a4ac43326535179ae938ae88218a73ed904ca309f51df96"
+    },
+    {
+      "name": "settings_queue_vt",
+      "address": "0xc23b98",
+      "bytes": 24,
+      "sha256": "dd060ae97672ab3d922ea78884a1c4f90c6e754f0735acce106be08d12073995"
+    },
+    {
+      "name": "event_vt",
+      "address": "0xc237a0",
+      "bytes": 48,
+      "sha256": "1cb6b77d889f43ff06c1047af07db7c9c8a8a4f01f1e01add78c2f2c4a94abd0"
+    },
+    {
+      "name": "observer_rtti",
+      "address": "0xc23ab0",
+      "bytes": 16,
+      "sha256": "40f4342c36e88de116acbd9433da8d9801ddb6a8fd0d1423f3df4076632d72f2"
+    },
+    {
+      "name": "listener_node_vt",
+      "address": "0xc23cb8",
+      "bytes": 24,
+      "sha256": "aaf33306086d0affc605c61cc7bb04c8bbe831db5b76e76d591ddcda3c068f14"
+    },
+    {
+      "name": "handler_vt",
+      "address": "0xc04970",
+      "bytes": 24,
+      "sha256": "268f1aaa914ca15fbc999013f3461480a8c4a7741e25a6af5894260996db975f"
+    },
+    {
+      "name": "settings_queue_startup",
+      "address": "0x41c054",
+      "bytes": 48,
+      "sha256": "9936fc406d2d2643b32e7ca9a1c38d4929e1f264f3f2c31149341877811d091d"
+    },
+    {
+      "name": "settings_queue_name",
+      "address": "0x9f4918",
+      "bytes": 17,
+      "sha256": "c1787766f591071470222b2ce7340d415cec8a5a921d396f7a04ae97e8aea332"
+    }
+  ],
+  "host_check": {
+    "result": "PASS",
+    "compiler": "clang++",
+    "fixture_output": "backend84: synthetic native events, ABI dispatch, UI ownership, backup gate, rollback and fail-closed cases passed; no device access",
+    "host_only": true,
+    "target_executed": false,
+    "camera_accessed": false,
+    "covered": [
+      "native exact-typed bindings and all conversion instruction pins",
+      "UI thread request admission and exact SettingsHandlers worker owner",
+      "queue registration and resident pending request",
+      "delayed stock enum/current events read final transaction values",
+      "completion UI event refresh",
+      "policy/NaN/Inf/zero/oversize gains",
+      "negative conversion results never treated as success",
+      "backup precedes every native setter and original gain not clamped",
+      "unstable reads/exceptions/changed preflight refuse writes",
+      "500ms write spacing",
+      "native rollback preserves selected C1/C2 and C3",
+      "unknown partial event delivery and failed rollback hold prohibit another apply",
+      "reentrancy and duplicate pending request"
+    ],
+    "sources_sha256": {
+      "backend.cpp": "4ba644c96fb292f3634e2bcb5a95a7430a46acf78c1ca877419950ed3cd74dc0",
+      "backend.h": "6b095ec0fbfe7ea94b9d77040599d3d74cd2b0a7eff5c0d76b2f6260e4bd05a9",
+      "backend_pins.h": "fb7e5b2623e94e23cab758bf5c3595b975ae922a84e041959a268f293fe1f6e5",
+      "test_backend.cpp": "d8dc9f7a148054cbad9efb04c14a8ab7fffb01c1f88a77f79ac6582e84a6d179",
+      "check_backend.py": "be7deb53a8f4fa0228548b9f7b9fd7eb3d469ed831eca507f48b23c3a5a850a6",
+      "conversion_pins.h": "c42e44ea77c4c10f0f0579a826864c84141c04cc22ed1ac5940b876c55242ffd",
+      "backup.h": "c64e16c863b59beceb9b8203c176e8659046668e6152fbc88f713c6590979fdd"
+    }
+  }
+}

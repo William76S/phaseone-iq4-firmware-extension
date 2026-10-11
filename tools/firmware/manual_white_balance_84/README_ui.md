@@ -1,0 +1,106 @@
+# Manual White Balance native UI adapter
+
+This module adds a Manual page to the original White Balance settings. The LV
+shortcut and IQ Settings paths instantiate separate native menu trees with the
+same WhiteBalance property. Each path receives its own resident submenu; their
+Temperature/Tint draft and Apply backend are shared.
+
+The two exact append replacements preserve the native append operation once:
+
+| Stock BL | Original bytes | Original target | Public wrapper ABI |
+| --- | --- | --- | --- |
+| `0x4ee924` | `e5dbff97` | `0x4e58b8` | `iq4_manual_wb_append_lv_84(parent, original)` |
+| `0x4f0e74` | `91d2ff97` | `0x4e58b8` | `iq4_manual_wb_append_iq_84(parent, original)` |
+| `0x4b81f4` | `93000094` | `0x4b8440` | `iq4_manual_wb_icon_init_84(control)` |
+
+The first two wrappers contain their source PC as a fixed constant. They do
+not interpret an incoming third argument. Admission checks native parent title
+107, its first PropertyEnum child, WhiteBalance DTO vtable `0xbbb8c8`, metadata
+`0xf51fb8`, count 9, and the original configurator thread/manager identities.
+
+The page uses native `SubMenu`/static menu leaves. Temperature and Tint open
+native `UiIQ4NumericParameterDialog` (`0x545600`, 288 bytes) with its original
+Back/close and tap/hold button handling. The adapter interface's `VT+0x60`
+changes only a draft. A native text control displays the draft through
+`0x457b10`; its character buffer lives as long as its resident dialog. Native
+hold repeats use one unit per callback, without accelerated jumps. Kelvin
+steps are 100 K in 2500–10000 K; tint steps are one in -30–30.
+
+The initial draft is decoded from the saved original Custom3 slot. If that
+slot contains an undecodable factory value but `available_84()` verifies the
+camera's conversion source, the page starts with an **unapplied** 5000 K / 0
+draft and “Edit values.” Unsupported sources display “Unavailable.” Opening,
+painting and editing never invoke a setter. Each Apply activation issues one
+backend request. Accepted queue result `2` displays “Applying...” and disables
+editing and duplicate Apply. The native SettingsHandlers queue performs the
+transaction; only its final status `1` displays “Applied.” This confirms RAM
+readback, without claiming a storage acknowledgement or reboot persistence.
+The backend owns backup, rate limiting, conversion and rollback. Completion
+is posted back to the original UI configurator, invoking
+`iq4_manual_wb_refresh_ui_84()` there. This polls final status and publishes the
+original `SubMenu` event (`0x70f2f8`, `menu+0x60`) separately for each tree. The
+value callbacks also poll as a fallback. No worker thread invokes a UI control.
+
+Current WB mode icons use the native `UiEnumDataObjectIconControl`. Its
+constructor performs its original property update once before this module
+clones only the child icon's drawing slot. The enum presentation index 8 maps
+to mode enum 7. In that case native clipped Rectangle fill draws a K; all
+other modes retain native drawing. Resources, subscriptions, hit testing,
+remaining vtable slots and native lifetime remain intact. The child's parent
+at `+8` is proven by `0x4ab898` → parent `VT+0x50` (`0x70c6c8`) → store at
+`0x70c770`. No image resource number is guessed.
+
+Stock preset selector rows are separate 40-byte enum leaves (`0x4e6504`,
+vtable `0xb8fde8`). Their original icon method `0x4e6c8c` supplies only a
+selected checkmark (`0xe1`) or no icon. Their label uses original localization
+ID 116; the central localization adapter renames that label Manual / 手动.
+
+The central catalog supplies Manual, Manual White Balance (title 1260),
+Temperature, Tint, Apply, Edit values, Applied, Could not apply white balance,
+Applying..., and Unavailable. No paths or diagnostic numbers appear on the camera UI.
+
+## Ownership and failure
+
+Menus/dialogs allocated here are process-resident, matching the original
+settings UI lifetime. No submenu object is appended to both parents. Borrowed
+native controls/properties are not destroyed. Failed partial builds are held
+without publishing a partial subtree; ambiguous native allocation ownership
+is retained rather than freed. Native append exceptions pass through unchanged.
+Extension dialog exceptions are contained and display Unavailable. A partially
+constructed numeric axis is held after its first failed attempt, bounding
+resident allocations rather than retrying ambiguous native ownership. Reentry,
+foreign menu identity, wrong thread, installation stage and byte pin mismatch
+prevent extension operations.
+
+## Offline validation
+
+`check_ui.py` binds all hook instructions and native ABI spans to immutable
+P1Linux 6.03.21, 11,874,544 bytes, SHA-256
+`9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb`.
+It verifies generated runtime pins and the inspectable JSON contract in
+`analysis/firmware/manual_white_balance/ui/UI_CONTRACT.json`.
+
+```sh
+python3 tools/firmware/manual_white_balance_84/check_ui.py
+clang++ -std=c++17 -fexceptions -Wall -Wextra -Werror \
+  tools/firmware/manual_white_balance_84/test_ui.cpp -o /tmp/iq4_test_manual_wb_ui84
+/tmp/iq4_test_manual_wb_ui84
+/tmp/iq4_test_manual_wb_ui84 pins
+/tmp/iq4_test_manual_wb_ui84 allocation
+/tmp/iq4_test_manual_wb_ui84 numeric-allocation
+/tmp/iq4_test_manual_wb_ui84 foreign
+/tmp/iq4_test_manual_wb_ui84 thread
+/tmp/iq4_test_manual_wb_ui84 stage
+```
+
+If the macOS toolchain does not find libc++ headers, add its selected SDK's
+`usr/include/c++/v1` directory with `-isystem`; no dependency installation is
+required. The production recipe requires C++17 and exceptions.
+
+The synthetic fixture exercises both native trees, shared draft, native numeric
+adapter callback and retained text, limit saturation, stack reentry, Apply
+result semantics, pending input freeze, UI completion notifications, fallback
+drafts, invalid numeric rejection, exact enum/icon
+mapping, preserved icon slots/clip/color and failure admission. It does not
+validate native firmware execution or screen layout. Font rendering, dialog
+layout, gesture behavior and device persistence remain device acceptance work.

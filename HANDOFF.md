@@ -4,9 +4,21 @@
 
 ## 当前候选
 
-**7.0.11 · 2026-10-12**，P1Linux/IQ7.00.11，System9.00.11。仅修复冷启动JPEG补扫目录参数与中英文格式限制提示布局；4K/24MP、质量100、7.0.10的像素搬运优化与计时保持。开发与默认两次完整源码构建各170对象／88 hooks、各7项检查通过，逐对象/User/FWP一致；25组正式主机与57工具测试通过。精确hash见[release.json](tools/repro/release.json)，[源码复建](docs/verification_7.0.11/SOURCE_BUILD.json)和[主机检查](docs/verification_7.0.11/CURRENT_HOST_TESTS.json)绑定本版。两输出来自同一macOS源码根，不代表独立克隆或Linux验证。agent本轮只离线开发，未连接相机；冷启动回放、提示显示与完整设备验收尚未完成。旧版冻结检查不替代本版验证。
+**7.0.12 · 2026-10-12**，P1Linux/IQ7.00.12，System9.00.12。新功能是共享原厂WB入口的Manual／手动色温与色调，原Custom3枚举7保留，当前模式K图标。开发与默认完整源码构建各174对象／94hooks，各7检查通过，逐对象/User/FWP一致；29正式主机组、57工具测试、984原件pin窗口通过。精确身份见[release.json](tools/repro/release.json)、[源码复建](docs/verification_7.0.12/SOURCE_BUILD.json)与[主机检查](docs/verification_7.0.12/CURRENT_HOST_TESTS.json)。两输出来自同一macOS源码根，不代表独立克隆或Linux验证。本轮只离线开发，白平衡、旧JPEG修复和兼容性仍待相机验收。
 
-## 本次修复的入口与原因
+## 手动白平衡生产接线
+
+`tools/firmware/manual_white_balance_84/`分转换、后端、UI、备份四对象；用 `python3 tools/repro/navigate.py --feature manual-white-balance` 读取当前recipe/hook/正式测试，不照搬阶段号作为版本。
+
+- 原厂两个WB设置树共用数据，但不能把同一控件挂两个父节点。LV与IQ Settings各有resident子页，共用草稿。2500–10000 K/100 K，色调−30～+30/1；数值编辑不写设置，Apply才提交。Custom3选项名称Manual／手动，当前模式显示K。
+- 三个原厂构造hook捕获UI/raw settings、初始化转换器和WbCustomHandler的原厂SettingsHandlers队列。原厂WB通知异步入队；整个typed enum/current/Custom3事务必须在该队列运行，然后经独立UI队列刷新。Apply返回2是pending，最终1只证明RAM读回；没有存储ACK。
+- 转换只使用原厂传感器表、现有R/B因子和独立局部上下文；native tint=界面值×−0.001。单色／未知/数值失效拒绝。逆转换只给最近100 K/整数色调近似；原值无法显示时可提供明确未应用5000 K/0草稿，不自动提交。
+- 首次setter前必须原子保存原模式/current/C3的44字节私有快照；有效原件不覆盖、真实UBIFS/目录/inode验证、文件和目录sync必须成功。partial notification、回滚未知等sticky hold拒绝后续写入。Custom1/2状态保持包含在延迟回调fixture中。
+- 原厂LV/JPEG/新拍IIQ拍摄WB消费者已静态追踪，但未实机执行。RAW像素、校准、位深、Black Ref、压缩保留。不要把host RGB算法替身或队列fixture当相机图像/持久验收。
+
+[功能指南](docs/features/manual-white-balance.md)、模块README和[本版说明](docs/RELEASE_7.0.12.md)包含入口、单位与恢复边界。首次安装前另存XFSystem.set；私有快照不是已验证恢复工具，回装旧固件不撤销存储过的WB参数。下一步先验证LV/拍摄WB/重启保存，再回归既有功能。
+
+## 保留的7.0.11修复
 
 - `tools/firmware/stock_jpeg_gallery_55/cold_scan.inc`由`tools/firmware/double_exposure_gallery_78/gallery.cpp`接入：冷启动补扫原先追加`/*.*`，而原厂FindFirst对原样目录执行stat/opendir，不接受此通配符路径。改为只传当前照片目录，自行筛选JPEG；同时验证真实搜索句柄，失败保留重试，不把非零返回当成空图库。目录身份仅比较有效字符串和终止NUL，不要求NUL后的内存不变。保留1024候选与每批最多4次探测，不扩展到全卡历史目录。旧host mock错误接受通配符，现用真实临时目录验证stat/opendir/readdir合同；[同测试旧源码负对照](analysis/firmware/jpeg_cold_scan_83/HOST_NEGATIVE_REGRESSION.json)确定性失败，修复后34场景通过。
 - `tools/firmware/capture_mode_coupling_79/`：原厂MessageDialog使用800×480逻辑canvas，旧代码隐藏左图标但没有重排，文字仍在偏右／偏下区域，renderer也不自动换行。现重定位已有panel、label与128×128确认目标，中英文分别三行／两行，隐藏无意义的#000页脚；不重复attach，原厂显示投影、确认observer和关闭事件保留。模式门控不变。
@@ -36,7 +48,7 @@ JPEG耗时现在13行，新增RGB/mono打包，最近普通4K或24MP结果冻结
 
 ## 下一步设备验收
 
-另有[手动色温／色调白平衡接入研究](docs/features/manual-white-balance.md)。已定位原厂转换和自定义槽后端，尚未接入生产或打包；继续研究需确认原厂 setter、范围、持久化和通知，不直接把通用 RGB 公式写入 C1/C2/C3。7.0.11 不含该新功能。
+先按[手动WB验收顺序](docs/features/manual-white-balance.md#安装后的验收顺序)检查两个原WB入口、草稿不自动提交、Apply、K图标、自动/预设/Custom1/2互切、LV、JPEG和新拍RAW的拍摄WB，正常重启确认模式和原厂Custom3保存。相机实际结果未取得；失败保留具体状态，不盲重复写入。
 
 用IIQ16EX、IIQ+JPEG、2400万像素、关闭DE合成保存，新拍一张，实际读卡检查5660×4245及完整图像，读取JPEG状态与13行耗时。重复同条件测量第一张及后续照片，比较7.0.9时先核对条件和实际文件；不能预先承诺提速。失败时保留完整友好状态与RAW，不盲目重试。
 

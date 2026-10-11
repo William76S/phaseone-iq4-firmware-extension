@@ -2,30 +2,30 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.0.11",
-    "revision": "jpeg-replay-dialog-fix",
-    "app_version": "7.00.11",
-    "system_version": "9.00.11",
+    "project_version": "7.0.12",
+    "revision": "manual-white-balance",
+    "app_version": "7.00.12",
+    "system_version": "9.00.12",
     "date": "2026-10-12",
-    "User_bytes": 14394664,
-    "User_sha256": "d5e7e20f7986135f8c7ba4578fa974995315002388d1baa92f91000de52e3cc0",
-    "FWP_bytes": 14395739,
-    "FWP_sha256": "4cb7ba651109a996bba006b13cba68f19c8c4f5bbb552b8ebdf46aa63a6c3cda",
-    "compiled_objects": 170,
+    "User_bytes": 14421856,
+    "User_sha256": "74193065393ab7d9337cfb7145ddd81f464736e171f7ecf504f04d591d2dc337",
+    "FWP_bytes": 14422931,
+    "FWP_sha256": "0f79e93a563cd9c2507a3294b8c3d65334a0275d40a3ec8dd629321b703e8f0d",
+    "compiled_objects": 174,
     "hardware_acceptance": false
   },
   "source_build": {
     "level": "host_verified",
-    "objects": 170,
+    "objects": 174,
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.0.11/SOURCE_BUILD.json",
+    "record": "docs/verification_7.0.12/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Development and default full builds passed in two fresh outputs under one macOS arm64 source root;170 objects/User/FWP match, no independent clone/Linux/device claim",
+    "validation_status": "Development and default full builds passed in two fresh outputs under one macOS arm64 source root; all174 objects/User/FWP match, no independent clone/Linux/device claim",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
-    "hooks": 88,
+    "hooks": 94,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
     "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
   },
@@ -83,7 +83,7 @@
       "reported_file_state": "Files survive restart; native replay entries were missing",
       "current_release_hardware_acceptance": "pending",
       "records": [
-        "docs/verification_7.0.11/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.12/CURRENT_HOST_TESTS.json",
         "docs/verification_7.0.11/NATIVE_DIRECTORY_ABI.json",
         "docs/verification_7.0.11/HOST_NEGATIVE_REGRESSION.json"
       ],
@@ -98,7 +98,7 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "Original 4K pre-RGB result 7 only; same receipt/inode, no partial publication, released JPEG-task tokens; native timer retries",
       "records": [
-        "docs/verification_7.0.11/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.12/CURRENT_HOST_TESTS.json"
       ]
     },
     "JPEG_only_RAW_mode_coupling": {
@@ -107,7 +107,7 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "Stable effective output on XQD/SD; native Frame Averaging and Dual EXP entry/start rejected only under known JPEG Only; other factory events preserved",
       "records": [
-        "docs/verification_7.0.11/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.12/CURRENT_HOST_TESTS.json",
         "docs/verification_7.0.11/HOST_WARNING.json",
         "docs/verification_7.0.11/STATIC_WARNING.json",
         "docs/verification_7.0.11/LAYOUT_PINS.json"
@@ -121,13 +121,13 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "IIQ Only guide preview copied independently of recycled RAW node; composite saving forced off; ordinary originals follow format",
       "records": [
-        "docs/verification_7.0.11/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.12/CURRENT_HOST_TESTS.json"
       ]
     },
     "24MP_JPEG_native_small_scale": {
       "implementation": "linked_candidate",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending7.0.11; unchanged7.0.10 optimization; previous7.0.9 user success recorded separately",
+      "current_release_hardware_acceptance": "pending7.0.12; unchanged7.0.10 optimization; previous7.0.9 user success recorded separately",
       "target_long_edge_px": 5660,
       "example_input": [
         14204,
@@ -156,8 +156,8 @@
       ],
       "records": [
         "docs/verification_7.0.10/NATIVE_24MP_CHECKS.json",
-        "docs/verification_7.0.11/CURRENT_HOST_TESTS.json",
-        "docs/verification_7.0.11/SOURCE_BUILD.json",
+        "docs/verification_7.0.12/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.12/SOURCE_BUILD.json",
         "analysis/firmware/jpeg_24_native_81/README.md",
         "docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json",
         "docs/verification_7.0.10/NATIVE_PACKING_CHECKS.json",
@@ -219,7 +219,7 @@
       "records": [
         "docs/JPEG_8K_TIMING.md",
         "docs/verification_7.0.10/PROFILE_ABI.json",
-        "docs/verification_7.0.11/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.12/CURRENT_HOST_TESTS.json",
         "docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json",
         "docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json"
       ],
@@ -270,24 +270,55 @@
       },
       "retired_choice_1": "Only validated legacy config1 normalizes read-only to4K. Next atomic0/2 save preserves exact legacy record in backup; startup performs no config write.",
       "records": [
-        "docs/verification_7.0.11/CURRENT_HOST_TESTS.json",
-        "docs/verification_7.0.11/SOURCE_BUILD.json"
+        "docs/verification_7.0.12/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.12/SOURCE_BUILD.json"
       ]
     },
     "manual_temperature_tint_white_balance": {
-      "implementation": "not_implemented",
-      "validation_level": "static_research_only",
-      "current_release_hardware_acceptance": "not_tested",
+      "implementation": "linked_candidate",
+      "static_and_host": "verified",
+      "current_release_hardware_acceptance": "pending",
       "stock_User_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
-      "found": "Stock Kelvin/tint conversion and sensor tables; C1/C2/C3 RGB data backend",
-      "pending": [
-        "UI and supported ranges/units",
-        "Exact setter and persistence contract",
-        "LV/JPEG/as-shot RAW metadata synchronization",
-        "Device and compatibility acceptance"
+      "slot": "Factory Custom3 enum7; display label Manual / 手动; current WB icon K",
+      "entries": [
+        "Original LV left WB settings",
+        "Original IQ Settings WB settings"
       ],
-      "record": "docs/features/manual-white-balance.md",
-      "release_changed": false
+      "shared_backend_and_draft": true,
+      "temperature": {
+        "min_K": 2500,
+        "max_K": 10000,
+        "step_K": 100
+      },
+      "tint": {
+        "min": -30,
+        "max": 30,
+        "step": 1,
+        "native_multiplier": -0.001,
+        "other_vendor_scale_equivalence": false
+      },
+      "apply": "Draft only until Apply; resident event dispatches complete typed mode/current/Custom3 transaction on original SettingsHandlers queue; separate original UI-queue completion",
+      "feedback": "Applying is pending; Applied verifies matching active and Custom3 RAM values only; native storage notifications have no ACK",
+      "original_backup": "First immutable44-byte mode/current/Custom3 record before any setter; exact bytes, filesystem identity, exclusive rename and durable file/directory sync required",
+      "conversion": "Original sensor table/functions on private local context with snapshotted existing factors; shared processor/calibration unchanged",
+      "unsupported": "Unknown/monochrome/invalid table or source is unavailable; no guessed RGB values",
+      "RAW_pixels_modified": false,
+      "as_shot_WB_metadata": "Factory setter consumer statically traced; actual new IIQ metadata not tested",
+      "pending": [
+        "Real sensor color and LV/JPEG/new IIQ consistency",
+        "Native UBIFS backup and recovery",
+        "Normal reboot persistence and mode/Custom3 restoration",
+        "Compatibility device regression"
+      ],
+      "records": [
+        "docs/verification_7.0.12/MANUAL_WB_BACKEND.json",
+        "docs/verification_7.0.12/MANUAL_WB_CONVERSION.json",
+        "docs/verification_7.0.12/MANUAL_WB_UI.json",
+        "docs/verification_7.0.12/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.12/SOURCE_BUILD.json"
+      ],
+      "guide": "docs/features/manual-white-balance.md",
+      "release_changed": true
     }
   },
   "unimplemented": [
@@ -313,7 +344,8 @@
   "RAW_and_Black_Ref": {
     "factory_pixel_and_compression_algorithms": "preserved",
     "current_dynamic_range_measurement": "not_performed",
-    "record": "docs/verification_7.0.11/CURRENT_HOST_TESTS.json"
+    "record": "docs/verification_7.0.12/CURRENT_HOST_TESTS.json",
+    "manual_WB": "Only native WB properties/as-shot metadata path; shared pixel/calibration/compression functions retained; hardware results pending"
   },
   "camera_accessed_during_repository_cleanup": false,
   "camera_accessed_during_this_revision": false,
@@ -332,14 +364,14 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "cold_directory_and_warning_layout_two_source_builds_static_and_host_verified_current_device_acceptance_pending",
-    "host_groups": 25,
+    "status": "manual_WB_shared_UI_native_conversion_async_queue_backup_two_source_builds_static_and_host_verified_device_acceptance_pending",
+    "host_groups": 29,
     "tool_tests": 57,
-    "production_objects": 170,
-    "production_hooks": 88,
+    "production_objects": 174,
+    "production_hooks": 94,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "hardware_observation": "Previous7.0.9 user reports24MP runs/9781ms. Current7.0.11 has no camera installation, cold-replay or UI-raster acceptance.",
+    "hardware_observation": "Current7.0.12 has no camera installation, manualWB/LV/JPEG/as-shot metadata or persistence acceptance. Prior7.0.9 user24MP timing remains separate.",
     "diagnostic_tests": 0,
     "historical_diagnostic_tests": {
       "release": "7.0.7",
@@ -365,12 +397,17 @@
       "native_packing_bytes": 1092
     },
     "static_instruction_counts": {
-      "linked_pin_windows": 883,
+      "linked_pin_windows": 984,
       "new_cold_directory_windows": 8,
       "cold_directory_calls": 6,
       "new_warning_layout_windows": 7,
       "new_warning_layout_bytes": 1468,
-      "warning_runtime_total_windows": 62
+      "warning_runtime_total_windows": 62,
+      "manual_WB_backend_windows": 52,
+      "manual_WB_conversion_windows": 22,
+      "manual_WB_conversion_runtime_instruction_pins": 29,
+      "manual_WB_UI_windows": 27,
+      "manual_WB_hooks": 6
     }
   },
   "historical_features": {

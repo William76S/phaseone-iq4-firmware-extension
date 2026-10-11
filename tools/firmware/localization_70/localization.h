@@ -6,7 +6,7 @@ extern "C" {
 #endif
 enum { IQ4_L10N_RATIO70=1252,IQ4_L10N_OPACITY70,IQ4_L10N_VIDEO70,
  IQ4_L10N_DE70,IQ4_L10N_DE_OPACITY70,IQ4_L10N_JPEG_SIZE70,IQ4_L10N_XQD70,
- IQ4_L10N_JPEG_TIMING70 };
+ IQ4_L10N_JPEG_TIMING70,IQ4_L10N_MANUAL_WB84 };
 int iq4_l10n_chinese_70(void);
 const char *iq4_l10n_text_70(const char *);
 char *iq4_l10n_copy_70(char *,int32_t,const char *);

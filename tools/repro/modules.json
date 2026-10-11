@@ -328,6 +328,50 @@
       ]
     },
     {
+      "id": "manual-white-balance",
+      "title": "Manual white balance using factory Custom 3",
+      "scope": "production",
+      "summary": "Shared Manual/K setting in the existing LV and IQ white balance menus; draft temperature/tint and apply through the native settings handler queue.",
+      "sources": [
+        "tools/firmware/manual_white_balance_84/backend.cpp",
+        "tools/firmware/manual_white_balance_84/conversion.cpp",
+        "tools/firmware/manual_white_balance_84/ui.cpp",
+        "tools/firmware/manual_white_balance_84/backup.c"
+      ],
+      "headers": [
+        "tools/firmware/manual_white_balance_84/backend.h",
+        "tools/firmware/manual_white_balance_84/backend_pins.h",
+        "tools/firmware/manual_white_balance_84/conversion.h",
+        "tools/firmware/manual_white_balance_84/conversion_pins.h",
+        "tools/firmware/manual_white_balance_84/ui.h",
+        "tools/firmware/manual_white_balance_84/ui_pins.h",
+        "tools/firmware/manual_white_balance_84/backup.h"
+      ],
+      "tests": [
+        "tools/firmware/manual_white_balance_84/test_backend.cpp",
+        "tools/firmware/manual_white_balance_84/test_conversion.cpp",
+        "tools/firmware/manual_white_balance_84/test_ui.cpp",
+        "tools/firmware/manual_white_balance_84/test_backup.c",
+        "tools/firmware/manual_white_balance_84/check_backend.py",
+        "tools/firmware/manual_white_balance_84/check_conversion.py",
+        "tools/firmware/manual_white_balance_84/check_ui.py"
+      ],
+      "symbol_prefixes": [
+        "iq4_manual_wb_"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py",
+        "python3 tools/firmware/manual_white_balance_84/check_backend.py",
+        "python3 tools/firmware/manual_white_balance_84/check_conversion.py",
+        "python3 tools/firmware/manual_white_balance_84/check_ui.py"
+      ],
+      "limitations": [
+        "Custom3 is repurposed; Custom1/2 remain factory slots. Original values are preserved in an immutable private sidecar before the first write.",
+        "Applied verifies RAM only. Native storage has no acknowledgement in these setters; restart persistence and LV/JPEG/as-shot RAW behavior require device acceptance.",
+        "Color sensor tables only; unsupported or monochrome sources fail closed. Tint uses the factory displacement scale, not an asserted match to another vendor."
+      ]
+    },
+    {
       "id": "build",
       "title": "Source build, input checks and packaging",
       "scope": "host-tooling",

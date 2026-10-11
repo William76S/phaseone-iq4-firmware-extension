@@ -501,5 +501,67 @@
     "sources": [
       "tools/firmware/jpeg_24_opt_82/test_pack.c"
     ]
+  },
+  {
+    "name": "manual_wb_conversion",
+    "cxx": true,
+    "defines": [
+      "-DIQ4_MANUAL_WB_CONVERSION_HOST84"
+    ],
+    "sources": [
+      "tools/firmware/manual_white_balance_84/conversion.cpp",
+      "tools/firmware/manual_white_balance_84/test_conversion.cpp"
+    ]
+  },
+  {
+    "name": "manual_wb_backend",
+    "cxx": true,
+    "defines": [
+      "-DIQ4_MANUAL_WB_BACKEND_HOST84"
+    ],
+    "sources": [
+      "tools/firmware/manual_white_balance_84/backend.cpp",
+      "tools/firmware/manual_white_balance_84/test_backend.cpp"
+    ]
+  },
+  {
+    "name": "manual_wb_ui",
+    "cxx": true,
+    "defines": [],
+    "sources": [
+      "tools/firmware/manual_white_balance_84/test_ui.cpp"
+    ],
+    "runs": [
+      [],
+      [
+        "pins"
+      ],
+      [
+        "allocation"
+      ],
+      [
+        "foreign"
+      ],
+      [
+        "thread"
+      ],
+      [
+        "stage"
+      ],
+      [
+        "numeric-allocation"
+      ]
+    ]
+  },
+  {
+    "name": "manual_wb_backup",
+    "cxx": false,
+    "defines": [
+      "-DIQ4_MANUAL_WB_BACKUP_HOST"
+    ],
+    "sources": [
+      "tools/firmware/manual_white_balance_84/backup.c",
+      "tools/firmware/manual_white_balance_84/test_backup.c"
+    ]
   }
 ]

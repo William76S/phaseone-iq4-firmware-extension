@@ -1,6 +1,16 @@
 # 当前限制与待验收项
 
-适用版本：**7.0.11候选**，P1Linux/IQ **7.00.11**、System **9.00.11**，2026-10-12。本版仅修复冷启动JPEG回放补扫目录参数与模式提示布局；开发／默认完整源码构建各170对象／88 hooks、各7检查通过，逐对象/User/FWP一致；25正式主机组与57工具测试通过，见[本版证据](verification_7.0.11/README.md)。agent未连接相机，**尚无本版冷启动回放、提示布局或完整持久验收**。7.0.9用户报告24MP跑通、总计9.781秒属于[历史反馈](verification_7.0.9/DEVICE_TIMING_USER_REPORT.json)，原图与设备hash未独立核验。
+适用版本：**7.0.12候选**，P1Linux/IQ **7.00.12**、System **9.00.12**，2026-10-12。本版源码新增Manual／手动白平衡，保留7.0.11冷启动JPEG回放与模式提示修复以及此前功能。静态、主机和完整源码构建的实际结果见[本版证据](verification_7.0.12/README.md)，对象数、hooks和安装物身份以[release.json](../tools/repro/release.json)为准。agent未连接相机，**尚无本版白平衡下游效果、真实保存、重启持久化或完整设备验收**。7.0.9用户报告24MP跑通、总计9.781秒属于[历史反馈](verification_7.0.9/DEVICE_TIMING_USER_REPORT.json)，原图与设备hash未独立核验。
+
+## 手动白平衡
+
+- 原Custom3枚举7显示为Manual／手动，当前WB图标显示K。LV左侧已有WB入口和IQ Settings各使用独立原厂菜单对象，共用草稿及后端；实际触屏布局、字形、图标和两处入口切换待设备确认。[功能说明](features/manual-white-balance.md)
+- Temperature／色温为2500–10000 K、100 K步进，Tint／色调为−30至+30、步进1。色调按原厂内部位移换算，不承诺与Capture One或其他品牌同值等效；逆转换只展示最接近的100 K／整数色调。后端可用但旧Custom3不可表示时提供5000 K／0未应用草稿，不将其当作当前WB。
+- 加减与长按只编辑草稿；Apply向原厂SettingsHandlers队列提交一次请求，Applying...／正在应用须等原厂队列设置事务完成。Applied／已应用只证明当前WB和Custom3在RAM中读回一致，没有原厂存储确认，不证明关机重启保存。应用失败不显示成功；回退无法核实时停止后续写入。
+- 写入前必须成功保留不可覆盖的首次私有快照，包含原模式、当前WB和Custom3。备份／身份／转换失败不写设置。真实UBIFS、断电及设备恢复未验收。设备测试前应另行导出XFSystem.set；回装旧固件不会自动恢复已改变的原厂WB设置，私有快照也不代表已验证的恢复功能。
+- 仅有有效原厂转换表的彩色传感器可用。Achromatic／单色、未知、退化或不可用表显示Unavailable／不可用，原厂WB控件保持；不能用通用色温转RGB公式替代原厂表。实际校准因子下的每次转换仍需通过数值门控。
+- 源码链路供LV、后续JPEG及新拍RAW的拍摄WB记录使用，主机替身未执行原厂AArch64算法或实际图像处理。两处入口、自动／预设／手动互切、Custom1/2保留、4K/24MP JPEG、Capture One读回、LV开关／放大、Black Ref、叠加／录像／Dual EXP及重启保存均待本版设备验收。已保存JPEG与历史RAW不由此入口改写；RAW像素、位深、Black Ref和校准保持原厂路径。
+
 ## JPEG 图像与存储
 
 - 菜单提供 **4K / 24MP**，质量100。4K保留原厂渲染、packer和保存；24MP为一次完整RAW的≤0.5小倍率处理，14204×10652输入目标5660×4245。本版24MP有界NEON提取byte1/2/3、mono行复制及完整consumer fence后无旋转描述符交换，不改变RAW解码、校准、Black Ref和native processing；旋转不走交换捷径。实际画质与速度待设备验证。[功能说明](features/jpeg-8k.md)
@@ -46,7 +56,7 @@
 
 ## 构建与恢复
 
-7.0.11两次完整源码构建各170对象／88 hooks、各7检查通过，逐对象/User/FWP一致；[源码构建](verification_7.0.11/SOURCE_BUILD.json)、[25组主机结果](verification_7.0.11/CURRENT_HOST_TESTS.json)和[安装物hash](../deploy/iq4_7.0.11/SHA256SUMS)绑定本版。57工具测试通过。同一macOS源码根的全新输出不代表独立克隆或Linux验证。构建仍需合法匹配原厂包，见[BUILD](../BUILD.md)。
+本版完整源码构建、正式主机和工具检查以[7.0.12验证](verification_7.0.12/README.md)中的实际收据为准；[release.json](../tools/repro/release.json)和[安装物hash](../deploy/iq4_7.0.12/SHA256SUMS)绑定产物。同一macOS源码根的全新输出不代表独立克隆或Linux验证，也不证明白平衡存储或相机图像。构建仍需合法匹配原厂包，见[BUILD](../BUILD.md)。
 
 正常启动后用原厂菜单回装，和修改后应用无法启动时独立恢复，是两种能力。本版回装未实机验证，底层升级标记的完整原始擦除块与独立失败恢复证据仍有缺口。构建和打包成功不能解除这一限制；不含大图试验的 7.0.2 基线及其正常回装路线见[安装与恢复](../deploy/iq4_7.0.2/README.md)。
 

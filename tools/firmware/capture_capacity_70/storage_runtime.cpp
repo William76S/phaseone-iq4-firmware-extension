@@ -22,6 +22,9 @@
 #include "../capture_mode_coupling_79/policy.h"
 #include <string.h>
 #include "capacity.h"
+#include "../jpeg_8k_80/size_settings.h"
+#include "../jpeg_8k_80/downsample.h"
+#include "../jpeg_8k_80/render.h"
 #include <stdlib.h>
 struct Binding {uintptr_t task,group[2],fs[2],power[2],ifm;uint32_t native_out,source,extra_out,sd_source;uintptr_t viewmodel;};
 static Binding binding;
@@ -31,7 +34,7 @@ extern "C" int iq4_capacity_storage_binding_70(uintptr_t*vm,uintptr_t*sd,uintptr
  *vm=binding.viewmodel;*sd=binding.group[0];*xqd=binding.group[1];return 1;
 }
 static uint64_t job_thread;
-static uint32_t source_card=11,format_choice,policy_generation=1,receipt_bound;
+static uint32_t source_card=11,format_choice,size_choice,policy_generation=1,receipt_bound;
 static uintptr_t native_sequence;
 static Iq4NewRawTicket55 raw_ticket;
 static Iq4NewRawPolicy55 job_policy;
@@ -100,7 +103,7 @@ static int scalar(uintptr_t p,uint32_t*out){uint32_t q;return rd(p,out,4)&&rd(p,
 static void put(uintptr_t p,uintptr_t v){memcpy((void*)p,&v,8);}
 static void put32(uintptr_t p,uint32_t v){memcpy((void*)p,&v,4);}
 static int replay_pins77();
-static int pins(){if(!replay_pins77())return 0;unsigned char data[64];for(const auto&p:StorageRouterPins55)for(size_t off=0;off<p.bytes;off+=sizeof data){size_t n=p.bytes-off;if(n>sizeof data)n=sizeof data;if(!rd(p.va+off,data,n)||memcmp(data,p.data+off,n))return 0;}for(const auto&p:StockHalfStockPins57)for(size_t off=0;off<p.bytes;off+=sizeof data){size_t n=p.bytes-off;if(n>sizeof data)n=sizeof data;if(!rd(p.va+off,data,n)||memcmp(data,p.data+off,n))return 0;}
+static int pins(){if(!replay_pins77())return 0;unsigned char data[64];for(const auto&p:StorageRouterPins55)for(size_t off=0;off<p.bytes;off+=sizeof data){size_t n=p.bytes-off;if(n>sizeof data)n=sizeof data;if(!rd(p.va+off,data,n)||!iq4_jpeg8k_normalize_pins_80(p.va+off,data,n)||memcmp(data,p.data+off,n))return 0;}for(const auto&p:StockHalfStockPins57)for(size_t off=0;off<p.bytes;off+=sizeof data){size_t n=p.bytes-off;if(n>sizeof data)n=sizeof data;if(!rd(p.va+off,data,n)||!iq4_jpeg8k_normalize_pins_80(p.va+off,data,n)||memcmp(data,p.data+off,n))return 0;}
 
 #ifndef IQ4_STOCK_JPEG_TEST
  uint32_t opcode;
@@ -290,18 +293,22 @@ extern "C" int iq4_stock_jpeg_size_set_01(uint32_t v){return v==1&&set_native(bi
 extern "C" int iq4_stock_jpeg_extended_size_get_02(uint32_t*out){
  if(!out||!iq4_stock_jpeg_bound_01())return 0;uint32_t native;
  if(!iq4_stock_jpeg_size_get_01(&native)||native!=1)return 0;
- *out=0;return 1;
+ *out=__atomic_load_n(&size_choice,__ATOMIC_ACQUIRE);return *out<=1;
 }
 extern "C" int iq4_stock_jpeg_extended_size_set_02(uint32_t choice){
- if(choice!=0||!iq4_stock_jpeg_bound_01()||!receipt_bound||
+ if(choice>1||!iq4_stock_jpeg_bound_01()||!receipt_bound||
     !capture_idle()||!iq4_new_raw_settings_enter_55())return 0;
  uint32_t zero=0;if(!__atomic_compare_exchange_n(&active,&zero,2,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){iq4_new_raw_settings_leave_55();return 0;}
  int ok=0;try{if(capture_idle()&&!iq4_new_raw_active_55()&&leases_clear()&&call(0x8e2590,binding.ifm)==0){
   call(0x5e7384,binding.group[0]+0x2a8,1);
-  ok=call(0x5e7350,binding.group[0]+0x2a8)==1;
-  if(ok)__atomic_add_fetch(&policy_generation,1,__ATOMIC_RELEASE);
+  const Iq4Jpeg8k80Settings setting={choice};
+  ok=call(0x5e7350,binding.group[0]+0x2a8)==1&&
+     iq4_jpeg8k80_settings_save_80(&setting)==IQ4_JPEG8K80_SETTINGS_OK;
+  if(ok){__atomic_store_n(&size_choice,choice,__ATOMIC_RELEASE);
+   __atomic_add_fetch(&policy_generation,1,__ATOMIC_RELEASE);}
  }}catch(...){__atomic_store_n(&held,1,__ATOMIC_RELEASE);}
- __atomic_store_n(&active,0,__ATOMIC_RELEASE);iq4_new_raw_settings_leave_55();return ok;
+ __atomic_store_n(&active,0,__ATOMIC_RELEASE);iq4_new_raw_settings_leave_55();
+ if(ok)iq4_capacity_ui_refresh_70();return ok;
 }
 
 extern "C" int iq4_stock_jpeg_quality_get_02(uint32_t*out){
@@ -396,8 +403,8 @@ static int receipt_policy(void*ctx,Iq4NewRawPolicy55*out){
  if(ctx!=&binding||!out||!bound||held||!viewmodel_shape())return 0;
  const uint32_t mode=(uint32_t)call(0x495448,binding.viewmodel+0x1d8);
  const uint32_t format=__atomic_load_n(&format_choice,__ATOMIC_ACQUIRE);
- const uint32_t size=0; /* The sole extension choice is stock 4K. */
- if(mode>5||format>2)return 0;
+ const uint32_t size=__atomic_load_n(&size_choice,__ATOMIC_ACQUIRE);
+ if(mode>5||format>2||size>1)return 0;
  *out={format,size,mode,0,0,__atomic_load_n(&policy_generation,__ATOMIC_ACQUIRE)};return 1;
 }
 static int receipt_catalog(void*ctx,uintptr_t node,uint32_t index,const char*base,uint32_t raw_mask,int after_cleanup){
@@ -472,6 +479,13 @@ extern "C" void iq4_stock_jpeg_ctor_01(uintptr_t task,uintptr_t sd,uintptr_t ifm
   Iq4Storage55Settings cfg={0,65,1};int state=iq4_storage55_settings_load_01(&cfg);
   if(state==IQ4_STORAGE55_SETTINGS_ABSENT){uint32_t original=(uint32_t)call(0x5e8c20,sd+0xe8);if(original>2)return;cfg.mode=original?2:0;}
   else if(state!=IQ4_STORAGE55_SETTINGS_OK)return;
+  /* A missing/corrupt size record retains working 4K. Foreign records are
+   * never overwritten by the checked size setter. No retired Half settings
+   * are read, migrated or used as an input to the RAW pipeline. */
+  Iq4Jpeg8k80Settings size_setting={0};
+  if(iq4_jpeg8k80_settings_load_80(&size_setting)==IQ4_JPEG8K80_SETTINGS_OK)
+   size_choice=size_setting.choice;
+  else size_choice=0;
   /* Cold JPEG-only can bind its true gallery only after our actual card
    * clients and receipt provider exist. Keep factory RAW storage available
    * while that finite bind runs; never rewrite the saved format on refusal. */
@@ -497,7 +511,7 @@ class Job {bool installed,returned;public:
   uintptr_t photo;char base[33]={};if(!catalog_photo(index,&photo,base))return false;job_node=photo;job_index=(uint32_t)index;
   const bool captured=iq4_new_raw_policy_55(photo,(uint32_t)index,&job_policy)==1;
   if(!captured&&!receipt_policy(&binding,&job_policy))return false;
-  const uint32_t format=job_policy.format;if(!format||job_policy.size!=0)return false;
+  const uint32_t format=job_policy.format;if(!format||job_policy.size>1)return false;
   if(format==1&&!archive_allows_only()){failure(IQ4_JPEG_FAILURE_ARCHIVE55,2);return false;}
   const uint32_t sd_mode=job_policy.sd_mode;
   uint32_t present=0;for(unsigned i=0;i<2;++i){uintptr_t flag=call(0x41497c,binding.group[i]+0x468);if(flag>1)return false;present|=(uint32_t)flag<<i;}
@@ -508,7 +522,7 @@ class Job {bool installed,returned;public:
   if(captured){const uint32_t native_jpeg_mask=((job_plan.jpeg_mask&1)?4u:0u)|((job_plan.jpeg_mask&2)?2u:0u);
    const int acquired=iq4_new_raw_acquire_55(photo,(uint32_t)index,&job_policy,raw_flags,native_jpeg_mask,&raw_ticket);
    if(format==1&&acquired!=1)return false;
-   /* Only this positively owned NEW ordinary 4K capture may feed the pair.
+   /* Only this positively owned NEW ordinary capture may feed the pair.
     * Manual All/replay fallback and unacquired Both jobs remain stock-only. */
    if(original_pc==0x8e17c8&&acquired==1&&raw_ticket.serial){
     derived74={};derived74.capture.node=photo;derived74.capture.index=(uint32_t)index;
@@ -541,7 +555,14 @@ static int retire_raw_ticket(int result,int allow_delete){
 static int job(uintptr_t pc,uintptr_t task,int index){
  if(!__atomic_load_n(&bound,__ATOMIC_ACQUIRE))return (int)call(pc,task,(uintptr_t)index);
  Job scope;if(!scope.start(task,index,pc)){if(own_job()&&job_node&&!held)(void)failed_pending_retire();scope.finish();return 3;}
- try{int r=(int)call(pc,task,(uintptr_t)index);
+ bool rendering8k=false;
+ try{int r;
+  if(job_policy.size==1){
+   r=pc==0x8e17c8?(int)iq4_jpeg8k_begin_80(task,binding.ifm,(uint32_t)index,job_node):IQ4_JPEG_FAILURE_8K_SOURCE55;
+   if(!r){rendering8k=true;r=(int)call(pc,task,(uintptr_t)index);
+    r=(int)iq4_jpeg8k_end_80((uint32_t)r);rendering8k=false;}
+   if(r>=IQ4_JPEG_FAILURE_8K_SOURCE55&&r<=IQ4_JPEG_FAILURE_8K_RENDER55)failure((uint32_t)r,0);
+  }else r=(int)call(pc,task,(uintptr_t)index);
   /* 8e1940/8e1954: native IFM try-lock/render wait can return7 before
    * encode_write. Preserve its pending256 work and admitted RAW receipt:
    * the original dispatcher retries, then its 600ms timer wraps to index0.
@@ -557,7 +578,8 @@ static int job(uintptr_t pc,uintptr_t task,int index){
   r=retire_raw_ticket(r,1);if(r>=2){if(held)failure(IQ4_JPEG_FAILURE_HOLD55,0);
    else if(!failed_pending_retire())failure(IQ4_JPEG_FAILURE_PENDING55,0);}
   derived_finish74(r==0&&!held&&!raw_ticket.serial&&leases_clear());scope.finish();return r;}
- catch(...){try{(void)retire_raw_ticket(5,0);}catch(...){__atomic_store_n(&held,1,__ATOMIC_RELEASE);}throw;}
+ catch(...){try{if(rendering8k){(void)iq4_jpeg8k_end_80(8);failure(IQ4_JPEG_FAILURE_8K_RENDER55,0);}
+  (void)retire_raw_ticket(5,0);}catch(...){__atomic_store_n(&held,1,__ATOMIC_RELEASE);}throw;}
 }
 extern "C" int iq4_stock_jpeg_thumbnail_01(uintptr_t task,int index){return job(0x8e1264,task,index);}
 extern "C" int iq4_stock_jpeg_4k_01(uintptr_t task,int index){return job(0x8e17c8,task,index);}
@@ -580,27 +602,42 @@ static int derived_guard74(){
    call(0x41497c,binding.group[i]+0x468)==1;
  }catch(...){derived74.outcome.unknown=1;__atomic_store_n(&derived_hold74,1,__ATOMIC_RELEASE);return 0;}
 }
-static int derived_request_valid74(const Iq4DeDerived74&d,const void*original,uint32_t w,uint32_t h){
+static int derived_request_valid74(const Iq4DeDerived74&d,const void*original,
+ uint32_t original_w,uint32_t original_h,uint32_t w,uint32_t h){
  if(!d.rgb||d.rgb==original||!w||!h||w>4096||h>4096||d.width!=w||d.height!=h||
     d.stride!=w*3||d.bytes!=(size_t)d.stride*h||d.base[0]!='D'||d.base[1]!='E'||d.base[8])return 0;
  for(unsigned n=2;n<8;++n)if(!((d.base[n]>='0'&&d.base[n]<='9')||
     (d.base[n]>='A'&&d.base[n]<='Z')))return 0;
  const uintptr_t p=(uintptr_t)d.rgb,q=(uintptr_t)original;const size_t n=d.bytes;
- if(p>UINTPTR_MAX-n||q>UINTPTR_MAX-n||(p<q+n&&q<p+n)||
+ const uint64_t original_bytes=(uint64_t)original_w*original_h*3;
+ if(p>UINTPTR_MAX-n||q>UINTPTR_MAX-original_bytes||
+    (p<q+original_bytes&&q<p+n)||
     !strcmp(d.base,derived74.capture.base))return 0;
  return 1;
 }
 static void derived_prepare74(uintptr_t encoder,uintptr_t fn,const void*rgb,uint32_t w,uint32_t h){
  if(!derived74.active||derived74.observed)return;derived74.observed=1;
- try{Iq4DeDerived74 request={};
-  const int requested=iq4_de_capture_rgb_worker_74(&derived74.capture,rgb,w,h,&request);
+ /* Composite output remains 4K. A temporary reduced RGB input is copied
+  * or mixed by the existing core before this scope releases it. It cannot
+  * replace or modify the ordinary 8K encode input, RAW pixels or metadata. */
+ struct ReducedInput80 {uint8_t*data;ReducedInput80():data(nullptr){}
+  ~ReducedInput80(){free(data);}} reduced;
+ try{Iq4DeDerived74 request={};uint32_t cw=w,ch=h;const void*input=rgb;
+  if(w>3840||h>3840){size_t bytes=0;
+   if(!iq4_jpeg8k80_half_shape_80(w,h,&cw,&ch,&bytes))return;
+   reduced.data=(uint8_t*)derived_allocate74(bytes);if(!reduced.data)return;
+   if(!iq4_jpeg8k80_half_rgb_80((const uint8_t*)rgb,(size_t)w*h*3,w,h,
+                               reduced.data,bytes))return;
+   input=reduced.data;
+  }
+  const int requested=iq4_de_capture_rgb_worker_74(&derived74.capture,input,cw,ch,&request);
   if(requested!=1)return;derived74.outcome.requested=1;
   if(__atomic_load_n(&derived_hold74,__ATOMIC_ACQUIRE)){derived74.outcome.unknown=1;return;}
-  if(!derived_request_valid74(request,rgb,w,h)||!derived_guard74())return;
+  if(request.rgb==input||!derived_request_valid74(request,rgb,w,h,cw,ch)||!derived_guard74())return;
   /* The exact native encoder accepts a caller output/capacity. Keep the
    * ordinary task+1f8 JPEG intact while encoding one optional second output. */
   derived74.jpeg=(uint8_t*)derived_allocate74(104857600u);if(!derived74.jpeg)return;
-  const int count=(int)call(fn,encoder,(uintptr_t)request.rgb,w,h,100,
+  const int count=(int)call(fn,encoder,(uintptr_t)request.rgb,cw,ch,100,
                             (uintptr_t)derived74.jpeg,104857600u);
   if(count<4||count>104857600||derived74.jpeg[0]!=0xff||derived74.jpeg[1]!=0xd8||
      derived74.jpeg[count-2]!=0xff||derived74.jpeg[count-1]!=0xd9)return;
@@ -679,6 +716,9 @@ extern "C" int iq4_stock_jpeg_encode_write_01(uintptr_t task,const char*base,con
  if(!__atomic_load_n(&bound,__ATOMIC_ACQUIRE))return(int)call(0x8e1d70,task,(uintptr_t)base,(uintptr_t)rgb,w,h);
  if(own_job())job_rgb_seen=1;
  if(task!=binding.task||!base||!rgb||!w||!h||w>7680||h>7680||!write_guard())return 0;
+ /* Never publish a smaller stock render under an 8K selection. The new
+  * renderer also proves complete tile coverage before supplying this view. */
+ if(job_policy.size==1&&(w>h?w:h)!=7680){failure(IQ4_JPEG_FAILURE_8K_RENDER55,0);return 0;}
  if(derived74.ready){derived74.ready=0;
   try{derived74.active=iq4_de_capture_begin_worker_74(&derived74.capture)==1;}
   catch(...){__atomic_store_n(&derived_hold74,1,__ATOMIC_RELEASE);}

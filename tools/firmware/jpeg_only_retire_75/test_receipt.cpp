@@ -57,7 +57,8 @@ int main(){
  // before original enqueue; no new acquisition, format change or deletion.
  for(unsigned fmt=0;fmt<3;++fmt){init();requested.format=fmt;requested.size=0;unsigned before=enqueues;capture(2);
   assert(enqueues==before+1&&de_submits==1&&de_policies==1&&policyAtEnqueue==1&&policyCalls==1&&de_expected==(fmt?1u:0u));cleanup();}
- init();requested.format=2;requested.size=1;capture(2);assert(de_policies==1&&!de_expected&&policyCalls==1&&iq4_new_raw_active_55()==1);cleanup();
+ init();requested.format=2;requested.size=1;capture(2);assert(de_policies==1&&de_expected&&policyCalls==1&&iq4_new_raw_active_55()==1);cleanup();
+ init();requested.format=2;requested.size=2;capture(2);assert(de_policies==1&&!de_expected&&policyCalls==1&&!iq4_new_raw_active_55());cleanup();
  init();requested.size=0;policyReturn=0;capture(2);assert(de_policies==1&&!de_expected&&policyCalls==1&&!iq4_new_raw_active_55());cleanup();
  init();requested.size=0;policyThrows=1;capture(2);assert(de_policies==1&&!de_expected&&policyCalls==1&&!iq4_new_raw_active_55());cleanup();
  init();requested.size=0;requested.generation=0;capture(2);assert(de_policies==1&&!de_expected&&policyCalls==1&&!iq4_new_raw_active_55());cleanup();

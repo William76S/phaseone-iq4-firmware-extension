@@ -4,9 +4,9 @@
   "features": [
     {
       "id": "jpeg",
-      "title": "4K JPEG, storage routing and replay",
+      "title": "4K JPEG, 8K candidate, storage routing and replay",
       "scope": "production",
-      "summary": "Reuse the original 4K renderer, publish JPEGs and recover their replay registration; retire exact ordinary RAW only after required JPEG publication succeeds.",
+      "summary": "Preserve the original 4K renderer; selected 8K uses native full-RAW ROI tiles with owned buffers and completion fences. Publish required card JPEGs before retiring exact ordinary RAW.",
       "sources": [
         "tools/firmware/capture_capacity_70/storage_runtime.cpp",
         "tools/firmware/f3_stock_jpeg_xqd_01/publish.c",
@@ -27,12 +27,20 @@
         "tools/firmware/stock_jpeg_decode_55_memory/decode.c",
         "tools/firmware/stock_jpeg_decode_55_memory/file.c",
         "tools/firmware/jpeg_pair_delete_61/pair.cpp",
-        "tools/firmware/jpeg_pair_delete_61/wrappers.S"
+        "tools/firmware/jpeg_pair_delete_61/wrappers.S",
+        "tools/firmware/jpeg_8k_80/render.cpp",
+        "tools/firmware/jpeg_8k_80/size_settings.c",
+        "tools/firmware/jpeg_8k_80/downsample.c"
       ],
       "headers": [
         "tools/firmware/stock_storage_router_55/plan.h",
         "tools/firmware/stock_jpeg_gallery_55/gallery.h",
-        "tools/firmware/jpeg_pair_delete_61/pair.h"
+        "tools/firmware/jpeg_pair_delete_61/pair.h",
+        "tools/firmware/jpeg_8k_80/render.h",
+        "tools/firmware/jpeg_8k_80/geometry.h",
+        "tools/firmware/jpeg_8k_80/size_settings.h",
+        "tools/firmware/jpeg_8k_80/downsample.h",
+        "tools/firmware/jpeg_8k_80/render_pins.h"
       ],
       "tests": [
         "tools/firmware/stock_storage_router_55/test_plan.c",
@@ -43,22 +51,30 @@
         "tools/firmware/double_exposure_replay_native_77/test_runtime.cpp",
         "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
         "tools/firmware/raw_safety_70/test_black_ref.cpp",
-        "tools/firmware/jpeg_pair_delete_61/test_pair.cpp"
+        "tools/firmware/jpeg_pair_delete_61/test_pair.cpp",
+        "tools/firmware/jpeg_8k_80/test_size_settings.c",
+        "tools/firmware/jpeg_8k_80/test_menu.c",
+        "tools/firmware/jpeg_8k_80/test_downsample.c",
+        "tools/firmware/jpeg_8k_80/test_replay_decode.c",
+        "tools/firmware/jpeg_8k_80/test_render.cpp"
       ],
       "symbol_prefixes": [
         "iq4_stock_jpeg_",
         "iq4_stock_storage_",
         "iq4_new_raw_",
         "iq4_jpeg_pair_",
-        "iq4_jpeg_only_"
+        "iq4_jpeg_only_",
+        "iq4_jpeg8k_",
+        "iq4_jpeg8k80_"
       ],
       "host_commands": [
         "python3 tests/run_current.py"
       ],
       "limitations": [
-        "Only the original 4K JPEG path is provided; larger JPEG and no-card Capture One JPEG are unimplemented.",
+        "8K (long edge 7680) is a hardware-unaccepted candidate for cached full-resolution RAW; Sensor+ is never enlarged and the unproven file-loader branch is refused. No-card Capture One JPEG remains unimplemented.",
         "Cold replay recovery scans the current native photo directory, with bounded candidates and batches; large libraries and busy cards may be delayed.",
-        "Host mocks do not establish actual card, cold-start, Black Ref or RAW dynamic-range acceptance."
+        "Host mocks do not establish actual card, cold-start, Black Ref or RAW dynamic-range acceptance.",
+        "Composite two-photo JPEG remains 4K. Complete a pair without switching JPEG size; source/render failures preserve RAW."
       ]
     },
     {

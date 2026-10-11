@@ -8,10 +8,11 @@
 #include "../stock_storage_router_55/status.h"
 #include <string.h>
 extern uint32_t iq4_extensions_installation_stage_02(void);
-static void *size_menu,*size_items[1],*quality_item,*status_item,*saved_original;
+enum { SIZE_CHOICES=2 };
+static void *size_menu,*size_items[SIZE_CHOICES],*quality_item,*status_item,*saved_original;
 static uintptr_t saved_parent,queue,manager,menu_table[24],item_table[22];
 static unsigned building,held;
-static const char *const labels[1]={"4K"};
+static const char *const labels[SIZE_CHOICES]={"4K","8K"};
 
 static int rd(uintptr_t p,void *out,size_t n) {
     return p>=4096&&n&&n<=4096&&p<=UINTPTR_MAX-n&&
@@ -37,8 +38,8 @@ static void put(void *p,size_t offset,uintptr_t value) {
 }
 static char *text(char *b,int32_t n,const char *s) { return iq4_l10n_copy_70(b,n,s); }
 static unsigned index_of(void *p) {
-    for(unsigned i=0;i<1;++i)if(p&&p==size_items[i])return i;
-    return 1;
+    for(unsigned i=0;i<SIZE_CHOICES;++i)if(p&&p==size_items[i])return i;
+    return SIZE_CHOICES;
 }
 static int on_ui(void) {
     uintptr_t q,v,m,back;
@@ -52,12 +53,12 @@ static char *menu_name(void *p,char *b,int32_t n) {
 static char *menu_value(void *p,char *b,int32_t n) {
     uint32_t choice;
     return text(b,n,p==size_menu&&iq4_stock_jpeg_extended_size_get_02(&choice)&&
-        choice<1?labels[choice]:"");
+        choice<SIZE_CHOICES?labels[choice]:"");
 }
 static char *item_name(void *p,char *b,int32_t n) {
     if(p&&p==quality_item)return text(b,n,"JPEG Quality");
     if(p&&p==status_item)return text(b,n,"JPEG Status");
-    unsigned i=index_of(p);return text(b,n,i<1?labels[i]:"");
+    unsigned i=index_of(p);return text(b,n,i<SIZE_CHOICES?labels[i]:"");
 }
 static char *item_value(void *p,char *b,int32_t n) {
     if(p&&p==status_item){uint32_t stage,detail;
@@ -69,6 +70,9 @@ static char *item_value(void *p,char *b,int32_t n) {
         case IQ4_JPEG_FAILURE_HOLD55:message="Saving held";break;
         case IQ4_JPEG_FAILURE_PENDING55:message="Pending cleanup failed";break;
         case IQ4_JPEG_FAILURE_ARCHIVE55:message="Backup All active";break;
+        case IQ4_JPEG_FAILURE_8K_SOURCE55:message="8K source unsupported";break;
+        case IQ4_JPEG_FAILURE_8K_RESOURCE55:message="8K buffer unavailable";break;
+        case IQ4_JPEG_FAILURE_8K_RENDER55:message="8K render failed";break;
         default:message="JPEG failed";break;
         }
         return text(b,n,message);
@@ -81,12 +85,12 @@ static char *item_value(void *p,char *b,int32_t n) {
         return text(b,n,forward);
     }
     unsigned i=index_of(p);uint32_t choice;
-    return text(b,n,i<1&&iq4_stock_jpeg_extended_size_get_02(&choice)&&
+    return text(b,n,i<SIZE_CHOICES&&iq4_stock_jpeg_extended_size_get_02(&choice)&&
         choice==i?"Selected":"");
 }
 static uint32_t activate(void *p) {
     unsigned i=index_of(p);
-    if(i>=1||held||!on_ui())return 0;
+    if(i>=SIZE_CHOICES||held||!on_ui())return 0;
     /* Core owns busy/admission and the sole nativeSize=1 choice. A rejection stays in this menu and never publishes a fake value. */
     return iq4_stock_jpeg_extended_size_set_02(i)==1?1u:0u;
 }
@@ -120,10 +124,10 @@ void *iq4_stock_jpeg_size_child_02(void *root,void *original,uintptr_t pc) {
     item_table[12]=(uintptr_t)activate;
     if(!construct(&size_menu,0x118,0x4e5744,menu_table))goto fail;
     iq4_l10n_title_bind_70(size_menu,IQ4_L10N_JPEG_SIZE70);
-    for(unsigned i=0;i<1;++i)if(!construct(size_items+i,0x38,0x4e9d30,item_table))goto fail;
+    for(unsigned i=0;i<SIZE_CHOICES;++i)if(!construct(size_items+i,0x38,0x4e9d30,item_table))goto fail;
     if(!construct(&quality_item,0x38,0x4e9d30,item_table))goto fail;
     if(!construct(&status_item,0x38,0x4e9d30,item_table))goto fail;
-    for(unsigned i=0;i<1;++i)if(!iq4_f4_menu_append_03(size_menu,size_items[i]))goto fail;
+    for(unsigned i=0;i<SIZE_CHOICES;++i)if(!iq4_f4_menu_append_03(size_menu,size_items[i]))goto fail;
     if(!iq4_f4_menu_append_03(size_menu,quality_item))goto fail;
     if(!iq4_f4_menu_append_03(size_menu,status_item))goto fail;
     saved_parent=parent;saved_original=original;building=0;return size_menu;

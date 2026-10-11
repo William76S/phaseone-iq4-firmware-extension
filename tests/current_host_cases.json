@@ -275,10 +275,23 @@
       ],
       [
         "legacy_mode_gate"
+      ],
+      [
+        "8k_source_only"
+      ],
+      [
+        "8k_source_both"
+      ],
+      [
+        "size_save_fail"
+      ],
+      [
+        "size_busy"
       ]
     ],
     "c_sources": [
-      "tools/firmware/stock_storage_router_55/plan.c"
+      "tools/firmware/stock_storage_router_55/plan.c",
+      "tools/firmware/jpeg_8k_80/downsample.c"
     ]
   },
   {
@@ -338,6 +351,74 @@
     ],
     "c_sources": [
       "tools/firmware/stock_storage_router_55/plan.c"
+    ]
+  },
+  {
+    "name": "jpeg_8k_size_settings",
+    "cxx": false,
+    "defines": [
+      "-DIQ4_JPEG8K80_SETTINGS_HOST"
+    ],
+    "sources": [
+      "tools/firmware/jpeg_8k_80/size_settings.c",
+      "tools/firmware/jpeg_8k_80/test_size_settings.c"
+    ]
+  },
+  {
+    "name": "jpeg_8k_menu",
+    "cxx": false,
+    "defines": [
+      "-DIQ4_L10N_HOST"
+    ],
+    "sources": [
+      "tools/firmware/localization_70/jpeg_menu.c",
+      "tools/firmware/localization_70/localization.c",
+      "tools/firmware/jpeg_8k_80/test_menu.c"
+    ],
+    "runs": [
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin"
+      ]
+    ]
+  },
+  {
+    "name": "capacity_runtime",
+    "cxx": true,
+    "defines": [
+      "-DIQ4_CAPACITY_HOST70"
+    ],
+    "sources": [
+      "tools/firmware/capture_capacity_70/runtime.cpp",
+      "tools/firmware/capture_capacity_70/test_runtime.cpp"
+    ],
+    "c_sources": [
+      "tools/firmware/capture_capacity_70/capacity.c",
+      "tools/firmware/stock_storage_router_55/plan.c"
+    ],
+    "runs": [
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin"
+      ]
+    ]
+  },
+  {
+    "name": "jpeg_8k_composite_downsample",
+    "cxx": false,
+    "defines": [],
+    "sources": [
+      "tools/firmware/jpeg_8k_80/downsample.c",
+      "tools/firmware/jpeg_8k_80/test_downsample.c"
+    ]
+  },
+  {
+    "name": "jpeg_8k_render",
+    "cxx": true,
+    "defines": [
+      "-DIQ4_JPEG8K_HOST80"
+    ],
+    "sources": [
+      "tools/firmware/jpeg_8k_80/render.cpp",
+      "tools/firmware/jpeg_8k_80/test_render.cpp"
     ]
   }
 ]

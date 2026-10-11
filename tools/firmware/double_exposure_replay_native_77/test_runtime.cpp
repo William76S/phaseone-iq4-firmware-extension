@@ -8,6 +8,9 @@
 #include "../double_exposure_74/core.h"
 #include "../double_exposure_gallery_77/gallery.h"
 #include "../stock_storage_router_55/gallery_lease.h"
+#include "../jpeg_8k_80/size_settings.h"
+#include "../jpeg_8k_80/render.h"
+#include "../jpeg_4k_rollback_61/size.h"
 extern "C" uintptr_t iq4_de_replay_wait_77(uintptr_t,uint32_t);
 #include <assert.h>
 #include <stdio.h>
@@ -31,6 +34,7 @@ static Iq4Storage55Settings format_saved={2,65,1};static Iq4DeCapture74 current_
 static uint8_t source_rgb[8*6*3],extra_rgb[8*6*3];
 static const char*scenario;static unsigned cycle=1;
 static unsigned format_allowed_calls,raw_dialog_active,capture_busy;
+static uint32_t extension_size,render_begin_calls,render_end_calls;
 static bool is(const char*s){return !strcmp(scenario,s)||(!strcmp(scenario,"repeat_unknown")&&!strcmp(s,"derived_unknown"));}
 static uintptr_t alloc(size_t n){void*p=calloc(1,n);assert(p);ranges.push_back({(uintptr_t)p,n});return(uintptr_t)p;}
 static void put(uintptr_t p,uintptr_t v,size_t n=8){memcpy((void*)p,&v,n);}static uintptr_t get(uintptr_t p,size_t n=8){uintptr_t v=0;memcpy(&v,(void*)p,n);return v;}
@@ -53,9 +57,17 @@ extern "C" int iq4_stock_jpeg_publish_01(const char*root,const char*name,const v
 }
 extern "C" Iq4Storage55SettingsResult iq4_storage55_settings_load_01(Iq4Storage55Settings*out){*out=format_saved;return IQ4_STORAGE55_SETTINGS_OK;}
 extern "C" Iq4Storage55SettingsResult iq4_storage55_settings_save_01(const Iq4Storage55Settings*in){format_saved=*in;return IQ4_STORAGE55_SETTINGS_OK;}
+extern "C" Iq4Jpeg8k80SettingsResult iq4_jpeg8k80_settings_load_80(Iq4Jpeg8k80Settings*out){out->choice=extension_size;return IQ4_JPEG8K80_SETTINGS_OK;}
+extern "C" Iq4Jpeg8k80SettingsResult iq4_jpeg8k80_settings_save_80(const Iq4Jpeg8k80Settings*value){if(is("size_save_fail"))return IQ4_JPEG8K80_SETTINGS_IO;extension_size=value->choice;return IQ4_JPEG8K80_SETTINGS_OK;}
+extern "C" int iq4_jpeg8k_normalize_pins_80(uintptr_t,void*,size_t){return 1;}
+extern "C" uint32_t iq4_jpeg8k_begin_80(uintptr_t t,uintptr_t i,uint32_t index,uintptr_t n){assert(t==task&&i==ifm&&index==1&&n==node);++render_begin_calls;
+ assert(!get(power[0]+0x17c,4)&&!get(power[1]+0x17c,4));cleanup_done=1;return IQ4_JPEG_FAILURE_8K_SOURCE55;}
+extern "C" uint32_t iq4_jpeg8k_end_80(uint32_t result){++render_end_calls;return result;}
+extern "C" uint32_t iq4_jpeg8k_failure_80(void){return 0;}
 extern "C" int iq4_stock_storage_normalize_sd_55(uintptr_t,uintptr_t,uintptr_t){return 1;}
 extern "C" int iq4_capture_format_allowed_79(uint32_t format){++format_allowed_calls;return format!=1||!raw_dialog_active;}
 extern "C" void iq4_capacity_observe_jpeg_70(uint32_t bytes){assert(bytes==24&&ordinary_publishes);}
+extern "C" void iq4_capacity_ui_refresh_70(void){}
 extern "C" unsigned iq4_de_replay_test_video_77(){return video_mode;}
 extern "C" unsigned iq4_de_gallery_pending_77(){return replay_pending;}
 extern "C" unsigned iq4_stock_jpeg_gallery_cold_pending_55(){return cold_pending;}
@@ -83,7 +95,7 @@ extern "C" int iq4_new_raw_settings_enter_55(){return !receipt_active;}
 extern "C" void iq4_new_raw_settings_leave_55(){}
 extern "C" int iq4_new_raw_backup_suppressed_55(uintptr_t,uint32_t){return 1;}
 extern "C" uint32_t iq4_new_raw_active_55(){return receipt_active;}
-extern "C" int iq4_new_raw_policy_55(uintptr_t n,uint32_t index,Iq4NewRawPolicy55*out){assert(n==node&&index==1);*out={format_saved.mode,0,sd_mode,0,0,1};return !is("manual_all");}
+extern "C" int iq4_new_raw_policy_55(uintptr_t n,uint32_t index,Iq4NewRawPolicy55*out){assert(n==node&&index==1);*out={format_saved.mode,extension_size,sd_mode,0,0,1};return !is("manual_all");}
 extern "C" int iq4_new_raw_acquire_55(uintptr_t n,uint32_t index,const Iq4NewRawPolicy55*p,uint32_t raw,uint32_t jpeg,Iq4NewRawTicket55*t){assert(n==node&&index==1&&raw==catalog_flags&&p->format==format_saved.mode&&(jpeg&6)&&receipt_state!=2);if(is("unacquired"))return 0;t->serial=8+cycle;receipt_active=1;receipt_state=2;return 1;}
 extern "C" int iq4_new_raw_retry_55(Iq4NewRawTicket55 t){
  assert(t.serial==8+cycle&&receipt_active&&cleanup_done&&!reported_mask&&!ordinary_encodes&&!begin_calls&&!end_calls);
@@ -183,11 +195,30 @@ static void setup(){
  put(viewmodel+0x1c8,group[0]+8);put(viewmodel+0x2b8,group[0]+0xe8);put(viewmodel+0x2c8,group[0]+0x1c8);
  if(is("sd_only")||is("replay_busy_sd_only")){present[0]=1;present[1]=0;catalog_flags=4;sd_mode=5;}
  if(is("archive")||is("archive_derived_unknown")||is("replay_busy_archive")){present[0]=present[1]=1;catalog_flags=6;sd_mode=4;}
- if(is("jpeg_only")||is("replay_busy_only")||is("replay_retry_refused")||is("replay_identity_changed")||is("replay_cleanup_busy")||is("replay_native8"))format_saved.mode=1;
+ if(is("8k_source_only")||is("jpeg_only")||is("replay_busy_only")||is("replay_retry_refused")||is("replay_identity_changed")||is("replay_cleanup_busy")||is("replay_native8"))format_saved.mode=1;
+ if(is("8k_source_only")||is("8k_source_both"))extension_size=1;
  if(!present[0])put(power[0]+0x178,1,1);
  iq4_stock_jpeg_ctor_01(task,group[0],ifm,power[0],power[1],fs[0],sp);assert(iq4_stock_jpeg_bound_01());
 }
 int main(int argc,char**argv){assert(argc==2);scenario=argv[1];setup();
+ if(is("8k_source_only")||is("8k_source_both")){
+  pending=1;const int result=iq4_stock_jpeg_4k_01(task,1);
+  uint32_t stage=0,detail=0;assert(iq4_stock_jpeg_last_failure_55(&stage,&detail));
+  assert(result!=0&&stage==IQ4_JPEG_FAILURE_8K_SOURCE55&&render_begin_calls==1&&!render_end_calls);
+  assert(!ordinary_encodes&&!ordinary_publishes&&!derived_encodes&&!derived_publishes&&!receipt_retries);
+  assert(!ended_ok&&receipt_retired==1&&!receipt_active&&pending_clears==1&&!pending&&iq4_stock_jpeg_bound_01());
+  puts("PASS rejected 8K source: no smaller JPEG/native render fallback, RAW retained, receipt and exact pending retired, backend usable");
+  for(auto r:ranges)free((void*)r.a);return 0;
+ }
+ if(is("size_save_fail")||is("size_busy")){
+  uint32_t selected=99;assert(iq4_stock_jpeg_extended_size_get_02(&selected)&&selected==0);
+  if(is("size_busy"))pending=1;
+  assert(!iq4_stock_jpeg_extended_size_set_02(1));
+  assert(iq4_stock_jpeg_extended_size_get_02(&selected)&&selected==0&&extension_size==0&&size_mode==1);
+  assert(!pending_clears&&!render_begin_calls&&!ordinary_encodes);
+  puts("PASS size change refused under pending capture or save failure; current 4K and native enum retained");
+  for(auto r:ranges)free((void*)r.a);return 0;
+ }
  if(is("legacy_mode_gate")){
   const unsigned req=requests,rel=releases;
   assert(!iq4_stock_jpeg_mode_set_01(0)&&mode==1&&format_saved.mode==2);

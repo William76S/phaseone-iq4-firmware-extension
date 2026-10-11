@@ -137,9 +137,9 @@ extern "C" void iq4_new_raw_enqueue_55(void*pool,void*node,void*cm){uint64_t cre
    const bool ordinary=classify(uintptr_t(cm),uintptr_t(pool),uintptr_t(node),id);
    if(ordinary){de_admitted=true;de_number=id.number;}
    if(ordinary&&ops.policy(ops.context,&p)==1&&policyValid(p)&&nextSerial!=UINT64_MAX){for(auto&e:entries)if(!e.state){e.serial=++nextSerial;e.epoch=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE);e.state=1;e.id=id;e.policy=p;created=e.serial;__atomic_add_fetch(&active,1,__ATOMIC_RELEASE);break;}}
-   /* created proves the unchanged original policy/admission condition. A
-    * successful real 4K receipt is expected; no current-UI guess or reread. */
-   if(created&&p.size==0)de_jpeg_expected=1;
+   /* The ordinary receipt freezes 4K/8K selection. 8K supplies a separate
+    * reduced 4K RGB input to the composite; the RAW source is untouched. */
+   if(created&&p.size<=1)de_jpeg_expected=1;
   }catch(...){/* Extension admission failure must not suppress native capture. */}
   leave();
  }

@@ -1,0 +1,44 @@
+#ifndef IQ4_JPEG8K80_RENDER_H
+#define IQ4_JPEG8K80_RENDER_H
+#include <stddef.h>
+#include <stdint.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+/* Called only by the ordinary JPEG storage owner for a selected 8K job.
+ * Success is 0. Failures are SOURCE55(9), RESOURCE55(10), RENDER55(11).
+ * RAW/index/node identity must already belong to the current receipt. */
+uint32_t iq4_jpeg8k_begin_80(uintptr_t task, uintptr_t ifm,
+                          uint32_t index, uintptr_t node);
+/* Must run on the same owner after native 8e17c8 returns or throws.
+ * Returns the recorded 8K failure, or the supplied native result.
+ * A late writer may retain one bounded tile allocation until its exact
+ * completion fence, but holds no card request, IFM lock, or JPEG pending bit. */
+uint32_t iq4_jpeg8k_end_80(uint32_t native_result);
+uint32_t iq4_jpeg8k_failure_80(void);
+/* Normalize ONLY exact installed BLs owned by this module, for existing
+ * original-byte runtime pins. Unknown modifications fail closed. */
+int iq4_jpeg8k_normalize_pins_80(uintptr_t va, void *bytes, size_t size);
+uintptr_t iq4_jpeg8k_borrow_80(uintptr_t ifm);
+void iq4_jpeg8k_dispatch_80(uintptr_t property, int32_t index);
+void iq4_jpeg8k_load_80(uintptr_t manager, int32_t index,
+                      uintptr_t rgb, uint32_t capacity, uintptr_t mono);
+const float *iq4_jpeg8k_scale_80(const float *value,
+                               const float *minimum, const float *maximum);
+void iq4_jpeg8k_submit_80(uintptr_t property, uintptr_t request);
+struct Iq4Jpeg8kRequest80 { uint64_t words[16]; };
+/* Native 490098 uses AArch64 x8 for this 128-byte return value. */
+struct Iq4Jpeg8kRequest80 iq4_jpeg8k_request_80(uintptr_t property);
+int iq4_jpeg8k_pixels_80(uintptr_t renderer, uintptr_t metadata,
+                       uintptr_t rgba, uintptr_t mono, uintptr_t settings,
+                       uintptr_t color, uintptr_t abort_flag);
+void iq4_jpeg8k_publish_80(uintptr_t property, uintptr_t request);
+void iq4_jpeg8k_consume_80(uintptr_t thread);
+void iq4_jpeg8k_memdest_80(uintptr_t compress, uintptr_t buffer_pointer,
+                         uintptr_t capacity_pointer);
+uintptr_t iq4_jpeg8k_wait_80(uintptr_t thread, uint32_t milliseconds,
+                          uintptr_t observer);
+#ifdef __cplusplus
+}
+#endif
+#endif

@@ -1,0 +1,484 @@
+#include "render.h"
+#include "geometry.h"
+#include "../native_runtime_01/self_read.h"
+#include <string.h>
+#if !defined(IQ4_JPEG8K_HOST80) && (!defined(__aarch64__) || !defined(__linux__))
+#error "Production 8K native bridges require AArch64 Linux; use explicit host ports for tests."
+#endif
+void *operator new(size_t);
+void operator delete(void *) noexcept;
+
+/* 6.03.21 only. Each replacement remains a BL with the original call ABI.
+ * No original IFM descriptor, arena or RAW processing setting is modified.
+ * The only altered request is a privately identified ordinary 8K request. */
+namespace {
+struct RGB {uint32_t format,width,height,stride;uintptr_t pixels;};
+static_assert(sizeof(RGB)==24,"stock descriptor ABI");
+static_assert(sizeof(uintptr_t)==8,"native AArch64 pointer ABI");
+using Request=Iq4Jpeg8kRequest80;
+static_assert(sizeof(Request)==128,"stock request sret ABI");
+#ifndef IQ4_JPEG8K_HOST80
+#include "render_pins.h"
+#endif
+#ifdef IQ4_JPEG8K_HOST80
+extern "C" uintptr_t iq4_jpeg8k_test_target_80(uintptr_t);
+extern "C" void *iq4_jpeg8k_test_alloc_80(size_t);
+extern "C" void iq4_jpeg8k_test_free_80(void *);
+extern "C" int iq4_jpeg8k_test_pins_80(void);
+constexpr uint32_t edge=8; /* Small deterministic ports, never a build setting. */
+static void *allocate(size_t n){return iq4_jpeg8k_test_alloc_80(n);}
+static void dispose(void *p){if(p)iq4_jpeg8k_test_free_80(p);}
+#else
+constexpr uint32_t edge=7680;
+static void *allocate(size_t n){try{return ::operator new(n);}catch(...){return nullptr;}}
+static void dispose(void *p){if(p)::operator delete(p);}
+#endif
+template<class T>static T native(uintptr_t p){
+#ifdef IQ4_JPEG8K_HOST80
+    p=iq4_jpeg8k_test_target_80(p);
+#endif
+    return reinterpret_cast<T>(p);
+}
+static uintptr_t call(uintptr_t f,uintptr_t p){return native<uintptr_t(*)(uintptr_t)>(f)(p);}
+static uint64_t tid(){return iq4_native_current_tid_01();}
+template<class T>static int read(uintptr_t p,T *v){
+    return p>=4096&&p<=UINTPTR_MAX-sizeof(T)&&
+        iq4_native_self_read_01(nullptr,p,v,sizeof(T))==1;
+}
+template<class T>static T field(const Request&r,size_t o){T v;memcpy(&v,(const char*)&r+o,sizeof v);return v;}
+template<class T>static void put(Request&r,size_t o,T v){memcpy((char*)&r+o,&v,sizeof v);}
+
+struct Job {
+    unsigned lock,busy; /* 0 idle, 1 producer, 2 detached late consumer, 3 cleanup */
+    uint32_t failure,index,w,h,ow,oh,orientation,x,y,tw,th;
+    uintptr_t task,ifm,manager,node,raw,mono,queue;
+    uint64_t owner,consumer,generation,consumed_generation;
+    uint64_t covered;
+    RGB output,tile,gray;
+    size_t tile_bytes,gray_bytes;
+    uint8_t abort;
+    unsigned borrowed,loading,submitted,terminal,published,rendered,no_publish;
+    /* terminal: 0 queued/consuming, 2 publishing, 1 all accesses complete. */
+    uintptr_t result_property;
+    uintptr_t bounded_compress,bounded_encoder,bounded_error;
+    Request result;
+};
+static Job job;
+static uint64_t sequence;
+struct Lock {Lock(){while(__atomic_exchange_n(&job.lock,1,__ATOMIC_ACQUIRE)){} }
+    ~Lock(){__atomic_store_n(&job.lock,0,__ATOMIC_RELEASE);}};
+static int owner(){return __atomic_load_n(&job.busy,__ATOMIC_ACQUIRE)==1&&job.owner==tid();}
+static void failure(uint32_t f){uint32_t z=0;__atomic_compare_exchange_n(&job.failure,&z,f,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);}
+static int request_matches(const Request&r){
+    return field<uintptr_t>(r,0x48)==(uintptr_t)&job.tile&&
+        field<uintptr_t>(r,0x50)==(uintptr_t)&job.gray&&
+        field<uintptr_t>(r,0x58)==job.node&&field<uintptr_t>(r,0x40)==job.raw&&
+        !field<uintptr_t>(r,0x38)&&field<uintptr_t>(r,0x60)==(uintptr_t)&job.abort&&
+        field<uint32_t>(r,0x28)==job.index&&field<uint32_t>(r,0x10)==job.y&&
+        field<uint32_t>(r,0x14)==job.x&&field<uint32_t>(r,0x18)==job.tw&&
+        field<uint32_t>(r,0x1c)==job.th&&field<uint32_t>(r,0x68)==job.tw&&
+        field<uint32_t>(r,0x6c)==job.th&&field<float>(r,0x20)==1.0f&&
+        field<float>(r,0x24)==0.0f;
+}
+/* Called only after the complete native consumer returns/unwinds, or before
+ * any request has been submitted. Pool releases precede the node release. */
+static void cleanup(){
+    if(job.raw){call(0x8c2668,job.node);job.raw=0;}
+    if(job.mono){call(0x8c27e0,job.node);job.mono=0;}
+    if(job.node){call(0x8c2568,job.node);job.node=0;}
+    dispose((void*)job.output.pixels);job.output.pixels=0;
+    dispose((void*)job.tile.pixels);job.tile.pixels=0;
+    dispose((void*)job.gray.pixels);job.gray.pixels=0;
+    __atomic_store_n(&job.busy,0,__ATOMIC_RELEASE);
+}
+static void finish_cleanup(){try{cleanup();}catch(...){
+    /* An unknown native pool release must never expose these resources to a
+     * second job. It does not retain a card request, IFM lock or pending bit. */
+    __atomic_store_n(&job.busy,3,__ATOMIC_RELEASE);
+}}
+static int tile_shape(){
+    return job.tile.format==0&&job.tile.width==job.tw&&job.tile.height==job.th&&
+        job.tile.stride==job.tw*3&&job.tile.pixels&&
+        job.gray.format==1&&job.gray.width==job.tw&&job.gray.height==job.th&&
+        job.gray.stride==job.tw&&job.gray.pixels&&
+        (uint64_t)job.tw*job.th*3<=job.tile_bytes&&
+        (uint64_t)job.tw*job.th<=job.gray_bytes;
+}
+static int derived_roi(uintptr_t settings){
+    uint8_t ready;if(!read(settings+0x291,&ready))return 0;
+    if(ready)return 1;
+    alignas(16) unsigned char matrix[0x118],transform[0x128];
+    native<void(*)(void*)>(0x984670)(matrix);
+    native<void(*)(void*,uintptr_t)>(0x9846c0)(matrix,settings+4);
+    native<void(*)(void*,void*,uintptr_t)>(0x9834e8)(transform,matrix,settings);
+    native<void(*)(void*,uintptr_t,uintptr_t)>(0x982498)(transform,settings+0x2b8,settings+0x10);
+    native<void(*)(void*)>(0x983540)(transform);
+    native<void(*)(void*)>(0x9846b8)(matrix);
+    /* Do not set +291. Native 963a28 repeats its own transformation and
+     * retains the original processing-path decision. */
+    return 1;
+}
+static int view_bounds(uintptr_t p,uint32_t format,uint32_t components,
+                       uintptr_t arena,uint64_t capacity){
+    uint32_t values[9],bytes;uintptr_t base;
+    if(iq4_native_self_read_01(nullptr,p+4,values,sizeof values)!=1||
+       !read(p+0x28,&base)||!read(p+0x30,&bytes))return 0;
+    const uint32_t wholew=values[0],wholeh=values[1],x=values[2],y=values[3];
+    const uint32_t w=values[4],h=values[5],fmt=values[6],stride=values[8];
+    if(fmt!=format||w<job.tw||h<job.th||w>job.tw+128||h>job.th+128||
+       (uint64_t)x+w>wholew||(uint64_t)y+h>wholeh||
+       (uint64_t)wholew*components>stride||base<arena||
+       arena>UINTPTR_MAX-capacity||base>arena+capacity||bytes>arena+capacity-base)return 0;
+    const uint64_t end=(uint64_t)(y+h-1)*stride+(uint64_t)(x+w)*components;
+    return end<=bytes;
+}
+static int assemble(){
+    if(!tile_shape())return 0;
+    const uint32_t large=job.w>job.h?job.w:job.h;
+    uint32_t x0=0,x1=0,y0=0,y1=0;
+    while(x0<job.ow&&iq4_jpeg8k_sample_80(x0,large,edge,job.w)<job.x)++x0;
+    x1=x0;while(x1<job.ow&&iq4_jpeg8k_sample_80(x1,large,edge,job.w)<job.x+job.tw)++x1;
+    while(y0<job.oh&&iq4_jpeg8k_sample_80(y0,large,edge,job.h)<job.y)++y0;
+    y1=y0;while(y1<job.oh&&iq4_jpeg8k_sample_80(y1,large,edge,job.h)<job.y+job.th)++y1;
+    for(uint32_t y=y0;y<y1;++y){
+        const uint32_t sy=iq4_jpeg8k_sample_80(y,large,edge,job.h)-job.y;
+        for(uint32_t x=x0;x<x1;++x){
+            const uint32_t sx=iq4_jpeg8k_sample_80(x,large,edge,job.w)-job.x;
+            uint32_t dx=x,dy=y;
+            if(job.orientation==90){dx=job.oh-1-y;dy=x;}
+            else if(job.orientation==180){dx=job.ow-1-x;dy=job.oh-1-y;}
+            else if(job.orientation==270){dx=y;dy=job.ow-1-x;}
+            const uint8_t *src=(const uint8_t*)job.tile.pixels+(size_t)sy*job.tile.stride+sx*3;
+            uint8_t *dst=(uint8_t*)job.output.pixels+(size_t)dy*job.output.stride+dx*3;
+            memcpy(dst,src,3);++job.covered;
+        }
+    }
+    return 1;
+}
+static void signal_result(int ok){
+    native<void(*)(uintptr_t,int)>(0x4149b0)(job.ifm+0xed0,ok);
+    /* OsBool may suppress an identical value, but the outer observer must
+     * receive an event after synchronous dispatch has completed. */
+    native<void(*)(uintptr_t)>(0x70f2f8)(job.ifm+0xed8);
+}
+struct Hook {uintptr_t va,target,bridge;uint32_t original;};
+static const Hook hooks[]={
+    {0x8e1940,0x4979d0,(uintptr_t)&iq4_jpeg8k_borrow_80,0},
+    {0x8e196c,0x40c8b4,(uintptr_t)&iq4_jpeg8k_dispatch_80,0},
+    {0x496b4c,0x48c394,(uintptr_t)&iq4_jpeg8k_load_80,0},
+    {0x48c7d4,0x48f390,(uintptr_t)&iq4_jpeg8k_scale_80,0},
+    {0x48c948,0x48fff8,(uintptr_t)&iq4_jpeg8k_submit_80,0},
+    {0x7b74d8,0x490098,(uintptr_t)&iq4_jpeg8k_request_80,0},
+    {0x7b7ed0,0x963a28,(uintptr_t)&iq4_jpeg8k_pixels_80,0},
+    {0x7b78c4,0x48fff8,(uintptr_t)&iq4_jpeg8k_publish_80,0},
+    {0x7b8308,0x48fff8,(uintptr_t)&iq4_jpeg8k_publish_80,0},
+    {0x48c98c,0x713a18,(uintptr_t)&iq4_jpeg8k_wait_80,0},
+    {0x7b672c,0x7b749c,(uintptr_t)&iq4_jpeg8k_consume_80,0},
+    {0x98d700,0x9a28d0,(uintptr_t)&iq4_jpeg8k_memdest_80,0}
+};
+static uint32_t branch(uintptr_t from,uintptr_t to){
+    const int64_t d=(int64_t)to-(int64_t)from;
+    if((d&3)||d<-(INT64_C(1)<<27)||d>=(INT64_C(1)<<27))return 0;
+    return 0x94000000u|((uint32_t)(d/4)&0x03ffffffu);
+}
+static int pins(){
+#ifdef IQ4_JPEG8K_HOST80
+    return iq4_jpeg8k_test_pins_80();
+#else
+    for(const Hook &h:hooks){uint32_t op;
+        if(!read(h.va,&op)||!branch(h.va,h.bridge)||op!=branch(h.va,h.bridge))return 0;}
+    unsigned char data[64];
+    for(const auto &p:Jpeg8kPins80)for(size_t offset=0;offset<p.bytes;offset+=sizeof data){
+        size_t n=p.bytes-offset;if(n>sizeof data)n=sizeof data;
+        if(iq4_native_self_read_01(nullptr,p.va+offset,data,n)!=1||
+           !iq4_jpeg8k_normalize_pins_80(p.va+offset,data,n)||memcmp(data,p.data+offset,n))return 0;
+    }
+    return 1;
+#endif
+}
+}
+
+extern "C" int iq4_jpeg8k_normalize_pins_80(uintptr_t va,void *bytes,size_t n){
+    if(!bytes||va>UINTPTR_MAX-n)return 0;
+    for(const Hook &h:hooks){
+        if(h.va>=va+n||h.va+4<=va)continue;
+        if(h.va<va||h.va+4>va+n)return 0;
+        uint32_t op;memcpy(&op,(char*)bytes+h.va-va,4);
+        const uint32_t original=branch(h.va,h.target),patched=branch(h.va,h.bridge);
+        if(op!=original&&(!patched||op!=patched))return 0;
+        memcpy((char*)bytes+h.va-va,&original,4);
+    }
+    return 1;
+}
+extern "C" uint32_t iq4_jpeg8k_begin_80(uintptr_t task,uintptr_t ifm,uint32_t index,uintptr_t node){
+    unsigned zero=0;if(!__atomic_compare_exchange_n(&job.busy,&zero,3,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return 10;
+    {Lock l;memset((char*)&job+offsetof(Job,failure),0,sizeof job - offsetof(Job,failure));
+        job.task=task;job.ifm=ifm;job.index=index;job.owner=tid();}
+    if(!pins()||!task||!ifm||!node||index>0x7fffffffu){finish_cleanup();return 9;}
+    int32_t degrees;uintptr_t slot;
+    if(!read(node+0x38,&job.w)||!read(node+0x3c,&job.h)||
+       !read(node+0x70,&degrees)||!read(node+0x88,&slot)||!slot||
+       !iq4_jpeg8k_shape_80(job.w,job.h,edge,&job.ow,&job.oh)||
+       job.w>14204||job.h>14204||(job.w&1)||(job.h&1)){
+        finish_cleanup();return 9;
+    }
+    /* 48c88c..48c894 converts the node's signed integer degrees to float. */
+    if(degrees==0)job.orientation=0;else if(degrees==90)job.orientation=90;
+    else if(degrees==180)job.orientation=180;else if(degrees==270||degrees==-90)job.orientation=270;
+    else{finish_cleanup();return 9;}
+    const uint64_t outbytes=(uint64_t)job.ow*job.oh*3;
+    const uint32_t splitw=(job.w/2)&~1u,splith=(job.h/2)&~1u;
+    if(!splitw||!splith){finish_cleanup();return 9;}
+    const uint32_t mw=job.w-splitw,mh=job.h-splith;
+    job.tile_bytes=(size_t)mw*mh*3;job.gray_bytes=(size_t)mw*mh;
+    if(outbytes>UINT64_C(176947200)||job.tile_bytes>UINT64_C(151400000)){
+        finish_cleanup();return 10;
+    }
+    try{
+        call(0x8c253c,node);job.node=node;
+        job.raw=call(0x8c25c0,node);
+        if(job.raw!=slot){finish_cleanup();return 9;}
+        job.mono=call(0x8c2750,node);
+        uintptr_t image=call(0x495094,job.raw);uint32_t rh,stride;
+        if(!read(image+0x14,&rh)||!read(image+0x50,&stride)||rh!=job.h||stride<job.w*2){
+            finish_cleanup();return 9;
+        }
+        job.output={0,job.ow,job.oh,job.ow*3,(uintptr_t)allocate((size_t)outbytes)};
+        if(job.orientation==90||job.orientation==270){
+            job.output.width=job.oh;job.output.height=job.ow;job.output.stride=job.oh*3;}
+        job.tile.pixels=(uintptr_t)allocate(job.tile_bytes);
+        job.gray.pixels=(uintptr_t)allocate(job.gray_bytes);
+        if(!job.output.pixels||!job.tile.pixels||!job.gray.pixels){finish_cleanup();return 10;}
+        job.generation=++sequence;__atomic_store_n(&job.busy,1,__ATOMIC_RELEASE);return 0;
+    }catch(...){finish_cleanup();return 10;}
+}
+extern "C" uint32_t iq4_jpeg8k_failure_80(){return __atomic_load_n(&job.failure,__ATOMIC_ACQUIRE);}
+extern "C" uint32_t iq4_jpeg8k_end_80(uint32_t result){
+    if(!owner())return result?result:11;
+    uint32_t f=iq4_jpeg8k_failure_80();if(!f&&!result&&job.covered!=(uint64_t)job.ow*job.oh)f=11;
+    int clean;uintptr_t final_pixels=0;
+    for(;;){
+        while(__atomic_load_n(&job.terminal,__ATOMIC_ACQUIRE)==2){}
+        Lock l;if(job.terminal==2)continue;
+        clean=!job.submitted||job.terminal==1;
+        __atomic_store_n(&job.busy,clean?3:2,__ATOMIC_RELEASE);
+        if(!clean){__atomic_store_n(&job.abort,1,__ATOMIC_RELEASE);
+            final_pixels=job.output.pixels;job.output.pixels=0;}
+        break;
+    }
+    if(clean)finish_cleanup();else{
+        /* Native consumer only writes tile/gray; the final image has never
+         * been handed to a late consumer. Release it immediately. */
+        dispose((void*)final_pixels);
+        if(!f)f=11;
+    }
+    return f?f:result;
+}
+extern "C" uintptr_t iq4_jpeg8k_borrow_80(uintptr_t ifm){
+    const uintptr_t original=call(0x4979d0,ifm);
+    if(!owner()||ifm!=job.ifm||!original)return original;
+    uint32_t refs;if(!read(ifm+0x7f4cc40,&refs)||refs!=1){
+        failure(10);call(0x497a9c,ifm);return 0;}
+    job.borrowed=1;return (uintptr_t)&job.output;
+}
+extern "C" void iq4_jpeg8k_dispatch_80(uintptr_t property,int32_t index){
+    if(!owner()||property!=job.ifm+0xb58||(uint32_t)index!=job.index){
+        native<void(*)(uintptr_t,int32_t)>(0x40c8b4)(property,index);return;}
+    if(!job.borrowed){failure(10);signal_result(0);return;}
+    const uint32_t sx=(job.w/2)&~1u,sy=(job.h/2)&~1u;
+    for(unsigned i=0;i<4&&!iq4_jpeg8k_failure_80();++i){
+        job.x=(i&1)?sx:0;job.y=(i&2)?sy:0;
+        job.tw=(i&1)?job.w-sx:sx;job.th=(i&2)?job.h-sy:sy;
+        const uintptr_t pixels=job.tile.pixels,gray=job.gray.pixels;
+        job.tile={0,job.tw,job.th,job.tw*3,pixels};job.gray={1,job.tw,job.th,job.tw,gray};
+        {Lock l;job.submitted=job.terminal=job.published=job.rendered=job.no_publish=0;job.consumer=0;
+            job.consumed_generation=0;job.abort=0;job.generation=++sequence;}
+        try{native<void(*)(uintptr_t,int32_t)>(0x496ab0)(job.ifm,index);}
+        catch(...){failure(11);throw;}
+        if(!job.submitted||__atomic_load_n(&job.terminal,__ATOMIC_ACQUIRE)!=1||
+           !job.published||!job.rendered||job.abort||
+           call(0x41497c,job.ifm+0xed0)!=1||!assemble()){failure(11);break;}
+    }
+    if(job.covered!=(uint64_t)job.ow*job.oh)failure(11);
+    signal_result(!iq4_jpeg8k_failure_80());
+}
+extern "C" void iq4_jpeg8k_load_80(uintptr_t manager,int32_t index,uintptr_t rgb,uint32_t cap,uintptr_t mono){
+    if(!owner()||!job.borrowed||(uint32_t)index!=job.index){
+        native<void(*)(uintptr_t,int32_t,uintptr_t,uint32_t,uintptr_t)>(0x48c394)(manager,index,rgb,cap,mono);return;}
+    uintptr_t ifm;if(!read(manager+0x328,&ifm)||ifm!=job.ifm){failure(9);return;}
+    job.manager=manager;job.loading=1;
+    try{native<void(*)(uintptr_t,int32_t,uintptr_t,uint32_t,uintptr_t)>(0x48c394)
+        (manager,index,(uintptr_t)&job.tile,(uint32_t)job.tile_bytes,(uintptr_t)&job.gray);}
+    catch(...){job.loading=0;throw;}job.loading=0;
+}
+extern "C" const float *iq4_jpeg8k_scale_80(const float *v,const float *lo,const float *hi){
+    static const float one=1.0f;
+    if(owner()&&job.loading)return &one;
+    return native<const float*(*)(const float*,const float*,const float*)>(0x48f390)(v,lo,hi);
+}
+extern "C" void iq4_jpeg8k_submit_80(uintptr_t property,uintptr_t request){
+    if(!owner()||!job.loading){native<void(*)(uintptr_t,uintptr_t)>(0x48fff8)(property,request);return;}
+    Request r;uintptr_t queue;
+    if(!read(request,&r)||!read(job.manager+0x4d0,&queue)||property!=queue+8||
+       field<uintptr_t>(r,0x48)!=(uintptr_t)&job.tile||field<uintptr_t>(r,0x50)!=(uintptr_t)&job.gray||
+       field<uintptr_t>(r,0x58)!=job.node||field<uintptr_t>(r,0x40)!=job.raw||
+       field<uintptr_t>(r,0x38)||field<uint32_t>(r,0x28)!=job.index||
+       field<uint32_t>(r,0x10)||field<uint32_t>(r,0x14)||
+       field<uint32_t>(r,0x18)!=job.w||field<uint32_t>(r,0x1c)!=job.h||
+       field<uint8_t>(r,0x70)||field<uint8_t>(r,0x71)){
+        failure(9);return;}
+    /* Native rectangle order is y, x, width, height (982498). */
+    put(r,0x10,job.y);put(r,0x14,job.x);put(r,0x18,job.tw);put(r,0x1c,job.th);
+    put(r,0x20,1.0f);put(r,0x24,0.0f);put(r,0x60,(uintptr_t)&job.abort);
+    put(r,0x68,job.tw);put(r,0x6c,job.th);
+    job.queue=queue;job.result=r;job.result_property=queue+0x1e0;
+    __atomic_store_n(&job.submitted,1,__ATOMIC_RELEASE);
+    native<void(*)(uintptr_t,uintptr_t)>(0x48fff8)(property,(uintptr_t)&r);
+}
+extern "C" Request iq4_jpeg8k_request_80(uintptr_t property){
+    Request r=native<Request(*)(uintptr_t)>(0x490098)(property);
+    Lock l;
+    if((job.busy==1||job.busy==2)&&job.submitted&&!job.terminal&&
+       property==job.queue+8&&request_matches(r)){
+        job.consumer=tid();job.consumed_generation=job.generation;
+    }
+    return r;
+}
+extern "C" int iq4_jpeg8k_pixels_80(uintptr_t renderer,uintptr_t metadata,uintptr_t rgba,uintptr_t mono,uintptr_t settings,uintptr_t color,uintptr_t abort){
+    int own;
+    {Lock l;own=(job.busy==1||job.busy==2)&&job.submitted&&job.consumer==tid()&&
+        job.consumed_generation==job.generation&&abort==(uintptr_t)&job.abort;}
+    if(!own)return native<int(*)(uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t)>(0x963a28)
+        (renderer,metadata,rgba,mono,settings,color,abort);
+    float scale;uint32_t w,h,x,y,dy,dx,dw,dh;uint64_t capacity;uintptr_t rawimage=call(0x495094,job.raw);uint32_t height,stride;
+    /* +2b8 derived ROI does not exist until 963a28 transforms Settings.
+     * Validate its initialized input rectangle instead. scale=1 with the
+     * ordinary +71=0 request adds five trailing pixels in 7b7d48..7b7e04. */
+    if(!read(settings,&scale)||scale!=1.0f||!read(settings+0x10,&y)||
+       !read(settings+0x14,&x)||!read(settings+0x18,&w)||!read(settings+0x1c,&h)||
+       x!=job.x||y!=job.y||w!=job.tw+5||h!=job.th+5||
+       !derived_roi(settings)||!read(settings+0x2b8,&dy)||!read(settings+0x2bc,&dx)||
+       !read(settings+0x2c0,&dw)||!read(settings+0x2c4,&dh)||
+       dx!=job.x||dy!=job.y||dw<job.tw||dh<job.th||dw>job.tw+128||dh>job.th+128||
+       !read(renderer+0x198,&capacity)||!read(rawimage+0x14,&height)||!read(rawimage+0x50,&stride)||
+       (uint64_t)height*stride+(uint64_t)(dw+128)*(dh+128)*5+UINT64_C(67108864)>capacity){
+        failure(10);__atomic_store_n(&job.abort,1,__ATOMIC_RELEASE);
+        native<void(*)(uintptr_t,uint32_t,uint32_t)>(0x904010)(rgba,0,0);
+        native<void(*)(uintptr_t,uint32_t,uint32_t)>(0x904010)(mono,0,0);return 0;}
+    int ok=native<int(*)(uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t)>(0x963a28)
+        (renderer,metadata,rgba,mono,settings,color,abort);
+    uintptr_t arena;
+    if(ok&&(!read(renderer+0x1a0,&arena)||!view_bounds(rgba,5,4,arena,capacity)||
+            !view_bounds(mono,12,1,arena,capacity)))ok=0;
+    if(!ok){failure(11);__atomic_store_n(&job.abort,1,__ATOMIC_RELEASE);
+        native<void(*)(uintptr_t,uint32_t,uint32_t)>(0x904010)(rgba,0,0);
+        native<void(*)(uintptr_t,uint32_t,uint32_t)>(0x904010)(mono,0,0);}
+    __atomic_store_n(&job.rendered,ok?1u:0u,__ATOMIC_RELEASE);return ok;
+}
+extern "C" void iq4_jpeg8k_publish_80(uintptr_t property,uintptr_t request){
+    Request r;
+    {Lock l;
+      if((job.busy==1||job.busy==2)&&job.submitted&&job.consumer==tid()&&job.consumed_generation==job.generation&&
+         property==job.queue+0x1e0&&read(request,&r)&&request_matches(r)){
+        job.result=r;job.result_property=property;job.published=1;return;
+      }
+    }
+    native<void(*)(uintptr_t,uintptr_t)>(0x48fff8)(property,request);
+}
+static void consumer_finished_80(){
+    int detached=0,matched=0,suppress=0;Request result;uintptr_t property=0;
+    {Lock l;if((job.busy==1||job.busy==2)&&job.submitted&&!job.terminal&&
+        job.consumer==tid()&&job.consumed_generation==job.generation){
+        matched=1;detached=job.busy==2;suppress=detached||job.no_publish;
+        result=job.result;property=job.result_property;
+        if(!job.published||!job.rendered||job.abort){put(result,0,(uint8_t)0);failure(11);}
+        job.consumer=0;job.consumed_generation=0; /* This completion is claimed once. */
+        __atomic_store_n(&job.terminal,suppress?1u:2u,__ATOMIC_RELEASE);
+        if(detached)__atomic_store_n(&job.busy,3,__ATOMIC_RELEASE);
+    }}
+    if(!matched)return;
+    if(detached){finish_cleanup();return;} /* Late result cannot wake another 4K job. */
+    if(suppress)return; /* Timed out producer may still be unwinding its observer. */
+    try{if(property)native<void(*)(uintptr_t,uintptr_t)>(0x48fff8)(property,(uintptr_t)&result);}
+    catch(...){failure(11);__atomic_store_n(&job.terminal,1,__ATOMIC_RELEASE);throw;}
+    __atomic_store_n(&job.terminal,1,__ATOMIC_RELEASE);
+}
+extern "C" void iq4_jpeg8k_consume_80(uintptr_t thread){
+    try{native<void(*)(uintptr_t)>(0x7b749c)(thread);}
+    catch(...){consumer_finished_80();throw;}
+    consumer_finished_80();
+}
+extern "C" uintptr_t iq4_jpeg8k_wait_80(uintptr_t thread,uint32_t milliseconds,uintptr_t observer){
+    if(!owner()||!job.loading)return native<uintptr_t(*)(uintptr_t,uint32_t,uintptr_t)>(0x713a18)(thread,milliseconds,observer);
+    if(!job.submitted)return observer; /* Rejected before enqueue: no asynchronous owner. */
+    if(__atomic_load_n(&job.terminal,__ATOMIC_ACQUIRE)==1)return observer;
+    const uintptr_t result=native<uintptr_t(*)(uintptr_t,uint32_t,uintptr_t)>(0x713a18)(thread,60000,observer);
+    /* Native 48fff8 assigns and notifies; it never waits for producer work.
+     * A synchronous notification may wake us before that function returns.
+     * The exact publishing phase is the completion fence, not a sleep. */
+    for(;;){
+        while(__atomic_load_n(&job.terminal,__ATOMIC_ACQUIRE)==2){}
+        Lock l;if(job.terminal==2)continue;
+        if(job.terminal==1)return result?result:observer;
+        /* Claim suppression before the native observer can be destroyed.
+         * busy remains producer-owned, so only end may free its final RGB. */
+        job.no_publish=1;failure(11);__atomic_store_n(&job.abort,1,__ATOMIC_RELEASE);
+        return result;
+    }
+}
+
+/* No nontrivial automatic objects may exist between here and longjmp. The
+ * exact original public 98d8a8 wrapper has already established encoder+8 and
+ * its nonzero landing calls jpeg_destroy_compress, then returns count 0. */
+[[noreturn]] static void fail_encode_80(uintptr_t compress,uintptr_t encoder,
+                                      uintptr_t error,int trusted_error){
+    failure(10);
+    if(trusted_error){
+        *(uint32_t*)(error+0x28)=56; /* Stock JERR_OUT_OF_MEMORY. */
+        *(uint32_t*)(error+0x2c)=10; /* Same parameter as native 9a2764. */
+        native<void(*)(uintptr_t)>(0x98cf08)(compress);
+    }else{
+        native<void(*)(uintptr_t,int)>(0x40b060)(encoder+8,1);
+    }
+    __builtin_unreachable();
+}
+static int bounded_empty_80(uintptr_t compress){
+    /* This callback is installed only on this synchronous encoder invocation.
+     * It never allocates, locks, returns suspension, or crosses C++ RAII. */
+    const uintptr_t encoder=job.bounded_encoder,error=job.bounded_error;
+    uintptr_t actual,exit,owner_pointer;
+    const int trusted=read(compress,&actual)&&actual==error&&
+        read(error,&exit)&&exit==0x98cf08&&read(error+0xa8,&owner_pointer)&&owner_pointer==encoder;
+    fail_encode_80(compress,encoder,error,trusted);
+}
+extern "C" void iq4_jpeg8k_memdest_80(uintptr_t compress,uintptr_t buffer_pointer,
+                                     uintptr_t capacity_pointer){
+    uintptr_t encoder=0,vt=0,method=0,buffer=0,error=0,exit=0,error_owner=0;
+    uint64_t capacity=0;
+    const int own=owner()&&
+        read(job.task+0x1f0,&encoder)&&read(encoder,&vt)&&vt==0xdce100&&
+        read(vt+0x20,&method)&&method==0x98d8a8&&compress==encoder+0x140&&
+        read(buffer_pointer,&buffer)&&buffer==job.task+0x1f8;
+    if(!own){native<void(*)(uintptr_t,uintptr_t,uintptr_t)>(0x9a28d0)
+        (compress,buffer_pointer,capacity_pointer);return;}
+    /* Before any native setup allocation can fail, prove its error landing.
+     * A changed error-manager identity is rejected through the known live
+     * encoder+8 landing instead of invoking an unproven callback. */
+    const int trusted=read(compress,&error)&&error==encoder+0x388&&
+        read(error,&exit)&&exit==0x98cf08&&read(error+0xa8,&error_owner)&&error_owner==encoder;
+    if(!trusted)fail_encode_80(compress,encoder,error,0);
+    if(job.covered!=(uint64_t)job.ow*job.oh||iq4_jpeg8k_failure_80()||
+       !read(capacity_pointer,&capacity)||capacity!=UINT64_C(104857600))
+        fail_encode_80(compress,encoder,error,1);
+    native<void(*)(uintptr_t,uintptr_t,uintptr_t)>(0x9a28d0)(compress,buffer_pointer,capacity_pointer);
+    uintptr_t dest=0,fields[10];
+    if(!read(compress+0x28,&dest)||
+       iq4_native_self_read_01(nullptr,dest,fields,sizeof fields)!=1||
+       fields[0]!=buffer||fields[1]!=capacity||fields[2]!=0x9a2658||
+       fields[3]!=0x9a26e8||fields[4]!=0x9a2660||fields[5]!=buffer_pointer||
+       fields[6]!=capacity_pointer||fields[7]!=0||fields[8]!=buffer||fields[9]!=capacity){
+        fail_encode_80(compress,encoder,error,1);
+    }
+    job.bounded_compress=compress;job.bounded_encoder=encoder;job.bounded_error=error;
+    *(uintptr_t*)(dest+0x18)=(uintptr_t)&bounded_empty_80;
+}

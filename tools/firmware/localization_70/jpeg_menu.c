@@ -10,10 +10,17 @@
 #include <string.h>
 extern uint32_t iq4_extensions_installation_stage_02(void);
 enum { SIZE_CHOICES=2 };
+enum { TIMING_TOTAL,TIMING_RENDER,TIMING_DECODE,TIMING_CACHE,TIMING_PROCESS,
+       TIMING_ASSEMBLE,TIMING_ENCODE,TIMING_WRITE,TIMING_TILES,TIMING_SCOPE,
+       TIMING_STATUS,TIMING_ITEMS };
 static void *size_menu,*size_items[SIZE_CHOICES],*quality_item,*status_item,*saved_original;
+static void *timing_menu,*timing_items[TIMING_ITEMS];
 static uintptr_t saved_parent,queue,manager,menu_table[24],item_table[22];
 static unsigned building,held;
 static const char *const labels[SIZE_CHOICES]={"4K","8K"};
+static const char *const timing_labels[TIMING_ITEMS]={"Total","Render request",
+    "RAW decode","RAW cache","RAW processing","Assembly","JPEG encoding",
+    "Card write","Tiles","Render includes","Status"};
 
 static int rd(uintptr_t p,void *out,size_t n) {
     return p>=4096&&n&&n<=4096&&p<=UINTPTR_MAX-n&&
@@ -48,15 +55,41 @@ static int on_ui(void) {
         word(q+0x1c8,&m)&&m==manager&&word(m,&v)&&v==0xb8f358&&
         word(m+8,&back)&&back==q;
 }
+static unsigned timing_index(void *p) {
+    for(unsigned i=0;i<TIMING_ITEMS;++i)if(p&&p==timing_items[i])return i;
+    return TIMING_ITEMS;
+}
+static const char *timing_state(const struct Iq4Jpeg8kTiming80 *t,int present) {
+    if(present&&t->active)return "Measuring";
+    if(!present||!t->valid)return "Waiting for 8K shot";
+    if(t->clock_error)return "Timing unavailable";
+    return t->result?"Measurement failed":"Measured";
+}
+static char *number_text(char *b,int32_t n,uint64_t value,int milliseconds) {
+    char reversed[24],forward[32];unsigned count=0,i=0;
+    const uint64_t tenth=milliseconds?(value/UINT64_C(100000))%10:0;
+    if(milliseconds)value/=UINT64_C(1000000);
+    do{reversed[count++]=(char)('0'+value%10);value/=10;}while(value);
+    while(count)forward[i++]=reversed[--count];
+    if(milliseconds){forward[i++]='.';forward[i++]=(char)('0'+tenth);
+        forward[i++]=' ';forward[i++]='m';forward[i++]='s';}
+    forward[i]=0;return text(b,n,forward);
+}
 static char *menu_name(void *p,char *b,int32_t n) {
+    if(p==timing_menu)return text(b,n,"8K Timing");
     return text(b,n,p==size_menu?"JPEG Size":"");
 }
 static char *menu_value(void *p,char *b,int32_t n) {
+    if(p==timing_menu){struct Iq4Jpeg8kTiming80 t={0};
+        const int present=iq4_jpeg8k_timing_80(&t);
+        return text(b,n,timing_state(&t,present));}
     uint32_t choice;
     return text(b,n,p==size_menu&&iq4_stock_jpeg_extended_size_get_02(&choice)&&
         choice<SIZE_CHOICES?labels[choice]:"");
 }
 static char *item_name(void *p,char *b,int32_t n) {
+    const unsigned timing=timing_index(p);
+    if(timing<TIMING_ITEMS)return text(b,n,timing_labels[timing]);
     if(p&&p==quality_item)return text(b,n,"JPEG Quality");
     if(p&&p==status_item)return text(b,n,"JPEG Status");
     unsigned i=index_of(p);return text(b,n,i<SIZE_CHOICES?labels[i]:"");
@@ -75,6 +108,17 @@ static const char *source_failure(uint32_t detail) {
     }
 }
 static char *item_value(void *p,char *b,int32_t n) {
+    const unsigned timing=timing_index(p);
+    if(timing<TIMING_ITEMS){
+        if(timing==TIMING_SCOPE)return text(b,n,"Decode + cache + processing");
+        struct Iq4Jpeg8kTiming80 t={0};const int present=iq4_jpeg8k_timing_80(&t);
+        if(timing==TIMING_STATUS||!present||!t.valid||t.active||t.clock_error)
+            return text(b,n,timing_state(&t,present));
+        if(timing==TIMING_TILES)return number_text(b,n,t.tiles,0);
+        const uint64_t values[]={t.total_ns,t.render_ns,t.decode_ns,t.cache_ns,
+            t.process_ns,t.assemble_ns,t.encode_ns,t.write_ns};
+        return number_text(b,n,values[timing],1);
+    }
     if(p&&p==status_item){uint32_t stage,detail;
         if(!iq4_stock_jpeg_last_failure_55(&stage,&detail))return text(b,n,"Unavailable");
         const char *message;
@@ -144,6 +188,15 @@ void *iq4_stock_jpeg_size_child_02(void *root,void *original,uintptr_t pc) {
     for(unsigned i=0;i<SIZE_CHOICES;++i)if(!iq4_f4_menu_append_03(size_menu,size_items[i]))goto fail;
     if(!iq4_f4_menu_append_03(size_menu,quality_item))goto fail;
     if(!iq4_f4_menu_append_03(size_menu,status_item))goto fail;
+    /* A real native SubMenu supplies navigation/Back. Every child is a
+     * read-only value; none invokes capture or changes persistent settings. */
+    if(!construct(&timing_menu,0x118,0x4e5744,menu_table))goto fail;
+    iq4_l10n_title_bind_70(timing_menu,IQ4_L10N_JPEG_TIMING70);
+    for(unsigned i=0;i<TIMING_ITEMS;++i){
+        if(!construct(timing_items+i,0x38,0x4e9d30,item_table)||
+           !iq4_f4_menu_append_03(timing_menu,timing_items[i]))goto fail;
+    }
+    if(!iq4_f4_menu_append_03(size_menu,timing_menu))goto fail;
     saved_parent=parent;saved_original=original;building=0;return size_menu;
 fail:
     held=1;return original; /* No partial replacement is attached or freed. */

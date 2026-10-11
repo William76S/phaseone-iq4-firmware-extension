@@ -586,6 +586,16 @@ static int job(uintptr_t pc,uintptr_t task,int index){
 extern "C" int iq4_stock_jpeg_thumbnail_01(uintptr_t task,int index){return job(0x8e1264,task,index);}
 extern "C" int iq4_stock_jpeg_4k_01(uintptr_t task,int index){return job(0x8e17c8,task,index);}
 static int own_job(){return active==1&&job_thread&&job_thread==iq4_native_current_tid_01();}
+/* These are adapter wall durations, not CPU time or physical card speed.
+ * The encoder's own setjmp returns inside its public native wrapper; this
+ * outer scope also records native failures and C++ exception unwind. */
+class JpegTiming80 {
+ uint32_t phase;uint64_t started;
+public:
+ explicit JpegTiming80(uint32_t p):phase(p),started(job_policy.size==1&&own_job()?iq4_jpeg8k_clock_80():0){}
+ ~JpegTiming80(){if(started){const uint64_t ended=iq4_jpeg8k_clock_80();
+  if(ended>started)iq4_jpeg8k_timing_add_80(phase,ended-started);}}
+};
 extern "C" uint32_t iq4_stock_jpeg_presence_01(uintptr_t original){uintptr_t event=original;if(own_job()&&job_destination==11&&original==binding.group[0]+0x468)event=binding.group[1]+0x468;return(uint32_t)call(0x41497c,event);}
 extern "C" uint64_t iq4_stock_jpeg_free_space_01(uintptr_t original){uintptr_t event=original;if(own_job()&&job_destination==11&&original==binding.group[0]+0xdc8)event=binding.group[1]+0xdc8;return(uint64_t)call(0x525034,event);}
 static int write_guard(){try{unsigned i=(publishing_card?publishing_card:job_destination)==11?1:0;uintptr_t p;uint32_t c;return own_job()&&!held&&identities()&&word(binding.task+0x1b0,&p)&&p==binding.fs[i]&&word(binding.task+0x1d8,&p)&&p==binding.power[i]&&scalar(binding.task+0x1e8,&c)&&c==(i?binding.extra_out:binding.native_out)&&power_shape(source_card==11,source_card==11?binding.source:binding.sd_source,source_card==11?(const char*)0xdbc878:sd_source_name,1)&&power_shape(i,c,i?client_name:(const char*)0xdbc878,1)&&call(0x41497c,binding.group[i]+0x468)==1;}catch(...){__atomic_store_n(&held,1,__ATOMIC_RELEASE);return 0;}}
@@ -684,7 +694,8 @@ static int publish_card(uintptr_t task,const char*base,uint32_t count,uint32_t c
       rd(binding.fs[i]+0x15,root,sizeof root)&&memchr(root,0,sizeof root)&&
       (call(0x827348,binding.fs[i],(uintptr_t)relative,(uintptr_t)resolved)&255)&&memchr(resolved,0,sizeof resolved)){
     const size_t prefix=strlen(root);if(strlen(resolved)>=prefix&&!memcmp(resolved,root,prefix)){
-     result=iq4_stock_jpeg_publish_01(root,resolved+prefix,(const void*)(task+0x1f8),count,write_guard);
+     {JpegTiming80 timing(IQ4_JPEG8K_WRITE80);
+      result=iq4_stock_jpeg_publish_01(root,resolved+prefix,(const void*)(task+0x1f8),count,write_guard);}
      /* Ordinary success is immutable here. The extra output uses this same
       * existing lease and its own independent status/name/data. */
      if(result==1)derived_publish74(root,resolved+prefix,card);
@@ -726,7 +737,9 @@ extern "C" int iq4_stock_jpeg_encode_write_01(uintptr_t task,const char*base,con
   catch(...){__atomic_store_n(&derived_hold74,1,__ATOMIC_RELEASE);}
  }
  try{uintptr_t encoder,vt,fn;if(!word(task+0x1f0,&encoder)||!word(encoder,&vt)||vt!=0xdce100||!word(vt+0x20,&fn)||fn!=0x98d8a8)return 0;
-  const uintptr_t pixels=task+0x1f8;int count=(int)call(fn,encoder,(uintptr_t)rgb,w,h,100,pixels,104857600u);
+  const uintptr_t pixels=task+0x1f8;int count;
+  {JpegTiming80 timing(IQ4_JPEG8K_ENCODE80);
+   count=(int)call(fn,encoder,(uintptr_t)rgb,w,h,100,pixels,104857600u);}
   unsigned char marker[2];
   if(count>=4&&count<=104857600&&rd(pixels,marker,2)&&marker[0]==0xff&&marker[1]==0xd8&&
      rd(pixels+(uint32_t)count-2,marker,2)&&marker[0]==0xff&&marker[1]==0xd9)

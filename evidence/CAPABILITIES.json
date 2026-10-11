@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.0.7",
-    "revision": "jpeg-8k-workspace",
-    "app_version": "7.00.7",
-    "system_version": "9.00.7",
+    "project_version": "7.0.8",
+    "revision": "jpeg-8k-timing",
+    "app_version": "7.00.8",
+    "system_version": "9.00.8",
     "date": "2026-10-11",
-    "User_bytes": 14323608,
-    "User_sha256": "e585e8398a80f9e8640cbc628f8a766884368ecec61725eae11986cab4abe6ef",
-    "FWP_bytes": 14324676,
-    "FWP_sha256": "4156b8369eb5b37c4950d46a38551b1282318d9fd62641b4f5c7d40091e979c9",
+    "User_bytes": 14325624,
+    "User_sha256": "9816687f395f13dfdecbc1a9179a3118d71133d0bd40c4fb82cec104a7f0b3f9",
+    "FWP_bytes": 14326692,
+    "FWP_sha256": "202f1fa3b424317ef3b7a319d2411062d4e86750592ff34733dd15f99279e124",
     "compiled_objects": 170,
     "hardware_acceptance": false
   },
@@ -20,12 +20,12 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.0.7/SOURCE_BUILD.json",
+    "record": "docs/verification_7.0.8/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
     "validation_status": "Development and default full builds passed in two fresh output directories under one macOS arm64 source root; all objects/User/FWP match exactly; no independent clone, Linux or device claim",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
-    "hooks": 83,
+    "hooks": 86,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
     "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
   },
@@ -83,7 +83,7 @@
       "reported_file_state": "Files survive restart; native replay entries were missing",
       "current_release_hardware_acceptance": "pending",
       "records": [
-        "docs/verification_7.0.7/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.8/CURRENT_HOST_TESTS.json"
       ],
       "scope": "Current native DCIM directory; at most 1024 JPEG candidates; XQD priority may delay SD while XQD remains busy"
     },
@@ -93,7 +93,7 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "Original 4K pre-RGB result 7 only; same receipt/inode, no partial publication, released JPEG-task tokens; native timer retries",
       "records": [
-        "docs/verification_7.0.7/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.8/CURRENT_HOST_TESTS.json"
       ]
     },
     "JPEG_only_RAW_mode_coupling": {
@@ -102,7 +102,7 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "Stable effective output on XQD/SD; native Frame Averaging and Dual EXP entry/start rejected only under known JPEG Only; other factory events preserved",
       "records": [
-        "docs/verification_7.0.7/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.8/CURRENT_HOST_TESTS.json"
       ]
     },
     "RAW_only_two_shot_overlay": {
@@ -111,13 +111,13 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "IIQ Only guide preview copied independently of recycled RAW node; composite saving forced off; ordinary originals follow format",
       "records": [
-        "docs/verification_7.0.7/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.8/CURRENT_HOST_TESTS.json"
       ]
     },
     "8K_JPEG_native_RAW_ROI": {
       "implementation": "linked_candidate",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "partial_image_correctness_user_report_slow_export",
+      "current_release_hardware_acceptance": "pending_7_0_8_measurement",
       "long_edge_px": 7680,
       "aspect_ratio": "original",
       "quality": 100,
@@ -131,13 +131,14 @@
         "DE composite remains4K; do not switch sizes within a pair"
       ],
       "records": [
-        "docs/verification_7.0.7/JPEG_8K_STATIC_HOST.json",
-        "docs/verification_7.0.7/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.8/NATIVE_8K_CHECKS.json",
+        "docs/verification_7.0.8/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.8/PROFILE_ABI.json"
       ],
       "source_layout_validation": "Initialized native reader metadata; 16-bit decoded view, 32-byte row alignment, checked uint64 budget and native uint32 overflow",
       "previous_user_feedback": {
         "delivery_version": "7.0.5",
-        "reported_status": "8k文件来源未接通",
+        "reported_status": "8k\u6587\u4ef6\u6765\u6e90\u672a\u63a5\u901a",
         "failure_stage": 9,
         "failure_detail": 7,
         "device_package_hash_independently_read": false,
@@ -146,7 +147,7 @@
         "exact_rejection_subcondition": "7.0.5 submit rejects nonzero fileloader after exact RAW wrapper/request checks and before enqueue; not evidence of native file I/O or pixel rendering",
         "successful_8K_export_reported": false
       },
-      "current_fix": "7.0.7 candidate uses sixteen even RAW ROIs, conservative multistage workspace admission and exact scoped native OOM interception; invalidates failed views despite outer success. Image correctness on camera remains pending.",
+      "current_fix": "7.0.8 retains 7.0.7 sixteen-ROI image correction and adds volatile, scoped wall-stage timing; prior user reports corrected images with 30-60 seconds export, current measurement not device-tested",
       "feedback_history": [
         {
           "delivery_version": "7.0.3",
@@ -166,7 +167,7 @@
         },
         {
           "delivery_version": "7.0.5",
-          "reported_status": "8k文件来源未接通",
+          "reported_status": "8k\u6587\u4ef6\u6765\u6e90\u672a\u63a5\u901a",
           "failure_stage": 9,
           "failure_detail": 7,
           "device_package_hash_independently_read": false,
@@ -245,10 +246,10 @@
       "development_follow_up": {
         "status": "candidate_built_and_reproduced_hardware_pending",
         "new_FWP_generated": true,
-        "new_candidate_version": "7.0.7",
-        "last_user_tested_version": "7.0.6",
-        "new_hardware_result": "User reports corrected image; 30–60 seconds per 8K JPEG, not instrumented",
-        "host_checks": "docs/verification_7.0.7/JPEG_8K_STATIC_HOST.json"
+        "new_candidate_version": "7.0.8",
+        "last_user_tested_version": "7.0.7",
+        "new_hardware_result": "Awaiting one new 8K capture and on-camera timing readout",
+        "host_checks": "docs/verification_7.0.8/NATIVE_8K_CHECKS.json"
       },
       "workspace_failure_observation": {
         "native_processor_returns": "void",
@@ -258,6 +259,34 @@
         "guard": "exact active private 8K consumer thread and generation",
         "budget_bytes_per_padded_pixel": 32
       }
+    },
+    "8K_JPEG_stage_timing": {
+      "implementation": "linked",
+      "static_and_host": "verified",
+      "current_release_hardware_acceptance": "pending",
+      "menu": "Storage Setup / JPEG Size / 8K Timing",
+      "clock": "CLOCK_MONOTONIC wall duration, not CPU time",
+      "storage": "last admitted ordinary 8K task in RAM; cleared on restart; 4K does not replace it",
+      "units": "milliseconds, one decimal",
+      "render_includes": [
+        "RAW cache",
+        "RAW decode/view construction and worker waiting",
+        "RAW processing"
+      ],
+      "total_excludes": [
+        "exposure and initial RAW capture",
+        "post-native ordinary RAW retirement"
+      ],
+      "total_may_include": "optional attached DE preparation/publication; turn composite saving off for ordinary baseline",
+      "write_includes": "ordinary JPEG publication including file sync/close/rename, summed across required cards",
+      "write_excludes": "preceding directory preparation and card-ready waits",
+      "decode_call_count_is_whole_RAW_decode_count": false,
+      "records": [
+        "docs/JPEG_8K_TIMING.md",
+        "docs/verification_7.0.8/PROFILE_ABI.json",
+        "docs/verification_7.0.8/WORKER_TIMING_HOST.json",
+        "docs/verification_7.0.8/CURRENT_HOST_TESTS.json"
+      ]
     }
   },
   "unimplemented": [
@@ -283,7 +312,7 @@
   "RAW_and_Black_Ref": {
     "factory_pixel_and_compression_algorithms": "preserved",
     "current_dynamic_range_measurement": "not_performed",
-    "record": "docs/verification_7.0.7/CURRENT_HOST_TESTS.json"
+    "record": "docs/verification_7.0.8/CURRENT_HOST_TESTS.json"
   },
   "camera_accessed_during_repository_cleanup": false,
   "camera_accessed_during_this_revision": false,
@@ -302,23 +331,28 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "host_verified_partial_user_image_acceptance_performance_pending",
+    "status": "host_verified_measurement_firmware_hardware_pending",
     "static_instruction_counts": {
-      "8K_hooks": 13,
-      "native_windows": 116,
-      "native_bytes": 15264,
+      "8K_hooks": 16,
+      "native_windows": 123,
+      "native_bytes": 15836,
       "request_semantic_checks": 29,
       "source_selection_semantic_checks": 35,
       "workspace_semantic_checks": 31,
-      "resource_checks": 114
+      "resource_checks": 114,
+      "timing_abi_checks": 33
     },
     "host_groups": 23,
     "tool_tests": 57,
     "production_objects": 170,
-    "production_hooks": 83,
+    "production_hooks": 86,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "hardware_observation": "User reports 7.0.7 image corruption resolved with 30–60 second export; no new image/hash independently inspected",
-    "diagnostic_tests": 7
+    "hardware_observation": "7.0.7 prior user reports corrected 8K image with 30-60 seconds export; 7.0.8 timing not yet measured on camera",
+    "diagnostic_tests": 0,
+    "historical_diagnostic_tests": {
+      "release": "7.0.7",
+      "count": 7
+    }
   }
 }

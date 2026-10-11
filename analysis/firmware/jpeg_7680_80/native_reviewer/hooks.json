@@ -78,6 +78,24 @@
       "original": "90adf897",
       "original_target": "0x74654c",
       "symbol": "iq4_jpeg8k_workspace_error_80"
+    },
+    {
+      "va": "0x963d28",
+      "original": "a2fafe97",
+      "original_target": "0x9227b0",
+      "symbol": "iq4_jpeg8k_decode_profile_80"
+    },
+    {
+      "va": "0x964860",
+      "original": "3ed5fe97",
+      "original_target": "0x919d58",
+      "symbol": "iq4_jpeg8k_process_profile_80"
+    },
+    {
+      "va": "0x963c40",
+      "original": "c4090094",
+      "original_target": "0x966350",
+      "symbol": "iq4_jpeg8k_cache_profile_80"
     }
   ],
   "abi_windows": [
@@ -660,6 +678,41 @@
       "va": "0xdc64b0",
       "bytes": 220,
       "sha256": "0dfd6dbf010f5c9c786336d6593e918adc8c6fb7f1fefc4e214cb566ae5d8e58"
+    },
+    {
+      "va": "0x963c18",
+      "bytes": 48,
+      "sha256": "2f4ecd67d201688b8ef856d1a4ae1ca62d704bafdebd065cd7b37a433e1d3276"
+    },
+    {
+      "va": "0x966350",
+      "bytes": 60,
+      "sha256": "b1049369136b2923b3bbe954a3610d4e9c4bce17cd489e0bb2d598696d71436f"
+    },
+    {
+      "va": "0x9227b0",
+      "bytes": 188,
+      "sha256": "6221d73c2db80392bcf86bfcb716f4491a430f54fa1a9fc88c9b6354d2ce727b"
+    },
+    {
+      "va": "0x9228ac",
+      "bytes": 32,
+      "sha256": "212bbe25c16ba25685e3fcd75c6d985349b1efd1955956c9c1231de41c68a3ba"
+    },
+    {
+      "va": "0x922998",
+      "bytes": 136,
+      "sha256": "fdb3fd0f4ed2857f80f3cc1908025365b73577ba274b2940087efa44789180db"
+    },
+    {
+      "va": "0x922a40",
+      "bytes": 48,
+      "sha256": "742d7b64c4b644431857c6b8ea0a3e62b6b2af53224c20d431da2cd0813b2df4"
+    },
+    {
+      "va": "0x91a150",
+      "bytes": 60,
+      "sha256": "84a5c071d2769aece191b4afd9d976b5e3f922eb307edc286b11fe94aa367443"
     }
   ],
   "raw_source_contract": {
@@ -825,5 +878,99 @@
     "outer_render_ignores_void_processor_result": true,
     "runtime_out_of_memory_observed": false,
     "document": "analysis/firmware/jpeg_7680_80/WORKSPACE_FAILURE.md"
+  },
+  "profiling_contract": {
+    "measurement_only": true,
+    "scope": "exact active 8K consumer TID and generation; other native calls forward without attribution",
+    "raw_decode": {
+      "callsite": "0x963d28",
+      "target": "0x9227b0",
+      "symbol": "iq4_jpeg8k_decode_profile_80",
+      "result": "opaque native decoded-image view, indirect return in x8",
+      "result_bytes": 96,
+      "result_register": "x8",
+      "caller_result_slot": "sp+0x360",
+      "following_caller_object": "sp+0x3c0",
+      "maximum_constructor_field_offset": "0x59",
+      "register_arguments": [
+        "thread_pool",
+        "correction_context",
+        "decoded_arena",
+        "row_offset_vector",
+        "raw_blob",
+        "auxiliary_u32",
+        "physical_width_u32",
+        "physical_height_u32"
+      ],
+      "stack_arguments": [
+        "active_width_u32",
+        "active_height_u32",
+        "crop_y_u32",
+        "crop_x_u32",
+        "roi_x_u32",
+        "roi_y_u32",
+        "roi_width_u32",
+        "roi_height_u32",
+        "raw_mode_u32",
+        "missing_row_vector"
+      ],
+      "stack_argument_slots": 10,
+      "stack_argument_slot_bytes": 8,
+      "stack_argument_bytes": 80,
+      "current_call_roi": [
+        "0",
+        "0",
+        "active_width",
+        "active_height"
+      ],
+      "timing_includes": [
+        "decoded view construction",
+        "worker scheduling for missing row pairs",
+        "synchronous worker completion wait"
+      ],
+      "empty_miss_list_skips_workers": true,
+      "not_equivalent_to_full_frame_decode": true
+    },
+    "local_processing": {
+      "callsite": "0x964860",
+      "target": "0x919d58",
+      "symbol": "iq4_jpeg8k_process_profile_80",
+      "return_type": "void",
+      "register_arguments": 8,
+      "stack_argument_slots": 1,
+      "stack_argument_bytes": 8,
+      "scale_one_path_only": true,
+      "other_processor_callsite_not_hooked": "0x963f44",
+      "timing_includes": [
+        "local stage graph construction",
+        "workspace checks",
+        "local RAW processing and output planes"
+      ],
+      "out_of_memory_still_forwarded": true
+    },
+    "row_cache": {
+      "callsite": "0x963c40",
+      "target": "0x966350",
+      "symbol": "iq4_jpeg8k_cache_profile_80",
+      "return_type": "void",
+      "argument_registers": [
+        "x0",
+        "w1",
+        "x2",
+        "x3",
+        "x4",
+        "x5"
+      ],
+      "arguments": [
+        "cache",
+        "source_id_u32",
+        "row_pair_stride_bytes",
+        "needed_row_vector",
+        "hit_row_vector",
+        "miss_row_vector"
+      ],
+      "scope": "one batch call, no per-row clock calls or worker instrumentation",
+      "cache_hit_rate_measured": false
+    }
   }
 }

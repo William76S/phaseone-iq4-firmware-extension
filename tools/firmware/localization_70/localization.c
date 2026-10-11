@@ -58,11 +58,11 @@ done: out[used]=0;return out;
 void iq4_l10n_title_bind_70(void *menu,uint32_t id) {
  /* Pinned original SubMenu::GetId reads uint32_t at +0x14. The native
   * popup/navigator requests it on every root/child change, including Back. */
- if(menu&&id>=IQ4_L10N_RATIO70&&id<=IQ4_L10N_XQD70)memcpy((char *)menu+0x14,&id,4);
+ if(menu&&id>=IQ4_L10N_RATIO70&&id<=IQ4_L10N_JPEG_TIMING70)memcpy((char *)menu+0x14,&id,4);
 }
 const char *iq4_l10n_title_text_70(void *language,uint32_t id) {
  static const char *const titles[]={"Ratio Mask","Opacity","Video Settings",
-  "Double Exposure","First Shot Opacity","JPEG Size","XQD Storage"};
- if(id<IQ4_L10N_RATIO70||id>IQ4_L10N_XQD70)return "";
+  "Double Exposure","First Shot Opacity","JPEG Size","XQD Storage","8K Timing"};
+ if(id<IQ4_L10N_RATIO70||id>IQ4_L10N_JPEG_TIMING70)return "";
  return translate70(titles[id-IQ4_L10N_RATIO70],chinese_language70((uintptr_t)language));
 }

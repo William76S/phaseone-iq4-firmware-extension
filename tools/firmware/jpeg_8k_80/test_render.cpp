@@ -31,6 +31,8 @@ constexpr uint32_t source_w=32,source_h=24;
  * Keep them distinct so a successful fixture cannot invent a shared layout. */
 alignas(16) unsigned char node[0xe0],raw_package[0x2d8a0],mono_package[0x60],raw_blob[0x40],raw_view[0x60],raw[0x50],mono[0x50];
 thread_local uint64_t current_tid=1;
+std::atomic<uint64_t> profile_clock_ns{1000000};
+bool profile_clock_bad;
 Request queued,result,foreign_submitted;
 enum class Source {CACHE_ONLY,BOTH,FILE_ONLY,NONE};
 Source source_mode;
@@ -73,6 +75,7 @@ template<class T>T get(const Request&r,size_t off){T x;memcpy(&x,(const char*)&r
 template<class T>void set(Request&r,size_t off,T x){memcpy((char*)&r+off,&x,sizeof x);}
 template<class T>void poke(unsigned char *p,size_t off,T x){memcpy(p+off,&x,sizeof x);}
 static void reset(){
+    profile_clock_ns=1000000;profile_clock_bad=false;
     assert(allocs==frees);assert(raw_refs==1&&mono_refs==1&&node_refs==1&&refs==0);
     for(const Allocation &a:allocations)assert(!a.live);
     allocations.clear();
@@ -303,11 +306,35 @@ static void native_copy_planes(const Request &r,uintptr_t rgba,uintptr_t gray){
     native_padded_rows+=height+gray_height;
     native_origins|=1u<<((source_x?1u:0u)|(source_y?2u:0u));
 }
+static void profile_cache(uintptr_t a0,uint32_t a1,uintptr_t a2,uintptr_t a3,uintptr_t a4,uintptr_t a5){
+    assert(a0==1&&a1==2&&a2==3&&a3==4&&a4==5&&a5==6);profile_clock_ns.fetch_add(300);
+}
+static Iq4Jpeg8kDecodedView80 profile_decode(
+    uintptr_t a0,uintptr_t a1,uintptr_t a2,uintptr_t a3,uintptr_t a4,uintptr_t a5,uintptr_t a6,uintptr_t a7,
+    uintptr_t a8,uintptr_t a9,uintptr_t a10,uintptr_t a11,uintptr_t a12,uintptr_t a13,uintptr_t a14,uintptr_t a15,
+    uintptr_t a16,uintptr_t a17){
+    const uintptr_t arguments[]={a0,a1,a2,a3,a4,a5,a6,a7,a8,a9,a10,a11,a12,a13,a14,a15,a16,a17};
+    for(unsigned i=0;i<18;++i)assert(arguments[i]==i+1);
+    Iq4Jpeg8kDecodedView80 result{};for(unsigned i=0;i<12;++i)result.opaque[i]=0x12340000+i;
+    profile_clock_ns.fetch_add(500);return result;
+}
+static void profile_process(uintptr_t a0,uintptr_t a1,uintptr_t a2,uintptr_t a3,uintptr_t a4,
+                            uintptr_t a5,uintptr_t a6,uintptr_t a7,uintptr_t a8){
+    const uintptr_t arguments[]={a0,a1,a2,a3,a4,a5,a6,a7,a8};
+    for(unsigned i=0;i<9;++i)assert(arguments[i]==i+1);profile_clock_ns.fetch_add(700);
+}
+static void measure_native_ports(){
+    iq4_jpeg8k_cache_profile_80(1,2,3,4,5,6);
+    const auto view=iq4_jpeg8k_decode_profile_80(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18);
+    for(unsigned i=0;i<12;++i)assert(view.opaque[i]==0x12340000+i);
+    iq4_jpeg8k_process_profile_80(1,2,3,4,5,6,7,8,9);
+}
 static int pixels(uintptr_t,uintptr_t,uintptr_t rgba,uintptr_t gray,uintptr_t settings,uintptr_t,uintptr_t abort){
     ++delegate_render;++render_calls;
     if(foreign_consumer)return 7;
     assert(consumer_source_ready&&raw_refs>=3&&mono_refs>=3);
     if(render_fail||*(uint8_t*)abort)return 0;
+    measure_native_ports();
     uint32_t y,x;memcpy(&y,(void*)(settings+0x10),4);memcpy(&x,(void*)(settings+0x14),4);
     RGB *tile=(RGB*)get<uintptr_t>(queued,0x48),*g=(RGB*)get<uintptr_t>(queued,0x50);
     memset(native_arena,0xa7,sizeof native_arena);
@@ -465,6 +492,9 @@ extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void *out,size_t n){
     memcpy(out,(void*)p,n);return 1;
 }
 extern "C" uint64_t iq4_native_current_tid_01(){return current_tid;}
+extern "C" uint64_t iq4_jpeg8k_test_clock_80(){
+    return profile_clock_bad?0:profile_clock_ns.fetch_add(100);
+}
 extern "C" int iq4_jpeg8k_test_pins_80(){return pins_ok;}
 extern "C" void *iq4_jpeg8k_test_alloc_80(size_t n){
     if(alloc_fail)return nullptr;
@@ -490,6 +520,7 @@ extern "C" uintptr_t iq4_jpeg8k_test_target_80(uintptr_t f){
     TARGET(0x48fff8,property_set);TARGET(0x490098,property_get);TARGET(0x48f390,clamp);TARGET(0x40c8b4,dispatch);
     TARGET(0x904010,zero_view);TARGET(0x963a28,pixels);TARGET(0x713a18,wait_native);TARGET(0x48c394,load);
     TARGET(0x74654c,workspace_log);
+    TARGET(0x9227b0,profile_decode);TARGET(0x919d58,profile_process);TARGET(0x966350,profile_cache);
     TARGET(0x496ab0,ifm_worker);TARGET(0x7b749c,consumer);
     TARGET(0x984670,matrix_ctor);TARGET(0x9846c0,matrix_config);TARGET(0x9834e8,transform_ctor);
     TARGET(0x982498,transform_roi);TARGET(0x983540,noop_dtor);TARGET(0x9846b8,noop_dtor);
@@ -500,6 +531,8 @@ extern "C" uintptr_t iq4_jpeg8k_test_target_80(uintptr_t f){
 }
 int main(){
     reset();uint32_t w,h;
+    Iq4Jpeg8kTiming80 timings={};
+    assert(!iq4_jpeg8k_timing_80(nullptr)&&!iq4_jpeg8k_timing_80(&timings));
     NativeRect stock;rect_ctor(&stock,0,0,source_w,source_h);
     stock=full_rect((uintptr_t)&stock,(uintptr_t)node,1);
     assert(stock.x==0&&stock.y==0&&stock.w==31&&stock.h==23&&photo_id((uintptr_t)node)==4242);
@@ -573,6 +606,18 @@ int main(){
         assert(!iq4_jpeg8k_failure_80()&&!iq4_jpeg8k_detail_80()&&publishes==16&&render_calls==16&&!package_view_reads&&reader_calls==96);
         assert(full_rect_calls==17&&rect_destructors==2);check_pixels(degrees==-90?270u:(unsigned)degrees);
         assert(consumer_caches==16&&!consumer_files&&producer_loaders==16&&producer_unlocks==16&&producer_closes==16);
+        assert(iq4_jpeg8k_timing_80(&timings)&&timings.active&&!timings.valid&&!timings.clock_error);
+        assert(timings.tiles==16&&timings.decode_calls==16&&timings.process_calls==16);
+        assert(timings.decode_ns&&timings.process_ns&&timings.cache_ns&&timings.assemble_ns);
+        assert(timings.render_ns>=timings.decode_ns+timings.process_ns+timings.cache_ns);
+        const uint64_t render_duration=timings.render_ns,decode_duration=timings.decode_ns;
+        current_tid=99;measure_native_ports();
+        iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_ENCODE80,999);
+        current_tid=1;
+        assert(iq4_jpeg8k_timing_80(&timings)&&timings.decode_ns==decode_duration&&!timings.encode_ns);
+        iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_ENCODE80,1000);
+        iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_WRITE80,2000);
+        iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_WRITE80,3000);
         const Request private_request=queued;
         set(queued,0x38,(uintptr_t)&foreign_loader);set(queued,0x40,(uintptr_t)raw);
         const Request foreign_request=queued;
@@ -581,7 +626,17 @@ int main(){
         assert(!foreign_loader.unlocks&&!foreign_loader.closes&&raw_refs==2&&mono_refs==2);
         queued=private_request;
         release_ifm(ifm);assert(iq4_jpeg8k_end_80(0)==0);
+        assert(iq4_jpeg8k_timing_80(&timings)&&!timings.active&&timings.valid&&!timings.result&&!timings.clock_error);
+        assert(timings.total_ns>=render_duration&&timings.encode_ns==1000&&timings.write_ns==5000);
+        const Iq4Jpeg8kTiming80 completed=timings;
+        measure_native_ports();iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_WRITE80,4000);
+        assert(iq4_jpeg8k_timing_80(&timings)&&!memcmp(&timings,&completed,sizeof timings));
     }
+    const uint64_t previous_serial=timings.serial;
+    reset();profile_clock_bad=true;assert(run()==0&&publishes==16);
+    assert(iq4_jpeg8k_timing_80(&timings)&&timings.serial>previous_serial&&timings.valid&&timings.clock_error);
+    assert(!timings.result&&timings.tiles==16&&timings.decode_calls==16&&timings.process_calls==16);
+    assert(!timings.total_ns&&!timings.render_ns&&!timings.encode_ns&&!timings.write_ns);
     reset();poke(node,0xdc,0u);assert(run()==0&&!iq4_jpeg8k_detail_80()&&publishes==16); /* ID zero is valid. */
     reset();source_mode=Source::CACHE_ONLY;assert(run()==0&&publishes==16&&consumer_caches==16&&!consumer_files);
     assert(raw_package_gets>=17&&mono_package_gets>=17&&consumer_raw_acquires==16&&consumer_raw_releases==16);

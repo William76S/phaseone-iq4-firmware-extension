@@ -272,6 +272,76 @@ def main():
     for va, expected in workspace_words.items():
         if int.from_bytes(elf_bytes(data, va, 4), 'little') != expected:
             raise SystemExit('native workspace allocation proof mismatch: ' + hex(va))
+    profiling = evidence['profiling_contract']
+    decode = profiling['raw_decode']
+    process = profiling['local_processing']
+    cache = profiling['row_cache']
+    if (profiling['measurement_only'] is not True or
+            decode['callsite'] != '0x963d28' or decode['target'] != '0x9227b0' or
+            decode['result_bytes'] != 96 or decode['result_register'] != 'x8' or
+            decode['caller_result_slot'] != 'sp+0x360' or
+            decode['following_caller_object'] != 'sp+0x3c0' or
+            decode['maximum_constructor_field_offset'] != '0x59' or
+            decode['register_arguments'] != [
+                'thread_pool', 'correction_context', 'decoded_arena',
+                'row_offset_vector', 'raw_blob', 'auxiliary_u32',
+                'physical_width_u32', 'physical_height_u32'] or
+            decode['stack_arguments'] != [
+                'active_width_u32', 'active_height_u32', 'crop_y_u32',
+                'crop_x_u32', 'roi_x_u32', 'roi_y_u32', 'roi_width_u32',
+                'roi_height_u32', 'raw_mode_u32', 'missing_row_vector'] or
+            decode['stack_argument_slots'] != 10 or
+            decode['stack_argument_slot_bytes'] != 8 or
+            decode['stack_argument_bytes'] != 80 or
+            decode['empty_miss_list_skips_workers'] is not True or
+            decode['not_equivalent_to_full_frame_decode'] is not True or
+            process['callsite'] != '0x964860' or process['target'] != '0x919d58' or
+            process['return_type'] != 'void' or process['register_arguments'] != 8 or
+            process['stack_argument_slots'] != 1 or process['stack_argument_bytes'] != 8 or
+            process['scale_one_path_only'] is not True or
+            cache['callsite'] != '0x963c40' or cache['target'] != '0x966350' or
+            cache['return_type'] != 'void' or
+            cache['argument_registers'] != ['x0', 'w1', 'x2', 'x3', 'x4', 'x5'] or
+            cache['cache_hit_rate_measured'] is not False):
+        raise SystemExit('native synchronous timing ABI contract mismatch')
+    profiling_words = {
+        0x963CF8: 0x910D83E8,  # indirect result address is caller sp+360
+        0x963D20: 0xF90027F6,  # tenth stack argument: missing-row vector
+        0x963D28: 0x97FEFAA2,  # full argument forwarding to decoded-view builder
+        0x9227C0: 0x9E670108,  # callee preserves x8 (not an ordinary void return)
+        0x9227E0: 0xB94173F4,  # seventh stack argument, caller sp+30
+        0x9227E4: 0xB9417BF3,  # eighth stack argument, caller sp+38
+        0x9227EC: 0xB9416BF5,  # sixth stack argument, caller sp+28
+        0x922800: 0xB94163F9,  # fifth stack argument, caller sp+20
+        0x922810: 0xF940C7F6,  # tenth stack argument, caller sp+48
+        0x922818: 0xB94143E6,  # first stack argument, caller sp+0
+        0x92281C: 0x9E660100,  # initialize the original indirect result object
+        0x922820: 0xB9414BE7,  # second stack argument, caller sp+8
+        0x922828: 0xB94153E4,  # third stack argument, caller sp+10
+        0x922830: 0xB9415BE5,  # fourth stack argument, caller sp+18
+        0x922868: 0x97FFFE42,  # 16-bit decoded-view constructor, not pixel decode
+        0x9221C0: 0x3901640C,  # highest decoded-view member at +59 (96-byte slot)
+        0x9228AC: 0xA9404EC0,  # begin/end of the missing-row vector
+        0x9228BC: 0x34000C13,  # no misses: skip all worker creation/scheduling
+        0x9229AC: 0xB94183E3,  # ninth stack argument, caller sp+40: RAW mode
+        0x9229C8: 0xB9003A63,  # forward RAW mode to the row worker
+        0x9229E4: 0x97F7D0B4,  # submit missing-row workers
+        0x922A1C: 0x97F7D111,  # synchronously wait for those workers
+        0x922A40: 0x9E660100,  # incidental x0 is result address, contents are in x8 slot
+        0x964848: 0xF90003FC,  # RAW processor's ninth argument occupies caller sp+0
+        0x964860: 0x97FED53E,  # selected scale=1 local RAW processing call
+        0x91A160: 0xF941FBE0,  # processor reads ninth argument after its 3f0 frame
+        0x963C24: 0xAA1603E5,  # cache call x5: missing-row vector
+        0x963C28: 0x910443E4,  # cache call x4: hit-row vector
+        0x963C30: 0xB941BA81,  # cache call w1: native source selector
+        0x963C40: 0x940009C4,  # batch row-cache lookup
+        0x966370: 0xAA0303F6,  # cache saves x3: needed-row vector
+        0x966378: 0xAA0503F5,  # cache saves x5: missing-row vector
+        0x96637C: 0xAA0403F9,  # cache saves x4: hit-row vector
+    }
+    for va, expected in profiling_words.items():
+        if int.from_bytes(elf_bytes(data, va, 4), 'little') != expected:
+            raise SystemExit('native synchronous timing ABI proof mismatch: ' + hex(va))
     result = {'result': 'PASS', 'hooks': len(evidence['hooks']),
                       'abi_windows': len(evidence['abi_windows']),
                       'bytes': sum(x['bytes'] for x in evidence['abi_windows']),
@@ -283,6 +353,10 @@ def main():
                       'file_source_priority': True,
                       'cache_bridge_supports_file_only': False,
                       'workspace_allocation_checks': len(workspace_words),
+                      'synchronous_timing_checks': len(profiling_words),
+                      'decode_timing_result_bytes': decode['result_bytes'],
+                      'decode_timing_stack_bytes': decode['stack_argument_bytes'],
+                      'device_stage_timings_observed': False,
                       'processor_return_type': 'void',
                       'runtime_out_of_memory_observed': False}
     if args.linked_user:

@@ -1,38 +1,34 @@
 # IQ4 项目交接
 
-这个文件帮助新开发者或 agent 接续项目，不依赖原研究会话。
+这个文件帮助新开发者或agent接续项目，不依赖原研究会话。先读[AGENT_START_HERE](docs/AGENT_START_HERE.md)，用 `python3 tools/repro/navigate.py --feature ID` 查看实际生效模块；按[接线指南](docs/ADDING_A_FEATURE.md)、[资源生命周期](docs/RESOURCE_LIFECYCLES.md)、[发布流程](docs/RELEASE_WORKFLOW.md)工作。
 
-首次接手按 [AGENT_START_HERE](docs/AGENT_START_HERE.md) 开始；功能导航用 `python3 tools/repro/navigate.py --feature ID`。完整接线看 [ADDING_A_FEATURE](docs/ADDING_A_FEATURE.md)，共享资源看 [RESOURCE_LIFECYCLES](docs/RESOURCE_LIFECYCLES.md)，构建冻结与交付看 [RELEASE_WORKFLOW](docs/RELEASE_WORKFLOW.md)。当前7.0.7候选针对7.0.6已保存但内容错误的8K图像，改用16块ROI并捕捉原厂工作区不足。两次完整构建和正式回归已通过，当前没有7.0.7实机结果。
+## 当前交付和任务
 
-## 当前交付
+**7.0.8（2026-10-11）测量固件**，P1Linux/IQ **7.00.8**、System **9.00.8**，只替换Linux User。170对象/86 hooks，两次完整构建7项检查通过，逐对象/User/FWP一致；23组主机回归与57工具测试通过。FWP 14,326,692字节，SHA-256 `202f1fa3b424317ef3b7a319d2411062d4e86750592ff34733dd15f99279e124`；User 14,325,624字节，SHA-256 `9816687f395f13dfdecbc1a9179a3118d71133d0bd40c4fb82cec104a7f0b3f9`。见[本版说明](docs/RELEASE_7.0.8.md)、[安装恢复](deploy/iq4_7.0.8/README.md)、[验证](docs/verification_7.0.8/README.md)。两输出来自同一macOS源码根；未作独立克隆/Linux/设备证明。
 
-当前修复候选 **7.0.7（2026-10-11）**，机内 P1Linux/IQ **7.00.7**、System **9.00.7**。只替换IQ4的Linux User应用，基线见 `BUILD.md`。开发和默认完整构建各170对象、83 hooks，7项构建检查全部通过，逐对象/User/FWP一致。FWP为14,324,676字节，SHA-256 `4156b8369eb5b37c4950d46a38551b1282318d9fd62641b4f5c7d40091e979c9`；User为14,323,608字节，SHA-256 `e585e8398a80f9e8640cbc628f8a766884368ecec61725eae11986cab4abe6ef`。当前说明见 [RELEASE_7.0.7](docs/RELEASE_7.0.7.md)、[安装校验](deploy/iq4_7.0.7/README.md)和[验证记录](docs/verification_7.0.7/README.md)。
+用户报告7.0.7纠正8K错图，但需30–60秒，未独立取得新原图或设备hash。本版仅加计时，保留已经反馈正常的图像/存储逻辑，等待用户拍一张并读**存储设置→JPEG尺寸→8K耗时**。RAW解码/缓存/处理计入渲染，解码是含等待的调用wall，不是CPU耗时或整张RAW重解压次数；总计不含初始拍摄，可能含附带DE合成，主测关闭合成保存。[计时口径](docs/JPEG_8K_TIMING.md)
 
-**本轮从真实错图继续，不是从“8K已可用”继续。** 用户的7.0.6、IIQ 16 Large EX、8K原始JPEG可严格解码为7680×5760，但约79.86%是黑区，上下有彩色条带。1600×1200旧缓存以大图stride读取的模型与条带边界及重复像素高度吻合；这是缓存旧像素的强证据，尚不是相机本次实际打印OOM日志的证据。私人照片不进入Git。
+三新增原BL：963d28→9227b0解码、964860→919d58处理、963c40→966350缓存。编译AArch64桥验证96字节x8返回、18参/80B栈、处理第九栈参和缓存w1。16hooks、123原件窗口/15,836B、29请求/35来源/31工作区/33计时ABI与114资源检查通过；仅静态/主机，未运行设备原厂processor。计时getter使用独立锁和RAM快照；只匹配普通8K代次，4K/foreign任务不入计时；异常也收尾。
 
-静态复核确认：旧2×2分块预算约5B/px，漏掉多级处理的两个6B/px中间图；该路径最低需求已超过原厂arena。`919d58`分配失败会记录错误后void返回，而外层`963a28`仍可能return1，因此描述符合法不能证明像素更新。证据见[工作区失败分析](analysis/firmware/jpeg_7680_80/WORKSPACE_FAILURE.md)和[缓存模型](analysis/firmware/jpeg_7680_80/cache_raster_model.json)。
+## 沿用的8K设计与证据
 
-7.0.7的生产修正：
+7.0.6私人原始JPEG可严格解码但约79.86%为黑，像素布局与1600×1200旧缓存按大图stride读取高度吻合。原厂多级RAW处理另需两个6B/px中间图，旧2×2预算不足；内部void返回/外层成功会误用旧像素。静态失败机制已证实，设备该次OOM未捕获；详见[像素](analysis/firmware/jpeg_7680_80/PIXEL_CORRUPTION.md)、[工作区](analysis/firmware/jpeg_7680_80/WORKSPACE_FAILURE.md)。私人照片不进Git。
 
-- 完整RAW分成4×4、16块偶数边界ROI；分配按最大分段尺寸，仍以全图坐标取样拼成长边7680独立RGB，旋转后交给原厂有界编码。
-- 每块预检使用`32 × (derived width+128) × (derived height+128) + decoded RAW + 64MiB`，这是保守守卫，不是精确原厂需求公式。
-- 新增准确`91af0c → 74654c` OOM日志调用拦截，签名与四参数不变；仅当前consumer TID/generation的8K工作标记RESOURCE失败并abort。原日志始终委托；外层即使返回1也清空视图，不复制或把失败当成功发布。
-- `view_bounds`按实际布局读取region Y(+0xc)、X(+0x10)，主机替身用不对称原点、padding和独立stride的RGBA/灰度平面验证实际转换。
+7.0.7改4×4共16偶数边界RAW ROI，按原厂scale=1局部处理，再全局取样/旋转拼成长边7680。32B/扩边像素+解码区+64MiB是保守预算，原OOM日志点91af0c继续原调用，仅当前消费代次标错/abort，失败视图清空。region按Y(+c)/X(+10)检查。原厂缓存按缺失行解码，不能只因16请求声称全RAW解压16次；缓存命中率未测。
 
-7.0.6新增的RAW/mono来源选择和生命周期保护继续保留：现存槽、实际包、RAW blob及非零字节数精确匹配，引用保持到对应consumer完成；只清零私有请求的文件loader，原producer正常close/unlock。纯file-only、历史IIQ重新加载仍未支持；Sensor+不放大。旧4K、卡路由、JPEG Only失败保留RAW、同名删除、冷扫描、RAW模式门控、Ratio Mask、Dual EXP、叠加、录像及中文保留。DE合成固定4K，一轮不要切尺寸。超时不等于原厂停止，迟到writer必须持有原引用到精确完成。
+新拍缓存桥要求准确现存RAW/mono槽、完整包、blob与字节数，引用持有到对应consumer完成；只清零私有Request的文件loader，producer正常close/unlock。纯file-only和历史IIQ加载未支持，Sensor+不放大。4K、卡路由、JPEG Only失败保RAW、同名删除、冷扫描、模式门控、Ratio Mask、Dual EXP、叠加、录像和中文保留。DE合成固定4K，一轮不要切尺寸。超时不等于worker停止，迟到writer必须持有原引用到精确完成。7.0.7旧负对照与诊断测试保持原版本含义。
 
-隔离host fixture已覆盖16块完整覆盖、真实尺寸分区边界、四方向、非对称视图复制、第一/第二/最后一块OOM而外层仍成功、异常完成资源回收及foreign4K日志委托。移除OOM guard的负对照确定性SIGABRT。它没有执行真实RAW renderer；不能证明已解决相机上的条带、颜色、接缝或关机问题。正式23组主机回归、57项构建工具测试和7项诊断工具测试通过；8K检查覆盖13连接点、116窗口/15,264字节、29项请求语义、35项来源语义和31项工作区检查，114项资源检查另已通过。开发与默认采用同一macOS arm64源码根两个全新输出目录，不是独立克隆；Linux和设备另验。7.0.6及更早验证仍只属于各自原始产物。
 ## 接续顺序
 
 1. 阅读 `AGENTS.md` 和 `docs/DEVELOPMENT.md`，了解原厂/扩展的边界和当前模块。
-2. 按 `BUILD.md` 准备Python 3.12+、匹配原厂包和工具链，运行 `tools/repro`；以当前清单和7.0.7最终核验记录为准；完整主机构建成功不能当作设备图像验收。7.0.5构建、7.0.4两输出目录以及7.0三源码目录复现是历史证据，不将旧结论当成本版成功。
+2. 按 `BUILD.md` 准备Python 3.12+、匹配原厂包和工具链，运行 `tools/repro`；以当前清单和7.0.8最终核验记录为准；完整主机构建成功不能当作设备图像验收。7.0.5构建、7.0.4两输出目录以及7.0三源码目录复现是历史证据，不将旧结论当成本版成功。
 3. 复用当前生产源码和最小版本证据。目录名中的数字是研究阶段标识，不等于固件版本排序；使用当前构建清单判断生效模块。
 4. 对计划修改的功能补足必要主机检查，完成源码和包的身份记录。
 5. 如用户提供自有 IQ4 并授权操作，先备份所改文件与配置，确认恢复边界，再由唯一设备执行者进行实际测试。
 
 ## 下一步值得验证的内容
 
-- 在新安装物身份完成核验后，用与已失败样本相同的IIQ 16 Large EX、新拍、IIQ+JPEG条件验证8K。检查原始文件实际尺寸、整幅细节、16块接缝/颜色和黑区；出现“8K工作内存不足”时保留RAW并记录版本/状态。再检查横竖向、耗时、切回4K、正常关机、JPEG Only、双卡、连续拍摄和冷启动回放。7.0.6保存成功只证明文件存在，不能当作8K图像成功。
+- 按[8K计时步骤](docs/JPEG_8K_TIMING.md)用IIQ16EX、新拍、IIQ+JPEG、8K质量100、关闭叠加保存合成，取得最后任务的总计/渲染/解码/缓存/处理/拼接/编码/写卡、16块及状态。父子时间不相加。实测后再改具体瓶颈，不推断16次完整RAW重解压。保持正确图像检查及4K、方向、连续拍摄、RAW/Black Ref、卡策略、关机回归。
 
 - 本版中文/英文切换、三个 LV 页面标题和格式相关的剩余张数显示。
 - 拍后立即进入六宫格，退出回放后检查 IIQ+JPEG/JPEG Only 的实际文件；覆盖 XQD、SD 和双卡。

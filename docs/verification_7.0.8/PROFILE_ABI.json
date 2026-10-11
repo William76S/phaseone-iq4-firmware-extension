@@ -1,0 +1,421 @@
+{
+  "schema": "iq4_jpeg8k_profile_forwarding_abi_v1",
+  "result": "PASS",
+  "host_only": true,
+  "target_executed": false,
+  "camera_tested": false,
+  "stage_performance_measured": false,
+  "capstone_version": "5.0.3",
+  "method": "static argument provenance through common forwarding block; conservative caller-saved invalidation; native code is not executed",
+  "scope": "exact three compiled profile wrappers; timing guards and device lifecycle require their separate tests",
+  "inputs": [
+    {
+      "path": "tools/firmware/jpeg_8k_80/render.cpp",
+      "bytes": 38713,
+      "sha256": "f19decd41fee641dbbfe8d07cf90f1bf7340ef5b78cb2757db08ccfade780b93"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/render.h",
+      "bytes": 4562,
+      "sha256": "3d0348bf846ae597e796759b97de9b9b7e058e27ec957de1a600f778b22f9ad5"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/geometry.h",
+      "bytes": 2541,
+      "sha256": "a75d3b836778496981b4b93314e6488356a98b5a961791b09c4d921ac530f9c6"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/render_pins.h",
+      "bytes": 95370,
+      "sha256": "8c0b8a6d7172e2812889029518cc3e70a96e8fbf95f0965cea219336df15a426"
+    }
+  ],
+  "compiler": {
+    "path": "build/dependencies/zig-local/zig",
+    "bytes": 188226560,
+    "sha256": "c65cd34917923f575448cc0603dd7c2326da0af0e5c323043d090662dcdf351c"
+  },
+  "object": {
+    "path": "build/jpeg-7680-analysis/profile-abi-808/render.o",
+    "bytes": 71800,
+    "sha256": "76c562f6d117d914bf35dafac42dca8601d5dd3b2acd9a81e85f38920bb35c8e"
+  },
+  "object_functions": {
+    "iq4_jpeg8k_decode_profile_80": {
+      "result": "PASS",
+      "function_va": "0xf98",
+      "function_bytes": 276,
+      "function_sha256": "8bfc543ba285e7f47e86682012c50fec8aa55f9dcc3c650bf7a4920de10b5594",
+      "native_call_va": "0x106c",
+      "native_target": "0x9227b0",
+      "argument_count": 18,
+      "register_arguments": 8,
+      "stack_bytes": 80,
+      "entry_x8_forwarded": true,
+      "indirect_result_bytes": 96,
+      "checks": [
+        {
+          "register": "x0",
+          "input_argument": 0
+        },
+        {
+          "register": "x1",
+          "input_argument": 1
+        },
+        {
+          "register": "x2",
+          "input_argument": 2
+        },
+        {
+          "register": "x3",
+          "input_argument": 3
+        },
+        {
+          "register": "x4",
+          "input_argument": 4
+        },
+        {
+          "register": "x5",
+          "input_argument": 5
+        },
+        {
+          "register": "x6",
+          "input_argument": 6
+        },
+        {
+          "register": "x7",
+          "input_argument": 7
+        },
+        {
+          "outgoing_stack_offset": 0,
+          "input_argument": 8
+        },
+        {
+          "outgoing_stack_offset": 8,
+          "input_argument": 9
+        },
+        {
+          "outgoing_stack_offset": 16,
+          "input_argument": 10
+        },
+        {
+          "outgoing_stack_offset": 24,
+          "input_argument": 11
+        },
+        {
+          "outgoing_stack_offset": 32,
+          "input_argument": 12
+        },
+        {
+          "outgoing_stack_offset": 40,
+          "input_argument": 13
+        },
+        {
+          "outgoing_stack_offset": 48,
+          "input_argument": 14
+        },
+        {
+          "outgoing_stack_offset": 56,
+          "input_argument": 15
+        },
+        {
+          "outgoing_stack_offset": 64,
+          "input_argument": 16
+        },
+        {
+          "outgoing_stack_offset": 72,
+          "input_argument": 17
+        }
+      ]
+    },
+    "iq4_jpeg8k_process_profile_80": {
+      "result": "PASS",
+      "function_va": "0x1220",
+      "function_bytes": 260,
+      "function_sha256": "8635706dcc816c91e2d8e639895897b3800e1440988ad6ac3f0aa15fe678504c",
+      "native_call_va": "0x12e8",
+      "native_target": "0x919d58",
+      "argument_count": 9,
+      "register_arguments": 8,
+      "stack_bytes": 8,
+      "entry_x8_forwarded": false,
+      "indirect_result_bytes": 0,
+      "checks": [
+        {
+          "register": "x0",
+          "input_argument": 0
+        },
+        {
+          "register": "x1",
+          "input_argument": 1
+        },
+        {
+          "register": "x2",
+          "input_argument": 2
+        },
+        {
+          "register": "x3",
+          "input_argument": 3
+        },
+        {
+          "register": "x4",
+          "input_argument": 4
+        },
+        {
+          "register": "x5",
+          "input_argument": 5
+        },
+        {
+          "register": "x6",
+          "input_argument": 6
+        },
+        {
+          "register": "x7",
+          "input_argument": 7
+        },
+        {
+          "outgoing_stack_offset": 0,
+          "input_argument": 8
+        }
+      ]
+    },
+    "iq4_jpeg8k_cache_profile_80": {
+      "result": "PASS",
+      "function_va": "0x1324",
+      "function_bytes": 228,
+      "function_sha256": "a327db4cf147d6854caa69a689965cf72acd56f1a8b9a8cadf88eaef38efd152",
+      "native_call_va": "0x13d0",
+      "native_target": "0x966350",
+      "argument_count": 6,
+      "register_arguments": 6,
+      "stack_bytes": 0,
+      "entry_x8_forwarded": false,
+      "indirect_result_bytes": 0,
+      "checks": [
+        {
+          "register": "x0",
+          "input_argument": 0
+        },
+        {
+          "register": "w1",
+          "input_argument": 1
+        },
+        {
+          "register": "x2",
+          "input_argument": 2
+        },
+        {
+          "register": "x3",
+          "input_argument": 3
+        },
+        {
+          "register": "x4",
+          "input_argument": 4
+        },
+        {
+          "register": "x5",
+          "input_argument": 5
+        }
+      ]
+    }
+  },
+  "linked_user": {
+    "path": "build/repro7.0.8/linked/P1Linux_RatioMask_JPEG_7.00.8.bin",
+    "bytes": 14325624,
+    "sha256": "9816687f395f13dfdecbc1a9179a3118d71133d0bd40c4fb82cec104a7f0b3f9"
+  },
+  "link_report": {
+    "path": "build/repro7.0.8/linked/LINK_REPORT.json",
+    "bytes": 466854,
+    "sha256": "3f254adee0004c0137ae96d108b48c2489d57d09570fac7a6fda9ccaf3aa1e1a"
+  },
+  "production_compile_record": {
+    "path": "build/repro7.0.8/COMPILE.json",
+    "bytes": 51248,
+    "sha256": "4cbb56f74ceedb51ed8898acc690e6378f42f78bf9f3e5b089a1094bf0e2d25e"
+  },
+  "linked_functions": {
+    "iq4_jpeg8k_decode_profile_80": {
+      "result": "PASS",
+      "function_va": "0x4363050",
+      "function_bytes": 276,
+      "function_sha256": "67f13eac75481c115a3e91d5ed1c5654ae734d055d98f4c2b4b5281ccbbc66a9",
+      "native_call_va": "0x4363124",
+      "native_target": "0x9227b0",
+      "argument_count": 18,
+      "register_arguments": 8,
+      "stack_bytes": 80,
+      "entry_x8_forwarded": true,
+      "indirect_result_bytes": 96,
+      "checks": [
+        {
+          "register": "x0",
+          "input_argument": 0
+        },
+        {
+          "register": "x1",
+          "input_argument": 1
+        },
+        {
+          "register": "x2",
+          "input_argument": 2
+        },
+        {
+          "register": "x3",
+          "input_argument": 3
+        },
+        {
+          "register": "x4",
+          "input_argument": 4
+        },
+        {
+          "register": "x5",
+          "input_argument": 5
+        },
+        {
+          "register": "x6",
+          "input_argument": 6
+        },
+        {
+          "register": "x7",
+          "input_argument": 7
+        },
+        {
+          "outgoing_stack_offset": 0,
+          "input_argument": 8
+        },
+        {
+          "outgoing_stack_offset": 8,
+          "input_argument": 9
+        },
+        {
+          "outgoing_stack_offset": 16,
+          "input_argument": 10
+        },
+        {
+          "outgoing_stack_offset": 24,
+          "input_argument": 11
+        },
+        {
+          "outgoing_stack_offset": 32,
+          "input_argument": 12
+        },
+        {
+          "outgoing_stack_offset": 40,
+          "input_argument": 13
+        },
+        {
+          "outgoing_stack_offset": 48,
+          "input_argument": 14
+        },
+        {
+          "outgoing_stack_offset": 56,
+          "input_argument": 15
+        },
+        {
+          "outgoing_stack_offset": 64,
+          "input_argument": 16
+        },
+        {
+          "outgoing_stack_offset": 72,
+          "input_argument": 17
+        }
+      ]
+    },
+    "iq4_jpeg8k_process_profile_80": {
+      "result": "PASS",
+      "function_va": "0x43632d8",
+      "function_bytes": 260,
+      "function_sha256": "3f0b821f04fd0d9bb52a09b9246c94c28f9a048563706186d10b612c66be5964",
+      "native_call_va": "0x43633a0",
+      "native_target": "0x919d58",
+      "argument_count": 9,
+      "register_arguments": 8,
+      "stack_bytes": 8,
+      "entry_x8_forwarded": false,
+      "indirect_result_bytes": 0,
+      "checks": [
+        {
+          "register": "x0",
+          "input_argument": 0
+        },
+        {
+          "register": "x1",
+          "input_argument": 1
+        },
+        {
+          "register": "x2",
+          "input_argument": 2
+        },
+        {
+          "register": "x3",
+          "input_argument": 3
+        },
+        {
+          "register": "x4",
+          "input_argument": 4
+        },
+        {
+          "register": "x5",
+          "input_argument": 5
+        },
+        {
+          "register": "x6",
+          "input_argument": 6
+        },
+        {
+          "register": "x7",
+          "input_argument": 7
+        },
+        {
+          "outgoing_stack_offset": 0,
+          "input_argument": 8
+        }
+      ]
+    },
+    "iq4_jpeg8k_cache_profile_80": {
+      "result": "PASS",
+      "function_va": "0x43633dc",
+      "function_bytes": 228,
+      "function_sha256": "f5ed4d7cb86232f49c140b4530b7b0dfa30f9f823b8fd8e1c67f85517f2e4a54",
+      "native_call_va": "0x4363488",
+      "native_target": "0x966350",
+      "argument_count": 6,
+      "register_arguments": 6,
+      "stack_bytes": 0,
+      "entry_x8_forwarded": false,
+      "indirect_result_bytes": 0,
+      "checks": [
+        {
+          "register": "x0",
+          "input_argument": 0
+        },
+        {
+          "register": "w1",
+          "input_argument": 1
+        },
+        {
+          "register": "x2",
+          "input_argument": 2
+        },
+        {
+          "register": "x3",
+          "input_argument": 3
+        },
+        {
+          "register": "x4",
+          "input_argument": 4
+        },
+        {
+          "register": "x5",
+          "input_argument": 5
+        }
+      ]
+    }
+  },
+  "audit_script": {
+    "path": "analysis/firmware/jpeg_7680_80/native_reviewer/check_profile_abi.py",
+    "bytes": 8232,
+    "sha256": "d54846a6ba6c31a8f29764ca1ef7e225f6f35eac3f05b3f409a5d7d984f42cfb"
+  }
+}

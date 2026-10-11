@@ -2,9 +2,9 @@
 
 这个项目为 Phase One IQ4 数码后背增加构图遮罩、JPEG 保存、曝光差调节、双重曝光叠加和机内录像。功能接入后背的原厂菜单、Live View 和存储服务，尽量保留原有的拍摄体验。
 
-**当前修复候选：7.0.7 · 2026-10-11**。机内版本为 P1Linux/IQ **7.00.7**、System **9.00.7**。用户提供的 7.0.6 原始 JPEG 可严格解码为 7680×5760，但约 79.86% 为黑区；它不是成功的 8K 图像。新候选改用 **4×4、共16块 RAW 区域**降低工作内存需求，并捕捉原厂内部内存不足却由外层返回成功的情况。**开发与默认两次完整构建、静态和正式主机检查通过，逐对象、User和FWP一致；7.0.7 尚未通过实机图像验收。** 当前结果见 [STATUS.md](STATUS.md)。
+**当前计时候选：7.0.8 · 2026-10-11**。机内版本为 P1Linux/IQ **7.00.8**、System **9.00.8**。用户反馈 7.0.7 的 8K 图像已纠正，但单张保存约需 **30–60秒**；本轮未独立取得该版的新原图和设备安装包哈希。7.0.8 保留16块 RAW 渲染及内存失败保护，增加机内耗时页定位瓶颈，**不改变图像算法，也不承诺提速**。开发与默认两次完整构建、静态和正式主机检查通过，逐对象、User和FWP一致；**7.0.8 尚未实机验收**。当前结果见 [STATUS.md](STATUS.md)。
 
-[English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.0.7.md) · [安装与校验](deploy/iq4_7.0.7/README.md) · [更新日志](docs/CHANGELOG.md) · [构建说明](BUILD.md) · [开发指南](docs/DEVELOPMENT.md) · [研究过程与取舍](docs/RESEARCH_HISTORY.md)
+[English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.0.8.md) · [安装与校验](deploy/iq4_7.0.8/README.md) · [更新日志](docs/CHANGELOG.md) · [构建说明](BUILD.md) · [开发指南](docs/DEVELOPMENT.md) · [研究过程与取舍](docs/RESEARCH_HISTORY.md)
 
 **第一次接手开发：**从 [新开发者与 agent 接入指南](docs/AGENT_START_HERE.md) 开始。随后用[功能导航工具](tools/repro/README.md)找到生产源码、hooks 与测试，按[真实接入范例](docs/ADDING_A_FEATURE.md)、[资源生命周期](docs/RESOURCE_LIFECYCLES.md)和[发布工作流](docs/RELEASE_WORKFLOW.md)继续开发。无需读完全部历史目录，也无需原研究聊天记录。
 
@@ -49,6 +49,8 @@ Dual EXP 是原厂多次曝光融合，叠加双重曝光是本项目的两张�
 
 Storage Setup → JPEG Size（存储设置 → JPEG尺寸）提供 **4K / 8K**，质量显示为 100。8K 是长边 7680，横向 4:3 输入通常目标为 7680×5760，纵向交换宽高；不是全尺寸、固定 16:9 或放大预览。原厂局部渲染从完整 RAW 处理16个 ROI，扩展用一致的全局取样坐标拼合，保留原厂 RAW 格式、位深与处理设置。
 
+7.0.8 在同一菜单加入 **8K Timing／8K耗时** 子页面，显示最后一次普通8K任务的总计、渲染请求、RAW解码／缓存／处理、拼接、JPEG编码、写卡、块数和测量状态。读数只保存在RAM，重启清空；渲染时间包含其内部阶段，不能与解码等子项相加。测量总计不含曝光和初始RAW拍摄。入口、记录表与准确计时边界见 [8K耗时说明](docs/JPEG_8K_TIMING.md)。
+
 当前要求新拍后有效且精确匹配的RAW和mono cache、非空包与RAW blob/字节数；没有这组完整缓存就拒绝。历史IIQ文件重新加载未接通，不能把非空loader当成已支持的来源。小于目标的来源不放大，IQ4 150MP的Sensor+长边约7102，不进入当前8K路径。失败不输出4K冒充8K，也不授权删除RAW。
 
 8K 继续使用原厂 JPEG 编码器，但将准确属于该次工作的输出限制为 100 MiB。满缓冲时走已核对的原厂错误清理路线，销毁 compressor、返回失败并保留 RAW；不会让原厂 destination 增长成外层无法取得的新指针。两张叠加的 `DExxxxxx.JPG` **仍固定为 4K**，普通原片可为 8K；一轮两张之间不要切换尺寸。禁用 8K 时等待保存完成，再切回 4K。细节和验证层级见 [8K 功能说明](docs/features/jpeg-8k.md)。
@@ -67,9 +69,11 @@ Storage Setup → JPEG Size（存储设置 → JPEG尺寸）提供 **4K / 8K**�
 
 仓库提供扩展源码、测试、构建入口和开发约束；原厂固件、SDK、设备备份和私人照片不随源码分发。完整构建需要合法取得并匹配哈希的原厂输入。构建入口为 `tools/repro/bootstrap.py` 和 `tools/repro/build.py`，默认身份跟随 `tools/repro/release.json`。
 
-7.0.7的开发与默认两次完整构建各重编译 **170对象、83 hooks**，7项构建检查均通过；逐对象、User和FWP一致，`exact_release_reproduced=true`。正式23组主机回归、57项构建工具测试和7项诊断工具测试通过。8K检查覆盖13个连接点、116窗口/15,264字节、29项请求语义、35项来源语义和31项工作区检查，另114项资源检查通过。本次隔离主机测试覆盖16块与四种旋转、非对称原厂视图到RGB的复制，以及内存不足后外层仍返回成功时的拒绝和资源回收；去掉该错误保护的负对照失败。详见[7.0.7验证](docs/verification_7.0.7/README.md)与[本版说明](docs/RELEASE_7.0.7.md)。两次构建来自同一macOS arm64源码根的全新输出目录，不是独立克隆；Linux和相机另验。旧[7.0.6验证](docs/verification_7.0.6/README.md)保留其原构建身份，不能覆盖本次错图反馈。
+7.0.8的开发与默认两次完整构建各重编译 **170对象、86 hooks**，7项构建检查均通过；逐对象、User和FWP一致，`exact_release_reproduced=true`。正式23组主机回归及57项构建工具测试通过，包含新增的8项worker计时场景和渲染计时隔离用例。8K检查覆盖16个连接点、123窗口/15,836字节、29项请求语义、35项来源语义、31项工作区和33项计时检查。详见[7.0.8验证](docs/verification_7.0.8/README.md)与[本版说明](docs/RELEASE_7.0.8.md)。两次构建来自同一macOS arm64源码根的全新输出目录，不是独立克隆；Linux和相机另验。
 
-本版 `IQ4_7.0.7.fwp` 为 **14,324,676字节**，SHA-256 `4156b8369eb5b37c4950d46a38551b1282318d9fd62641b4f5c7d40091e979c9`；使用匹配的[安装与校验说明](deploy/iq4_7.0.7/README.md)。
+[7.0.7验证](docs/verification_7.0.7/README.md)保留16块／四旋转、非对称视图复制、内存不足拒绝和资源回收的主机结果，以及去掉错误保护后失败的负对照；7项JPEG诊断工具测试属于该版，不能写成本轮重新执行。[7.0.6验证](docs/verification_7.0.6/README.md)继续保留其原构建身份，不能覆盖之后的错图反馈。
+
+本版 `IQ4_7.0.8.fwp` 为 **14,326,692字节**，SHA-256 `202f1fa3b424317ef3b7a319d2411062d4e86750592ff34733dd15f99279e124`；User为14,325,624字节，SHA-256 `9816687f395f13dfdecbc1a9179a3118d71133d0bd40c4fb82cec104a7f0b3f9`。使用匹配的[安装与校验说明](deploy/iq4_7.0.8/README.md)。
 
 7.0.2 在同一源码目录的两个全新输出目录重编译全部 167 个对象，逐对象、User 与 FWP 一致，18 组主机回归通过；这是 [7.0.2 历史证据](docs/verification_7.0.2/README.md)，不证明本轮 8K 候选已在相机运行。
 

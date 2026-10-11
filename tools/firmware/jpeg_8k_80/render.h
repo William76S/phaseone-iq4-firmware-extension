@@ -29,6 +29,28 @@ enum Iq4Jpeg8kDetail80 {
 /* Read after begin/end on the serial ordinary JPEG owner. First failure
  * is recorded as one atomic stage/detail pair, never as a stale global tag. */
 uint32_t iq4_jpeg8k_detail_80(void);
+/* Last admitted 8K job; volatile diagnostic data, never a camera setting.
+ * render_ns includes cache/decode/process. Wall durations are not CPU time.
+ * Total begins at 8K admission and ends when its native JPEG save returns. */
+struct Iq4Jpeg8kTiming80 {
+    uint64_t serial,total_ns,render_ns,decode_ns,process_ns,assemble_ns,encode_ns,write_ns,cache_ns;
+    uint32_t tiles,decode_calls,process_calls,active,valid,clock_error,result;
+};
+int iq4_jpeg8k_timing_80(struct Iq4Jpeg8kTiming80 *out);
+uint64_t iq4_jpeg8k_clock_80(void);
+enum Iq4Jpeg8kTimingPhase80 { IQ4_JPEG8K_ENCODE80=1, IQ4_JPEG8K_WRITE80=2 };
+/* Existing synchronous JPEG/card adapters: current 8K producer only. */
+void iq4_jpeg8k_timing_add_80(uint32_t phase,uint64_t elapsed_ns);
+/* 9227b0 returns a native CImageBuffer through AArch64 x8. Its caller reserves
+ * 96 bytes and passes eighteen integer/pointer parameters (80 stack bytes). */
+struct Iq4Jpeg8kDecodedView80 { uint64_t opaque[12]; };
+struct Iq4Jpeg8kDecodedView80 iq4_jpeg8k_decode_profile_80(
+    uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,
+    uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,
+    uintptr_t,uintptr_t);
+void iq4_jpeg8k_process_profile_80(uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,
+                                 uintptr_t,uintptr_t,uintptr_t,uintptr_t);
+void iq4_jpeg8k_cache_profile_80(uintptr_t,uint32_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t);
 /* Normalize ONLY exact installed BLs owned by this module, for existing
  * original-byte runtime pins. Unknown modifications fail closed. */
 int iq4_jpeg8k_normalize_pins_80(uintptr_t va, void *bytes, size_t size);

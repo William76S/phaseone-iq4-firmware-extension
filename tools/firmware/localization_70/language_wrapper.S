@@ -6,10 +6,10 @@ iq4_l10n_language_wrapper_70:
 .cfi_startproc
  cmp w1,#1252
  b.lo .Lfactory70
- cmp w1,#1258
+ cmp w1,#1259
  b.hi .Lfactory70
  /* AAPCS64 const char* GetText(Language*, int): tail return, x0/x1 and
-  * caller LR unchanged. Only our seven positive title IDs are admitted. */
+  * caller LR unchanged. Only our eight positive title IDs are admitted. */
  b iq4_l10n_title_text_70
 .Lfactory70:
  /* Exact overwritten original instruction; continue inside the factory

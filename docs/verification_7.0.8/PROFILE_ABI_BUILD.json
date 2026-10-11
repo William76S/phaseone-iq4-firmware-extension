@@ -1,0 +1,80 @@
+{
+  "schema": "iq4_jpeg8k_profile_abi_build_v1",
+  "host_only": true,
+  "camera_tested": false,
+  "production_recipe_id": 169,
+  "compiler": {
+    "path": "build/dependencies/zig-local/zig",
+    "bytes": 188226560,
+    "sha256": "c65cd34917923f575448cc0603dd7c2326da0af0e5c323043d090662dcdf351c"
+  },
+  "inputs": [
+    {
+      "path": "tools/firmware/jpeg_8k_80/render.cpp",
+      "bytes": 38713,
+      "sha256": "f19decd41fee641dbbfe8d07cf90f1bf7340ef5b78cb2757db08ccfade780b93"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/render.h",
+      "bytes": 4562,
+      "sha256": "3d0348bf846ae597e796759b97de9b9b7e058e27ec957de1a600f778b22f9ad5"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/geometry.h",
+      "bytes": 2541,
+      "sha256": "a75d3b836778496981b4b93314e6488356a98b5a961791b09c4d921ac530f9c6"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/render_pins.h",
+      "bytes": 95370,
+      "sha256": "8c0b8a6d7172e2812889029518cc3e70a96e8fbf95f0965cea219336df15a426"
+    }
+  ],
+  "compile_argv": [
+    "${ROOT}/build/dependencies/zig-local/zig",
+    "c++",
+    "-target",
+    "aarch64-linux-gnu.2.28",
+    "-Os",
+    "-g0",
+    "-fPIC",
+    "-ffreestanding",
+    "-mno-outline-atomics",
+    "-funwind-tables",
+    "-fno-stack-protector",
+    "-std=c++17",
+    "-fexceptions",
+    "-fno-rtti",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-MMD",
+    "-MF",
+    "${ROOT}/build/jpeg-7680-analysis/profile-abi-808/deps/169.d",
+    "-c",
+    "${ROOT}/tools/firmware/jpeg_8k_80/render.cpp",
+    "-o",
+    "${ROOT}/build/jpeg-7680-analysis/profile-abi-808/render.o"
+  ],
+  "compile_environment": {
+    "ZIG_GLOBAL_CACHE_DIR": "${ROOT}/build/zig-cache"
+  },
+  "compile_exit": 0,
+  "compile_seconds": 0.20114529225975275,
+  "object": {
+    "path": "build/jpeg-7680-analysis/profile-abi-808/render.o",
+    "bytes": 71800,
+    "sha256": "76c562f6d117d914bf35dafac42dca8601d5dd3b2acd9a81e85f38920bb35c8e"
+  },
+  "disassemble_argv": [
+    "/Library/Developer/CommandLineTools/usr/bin/llvm-objdump",
+    "-dr",
+    "--disassemble-symbols=iq4_jpeg8k_decode_profile_80,iq4_jpeg8k_process_profile_80,iq4_jpeg8k_cache_profile_80",
+    "${ROOT}/build/jpeg-7680-analysis/profile-abi-808/render.o"
+  ],
+  "disassembly": {
+    "path": "build/jpeg-7680-analysis/profile-abi-808/wrappers.disasm.txt",
+    "bytes": 10975,
+    "sha256": "3400cc2fe73f3f482f89b53eb0eaea00b0259b854bbffa508b3e185bd8002f16"
+  }
+}

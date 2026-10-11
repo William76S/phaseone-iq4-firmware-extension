@@ -1,6 +1,6 @@
 # 从功能修改到可复现交付
 
-本页是维护者的源码发布流程。它处理主机文件，不安装相机、不自动推送 GitHub，也不把主机成功标成实机验收。当前发布身份由 [release.json](../tools/repro/release.json) 决定；下面的 **7.0.8 / 7.00.8 / 9.00.8 是下一修订示例**，不是已经发布的固件。
+本页是维护者的源码发布流程。它处理主机文件，不安装相机、不自动推送 GitHub，也不把主机成功标成实机验收。当前发布身份由 [release.json](../tools/repro/release.json) 决定；下面的 **7.0.9 / 7.00.9 / 9.00.9 是下一修订示例**，不是已经发布的固件。
 
 ## 1. 定位并修改功能
 
@@ -21,14 +21,14 @@ python3 tools/repro/navigate.py --feature output-policy --json
 停下对生产源、构建清单的并行编辑，再执行：
 
 ```sh
-python3 tools/repro/build.py --development --app-version 7.00.8 --system-version 9.00.8 --date YYYY-MM-DD --jobs 4
+python3 tools/repro/build.py --development --app-version 7.00.9 --system-version 9.00.9 --date YYYY-MM-DD --jobs 4
 python3 tests/run_current.py
 python3 -m unittest discover -s tools/repro -p 'test_*.py'
 ```
 
 日期必须换成实际 ISO 日期。开发版本必须高于当前 app 与 system；三个版本的职责见 [BUILD](../BUILD.md)。如输出目录已存在，只清理该次生成的目录，保留原件和需要的证据。
 
-开发构建默认输出 `build/repro7.00.8/` 与 `deploy/rebuilt7.00.8/`。它从源码重编译全部对象，继续校验原厂输入、原指令、ABI、异常展开和打包。必须检查 `CHECKS.json` 全部成功，不能只检查最后有没有 FWP。
+开发构建默认输出 `build/repro7.00.9/` 与 `deploy/rebuilt7.00.9/`。它从源码重编译全部对象，继续校验原厂输入、原指令、ABI、异常展开和打包。必须检查 `CHECKS.json` 全部成功，不能只检查最后有没有 FWP。
 
 新构建另存 `BUILD_CONTEXT.json`，绑定当时的 recipes、连接 spec、发布基线和构建驱动；编译期间更改这些文件会使构建失败。源码与实际头文件闭包仍由 `SOURCE_LOCK.json` 绑定，两者不能互相代替。
 
@@ -39,7 +39,7 @@ python3 -m unittest discover -s tools/repro -p 'test_*.py'
 先预览，确认变更只来自预期源码和新版本：
 
 ```sh
-python3 tools/repro/promote.py --development-build build/repro7.00.8 --package deploy/rebuilt7.00.8 --project-version 7.0.8 --revision feature-name
+python3 tools/repro/promote.py --development-build build/repro7.00.9 --package deploy/rebuilt7.00.9 --project-version 7.0.9 --revision feature-name
 ```
 
 默认只验证和打印计划。旧构建缺少 `BUILD_CONTEXT.json` 时重新构建，不能手工补一份上下文来伪装其来源。工具拒绝过期源码、变化的清单、对象/包哈希不符、失败检查及不是开发模式的产物。
@@ -47,10 +47,10 @@ python3 tools/repro/promote.py --development-build build/repro7.00.8 --package d
 核对计划后，维护者用 `--apply` 执行冻结：
 
 ```sh
-python3 tools/repro/promote.py --development-build build/repro7.00.8 --package deploy/rebuilt7.00.8 --project-version 7.0.8 --revision feature-name --apply
+python3 tools/repro/promote.py --development-build build/repro7.00.9 --package deploy/rebuilt7.00.9 --project-version 7.0.9 --revision feature-name --apply
 ```
 
-它在 `build/release-promotions/7.0.8/` 保留三份清单的前像和冻结计划，再更新：
+它在 `build/release-promotions/7.0.9/` 保留三份清单的前像和冻结计划，再更新：
 
 | 文件 | 更新内容 |
 | --- | --- |
@@ -69,17 +69,17 @@ python3 tools/repro/build.py --jobs 4
 python3 tests/run_current.py
 ```
 
-默认输出改为 `build/repro7.0.8/` 和 `deploy/rebuilt7.0.8/`，每个对象和最终 User/FWP 必须匹配刚冻结的基线。两次构建输出目录不同；它们仍可能位于同一源码根，不能称独立克隆复现。需要证明新克隆或 Linux 可复现时，在该环境另行完整构建并保存记录。
+默认输出改为 `build/repro7.0.9/` 和 `deploy/rebuilt7.0.9/`，每个对象和最终 User/FWP 必须匹配刚冻结的基线。两次构建输出目录不同；它们仍可能位于同一源码根，不能称独立克隆复现。需要证明新克隆或 Linux 可复现时，在该环境另行完整构建并保存记录。
 
 ## 5. 归集可公开证据和安装物
 
 先预览，再使用 `--apply`：
 
 ```sh
-python3 tools/repro/release_bundle.py --development-build build/repro7.00.8 --development-package deploy/rebuilt7.00.8 --build build/repro7.0.8 --package deploy/rebuilt7.0.8 --host-results build/current-host-tests/RESULTS.json
+python3 tools/repro/release_bundle.py --development-build build/repro7.00.9 --development-package deploy/rebuilt7.00.9 --build build/repro7.0.9 --package deploy/rebuilt7.0.9 --host-results build/current-host-tests/RESULTS.json
 ```
 
-工具比较开发与默认构建的实际对象、User、FWP和源码成员，核对完整正式主机用例、当前默认清单、原指令检查及产物身份。`--apply` 创建新的 `docs/verification_7.0.8/` 与 `deploy/iq4_7.0.8/`；目标已存在则拒绝，不覆盖以前的发布。
+工具比较开发与默认构建的实际对象、User、FWP和源码成员，核对完整正式主机用例、当前默认清单、原指令检查及产物身份。`--apply` 创建新的 `docs/verification_7.0.9/` 与 `deploy/iq4_7.0.9/`；目标已存在则拒绝，不覆盖以前的发布。
 
 只归集允许的 JSON 收据、安装包、校验和及第三方许可；原厂 User、库、SDK、私人配置、照片和恢复备份不在复制范围内。私人绝对路径会让归集失败，应修正记录的生成方式并重新运行，不能删除关键错误记录冒充通过。SDK 等主机路径采用明确占位符。
 

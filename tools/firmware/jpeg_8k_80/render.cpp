@@ -30,6 +30,7 @@ extern "C" uintptr_t iq4_jpeg8k_test_target_80(uintptr_t);
 extern "C" void *iq4_jpeg8k_test_alloc_80(size_t);
 extern "C" void iq4_jpeg8k_test_free_80(void *);
 extern "C" int iq4_jpeg8k_test_pins_80(void);
+extern "C" uint64_t iq4_jpeg8k_test_clock_80(void);
 constexpr uint32_t edge=8; /* Small deterministic ports, never a build setting. */
 static void *allocate(size_t n){return iq4_jpeg8k_test_alloc_80(n);}
 static void dispose(void *p){if(p)iq4_jpeg8k_test_free_80(p);}
@@ -72,9 +73,73 @@ struct Job {
 };
 static Job job;
 static uint64_t sequence;
+static unsigned timing_lock;
+static Iq4Jpeg8kTiming80 timing;
+static uint64_t timing_sequence,timing_start,timing_owner;
+struct TimingLock {TimingLock(){while(__atomic_exchange_n(&timing_lock,1,__ATOMIC_ACQUIRE)){} }
+    ~TimingLock(){__atomic_store_n(&timing_lock,0,__ATOMIC_RELEASE);}};
+static uint64_t clock_raw(){
+#ifdef IQ4_JPEG8K_HOST80
+    return iq4_jpeg8k_test_clock_80();
+#else
+    struct {int64_t seconds,nanoseconds;} t;
+    register long x8 __asm__("x8")=113; /* AArch64 clock_gettime */
+    register long x0 __asm__("x0")=1;   /* CLOCK_MONOTONIC */
+    register long x1 __asm__("x1")=(long)&t;
+    __asm__ volatile("svc 0":"+r"(x0):"r"(x8),"r"(x1):"memory","cc");
+    if(x0||t.seconds<0||t.nanoseconds<0||t.nanoseconds>=1000000000||
+       (uint64_t)t.seconds>UINT64_MAX/UINT64_C(1000000000))return 0;
+    const uint64_t seconds=(uint64_t)t.seconds*UINT64_C(1000000000);
+    if((uint64_t)t.nanoseconds>UINT64_MAX-seconds)return 0;
+    return seconds+(uint64_t)t.nanoseconds;
+#endif
+}
+static void timing_begin(){
+    const uint64_t start=clock_raw();TimingLock l;timing={};
+    timing.serial=++timing_sequence;timing.active=1;timing.clock_error=!start;
+    timing_start=start;timing_owner=tid();
+}
+static void timing_finish(uint32_t result){
+    const uint64_t now=clock_raw();TimingLock l;
+    if(!timing.active||timing_owner!=tid())return;
+    if(!now||!timing_start||now<timing_start)timing.clock_error=1;
+    else timing.total_ns=now-timing_start;
+    timing.result=result;timing.active=0;timing.valid=1;
+}
+enum Measure {MEASURE_RENDER=3,MEASURE_DECODE=4,MEASURE_PROCESS=5,MEASURE_ASSEMBLE=6,MEASURE_CACHE=7};
+static void timing_accumulate(uint32_t phase,uint64_t serial,uint64_t start,uint64_t end){
+    TimingLock l;if(!timing.active||timing.serial!=serial)return;
+    if(phase==MEASURE_DECODE)++timing.decode_calls;
+    if(phase==MEASURE_PROCESS)++timing.process_calls;
+    if(!start||!end||end<start){timing.clock_error=1;return;}
+    uint64_t *value=nullptr;
+    switch(phase){
+        case IQ4_JPEG8K_ENCODE80:value=&timing.encode_ns;break;
+        case IQ4_JPEG8K_WRITE80:value=&timing.write_ns;break;
+        case MEASURE_RENDER:value=&timing.render_ns;break;
+        case MEASURE_DECODE:value=&timing.decode_ns;break;
+        case MEASURE_PROCESS:value=&timing.process_ns;break;
+        case MEASURE_ASSEMBLE:value=&timing.assemble_ns;break;
+        case MEASURE_CACHE:value=&timing.cache_ns;break;
+        default:return;
+    }
+    const uint64_t delta=end-start;
+    if(delta>UINT64_MAX-*value){timing.clock_error=1;return;}
+    *value+=delta;
+}
+struct MeasureScope {
+    uint32_t phase;uint64_t serial,start;
+    MeasureScope(uint32_t p,bool enabled):phase(p),serial(0),start(0){
+        if(enabled){TimingLock l;if(timing.active)serial=timing.serial;}
+        if(serial)start=clock_raw();
+    }
+    ~MeasureScope(){if(serial)timing_accumulate(phase,serial,start,clock_raw());}
+};
 struct Lock {Lock(){while(__atomic_exchange_n(&job.lock,1,__ATOMIC_ACQUIRE)){} }
     ~Lock(){__atomic_store_n(&job.lock,0,__ATOMIC_RELEASE);}};
 static int owner(){return __atomic_load_n(&job.busy,__ATOMIC_ACQUIRE)==1&&job.owner==tid();}
+static int consumer_measure(){Lock l;return (job.busy==1||job.busy==2)&&job.submitted&&
+    job.consumer==tid()&&job.consumed_generation==job.generation;}
 static void failure(uint32_t f,uint32_t detail=0){
     uint32_t z=0,pair=(detail<<16)|(f&0xffff);
     __atomic_compare_exchange_n(&job.failure,&z,pair,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
@@ -107,7 +172,7 @@ static void finish_cleanup(){try{cleanup();}catch(...){
     __atomic_store_n(&job.busy,3,__ATOMIC_RELEASE);
 }}
 static uint32_t reject_source(uint32_t detail){
-    failure(9,detail);finish_cleanup();return 9;
+    failure(9,detail);timing_finish(9);finish_cleanup();return 9;
 }
 /* A pool slot is an owning wrapper, not proof of populated source data.
  * 495094 / 4950ac are distinct, side-effect-free package getters. Native
@@ -204,7 +269,10 @@ static const Hook hooks[]={
     {0x48c98c,0x713a18,(uintptr_t)&iq4_jpeg8k_wait_80,0},
     {0x7b672c,0x7b749c,(uintptr_t)&iq4_jpeg8k_consume_80,0},
     {0x98d700,0x9a28d0,(uintptr_t)&iq4_jpeg8k_memdest_80,0},
-    {0x91af0c,0x74654c,(uintptr_t)&iq4_jpeg8k_workspace_error_80,0}
+    {0x91af0c,0x74654c,(uintptr_t)&iq4_jpeg8k_workspace_error_80,0},
+    {0x963d28,0x9227b0,(uintptr_t)&iq4_jpeg8k_decode_profile_80,0},
+    {0x964860,0x919d58,(uintptr_t)&iq4_jpeg8k_process_profile_80,0},
+    {0x963c40,0x966350,(uintptr_t)&iq4_jpeg8k_cache_profile_80,0}
 };
 static uint32_t branch(uintptr_t from,uintptr_t to){
     const int64_t d=(int64_t)to-(int64_t)from;
@@ -244,6 +312,7 @@ extern "C" uint32_t iq4_jpeg8k_begin_80(uintptr_t task,uintptr_t ifm,uint32_t in
     unsigned zero=0;if(!__atomic_compare_exchange_n(&job.busy,&zero,3,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return 10;
     {Lock l;memset((char*)&job+offsetof(Job,failure),0,sizeof job - offsetof(Job,failure));
         job.task=task;job.ifm=ifm;job.index=index;job.owner=tid();}
+    timing_begin();
     if(!pins())return reject_source(IQ4_JPEG8K_DETAIL_INTERFACE80);
     if(!task||!ifm||!node||index>0x7fffffffu)return reject_source(IQ4_JPEG8K_DETAIL_IDENTITY80);
     int32_t degrees;uintptr_t slot,mono_slot;
@@ -270,7 +339,7 @@ extern "C" uint32_t iq4_jpeg8k_begin_80(uintptr_t task,uintptr_t ifm,uint32_t in
     }
     job.tile_bytes=(size_t)mw*mh*3;job.gray_bytes=(size_t)mw*mh;
     if(outbytes>UINT64_C(176947200)||job.tile_bytes>UINT64_C(151400000)){
-        finish_cleanup();return 10;
+        timing_finish(10);finish_cleanup();return 10;
     }
     try{
         call(0x8c253c,node);job.node=node;
@@ -303,12 +372,46 @@ extern "C" uint32_t iq4_jpeg8k_begin_80(uintptr_t task,uintptr_t ifm,uint32_t in
             job.output.width=job.oh;job.output.height=job.ow;job.output.stride=job.oh*3;}
         job.tile.pixels=(uintptr_t)allocate(job.tile_bytes);
         job.gray.pixels=(uintptr_t)allocate(job.gray_bytes);
-        if(!job.output.pixels||!job.tile.pixels||!job.gray.pixels){finish_cleanup();return 10;}
+        if(!job.output.pixels||!job.tile.pixels||!job.gray.pixels){timing_finish(10);finish_cleanup();return 10;}
         job.generation=++sequence;__atomic_store_n(&job.busy,1,__ATOMIC_RELEASE);return 0;
-    }catch(...){finish_cleanup();return 10;}
+    }catch(...){timing_finish(10);finish_cleanup();return 10;}
 }
 extern "C" uint32_t iq4_jpeg8k_failure_80(){return __atomic_load_n(&job.failure,__ATOMIC_ACQUIRE)&0xffff;}
 extern "C" uint32_t iq4_jpeg8k_detail_80(){return __atomic_load_n(&job.failure,__ATOMIC_ACQUIRE)>>16;}
+extern "C" int iq4_jpeg8k_timing_80(Iq4Jpeg8kTiming80 *out){
+    if(!out)return 0;TimingLock l;*out=timing;return timing.serial?1:0;
+}
+extern "C" uint64_t iq4_jpeg8k_clock_80(){
+    const uint64_t value=clock_raw();
+    if(!value){TimingLock l;if(timing.active&&timing_owner==tid())timing.clock_error=1;}
+    return value;
+}
+extern "C" void iq4_jpeg8k_timing_add_80(uint32_t phase,uint64_t ns){
+    if(!owner()||(phase!=IQ4_JPEG8K_ENCODE80&&phase!=IQ4_JPEG8K_WRITE80))return;
+    TimingLock l;if(!timing.active||timing_owner!=tid())return;
+    uint64_t *value=phase==IQ4_JPEG8K_ENCODE80?&timing.encode_ns:&timing.write_ns;
+    if(ns>UINT64_MAX-*value){timing.clock_error=1;return;}*value+=ns;
+}
+extern "C" Iq4Jpeg8kDecodedView80 iq4_jpeg8k_decode_profile_80(
+    uintptr_t a0,uintptr_t a1,uintptr_t a2,uintptr_t a3,uintptr_t a4,uintptr_t a5,uintptr_t a6,uintptr_t a7,
+    uintptr_t a8,uintptr_t a9,uintptr_t a10,uintptr_t a11,uintptr_t a12,uintptr_t a13,uintptr_t a14,uintptr_t a15,
+    uintptr_t a16,uintptr_t a17){
+    static_assert(sizeof(Iq4Jpeg8kDecodedView80)==96&&alignof(Iq4Jpeg8kDecodedView80)==8,"native decoded view sret ABI");
+    MeasureScope measure(MEASURE_DECODE,consumer_measure());
+    return native<Iq4Jpeg8kDecodedView80(*)(uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,
+        uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t)>(0x9227b0)
+        (a0,a1,a2,a3,a4,a5,a6,a7,a8,a9,a10,a11,a12,a13,a14,a15,a16,a17);
+}
+extern "C" void iq4_jpeg8k_process_profile_80(uintptr_t a0,uintptr_t a1,uintptr_t a2,uintptr_t a3,uintptr_t a4,
+    uintptr_t a5,uintptr_t a6,uintptr_t a7,uintptr_t a8){
+    MeasureScope measure(MEASURE_PROCESS,consumer_measure());
+    native<void(*)(uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t)>(0x919d58)
+        (a0,a1,a2,a3,a4,a5,a6,a7,a8);
+}
+extern "C" void iq4_jpeg8k_cache_profile_80(uintptr_t a0,uint32_t a1,uintptr_t a2,uintptr_t a3,uintptr_t a4,uintptr_t a5){
+    MeasureScope measure(MEASURE_CACHE,consumer_measure());
+    native<void(*)(uintptr_t,uint32_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t)>(0x966350)(a0,a1,a2,a3,a4,a5);
+}
 extern "C" uint32_t iq4_jpeg8k_end_80(uint32_t result){
     if(!owner())return result?result:11;
     uint32_t f=iq4_jpeg8k_failure_80();if(!f&&!result&&job.covered!=(uint64_t)job.ow*job.oh)f=11;
@@ -322,11 +425,12 @@ extern "C" uint32_t iq4_jpeg8k_end_80(uint32_t result){
             final_pixels=job.output.pixels;job.output.pixels=0;}
         break;
     }
+    if(!clean&&!f)f=11;
+    timing_finish(f?f:result);
     if(clean)finish_cleanup();else{
         /* Native consumer only writes tile/gray; the final image has never
          * been handed to a late consumer. Release it immediately. */
         dispose((void*)final_pixels);
-        if(!f)f=11;
     }
     return f?f:result;
 }
@@ -349,11 +453,14 @@ extern "C" void iq4_jpeg8k_dispatch_80(uintptr_t property,int32_t index){
         job.tile={0,job.tw,job.th,job.tw*3,pixels};job.gray={1,job.tw,job.th,job.tw,gray};
         {Lock l;job.submitted=job.terminal=job.published=job.rendered=job.no_publish=0;job.consumer=0;
             job.consumed_generation=0;job.abort=0;job.generation=++sequence;}
-        try{native<void(*)(uintptr_t,int32_t)>(0x496ab0)(job.ifm,index);}
+        try{MeasureScope measure(MEASURE_RENDER,true);
+            native<void(*)(uintptr_t,int32_t)>(0x496ab0)(job.ifm,index);}
         catch(...){failure(11);throw;}
         if(!job.submitted||__atomic_load_n(&job.terminal,__ATOMIC_ACQUIRE)!=1||
            !job.published||!job.rendered||job.abort||
-           call(0x41497c,job.ifm+0xed0)!=1||!assemble()){failure(11);break;}
+           call(0x41497c,job.ifm+0xed0)!=1){failure(11);break;}
+        {MeasureScope measure(MEASURE_ASSEMBLE,true);if(!assemble()){failure(11);break;}}
+        {TimingLock l;if(timing.active)++timing.tiles;}
     }
     if(job.covered!=(uint64_t)job.ow*job.oh)failure(11);
     signal_result(!iq4_jpeg8k_failure_80());

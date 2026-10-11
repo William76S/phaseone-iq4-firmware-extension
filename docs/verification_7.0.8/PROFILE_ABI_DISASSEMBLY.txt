@@ -1,0 +1,222 @@
+
+${ROOT}/build/jpeg-7680-analysis/profile-abi-808/render.o:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000000f98 <iq4_jpeg8k_decode_profile_80>:
+     f98: d10443ff     	sub	sp, sp, #0x110
+     f9c: a90b7bfd     	stp	x29, x30, [sp, #0xb0]
+     fa0: a90c6ffc     	stp	x28, x27, [sp, #0xc0]
+     fa4: a90d67fa     	stp	x26, x25, [sp, #0xd0]
+     fa8: a90e5ff8     	stp	x24, x23, [sp, #0xe0]
+     fac: a90f57f6     	stp	x22, x21, [sp, #0xf0]
+     fb0: a9104ff4     	stp	x20, x19, [sp, #0x100]
+     fb4: a9554ff4     	ldp	x20, x19, [sp, #0x150]
+     fb8: aa0803fb     	mov	x27, x8
+     fbc: a95457f6     	ldp	x22, x21, [sp, #0x140]
+     fc0: a9089fe6     	stp	x6, x7, [sp, #0x88]
+     fc4: a9535ff8     	ldp	x24, x23, [sp, #0x130]
+     fc8: a90797e4     	stp	x4, x5, [sp, #0x78]
+     fcc: a9068fe2     	stp	x2, x3, [sp, #0x68]
+     fd0: a95267fa     	ldp	x26, x25, [sp, #0x120]
+     fd4: a90587e0     	stp	x0, x1, [sp, #0x58]
+     fd8: a95177fc     	ldp	x28, x29, [sp, #0x110]
+     fdc: 94000034     	bl	0x10ac <_ZN12_GLOBAL__N_116consumer_measureEv>
+     fe0: 52800088     	mov	w8, #0x4                // =4
+     fe4: a90a7fff     	stp	xzr, xzr, [sp, #0xa0]
+     fe8: b9009be8     	str	w8, [sp, #0x98]
+     fec: 34000280     	cbz	w0, 0x103c <iq4_jpeg8k_decode_profile_80+0xa4>
+     ff0: 90000008     	adrp	x8, 0x0 <iq4_jpeg8k_normalize_pins_80>
+		0000000000000ff0:  R_AARCH64_ADR_PREL_PG_HI21	.bss+0x260
+     ff4: 91000108     	add	x8, x8, #0x0
+		0000000000000ff4:  R_AARCH64_ADD_ABS_LO12_NC	.bss+0x260
+     ff8: 52800029     	mov	w9, #0x1                // =1
+     ffc: 885ffd0a     	ldaxr	w10, [x8]
+    1000: 880b7d09     	stxr	w11, w9, [x8]
+    1004: 2a0a016a     	orr	w10, w11, w10
+    1008: 35ffffaa     	cbnz	w10, 0xffc <iq4_jpeg8k_decode_profile_80+0x64>
+    100c: 90000009     	adrp	x9, 0x1000 <iq4_jpeg8k_decode_profile_80+0x68>
+		000000000000100c:  R_AARCH64_ADR_PREL_PG_HI21	.bss+0x234
+    1010: b9400129     	ldr	w9, [x9]
+		0000000000001010:  R_AARCH64_LDST32_ABS_LO12_NC	.bss+0x234
+    1014: 340000a9     	cbz	w9, 0x1028 <iq4_jpeg8k_decode_profile_80+0x90>
+    1018: 90000009     	adrp	x9, 0x1000 <iq4_jpeg8k_decode_profile_80+0x68>
+		0000000000001018:  R_AARCH64_ADR_PREL_PG_HI21	.bss+0x1e0
+    101c: f9400129     	ldr	x9, [x9]
+		000000000000101c:  R_AARCH64_LDST64_ABS_LO12_NC	.bss+0x1e0
+    1020: f90053e9     	str	x9, [sp, #0xa0]
+    1024: 14000002     	b	0x102c <iq4_jpeg8k_decode_profile_80+0x94>
+    1028: f94053e9     	ldr	x9, [sp, #0xa0]
+    102c: 889ffd1f     	stlr	wzr, [x8]
+    1030: b4000069     	cbz	x9, 0x103c <iq4_jpeg8k_decode_profile_80+0xa4>
+    1034: 97ffff88     	bl	0xe54 <_ZN12_GLOBAL__N_19clock_rawEv>
+    1038: f90057e0     	str	x0, [sp, #0xa8]
+    103c: a94587e0     	ldp	x0, x1, [sp, #0x58]
+    1040: 5284f609     	mov	w9, #0x27b0             // =10160
+    1044: a9468fe2     	ldp	x2, x3, [sp, #0x68]
+    1048: 72a01249     	movk	w9, #0x92, lsl #16
+    104c: a94797e4     	ldp	x4, x5, [sp, #0x78]
+    1050: aa1b03e8     	mov	x8, x27
+    1054: a9489fe6     	ldp	x6, x7, [sp, #0x88]
+    1058: a9044ff4     	stp	x20, x19, [sp, #0x40]
+    105c: a90357f6     	stp	x22, x21, [sp, #0x30]
+    1060: a9025ff8     	stp	x24, x23, [sp, #0x20]
+    1064: a90167fa     	stp	x26, x25, [sp, #0x10]
+    1068: a90077fc     	stp	x28, x29, [sp]
+    106c: d63f0120     	blr	x9
+    1070: 910263e0     	add	x0, sp, #0x98
+    1074: 94000032     	bl	0x113c <_ZN12_GLOBAL__N_112MeasureScopeD2Ev>
+    1078: a9504ff4     	ldp	x20, x19, [sp, #0x100]
+    107c: a94f57f6     	ldp	x22, x21, [sp, #0xf0]
+    1080: a94e5ff8     	ldp	x24, x23, [sp, #0xe0]
+    1084: a94d67fa     	ldp	x26, x25, [sp, #0xd0]
+    1088: a94c6ffc     	ldp	x28, x27, [sp, #0xc0]
+    108c: a94b7bfd     	ldp	x29, x30, [sp, #0xb0]
+    1090: 910443ff     	add	sp, sp, #0x110
+    1094: d65f03c0     	ret
+    1098: aa0003f3     	mov	x19, x0
+    109c: 910263e0     	add	x0, sp, #0x98
+    10a0: 94000027     	bl	0x113c <_ZN12_GLOBAL__N_112MeasureScopeD2Ev>
+    10a4: aa1303e0     	mov	x0, x19
+    10a8: 94000000     	bl	0x10a8 <iq4_jpeg8k_decode_profile_80+0x110>
+		00000000000010a8:  R_AARCH64_CALL26	_Unwind_Resume
+
+0000000000001220 <iq4_jpeg8k_process_profile_80>:
+    1220: d101c3ff     	sub	sp, sp, #0x70
+    1224: a9026ffe     	stp	x30, x27, [sp, #0x20]
+    1228: a90367fa     	stp	x26, x25, [sp, #0x30]
+    122c: a9045ff8     	stp	x24, x23, [sp, #0x40]
+    1230: a90557f6     	stp	x22, x21, [sp, #0x50]
+    1234: a9064ff4     	stp	x20, x19, [sp, #0x60]
+    1238: f9403bfb     	ldr	x27, [sp, #0x70]
+    123c: aa0703f3     	mov	x19, x7
+    1240: aa0603f4     	mov	x20, x6
+    1244: aa0503f5     	mov	x21, x5
+    1248: aa0403f6     	mov	x22, x4
+    124c: aa0303f7     	mov	x23, x3
+    1250: aa0203f8     	mov	x24, x2
+    1254: aa0103f9     	mov	x25, x1
+    1258: aa0003fa     	mov	x26, x0
+    125c: 97ffff94     	bl	0x10ac <_ZN12_GLOBAL__N_116consumer_measureEv>
+    1260: 528000a8     	mov	w8, #0x5                // =5
+    1264: a9017fff     	stp	xzr, xzr, [sp, #0x10]
+    1268: b9000be8     	str	w8, [sp, #0x8]
+    126c: 34000280     	cbz	w0, 0x12bc <iq4_jpeg8k_process_profile_80+0x9c>
+    1270: 90000008     	adrp	x8, 0x1000 <iq4_jpeg8k_decode_profile_80+0x68>
+		0000000000001270:  R_AARCH64_ADR_PREL_PG_HI21	.bss+0x260
+    1274: 91000108     	add	x8, x8, #0x0
+		0000000000001274:  R_AARCH64_ADD_ABS_LO12_NC	.bss+0x260
+    1278: 52800029     	mov	w9, #0x1                // =1
+    127c: 885ffd0a     	ldaxr	w10, [x8]
+    1280: 880b7d09     	stxr	w11, w9, [x8]
+    1284: 2a0a016a     	orr	w10, w11, w10
+    1288: 35ffffaa     	cbnz	w10, 0x127c <iq4_jpeg8k_process_profile_80+0x5c>
+    128c: 90000009     	adrp	x9, 0x1000 <iq4_jpeg8k_decode_profile_80+0x68>
+		000000000000128c:  R_AARCH64_ADR_PREL_PG_HI21	.bss+0x234
+    1290: b9400129     	ldr	w9, [x9]
+		0000000000001290:  R_AARCH64_LDST32_ABS_LO12_NC	.bss+0x234
+    1294: 340000a9     	cbz	w9, 0x12a8 <iq4_jpeg8k_process_profile_80+0x88>
+    1298: 90000009     	adrp	x9, 0x1000 <iq4_jpeg8k_decode_profile_80+0x68>
+		0000000000001298:  R_AARCH64_ADR_PREL_PG_HI21	.bss+0x1e0
+    129c: f9400129     	ldr	x9, [x9]
+		000000000000129c:  R_AARCH64_LDST64_ABS_LO12_NC	.bss+0x1e0
+    12a0: f9000be9     	str	x9, [sp, #0x10]
+    12a4: 14000002     	b	0x12ac <iq4_jpeg8k_process_profile_80+0x8c>
+    12a8: f9400be9     	ldr	x9, [sp, #0x10]
+    12ac: 889ffd1f     	stlr	wzr, [x8]
+    12b0: b4000069     	cbz	x9, 0x12bc <iq4_jpeg8k_process_profile_80+0x9c>
+    12b4: 97fffee8     	bl	0xe54 <_ZN12_GLOBAL__N_19clock_rawEv>
+    12b8: f9000fe0     	str	x0, [sp, #0x18]
+    12bc: 5293ab08     	mov	w8, #0x9d58             // =40280
+    12c0: aa1a03e0     	mov	x0, x26
+    12c4: aa1903e1     	mov	x1, x25
+    12c8: 72a01228     	movk	w8, #0x91, lsl #16
+    12cc: aa1803e2     	mov	x2, x24
+    12d0: aa1703e3     	mov	x3, x23
+    12d4: aa1603e4     	mov	x4, x22
+    12d8: aa1503e5     	mov	x5, x21
+    12dc: aa1403e6     	mov	x6, x20
+    12e0: aa1303e7     	mov	x7, x19
+    12e4: f90003fb     	str	x27, [sp]
+    12e8: d63f0100     	blr	x8
+    12ec: 910023e0     	add	x0, sp, #0x8
+    12f0: 97ffff93     	bl	0x113c <_ZN12_GLOBAL__N_112MeasureScopeD2Ev>
+    12f4: a9464ff4     	ldp	x20, x19, [sp, #0x60]
+    12f8: a94557f6     	ldp	x22, x21, [sp, #0x50]
+    12fc: a9445ff8     	ldp	x24, x23, [sp, #0x40]
+    1300: a94367fa     	ldp	x26, x25, [sp, #0x30]
+    1304: a9426ffe     	ldp	x30, x27, [sp, #0x20]
+    1308: 9101c3ff     	add	sp, sp, #0x70
+    130c: d65f03c0     	ret
+    1310: aa0003f3     	mov	x19, x0
+    1314: 910023e0     	add	x0, sp, #0x8
+    1318: 97ffff89     	bl	0x113c <_ZN12_GLOBAL__N_112MeasureScopeD2Ev>
+    131c: aa1303e0     	mov	x0, x19
+    1320: 94000000     	bl	0x1320 <iq4_jpeg8k_process_profile_80+0x100>
+		0000000000001320:  R_AARCH64_CALL26	_Unwind_Resume
+
+0000000000001324 <iq4_jpeg8k_cache_profile_80>:
+    1324: d10183ff     	sub	sp, sp, #0x60
+    1328: f90013fe     	str	x30, [sp, #0x20]
+    132c: a9035ff8     	stp	x24, x23, [sp, #0x30]
+    1330: a90457f6     	stp	x22, x21, [sp, #0x40]
+    1334: a9054ff4     	stp	x20, x19, [sp, #0x50]
+    1338: aa0503f3     	mov	x19, x5
+    133c: aa0403f4     	mov	x20, x4
+    1340: aa0303f5     	mov	x21, x3
+    1344: aa0203f6     	mov	x22, x2
+    1348: 2a0103f7     	mov	w23, w1
+    134c: aa0003f8     	mov	x24, x0
+    1350: 97ffff57     	bl	0x10ac <_ZN12_GLOBAL__N_116consumer_measureEv>
+    1354: 528000e8     	mov	w8, #0x7                // =7
+    1358: a9017fff     	stp	xzr, xzr, [sp, #0x10]
+    135c: b9000be8     	str	w8, [sp, #0x8]
+    1360: 34000280     	cbz	w0, 0x13b0 <iq4_jpeg8k_cache_profile_80+0x8c>
+    1364: 90000008     	adrp	x8, 0x1000 <iq4_jpeg8k_decode_profile_80+0x68>
+		0000000000001364:  R_AARCH64_ADR_PREL_PG_HI21	.bss+0x260
+    1368: 91000108     	add	x8, x8, #0x0
+		0000000000001368:  R_AARCH64_ADD_ABS_LO12_NC	.bss+0x260
+    136c: 52800029     	mov	w9, #0x1                // =1
+    1370: 885ffd0a     	ldaxr	w10, [x8]
+    1374: 880b7d09     	stxr	w11, w9, [x8]
+    1378: 2a0a016a     	orr	w10, w11, w10
+    137c: 35ffffaa     	cbnz	w10, 0x1370 <iq4_jpeg8k_cache_profile_80+0x4c>
+    1380: 90000009     	adrp	x9, 0x1000 <iq4_jpeg8k_decode_profile_80+0x68>
+		0000000000001380:  R_AARCH64_ADR_PREL_PG_HI21	.bss+0x234
+    1384: b9400129     	ldr	w9, [x9]
+		0000000000001384:  R_AARCH64_LDST32_ABS_LO12_NC	.bss+0x234
+    1388: 340000a9     	cbz	w9, 0x139c <iq4_jpeg8k_cache_profile_80+0x78>
+    138c: 90000009     	adrp	x9, 0x1000 <iq4_jpeg8k_decode_profile_80+0x68>
+		000000000000138c:  R_AARCH64_ADR_PREL_PG_HI21	.bss+0x1e0
+    1390: f9400129     	ldr	x9, [x9]
+		0000000000001390:  R_AARCH64_LDST64_ABS_LO12_NC	.bss+0x1e0
+    1394: f9000be9     	str	x9, [sp, #0x10]
+    1398: 14000002     	b	0x13a0 <iq4_jpeg8k_cache_profile_80+0x7c>
+    139c: f9400be9     	ldr	x9, [sp, #0x10]
+    13a0: 889ffd1f     	stlr	wzr, [x8]
+    13a4: b4000069     	cbz	x9, 0x13b0 <iq4_jpeg8k_cache_profile_80+0x8c>
+    13a8: 97fffeab     	bl	0xe54 <_ZN12_GLOBAL__N_19clock_rawEv>
+    13ac: f9000fe0     	str	x0, [sp, #0x18]
+    13b0: 528c6a08     	mov	w8, #0x6350             // =25424
+    13b4: aa1803e0     	mov	x0, x24
+    13b8: 2a1703e1     	mov	w1, w23
+    13bc: 72a012c8     	movk	w8, #0x96, lsl #16
+    13c0: aa1603e2     	mov	x2, x22
+    13c4: aa1503e3     	mov	x3, x21
+    13c8: aa1403e4     	mov	x4, x20
+    13cc: aa1303e5     	mov	x5, x19
+    13d0: d63f0100     	blr	x8
+    13d4: 910023e0     	add	x0, sp, #0x8
+    13d8: 97ffff59     	bl	0x113c <_ZN12_GLOBAL__N_112MeasureScopeD2Ev>
+    13dc: a9454ff4     	ldp	x20, x19, [sp, #0x50]
+    13e0: f94013fe     	ldr	x30, [sp, #0x20]
+    13e4: a94457f6     	ldp	x22, x21, [sp, #0x40]
+    13e8: a9435ff8     	ldp	x24, x23, [sp, #0x30]
+    13ec: 910183ff     	add	sp, sp, #0x60
+    13f0: d65f03c0     	ret
+    13f4: aa0003f3     	mov	x19, x0
+    13f8: 910023e0     	add	x0, sp, #0x8
+    13fc: 97ffff50     	bl	0x113c <_ZN12_GLOBAL__N_112MeasureScopeD2Ev>
+    1400: aa1303e0     	mov	x0, x19
+    1404: 94000000     	bl	0x1404 <iq4_jpeg8k_cache_profile_80+0xe0>
+		0000000000001404:  R_AARCH64_CALL26	_Unwind_Resume

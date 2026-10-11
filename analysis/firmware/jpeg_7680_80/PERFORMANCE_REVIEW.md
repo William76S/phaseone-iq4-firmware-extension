@@ -162,3 +162,50 @@ initialization and border overhead, but still cover approximately 151 MP
 at scale 1; reducing tile count alone does not imply a proportional speed
 increase. Any change to processing scale, processor reuse or tile size
 needs new capacity, ownership and actual image-quality validation.
+
+## Appendix: why stock 4K and current 8K differ
+
+Further read-only inspection of the same stock input identifies a real
+processing-graph distinction. In `0x916fa8`, `0x917020..0x91702c` tests
+Settings scale against 0.5. The small-scale branch selects the stage using
+the table at `0xdc6020` and constructor `0x90ac10` (`0x917030..0x917068`);
+the larger-scale branch selects `0xdc60c8` / `0x91c448`
+(`0x917308..0x917334`). In the small-scale branch,
+`0x917188..0x9171fc` derives the processing-output rectangle by multiplying
+the original ROI coordinates and dimensions by scale, with floor/ceil
+rounding. `0x919e08 -> 0x916fa8`, `0x919e10 -> 0x916ef8` and
+`0x919e54 -> 0x903f70` build this graph, obtain its output dimensions and
+allocate the corresponding output image.
+
+For a 14,204-pixel long edge, stock 4K is about 0.2703 scale and chooses
+that small-scale graph; 8K is about 0.5407 and reaches the full-scale-then-
+resize branch described above. This establishes different stage selection
+and output allocation. It does not establish that every RAW-decoding or
+pixel-processing stage operates only on the small final output, or that
+simply raising the 0.5 threshold produces correct 8K pixels. Whether the
+small-scale stage can be extended to the desired scale needs algorithm,
+sampling phase, neighborhood and actual image-quality verification.
+
+The arena is also a concrete software layout, not a demonstrated hardware
+limit. `0x7b53c8..0x7b53e0` initializes the renderer at `0x962058` with an
+ICE-inline base and capacity `0x3b600000` (996,147,200 bytes).
+`0x9621e4..0x962200` reserves 80 MiB for cache and records the remaining
+912,261,120 bytes. Under the known multistage full-scale path, a single
+full image requires at least 302,602,016 bytes of decoded RAW plus
+17 bytes per 151,301,008 ROI pixels, or 2,874,719,152 bytes before borders,
+auxiliary planes and external output/JPEG buffers. See
+[workspace evidence](WORKSPACE_FAILURE.md).
+
+Replacing or enlarging this arena has not been ruled out. It requires an
+actual owned allocation with consistent pointer/capacity accounting,
+shared renderer/cache/reader lifetimes and complete failure cleanup;
+available device memory has not been measured. Changing only the capacity
+number cannot make the backing allocation larger. Sixteen ROIs were a
+working-memory workaround, not a proof that underlying rendering cannot
+be changed. Each ROI covers a different part of the image: total processing
+is approximately 151 MP plus neighborhoods, not sixteen full 151 MP images.
+
+A substantial speed investigation should therefore prioritize the native
+processing-scale branch and allocator layout, while retaining the working
+16-ROI path as a fallback. Copy and sampling optimizations can be evaluated
+independently but cannot alone establish fast native-scale 8K processing.

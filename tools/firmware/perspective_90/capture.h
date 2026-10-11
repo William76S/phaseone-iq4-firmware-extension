@@ -6,13 +6,18 @@
  * Configuration is RAM-only. Roll is deliberately absent from this contract. */
 typedef struct {unsigned enabled,focal,error;float pitch;} Iq4PcCapture91;
 enum {PC91_NONE,PC91_WORKING,PC91_SAVED,PC91_METADATA,PC91_LENS,
-      PC91_RANGE,PC91_SOURCE,PC91_MEMORY,PC91_CANCELLED,PC91_SAVE_FAILED};
+      PC91_RANGE,PC91_SOURCE,PC91_MEMORY,PC91_CANCELLED,PC91_SAVE_FAILED,
+      PC92_LEVEL_SAVED,PC92_DISABLED,PC92_NO_CAPTURE};
 #ifdef __cplusplus
 extern "C" {
 #endif
 unsigned iq4_pc_config_91(void); /* (focal_mm << 1) | enabled, one atomic load */
 unsigned iq4_pc_photo_status_91(void);
 void iq4_pc_photo_report_91(unsigned status);
+/* The angle actually supplied to the last JPEG operation, not current LV.
+ * INT32_MIN denotes no verified capture angle. */
+void iq4_pc_photo_start_92(float pitch,unsigned valid);
+int32_t iq4_pc_photo_pitch_92(void);
 int iq4_new_raw_perspective_91(uint64_t serial,uintptr_t node,uint32_t index,Iq4PcCapture91*);
 #ifdef __cplusplus
 }

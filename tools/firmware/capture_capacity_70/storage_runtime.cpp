@@ -741,14 +741,16 @@ static int publish_buffer(uintptr_t task,const char*base,uint32_t count){
 /* This buffer belongs only to the ordinary JPEG encoder call. Neither
  * native RGB nor RAW is modified. All return/exception paths release it. */
 struct PerspectivePixels91 {
- uint8_t *owned=nullptr;const void *pixels=nullptr;unsigned enabled=0;
+ uint8_t *owned=nullptr;const void *pixels=nullptr;unsigned enabled=0,success_status=PC91_SAVED;
  ~PerspectivePixels91(){free(owned);}
  int reject(unsigned why){iq4_pc_photo_report_91(why);failure(IQ4_JPEG_FAILURE_PERSPECTIVE91,why);return 0;}
  int prepare(const void*rgb,uint32_t w,uint32_t h){
-  pixels=rgb;if(!raw_ticket.serial)return 1; // Historical/manual export has no capture pose.
+  iq4_pc_photo_start_92(0,0);
+  pixels=rgb;if(!raw_ticket.serial){iq4_pc_photo_report_91(PC92_NO_CAPTURE);return 1;} // Historical/manual export has no capture pose.
   Iq4PcCapture91 shot{};
   if(!iq4_new_raw_perspective_91(raw_ticket.serial,job_node,job_index,&shot))return reject(PC91_METADATA);
-  if(!shot.enabled)return 1;
+  if(!shot.enabled){iq4_pc_photo_report_91(PC92_DISABLED);return 1;}
+  iq4_pc_photo_start_92(shot.pitch,shot.error!=PC91_METADATA);
   enabled=1;if(shot.error)return reject(shot.error);
   uint32_t sw=0,sh=0;int32_t rotation=-1;
   if(!scalar(job_node+0x38,&sw)||!scalar(job_node+0x3c,&sh)||!rd(job_node+0x70,&rotation,4)||
@@ -756,7 +758,7 @@ struct PerspectivePixels91 {
   if(!(shot.pitch>=-35&&shot.pitch<=35))return reject(PC91_RANGE);
   if(shot.focal<20||shot.focal>250)return reject(PC91_LENS);
   iq4_pc_photo_report_91(PC91_WORKING);
-  if(shot.pitch==0)return 1; // Exactly level: byte-for-byte native RGB.
+  if(shot.pitch==0){success_status=PC92_LEVEL_SAVED;return 1;} // Do not label unmodified pixels as corrected.
   Pc90Plan plan;
   if(!pc90_plan(0,shot.pitch,(float)shot.focal,53.4f,40.0f,&plan))return reject(PC91_RANGE);
   if(w<2||h<2||w>5660||h>5660||(uint64_t)w*h>24026700u)return reject(PC91_SOURCE);
@@ -795,7 +797,7 @@ extern "C" int iq4_stock_jpeg_encode_write_01(uintptr_t task,const char*base,con
      rd(pixels+(uint32_t)count-2,marker,2)&&marker[0]==0xff&&marker[1]==0xd9)
    derived_prepare74(encoder,fn,rgb,w,h);
   const int result=count>0?publish_buffer(task,base,(uint32_t)count):0;
-  if(corrected.enabled)iq4_pc_photo_report_91(result?PC91_SAVED:PC91_SAVE_FAILED);
+  if(corrected.enabled)iq4_pc_photo_report_91(result?corrected.success_status:PC91_SAVE_FAILED);
   return result;
  }catch(...){if(corrected.enabled)iq4_pc_photo_report_91(PC91_SAVE_FAILED);__atomic_store_n(&held,1,__ATOMIC_RELEASE);return 0;}
 }

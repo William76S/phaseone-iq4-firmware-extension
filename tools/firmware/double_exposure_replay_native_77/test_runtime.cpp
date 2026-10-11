@@ -46,7 +46,9 @@ static bool native24_case(){return !strncmp(scenario,"native24_",9);}
 static bool source24_case(){return is("native24_source")||is("native24_source_only");}
 static bool pc_case(){return !strncmp(scenario,"pitch_",6);}
 static unsigned pc_status,pc_allocations;
+static float pc_pitch;static unsigned pc_valid;
 extern "C" void iq4_pc_photo_report_91(unsigned value){pc_status=value;}
+extern "C" void iq4_pc_photo_start_92(float pitch,unsigned valid){pc_pitch=pitch;pc_valid=valid;pc_status=PC91_NONE;}
 void *iq4_pc_test_allocate_91(size_t bytes){++pc_allocations;return is("pitch_memory")?nullptr:malloc(bytes);}
 extern "C" int iq4_new_raw_perspective_91(uint64_t serial,uintptr_t n,uint32_t index,Iq4PcCapture91*out){
  assert(serial==8+cycle&&n==node&&index==1&&receipt_state==2);
@@ -285,10 +287,12 @@ int main(int argc,char**argv){assert(argc==2);scenario=argv[1];setup();
   assert(result==(good?0:5)&&ended_ok==(unsigned)good&&receipt_retired==1&&!receipt_active);
   assert(!memcmp(source_rgb,before,sizeof before)&&cleanup_done&&requests==releases);
   assert(!get(power[0]+0x17c,4)&&!get(power[1]+0x17c,4)&&iq4_stock_jpeg_bound_01());
-  assert(ordinary_encodes==(unsigned)encoded&&pc_status==(good?PC91_SAVED:
+  assert(ordinary_encodes==(unsigned)encoded&&pc_status==(good?(is("pitch_zero")?PC92_LEVEL_SAVED:PC91_SAVED):
     is("pitch_metadata")||is("pitch_identity")?PC91_METADATA:is("pitch_memory")?PC91_MEMORY:
     is("pitch_rotated")?PC91_SOURCE:PC91_SAVE_FAILED));
   assert(pc_allocations==(encoded&&!is("pitch_zero")||is("pitch_memory")?1u:0u));
+  assert(pc_valid==!(is("pitch_metadata")||is("pitch_identity")));
+  if(pc_valid)assert(pc_pitch==(is("pitch_zero")?0.f:12.f));
   assert(reported_mask==(good?2u:0u)&&pending_clears==(good?0u:1u));
   printf("PASS %s: ordinary JPEG correction, RAW retention on failure, no input mutation or leaked card ownership\n",scenario);
   for(auto r:ranges)free((void*)r.a);return 0;

@@ -88,7 +88,15 @@ static void ingress(void){
  unsigned char expected[sizeof screen];memcpy(expected,screen,sizeof screen);
  memset(screen,0,sizeof screen);pose(-25,12);iq4_f1_after_stock_draw_16(&call);
  assert(!memcmp(expected,screen,sizeof screen)); // Roll never changes the guide.
- assert(iq4_pc_config_91()==101);iq4_pc_photo_report_91(PC91_SAVED);assert(iq4_pc_photo_status_91()==PC91_SAVED);
+ assert(iq4_pc_config_91()==101);
+ assert(iq4_pc_photo_pitch_92()==INT32_MIN);
+ iq4_pc_photo_start_92(8.7f,1);iq4_pc_photo_report_91(PC91_SAVED);
+ assert(iq4_pc_photo_status_91()==PC91_SAVED&&iq4_pc_photo_pitch_92()==87);
+ pose(0,-20);iq4_f1_after_stock_draw_16(&call);assert(iq4_pc_photo_pitch_92()==87);
+ iq4_pc_photo_start_92(0,1);iq4_pc_photo_report_91(PC92_LEVEL_SAVED);
+ assert(iq4_pc_photo_status_91()==PC92_LEVEL_SAVED&&iq4_pc_photo_pitch_92()==0);
+ iq4_pc_photo_start_92(0,0);assert(iq4_pc_photo_pitch_92()==INT32_MIN);
+ pose(-25,12);
  assert(lastclip.x==80&&lastclip.w==640);for(unsigned x=0;x<sizeof screen;++x)screen[x]=0;
  mode=1;draws=0;iq4_f1_after_stock_draw_16(&call);assert(iq4_pc_view_90().status==PC90_READY);
  /* No cyan guide can enter blackened mask bands or margins. */

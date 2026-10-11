@@ -23,7 +23,7 @@ static char *pc90_name(void *p,char *b,int32_t n){
  if(p==pc90_menu)return text(b,n,"Perspective Correction");
  if(p==pc90_lens_menu)return text(b,n,"Lens Focal Length");
  for(unsigned i=0;i<PC90_FOCAL_COUNT;++i)if(p==pc90_lenses[i])return pc90_number(b,n,(int)pc90_focals[i],0," mm");
- const char *const names[]={"Auto Correct JPEG","Preview Status","Last JPEG","Last Pitch"};
+ const char *const names[]={"Auto Correct JPEG","Preview Status","Last JPEG","Capture Pitch"};
  for(unsigned i=0;i<4;++i)if(p==pc90_rows[i])return text(b,n,names[i]);
  return text(b,n,"");
 }
@@ -36,13 +36,15 @@ static char *pc90_value(void *p,char *b,int32_t n){
  if(p==pc90_rows[2]){
   static const char *const results[]={"No Corrected JPEG Yet","Correcting JPEG","Corrected JPEG Saved",
    "Capture Tilt Unavailable","Select Lens Focal Length","Tilt Outside Correction Range",
-   "Use 150MP Landscape Capture","Correction Buffer Unavailable","Correction Interrupted","Corrected JPEG Save Failed"};
+   "Use 150MP Landscape Capture","Correction Buffer Unavailable","Correction Interrupted","Corrected JPEG Save Failed",
+   "Zero Pitch: Original Saved","Correction Was Off","No Capture Angle: Unchanged"};
   unsigned status=iq4_pc_photo_status_91();
   return text(b,n,status<sizeof results/sizeof *results?results[status]:"Unavailable");
  }
  if(p==pc90_rows[3]){
-  if(v.status!=PC90_READY&&v.status!=PC90_ANGLE)return text(b,n,"Unavailable");
-  return pc90_number(b,n,v.pitch_tenths,1," deg");
+  const int32_t angle=iq4_pc_photo_pitch_92();
+  if(angle==INT32_MIN)return text(b,n,"Unavailable");
+  return pc90_number(b,n,angle,1," deg");
  }
  return text(b,n,"");
 }

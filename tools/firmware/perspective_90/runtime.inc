@@ -6,14 +6,23 @@
 #include "../native_runtime_01/self_read.h"
 #include "pins.h"
 #endif
-static unsigned pc91_config,pc91_photo_status;
+static unsigned pc91_config;
+static uint64_t pc92_photo=UINT64_C(0x8000000000000000);
 static unsigned pc90_status,pc90_retained;
 static int pc90_roll,pc90_pitch;
 unsigned iq4_pc_config_91(void){return __atomic_load_n(&pc91_config,__ATOMIC_RELAXED);}
 unsigned iq4_pc_enabled_90(void){return iq4_pc_config_91()&1;}
 unsigned iq4_pc_focal_90(void){return iq4_pc_config_91()>>1;}
-unsigned iq4_pc_photo_status_91(void){return __atomic_load_n(&pc91_photo_status,__ATOMIC_RELAXED);}
-void iq4_pc_photo_report_91(unsigned v){__atomic_store_n(&pc91_photo_status,v,__ATOMIC_RELAXED);}
+unsigned iq4_pc_photo_status_91(void){return (unsigned)__atomic_load_n(&pc92_photo,__ATOMIC_RELAXED);}
+int32_t iq4_pc_photo_pitch_92(void){return (int32_t)(__atomic_load_n(&pc92_photo,__ATOMIC_RELAXED)>>32);}
+void iq4_pc_photo_start_92(float pitch,unsigned valid){
+ int32_t angle=valid&&pitch>=-90&&pitch<=90?(int32_t)(pitch*10+(pitch<0?-0.5f:0.5f)):INT32_MIN;
+ __atomic_store_n(&pc92_photo,(uint64_t)(uint32_t)angle<<32,__ATOMIC_RELAXED);
+}
+void iq4_pc_photo_report_91(unsigned v){
+ uint64_t old=__atomic_load_n(&pc92_photo,__ATOMIC_RELAXED);
+ while(!__atomic_compare_exchange_n(&pc92_photo,&old,(old&UINT64_C(0xffffffff00000000))|v,0,__ATOMIC_RELAXED,__ATOMIC_RELAXED)){}
+}
 void iq4_pc_enable_90(unsigned v){
  unsigned old=iq4_pc_config_91();
  while(!__atomic_compare_exchange_n(&pc91_config,&old,(old&~1u)|(v==1),0,__ATOMIC_RELAXED,__ATOMIC_RELAXED)){}

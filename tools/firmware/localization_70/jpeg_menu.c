@@ -9,17 +9,18 @@
 #include "../jpeg_8k_80/render.h"
 #include <string.h>
 extern uint32_t iq4_extensions_installation_stage_02(void);
-enum { SIZE_CHOICES=3 };
+enum { SIZE_CHOICES=2 };
 enum { TIMING_TOTAL,TIMING_RENDER,TIMING_DECODE,TIMING_CACHE,TIMING_PROCESS,
-       TIMING_ASSEMBLE,TIMING_ENCODE,TIMING_WRITE,TIMING_TILES,TIMING_SCOPE,
+       TIMING_PACK,TIMING_ASSEMBLE,TIMING_ENCODE,TIMING_WRITE,TIMING_TILES,TIMING_SCOPE,
        TIMING_SIZE,TIMING_STATUS,TIMING_ITEMS };
 static void *size_menu,*size_items[SIZE_CHOICES],*quality_item,*status_item,*saved_original;
 static void *timing_menu,*timing_items[TIMING_ITEMS];
 static uintptr_t saved_parent,queue,manager,menu_table[24],item_table[22];
 static unsigned building,held;
-static const char *const labels[SIZE_CHOICES]={"4K","8K","24MP"};
+static const char *const labels[SIZE_CHOICES]={"4K","24MP"};
+static const uint32_t choices[SIZE_CHOICES]={0,2};
 static const char *const timing_labels[TIMING_ITEMS]={"Total","Render request",
-    "RAW decode","RAW cache","RAW processing","Assembly","JPEG encoding",
+    "RAW decode","RAW cache","RAW processing","RGB/mono packing","Assembly","JPEG encoding",
     "Card write","Tiles","Render includes","JPEG Size","Status"};
 
 static int rd(uintptr_t p,void *out,size_t n) {
@@ -49,6 +50,10 @@ static unsigned index_of(void *p) {
     for(unsigned i=0;i<SIZE_CHOICES;++i)if(p&&p==size_items[i])return i;
     return SIZE_CHOICES;
 }
+static unsigned choice_index(uint32_t choice) {
+    for(unsigned i=0;i<SIZE_CHOICES;++i)if(choice==choices[i])return i;
+    return SIZE_CHOICES;
+}
 static int on_ui(void) {
     uintptr_t q,v,m,back;
     return queue&&iq4_f4_native_current_02(&q)&&q==queue&&word(q,&v)&&v==0xb91f48&&
@@ -61,7 +66,7 @@ static unsigned timing_index(void *p) {
 }
 static const char *timing_state(const struct Iq4Jpeg8kTiming80 *t,int present) {
     if(present&&t->active)return "Measuring";
-    if(!present||!t->valid)return "Waiting for 8K / 24MP shot";
+    if(!present||!t->valid)return "Waiting for 4K / 24MP shot";
     if(t->clock_error)return "Timing unavailable";
     return t->result?"Measurement failed":"Measured";
 }
@@ -83,9 +88,9 @@ static char *menu_value(void *p,char *b,int32_t n) {
     if(p==timing_menu){struct Iq4Jpeg8kTiming80 t={0};
         const int present=iq4_jpeg8k_timing_80(&t);
         return text(b,n,timing_state(&t,present));}
-    uint32_t choice;
-    return text(b,n,p==size_menu&&iq4_stock_jpeg_extended_size_get_02(&choice)&&
-        choice<SIZE_CHOICES?labels[choice]:"");
+    uint32_t choice;unsigned index=SIZE_CHOICES;
+    if(p==size_menu&&iq4_stock_jpeg_extended_size_get_02(&choice))index=choice_index(choice);
+    return text(b,n,index<SIZE_CHOICES?labels[index]:"");
 }
 static char *item_name(void *p,char *b,int32_t n) {
     const unsigned timing=timing_index(p);
@@ -94,32 +99,32 @@ static char *item_name(void *p,char *b,int32_t n) {
     if(p&&p==status_item)return text(b,n,"JPEG Status");
     unsigned i=index_of(p);return text(b,n,i<SIZE_CHOICES?labels[i]:"");
 }
-static const char *source_failure(uint32_t detail,uint32_t mode) {
-    const int megapixels=mode==2;
+static const char *source_failure(uint32_t detail) {
     switch(detail){
-    case IQ4_JPEG8K_DETAIL_INTERFACE80:return megapixels?"24MP interface mismatch":"8K interface mismatch";
-    case IQ4_JPEG8K_DETAIL_SIZE80:return megapixels?"24MP source size unsupported":"8K source size unsupported";
-    case IQ4_JPEG8K_DETAIL_CACHE80:return megapixels?"24MP RAW cache unavailable":"8K RAW cache unavailable";
-    case IQ4_JPEG8K_DETAIL_ORIENTATION80:return megapixels?"24MP orientation unsupported":"8K orientation unsupported";
-    case IQ4_JPEG8K_DETAIL_METADATA80:return megapixels?"24MP source metadata mismatch":"8K source metadata mismatch";
-    case IQ4_JPEG8K_DETAIL_REQUEST80:return megapixels?"24MP render request mismatch":"8K render request mismatch";
-    case IQ4_JPEG8K_DETAIL_FILE_SOURCE80:return megapixels?"24MP file source unsupported":"8K file source unsupported";
-    case IQ4_JPEG8K_DETAIL_IDENTITY80:return megapixels?"24MP photo identity mismatch":"8K photo identity mismatch";
-    default:return megapixels?"24MP source unsupported":"8K source unsupported";
+    case IQ4_JPEG8K_DETAIL_INTERFACE80:return "24MP interface mismatch";
+    case IQ4_JPEG8K_DETAIL_SIZE80:return "24MP source size unsupported";
+    case IQ4_JPEG8K_DETAIL_CACHE80:return "24MP RAW cache unavailable";
+    case IQ4_JPEG8K_DETAIL_ORIENTATION80:return "24MP orientation unsupported";
+    case IQ4_JPEG8K_DETAIL_METADATA80:return "24MP source metadata mismatch";
+    case IQ4_JPEG8K_DETAIL_REQUEST80:return "24MP render request mismatch";
+    case IQ4_JPEG8K_DETAIL_FILE_SOURCE80:return "24MP file source unsupported";
+    case IQ4_JPEG8K_DETAIL_IDENTITY80:return "24MP photo identity mismatch";
+    default:return "24MP source unsupported";
     }
 }
 static char *item_value(void *p,char *b,int32_t n) {
     const unsigned timing=timing_index(p);
     if(timing<TIMING_ITEMS){
-        if(timing==TIMING_SCOPE)return text(b,n,"Decode + cache + processing");
+        if(timing==TIMING_SCOPE)return text(b,n,"Decode + cache + processing + packing");
         struct Iq4Jpeg8kTiming80 t={0};const int present=iq4_jpeg8k_timing_80(&t);
-        if(timing==TIMING_SIZE)return text(b,n,present&&(t.mode==1||t.mode==2)?
-            labels[t.mode]:present&&t.valid?"Unavailable":timing_state(&t,present));
+        if(timing==TIMING_SIZE){const unsigned index=choice_index(t.mode);
+            return text(b,n,present&&(t.valid||t.active)&&index<SIZE_CHOICES?
+                labels[index]:present&&t.valid?"Unavailable":timing_state(&t,present));}
         if(timing==TIMING_STATUS||!present||!t.valid||t.active||t.clock_error)
             return text(b,n,timing_state(&t,present));
         if(timing==TIMING_TILES)return number_text(b,n,t.tiles,0);
         const uint64_t values[]={t.total_ns,t.render_ns,t.decode_ns,t.cache_ns,
-            t.process_ns,t.assemble_ns,t.encode_ns,t.write_ns};
+            t.process_ns,t.pack_ns,t.assemble_ns,t.encode_ns,t.write_ns};
         return number_text(b,n,values[timing],1);
     }
     if(p&&p==status_item){uint32_t stage,detail,mode;
@@ -131,9 +136,9 @@ static char *item_value(void *p,char *b,int32_t n) {
         case IQ4_JPEG_FAILURE_HOLD55:message="Saving held";break;
         case IQ4_JPEG_FAILURE_PENDING55:message="Pending cleanup failed";break;
         case IQ4_JPEG_FAILURE_ARCHIVE55:message="Backup All active";break;
-        case IQ4_JPEG_FAILURE_8K_SOURCE55:message=mode==1||mode==2?source_failure(detail,mode):"JPEG source unsupported";break;
-        case IQ4_JPEG_FAILURE_8K_RESOURCE55:message=mode==2?"24MP buffer unavailable":mode==1?"8K buffer unavailable":"JPEG buffer unavailable";break;
-        case IQ4_JPEG_FAILURE_8K_RENDER55:message=mode==2?"24MP render failed":mode==1?"8K render failed":"JPEG render failed";break;
+        case IQ4_JPEG_FAILURE_8K_SOURCE55:message=mode==2?source_failure(detail):"JPEG source unsupported";break;
+        case IQ4_JPEG_FAILURE_8K_RESOURCE55:message=mode==2?"24MP buffer unavailable":"JPEG buffer unavailable";break;
+        case IQ4_JPEG_FAILURE_8K_RENDER55:message=mode==2?"24MP render failed":"JPEG render failed";break;
         default:message="JPEG failed";break;
         }
         return text(b,n,message);
@@ -147,13 +152,13 @@ static char *item_value(void *p,char *b,int32_t n) {
     }
     unsigned i=index_of(p);uint32_t choice;
     return text(b,n,i<SIZE_CHOICES&&iq4_stock_jpeg_extended_size_get_02(&choice)&&
-        choice==i?"Selected":"");
+        choice==choices[i]?"Selected":"");
 }
 static uint32_t activate(void *p) {
     unsigned i=index_of(p);
     if(i>=SIZE_CHOICES||held||!on_ui())return 0;
     /* Core owns busy/admission and the sole nativeSize=1 choice. A rejection stays in this menu and never publishes a fake value. */
-    return iq4_stock_jpeg_extended_size_set_02(i)==1?1u:0u;
+    return iq4_stock_jpeg_extended_size_set_02(choices[i])==1?1u:0u;
 }
 static int construct(void **out,size_t bytes,uintptr_t ctor,uintptr_t *table) {
     if(!iq4_f4_menu_new_03(bytes,out)||!*out||!iq4_f4_menu_ctor_03(ctor,*out))return 0;

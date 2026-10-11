@@ -148,7 +148,7 @@ static int rootfd(void) {
 static uint32_t get32(const unsigned char *p) {return (uint32_t)p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24;}
 static void put32(unsigned char *p,uint32_t n){for(unsigned i=0;i<4;++i)p[i]=(unsigned char)(n>>(i*8));}
 static uint32_t checksum(const unsigned char *p,unsigned n){uint32_t h=2166136261u;for(unsigned i=0;i<n;++i)h=(h^p[i])*16777619u;return h;}
-static int values(const struct Iq4Jpeg8k80Settings *s){return s&&s->choice<=2u;}
+static int values(const struct Iq4Jpeg8k80Settings *s){return s&&(s->choice==0u||s->choice==2u);}
 static void encode(unsigned char *p,const struct Iq4Jpeg8k80Settings *s){
     static const unsigned char magic[8]={'I','Q','4','J','8','K','8','0'};
     for(unsigned i=0;i<8;++i)p[i]=magic[i];
@@ -159,7 +159,12 @@ static int decode(const unsigned char *p,unsigned n,struct Iq4Jpeg8k80Settings *
     if(n!=RECORD_SIZE)return 0;
     for(unsigned i=0;i<8;++i)if(p[i]!=magic[i])return 0;
     if(get32(p+8)!=1u||get32(p+16)!=checksum(p,16))return 0;
-    s->choice=get32(p+12);return values(s);
+    const uint32_t choice=get32(p+12);
+    if(choice>2u)return 0;
+    /* Retired8K is a recognized v1 record, not a new24MP selection. Reading
+     * only defaults it to4K; the unmodified bytes remain available to the
+     * existing exact-backup/atomic-save path when the user next saves. */
+    s->choice=choice==1u?0u:choice;return 1;
 }
 static int same(const struct stat *a,const struct stat *b){return a->st_dev==b->st_dev&&a->st_ino==b->st_ino&&a->st_size==b->st_size&&a->st_mode==b->st_mode&&a->st_nlink==b->st_nlink;}
 static int unchanged(int d,const char *p,const struct stat *old,int absent){struct stat s;int r=leafstat(d,p,&s);return absent?(r<0&&error_code()==ENOENT):(!r&&same(old,&s));}

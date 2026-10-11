@@ -5,21 +5,24 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-/* Called only by the ordinary JPEG storage owner for a selected 8K job.
+/* Called only by the ordinary JPEG storage owner for a selected 24MP job.
  * Success is 0. Failures are SOURCE55(9), RESOURCE55(10), RENDER55(11).
  * RAW/index/node identity must already belong to the current receipt. */
-uint32_t iq4_jpeg8k_begin_80(uintptr_t task, uintptr_t ifm,
-                          uint32_t index, uintptr_t node);
-/* mode1 retains the 8K sixteen-ROI path. mode2 is an independent native
+
+/* Only mode2 is admitted: an independent native
  * small-scale full-frame request, nominal long edge5660 (~24MP on150MP).
  * No mode silently falls back to a different image size or processing path. */
 uint32_t iq4_jpeg8k_begin_mode_80(uintptr_t task, uintptr_t ifm,
                                uint32_t index, uintptr_t node,uint32_t mode);
 /* Latest admitted large-JPEG mode; retained after completion or source
- * rejection. Initial0, 1=8K, 2=24MP; no getter modifies selection or jobs. */
+ * rejection. Initial0, 2=24MP; no getter modifies selection or jobs. */
 uint32_t iq4_jpeg8k_mode_80(void);
+/* Observe the unmodified ordinary 4K job; exact source/target/request
+ * ownership is tracked separately from the private24MP render resources. */
+void iq4_jpeg_timing_81_begin(uint32_t mode,uintptr_t ifm,uint32_t index,uintptr_t node);
+void iq4_jpeg_timing_81_end(int native_result);
 /* Must run on the same owner after native 8e17c8 returns or throws.
- * Returns the recorded 8K failure, or the supplied native result.
+ * Returns the recorded private-render failure, or the supplied native result.
  * A late writer may retain one bounded tile allocation until its exact
  * completion fence, but holds no card request, IFM lock, or JPEG pending bit. */
 uint32_t iq4_jpeg8k_end_80(uint32_t native_result);
@@ -37,18 +40,19 @@ enum Iq4Jpeg8kDetail80 {
 /* Read after begin/end on the serial ordinary JPEG owner. First failure
  * is recorded as one atomic stage/detail pair, never as a stale global tag. */
 uint32_t iq4_jpeg8k_detail_80(void);
-/* Last admitted 8K job; volatile diagnostic data, never a camera setting.
+/* Last admitted ordinary 4K or24MP job; volatile diagnostic data, never a camera setting.
  * render_ns includes cache/decode/process. Wall durations are not CPU time.
- * Total begins at 8K admission and ends when its native JPEG save returns. */
+ * Total begins at ordinary JPEG admission and ends when its native JPEG save returns. */
 struct Iq4Jpeg8kTiming80 {
     uint64_t serial,total_ns,render_ns,decode_ns,process_ns,assemble_ns,encode_ns,write_ns,cache_ns;
     uint32_t tiles,decode_calls,process_calls,active,valid,clock_error,result;
     uint32_t mode;
+    uint64_t pack_ns; /* RGB/mono packing inside render_ns, not additive. */
 };
 int iq4_jpeg8k_timing_80(struct Iq4Jpeg8kTiming80 *out);
 uint64_t iq4_jpeg8k_clock_80(void);
 enum Iq4Jpeg8kTimingPhase80 { IQ4_JPEG8K_ENCODE80=1, IQ4_JPEG8K_WRITE80=2 };
-/* Existing synchronous JPEG/card adapters: current 8K producer only. */
+/* Existing synchronous JPEG/card adapters: current measured JPEG producer only. */
 void iq4_jpeg8k_timing_add_80(uint32_t phase,uint64_t elapsed_ns);
 /* 9227b0 returns a native CImageBuffer through AArch64 x8. Its caller reserves
  * 96 bytes and passes eighteen integer/pointer parameters (80 stack bytes). */
@@ -82,6 +86,10 @@ void iq4_jpeg8k_workspace_error_80(uint32_t kind, uintptr_t source,
                                   uint32_t line, uintptr_t message);
 void iq4_jpeg8k_publish_80(uintptr_t property, uintptr_t request);
 void iq4_jpeg8k_consume_80(uintptr_t thread);
+/* Exact native six-argument void copy ABI. 4K delegates; owned24MP uses
+ * bounded vector RGB packing and row copies after native view validation. */
+void iq4_jpeg24_rgb_pack_82(uintptr_t thread,uintptr_t src,uintptr_t dst,uint32_t width,uint32_t height,uint32_t stride);
+void iq4_jpeg24_mono_pack_82(uintptr_t thread,uintptr_t src,uintptr_t dst,uint32_t width,uint32_t height,uint32_t stride);
 void iq4_jpeg8k_memdest_80(uintptr_t compress, uintptr_t buffer_pointer,
                          uintptr_t capacity_pointer);
 uintptr_t iq4_jpeg8k_wait_80(uintptr_t thread, uint32_t milliseconds,

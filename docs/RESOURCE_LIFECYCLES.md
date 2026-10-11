@@ -1,6 +1,6 @@
 # 图像、任务与存储资源的生命周期
 
-本页面向要修改 JPEG、两张叠加或录像的新开发者。它描述 **7.0.9 当前源码**中的资源所有权和完成顺序，帮助判断一个指针能保存多久、失败后能否重试、什么时候可以释放或删除。它不是原厂完整架构图，也不是相机运行或恢复验收。
+本页面向要修改 JPEG、两张叠加或录像的新开发者。它描述 **7.0.10当前源码**中的资源所有权和完成顺序，帮助判断一个指针能保存多久、失败后能否重试、什么时候可以释放或删除。它不是原厂完整架构图，也不是相机运行或恢复验收。
 
 先用 [开发指南](DEVELOPMENT.md) 找到功能，再用 [recipes.json](../tools/repro/recipes.json) 确认实际编译成员。目录编号和函数后缀沿用研究阶段标识；不能据此推断旧目录里的同名实现仍生效。例如当前 H.264 实现是 `f4_video_clean_77/encoder.cpp`，虽然其接口仍名为 `iq4_h264_*_67`。
 
@@ -64,11 +64,11 @@ JPEG 工作使用保存于收据的格式与策略，而不是拍摄后重新猜
 
 `iq4_stock_jpeg_encode_write_01` 标记已经看见 RGB，再调用原厂 JPEG 编码器。RGB 和原厂 task 输出区是借用资源，不能存为下一次回调的长期指针。`publish_buffer` 完成所有必需卡的保存，`jpeg_published_mask` 才能与计划相等；卡内最终文件存在与图库登记是相关但不同的完成条件。
 
-8K与24MP扩展渲染另持有当前照片的node、RAW wrapper和mono wrapper，要求这两个现存槽仍对应准确引用、两份数据包已填入，且RAW blob和字节数有效。它们不是临时decoded view，也不是文件读取器。原厂请求可能同时带缓存与读取器；扩展只在自己的请求副本中选择已持有的缓存，原producer继续关闭并解锁独立持有的读取器。等待超时不能释放尚未完成消费者使用的输入或输出；8K的tile与24MP的整幅输出都必须等实际消费和延迟发布完成后才能归还。真正文件单来源仍未支持，因为loader的部分元数据是借用数组，不能仅复制RAW blob或浅复制loader。详见[来源与填包证据](../analysis/firmware/jpeg_7680_80/SOURCE_SELECTION.md)和[8K模块](../tools/firmware/jpeg_8k_80/README.md)。
+24MP扩展渲染另持有当前照片的node、RAW wrapper和mono wrapper，要求这两个现存槽仍对应准确引用、两份数据包已填入，且RAW blob和字节数有效。它们不是临时decoded view，也不是文件读取器。原厂请求可能同时带缓存与读取器；扩展只在自己的请求副本中选择已持有的缓存，原producer继续关闭并解锁独立持有的读取器。等待超时不能释放尚未完成消费者使用的输入或输出；24MP整幅输出必须等实际消费和延迟发布完成后才能归还。真正文件单来源仍未支持，因为loader的部分元数据是借用数组，不能仅复制RAW blob或浅复制loader。详见[来源与填包证据](../analysis/firmware/jpeg_7680_80/SOURCE_SELECTION.md)和[当前JPEG模块](../tools/firmware/jpeg_8k_80/README.md)。
 
 ### 3. 24MP 小倍率请求与完成边界
 
-7.0.9 的24MP模式使用一次完整RAW ROI，接原厂倍率≤0.5的处理分支，不沿用8K的16块全倍率渲染再缩图。目标长边5660，源长边至少11320；14204×10652的151MP来源对应5660×4245输出。原厂低倍率stage构造入口是`0x90ac10`，vtable为`0xdc6020`，处理graph入口为`0x916fa8`。这些地址只适用于已绑定哈希的精确原件，不能迁移到另一固件。
+当前24MP模式使用一次完整RAW ROI，接原厂倍率≤0.5的处理分支。普通生产仅4K/24MP（值0/2），8K已退役，历史实现/冻结证据保留。目标长边5660，源长边至少11320；14204×10652的151MP来源对应5660×4245输出。原厂低倍率stage构造入口是`0x90ac10`，vtable为`0xdc6020`，处理graph入口为`0x916fa8`。这些地址只适用于已绑定哈希的精确原件，不能迁移到另一固件。
 
 扩展独立持有packed RGB与mono输出，不把原厂固定IFM缓冲的描述符虚报成更大容量。完整RAW仍可能解码为较大的内部视图；渲染前用实际reader的full/crop/active尺寸估算decoded view，再用较小输出尺寸作工作区准入。每扩边输出像素20字节加64 MiB余量的预算是保守预检，**不是实测内存峰值，也不是所有graph border的证明**。原厂OOM日志连接和实际view的格式、指针、stride、区域与字节边界仍必须全部成立。
 
@@ -76,7 +76,11 @@ JPEG 工作使用保存于收据的格式与策略，而不是拍摄后重新猜
 
 只要consumer TID、generation和result property确认结果属于当前扩展任务，就必须先认领它，再检查几何。成功、OOM清空view后的零尺寸、早期失败保留的原始矩形，以及畸形结果，都不得提前委托原厂publisher而唤醒producer。失败须标记取消、保留首个原因，并等整个consumer退出后才完成通知及归还RAW/mono引用。私有Request省略已持有缓存之外的file loader，不改变producer独立持有读取器的正常关闭和解锁。
 
-本版精确静态合同见[小倍率原件分析](../analysis/firmware/jpeg_24_native_81/README.md)和[61条指令检查](verification_7.0.9/NATIVE_24MP_CHECKS.json)。主机覆盖非整数完成矩形、四种旋转、预算阈值、OOM、失败通知fence和超时晚到；这些检查不执行原厂像素算法，24MP设备结果仍待验证。
+7.0.10的24MP像素搬运在完整验证region、extent、stride、输出容量及不重叠后，采用有界NEON提取每四字节像素byte1/2/3，mono只复制有效行。无旋转结果只有在完整consumer退出、请求成功和完整覆盖成立后交换独立RGB描述符/像素所有权，省去最终RGB复制；旋转继续有界方向转换，不走交换捷径。原厂4Kpacker、RAW解码、校准、Black Ref、native processing和质量100保持。超时或迟到消费者仍持有其原始输出资源，不能用交换技巧提前归还。
+
+4K耗时通过准确新拍普通收据与匹配原厂job只读跟踪producer、dequeue、consumer及完成边界；不改Request、Settings、原厂像素/结果或引用。回放/foreign/不匹配任务排除，最近普通4K/24MP测量冻结mode。13行新增RGB/灰度转换（RGB/mono packing），属于渲染子项；原厂4K打包未独立观测的零值不证明无打包。
+
+原厂小倍率合同见[原件分析](../analysis/firmware/jpeg_24_native_81/README.md)；本版精确静态、链接ABI与主机结果查[7.0.10验证](verification_7.0.10/README.md)。主机覆盖完成矩形、四旋转、预算、OOM、失败fence、晚到、packing字节/边界及4K计时身份，但不执行原厂像素算法。7.0.9用户报告24MP能跑属于旧版；本版图像、速度与持久验收仍待设备确认。
 
 ### 4. 只有一类繁忙可以重试
 
@@ -120,7 +124,7 @@ flowchart LR
 | `Pair.full` | 核心分配的首张 4K RGB；所有 pair 总预算 64 MiB | 正常结束或取消后，且 `full_lease` 已归还。 |
 | 合成 RGB 输出指针 | 仍属于 `Pair.full`，同步借给 JPEG 编码 | `iq4_de_capture_end_worker_74` 归还 `full_lease`；不能在编码中途 free。 |
 
-核心最多四个 `Pair`，每个带 epoch、照片编号、node/index、ticket、generation、格式和 JPEG mask。普通JPEG选择8K或24MP时，保存叠加仍使用独立缩小到4K的副本；不会将普通JPEG像素原地改成叠加输入，也不把DE合成输出升到所选大尺寸。首张 4K 已成功结束后，第二张才允许混合；手动 All 导出、单独回放或只靠目录索引不允许加入两张配对。
+核心最多四个 `Pair`，每个带 epoch、照片编号、node/index、ticket、generation、格式和 JPEG mask。普通JPEG选择24MP时，保存叠加仍使用独立缩小到4K的副本；不会将普通JPEG像素原地改成叠加输入，也不把DE合成输出升到所选大尺寸。首张 4K 已成功结束后，第二张才允许混合；手动 All 导出、单独回放或只靠目录索引不允许加入两张配对。
 
 核心在复制／混合／同步编码前设置 lease 并放开自己的状态锁，完成后重新领取锁核对取消与 epoch。取消时仍有借用就先标记，不直接释放借出内存。UI 参考绘制在受控访问中读取 `Pair.preview`；访问者不得再次调用核心或原厂服务。新 UI callback 不能在此加入文件 I/O、等待 worker 或原厂渲染调用。
 
@@ -203,6 +207,6 @@ Black Ref、校准、未知拍摄类型和取消节点不得进入普通 JPEG On
 
 ## 改动时需要哪些证明
 
-先运行 [当前主机入口](../tests/run_current.py)，用 [current_host_cases.json](../tests/current_host_cases.json) 找到 JPEG worker、receipt、叠加争用、格式门控、Black Ref 和图库场景。7.0.9的[23组正式主机回归](verification_7.0.9/CURRENT_HOST_TESTS.json)包含新增24MP工作与失败场景，只证明该版本所列源码和替身端口；7.0.2的[18组历史结果](verification_7.0.2/CURRENT_HOST_TESTS.json)不代替当前检查。录像模块还保留 `f4_video_clean_77/test_session.c`、`test_control.c`、`test_worker.cpp` 等专门用例，不能据当前入口的通过数量推断它们全部运行；改录像时应检查并补入需要的用例。
+先运行 [当前主机入口](../tests/run_current.py)，用 [current_host_cases.json](../tests/current_host_cases.json) 找到 JPEG worker、receipt、叠加争用、格式门控、Black Ref 和图库场景。当前25组正式主机清单及[7.0.10生成结果](verification_7.0.10/CURRENT_HOST_TESTS.json)包含24MP打包/工作/失败、4K只读计时、旧配置只读归一和后续保存场景，只证明本版所列源码与替身端口；7.0.2的[18组历史结果](verification_7.0.2/CURRENT_HOST_TESTS.json)不代替当前检查。录像模块还保留 `f4_video_clean_77/test_session.c`、`test_control.c`、`test_worker.cpp` 等专门用例，不能据当前入口的通过数量推断它们全部运行；改录像时应检查并补入需要的用例。
 
 每个新增资源都应能回答五件事：谁创建、谁借用、谁归还、失败后是谁持有、哪个证据允许重试或释放。测试至少区分卡忙与卡失效、编码前忙与部分发布、buffer复制与原指针借用、普通照片与Black Ref、正常停止与清理未知；精确版本的设备测试仍是独立阶段。

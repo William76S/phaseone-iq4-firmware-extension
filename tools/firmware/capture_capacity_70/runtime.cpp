@@ -9,7 +9,7 @@
 static uintptr_t widget;
 static unsigned validated, refreshing;
 /* Each native output mode starts at its own conservative ceiling. */
-static uint32_t observed_max[3];
+static uint32_t observed_max[2];
 #ifdef IQ4_CAPACITY_HOST70
 extern "C" uintptr_t iq4_capacity_test_call_70(uintptr_t,uintptr_t);
 #endif
@@ -55,14 +55,14 @@ static int group(uintptr_t vm,unsigned card,uintptr_t out) {
 extern "C" void iq4_capacity_observe_jpeg_70(uint32_t bytes) {
     if(bytes<4||bytes>IQ4_CAPACITY_JPEG_BYTES_70)return;
     uint32_t choice;
-    if(!iq4_stock_jpeg_extended_size_get_02(&choice)||choice>=3)return;
-    uint32_t *bucket=observed_max+choice;
+    if(!iq4_stock_jpeg_extended_size_get_02(&choice)||(choice!=0&&choice!=2))return;
+    uint32_t *bucket=observed_max+(choice==2);
     uint32_t old=__atomic_load_n(bucket,__ATOMIC_RELAXED);
     while(bytes>old&&!__atomic_compare_exchange_n(bucket,&old,bytes,0,__ATOMIC_RELEASE,__ATOMIC_RELAXED)){}
 }
 static uint64_t jpeg_budget(uint32_t choice) {
-    if(choice>=3)return IQ4_CAPACITY_JPEG_BYTES_70;
-    uint32_t observed=__atomic_load_n(observed_max+choice,__ATOMIC_ACQUIRE);
+    if(choice!=0&&choice!=2)return IQ4_CAPACITY_JPEG_BYTES_70;
+    uint32_t observed=__atomic_load_n(observed_max+(choice==2),__ATOMIC_ACQUIRE);
     if(!observed)return IQ4_CAPACITY_JPEG_BYTES_70;
     uint64_t budget=(uint64_t)observed*2+IQ4_CAPACITY_SLACK_BYTES_70;
     if(budget<16u*1024u*1024u)budget=16u*1024u*1024u;
@@ -84,7 +84,7 @@ extern "C" uint32_t iq4_capacity_read_ui_70(uintptr_t event,uintptr_t info) {
         s.raw_typical=(uint32_t)call(0x414b28,camera+0x22c0);
         s.raw_maximum=(uint32_t)call(0x414b28,camera+0x23a0);
         uint32_t choice=UINT32_MAX;
-        int size_known=iq4_stock_jpeg_extended_size_get_02(&choice)&&choice<3;
+        int size_known=iq4_stock_jpeg_extended_size_get_02(&choice)&&(choice==0||choice==2);
         s.jpeg_budget=jpeg_budget(size_known?choice:UINT32_MAX);
         for(unsigned card=0;card!=2;++card){
             uintptr_t present=call(0x41497c,g[card]+0x468);if(present>1)return original;
@@ -99,7 +99,7 @@ extern "C" uint32_t iq4_capacity_read_ui_70(uintptr_t event,uintptr_t info) {
         /* Reject a hot-swap or format transition during this short snapshot. */
         uint32_t format;
         uint32_t next_choice=UINT32_MAX;
-        int next_known=iq4_stock_jpeg_extended_size_get_02(&next_choice)&&next_choice<3;
+        int next_known=iq4_stock_jpeg_extended_size_get_02(&next_choice)&&(next_choice==0||next_choice==2);
         if(!iq4_stock_storage_capture_format_55(&format)||format!=s.format||
             size_known!=next_known||(size_known&&next_choice!=choice)||
             call(0x495448,vm+0x1d8)!=s.sd_mode||

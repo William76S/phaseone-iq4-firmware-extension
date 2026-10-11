@@ -17,7 +17,11 @@
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
 
-当前候选 **7.0.9**，P1Linux/IQ7.00.9、System9.00.9、日期2026-10-12；170对象/86hooks双构建、23正式主机组与57工具测试通过。交付后用户报告24MP跑通、单次总计9.781秒，见[实机反馈](verification_7.0.9/DEVICE_TIMING_USER_REPORT.json)；精确设备版本/哈希、实际尺寸与画质、RAW和卡条件未重新确认，agent未连接设备，不能写成完整持久验收。新增24MP用一次完整RAW ROI的原厂小倍率图，151MP目标5660×4245；4K与16ROI的8K保留。新来源、矩形、独立缓冲与完成契约见[模块](../tools/firmware/jpeg_8k_80/README.md)和[发布说明](RELEASE_7.0.9.md)。源长边≥11320才进入24MP，Sensor+拒绝，历史IIQ文件loader仍不支持。主机PASS或JPEG尺寸正确不证明实际像素与速度。
+当前开发候选 **7.0.10**，P1Linux/IQ7.00.10、System9.00.10、日期2026-10-12；开发与默认两次完整源码构建各170对象/88 hooks、7检查通过，逐对象/User/FWP一致；25正式主机组、57工具测试通过，精确结果与hash查[本版验证](verification_7.0.10/README.md)及[安装](../deploy/iq4_7.0.10/README.md)。两输出来自同一macOS源码根，不是独立克隆或Linux复现。普通JPEG仅4K/24MP（扩展值0/2），8K退役；经完整校验的旧v1值1只读加载为4K，后续成功setter才原子保存并备份。24MP一次完整RAW ROI走原厂小倍率，14204×10652目标5660×4245，长边≥11320准入，Sensor+及历史IIQ重新加载不支持。
+
+本版仅优化24MP的有界RGBA字节1/2/3打包、mono行复制及完整consumer fence后的无旋转描述符交换；旋转不走交换捷径。4K原厂像素packer、RAW解码、校准、Black Ref、native processing和质量100保持。JPEG耗时13行含RGB/mono打包，最近普通4K/24MP结果冻结mode；4K用准确新拍收据/原厂job只读匹配。渲染包含解码/缓存/处理/打包，父子项不能相加。
+
+7.0.9交付后用户报告24MP跑通、总计9.781秒，见[历史反馈](verification_7.0.9/DEVICE_TIMING_USER_REPORT.json)；设备精确hash、原图和连续保存未独立确认。这不是7.0.10速度或完整持久验收，本轮agent未连接设备。当前接口和失败边界见[模块](../tools/firmware/jpeg_8k_80/README.md)、[JPEG说明](features/jpeg-8k.md)与[计时指南](JPEG_8K_TIMING.md)。
 
 先用只读导航缩小阅读范围，它不需要原厂包或编译器：
 
@@ -79,7 +83,7 @@ python3 tools/repro/build.py --jobs 4
 
 | 当前可继续修改的机内实现 | 还不能据此声称完成的功能 |
 | --- | --- |
-| Ratio Mask、辅助线、原厂 Dual EXP 曝光差、XQD/SD 4K JPEG 与存储联动、两张叠加及合成 JPEG、764p/480p H.264 MP4、中文/容量显示。具体入口见模块地图。 | `src/core` 已有 LUT、重采样等主机算法，不代表机内 `.cube` 导入或历史IIQ/全部格式的大尺寸JPEG已接入；8K缓存候选有独立范围和待验收条件。 |
+| Ratio Mask、辅助线、原厂 Dual EXP 曝光差、XQD/SD 4K/24MP JPEG 与存储联动、两张叠加及合成 JPEG、764p/480p H.264 MP4、中文/容量显示。具体入口见模块地图。 | `src/core` 已有 LUT、重采样等主机算法，不代表机内 `.cube` 导入或历史IIQ/全部格式的大尺寸JPEG已接入；24MP新拍缓存路径有独立范围和待验收条件；旧8K已退出当前生产入口。 |
 | JPEG Only 成功发布后清理本次临时 RAW；回放与 JPEG worker 的重试/登记；RAW 模式与输出格式限制。 | Capture One 收到原厂 IIQ，不代表新增 JPEG 联机通知/下载或无卡 JPEG 输出已适配。 |
 | 原厂 RAW 与 Black Ref 流程保留，主机检查覆盖拍摄分类和删除条件。 | 主机模拟不能证明当前相机动态范围、Black Ref 实拍或某个 XF 实体快门路径已经验收。 |
 

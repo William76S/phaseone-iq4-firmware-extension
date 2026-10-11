@@ -4,9 +4,9 @@
   "features": [
     {
       "id": "jpeg",
-      "title": "4K JPEG, 8K and native small-scale 24MP candidates, routing and replay",
+      "title": "4K and native small-scale24MP JPEG, routing and replay",
       "scope": "production",
-      "summary": "Preserve factory4K; size1 uses16 full-scale RAW ROIs for8K, size2 uses one whole-frame <=0.5 native graph for5660-long-edge ~24MP. Own buffers/fences and publish every required JPEG before retiring exact ordinary RAW.",
+      "summary": "Factory4K and one whole-frame <=0.5 native graph for5660-long-edge ~24MP; bounded NEON RGB packing and nonrotated pixel handoff on private24MP only. Both sizes have exact-request timing. Publish every required JPEG before retiring exact ordinary RAW.",
       "sources": [
         "tools/firmware/capture_capacity_70/storage_runtime.cpp",
         "tools/firmware/f3_stock_jpeg_xqd_01/publish.c",
@@ -40,7 +40,8 @@
         "tools/firmware/jpeg_8k_80/geometry.h",
         "tools/firmware/jpeg_8k_80/size_settings.h",
         "tools/firmware/jpeg_8k_80/downsample.h",
-        "tools/firmware/jpeg_8k_80/render_pins.h"
+        "tools/firmware/jpeg_8k_80/render_pins.h",
+        "tools/firmware/jpeg_24_opt_82/pack.h"
       ],
       "tests": [
         "tools/firmware/stock_storage_router_55/test_plan.c",
@@ -56,7 +57,8 @@
         "tools/firmware/jpeg_8k_80/test_menu.c",
         "tools/firmware/jpeg_8k_80/test_downsample.c",
         "tools/firmware/jpeg_8k_80/test_replay_decode.c",
-        "tools/firmware/jpeg_8k_80/test_render.cpp"
+        "tools/firmware/jpeg_8k_80/test_render.cpp",
+        "tools/firmware/jpeg_24_opt_82/test_pack.c"
       ],
       "symbol_prefixes": [
         "iq4_stock_jpeg_",
@@ -65,13 +67,15 @@
         "iq4_jpeg_pair_",
         "iq4_jpeg_only_",
         "iq4_jpeg8k_",
-        "iq4_jpeg8k80_"
+        "iq4_jpeg8k80_",
+        "iq4_jpeg24_",
+        "iq4_jpeg_timing_"
       ],
       "host_commands": [
         "python3 tests/run_current.py"
       ],
       "limitations": [
-        "8K and24MP current candidates are not hardware accepted. Native24MP requires source long edge>=11320; Sensor+ and historical file-loader refused. Capture One JPEG transport remains unimplemented.",
+        "7.0.10 optimized24MP is not hardware accepted. Prior7.0.9 user reports24MP success/9781ms. Native24MP requires source long edge>=11320; Sensor+ and historical file-loader refused. Capture One JPEG transport remains unimplemented.",
         "Cold replay recovery scans the current native photo directory, with bounded candidates and batches; large libraries and busy cards may be delayed.",
         "Host mocks do not establish actual card, cold-start, Black Ref or RAW dynamic-range acceptance.",
         "Composite two-photo JPEG remains 4K. Complete a pair without switching JPEG size; source/render failures preserve RAW."

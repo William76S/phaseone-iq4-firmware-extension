@@ -58,7 +58,7 @@ static bool inspect(uintptr_t pool,uintptr_t node,Identity&v){uint64_t vt;uint8_
  v={pool,node,0,0,0,0,0};return !(pool&7)&&!(node&7)&&read(pool,&vt,8)&&vt==0xdb4980&&read(node+0x88,&v.raw,8)&&v.raw&&read(node+0x90,&v.meta,8)&&v.meta&&read(v.meta+0x40,&v.payload,8)&&v.payload&&read(v.payload+0xb8,&v.number,4)&&read(v.payload+0x484,&v.black,4)&&v.black<=4&&read(v.payload+0x490,&black,1)&&!black;}
 static bool classify(uintptr_t cm,uintptr_t pool,uintptr_t node,Identity&v){uintptr_t a,p;uint8_t en,first,abort;uint32_t compare,black,number;Identity twice{};
  return read(cm+0x2090,&a,8)&&a==pool&&read(cm+0x2098,&a,8)&&a==node&&read(cm+0x80f8,&p,8)&&p&&read(p+0x1a0,&en,1)&&!en&&read(p+0x1488,&compare,4)&&!compare&&read(cm+0xc08,&abort,1)&&!abort&&read(cm+0x2708,&first,1)&&!first&&read(cm+0x26fc,&black,4)&&black<=4&&read(cm+0x2330,&number,4)&&inspect(pool,node,v)&&inspect(pool,node,twice)&&same(v,twice)&&v.number==number&&v.black==black&&read(cm+0x2090,&a,8)&&a==pool&&read(cm+0x2098,&a,8)&&a==node&&read(cm+0x80f8,&a,8)&&a==p&&read(p+0x1a0,&en,1)&&!en&&read(p+0x1488,&compare,4)&&!compare&&read(cm+0xc08,&abort,1)&&!abort&&read(cm+0x2708,&first,1)&&!first&&read(cm+0x26fc,&black,4)&&black==v.black&&read(cm+0x2330,&number,4)&&number==v.number;}
-static bool policyValid(const Iq4NewRawPolicy55&p){return (p.format==1||p.format==2)&&p.size<=2&&p.sd_mode<=5&&p.generation&&!(p.raw_mask&~Cards)&&!(p.jpeg_mask&~Cards);}
+static bool policyValid(const Iq4NewRawPolicy55&p){return (p.format==1||p.format==2)&&(p.size==0||p.size==2)&&p.sd_mode<=5&&p.generation&&!(p.raw_mask&~Cards)&&!(p.jpeg_mask&~Cards);}
 static void releaseFile(File&f){if(f.held>=0)call(SYS_close,f.held);if(f.dir>=0)call(SYS_close,f.dir);f={};}
 static void releaseEntry(Entry&e){for(auto&f:e.files)releaseFile(f);if(e.state)__atomic_sub_fetch(&active,1,__ATOMIC_RELEASE);e={};}
 static void purge(){uint64_t current=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE);for(auto&e:entries)if(e.state&&e.epoch!=current){if(e.state==1)releaseEntry(e);else e.state=5;}}
@@ -137,9 +137,9 @@ extern "C" void iq4_new_raw_enqueue_55(void*pool,void*node,void*cm){uint64_t cre
    const bool ordinary=classify(uintptr_t(cm),uintptr_t(pool),uintptr_t(node),id);
    if(ordinary){de_admitted=true;de_number=id.number;}
    if(ordinary&&ops.policy(ops.context,&p)==1&&policyValid(p)&&nextSerial!=UINT64_MAX){for(auto&e:entries)if(!e.state){e.serial=++nextSerial;e.epoch=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE);e.state=1;e.id=id;e.policy=p;created=e.serial;__atomic_add_fetch(&active,1,__ATOMIC_RELEASE);break;}}
-   /* The ordinary receipt freezes 4K/8K/24MP selection. Larger modes supply
+   /* The ordinary receipt freezes the 4K/24MP selection. The 24MP mode supplies
     * a separate 4K RGB input to the composite; the RAW source is untouched. */
-   if(created&&p.size<=2)de_jpeg_expected=1;
+   if(created&&(p.size==0||p.size==2))de_jpeg_expected=1;
   }catch(...){/* Extension admission failure must not suppress native capture. */}
   leave();
  }

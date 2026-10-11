@@ -1,0 +1,79 @@
+{
+  "result": "PASS",
+  "level": "static linked AArch64",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "target_executed": false,
+  "performance_measured": false,
+  "scope": "Two exact six-argument packing BLs and RGB NEON channel selection; lifecycle/bounds/pixels use separate host tests.",
+  "User": {
+    "path": "build/repro7.0.10/linked/P1Linux_RatioMask_JPEG_7.00.10.bin",
+    "bytes": 14392504,
+    "sha256": "b6c095f2dc759ac2d4c0bca6f4bf568789efe20e5702e191524c949b417e1696"
+  },
+  "object": {
+    "path": "build/repro7.0.10/objects/169/render.o",
+    "bytes": 85640,
+    "sha256": "1ff8bf58566e8f2a580d0eeb077469b61d619174d118d857e26ce5aa48c5fe68"
+  },
+  "compile_record": {
+    "path": "build/repro7.0.10/COMPILE.json",
+    "bytes": 51418,
+    "sha256": "9a4febf9fbb0202097e2e6b6cf91b16cc700d635caf8023093b868006d30a0fe"
+  },
+  "stock": {
+    "path": "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+    "bytes": 11874544,
+    "sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb"
+  },
+  "checker": {
+    "path": "analysis/firmware/jpeg_24_opt_82/check_linked.py",
+    "bytes": 4165,
+    "sha256": "0e58b48fd308d3f4974fe76c16fb5265799097d2682afdc104a601855339d446"
+  },
+  "elf_helper": {
+    "path": "analysis/firmware/jpeg_7680_80/native_reviewer/check_profile_abi.py",
+    "bytes": 8232,
+    "sha256": "d54846a6ba6c31a8f29764ca1ef7e225f6f35eac3f05b3f409a5d7d984f42cfb"
+  },
+  "packing_source": {
+    "path": "tools/firmware/jpeg_24_opt_82/pack.h",
+    "bytes": 2932,
+    "sha256": "a3c16b3811db4bdc6ea5bc993f95bd0ba7f59adfc3b280a0e6c32522e3c65aed"
+  },
+  "checks": [
+    {
+      "callsite": "0x7b8250",
+      "original_target": "0x7b982c",
+      "original": "77050094",
+      "bridge_symbol": "iq4_jpeg24_rgb_pack_82",
+      "bridge_va": "0x4366194",
+      "linked_branch": "d1b7ee94",
+      "function_bytes": 700,
+      "function_sha256": "c788c8f3356e63ba78c6e8b99be99a2d638e507f86bf86d36194d974c124f9b5",
+      "neon_instructions": [
+        {
+          "offset": 552,
+          "mnemonic": "ld4",
+          "operands": "{v0.16b, v1.16b, v2.16b, v3.16b}, [x14], #64"
+        },
+        {
+          "offset": 564,
+          "mnemonic": "st3",
+          "operands": "{v1.16b, v2.16b, v3.16b}, [x15], #48"
+        }
+      ]
+    },
+    {
+      "callsite": "0x7b8298",
+      "original_target": "0x7b976c",
+      "original": "35050094",
+      "bridge_symbol": "iq4_jpeg24_mono_pack_82",
+      "bridge_va": "0x4366580",
+      "linked_branch": "bab8ee94",
+      "function_bytes": 556,
+      "function_sha256": "17616c801223cedd9b80d2abd0b1843b755fd730ccfb422663a007284099a45a",
+      "neon_instructions": []
+    }
+  ]
+}

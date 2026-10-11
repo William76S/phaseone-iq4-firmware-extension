@@ -1,164 +1,84 @@
-# 大尺寸 JPEG：8K 分块与 24MP 原厂低倍率路径
+# 普通JPEG：4K与24MP原厂低倍率路径
 
-本模块将普通拍摄的 JPEG 尺寸扩展为 **4K、8K 和 24MP**。4K 保留既有原厂路径；8K 使用完整 RAW 的16块 ROI 渲染并拼合；新 24MP 候选使用原厂**一次完整 RAW ROI 的低倍率处理**。后两条路径均保持原图比例，横向与纵向按原厂 orientation 处理，不放大 thumbnail 或4K JPEG。
+本模块的当前生产入口仅提供 **4K和24MP**。4K保持既有原厂渲染、像素打包与保存；24MP用一次完整RAW ROI接原厂≤0.5小倍率处理，再交给原厂JPEG编码与卡发布。`jpeg_8k_80`是历史源码目录名，不表示8K仍可选择。
 
-**当前候选为7.0.9（2026-10-12）**，机内P1Linux/IQ **7.00.9**、System **9.00.9**。交付后用户报告24MP能跑、总计9.781秒；[反馈记录](../../../docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json)按菜单顺序映射读数，设备hash与原图未独立确认，完整实机验收待完成。精确安装物版本与哈希由发布时的 [release.json](../../repro/release.json) 和相应交付目录确定，源码目录名不是固件版本。本仓库提供扩展源码，原厂应用仍是绑定版本的二进制输入，不是可整体重写的原厂源码。
+**当前开发候选7.0.10（2026-10-12）**，P1Linux/IQ **7.00.10**、System **9.00.10**。两次完整源码构建各170对象/88 hooks、7检查通过，逐对象/User/FWP一致；25正式主机组与57工具测试通过，精确结果及hash查[release.json](../../repro/release.json)和本版生成证据。本轮agent未连接相机，7.0.10没有实机速度或完整持久验收。原厂应用是精确绑定的二进制输入，本仓库不含其完整源码。
 
-历史7.0.6虽保存7680×5760 JPEG，原始文件约79.86%为黑。用户随后反馈7.0.7改为16块并补齐内存失败检测后，8K图像已正确但较慢；本轮未独立取得该版的新原图和设备安装包哈希。7.0.8收到一次用户抄录的总计 **43,936ms**、16块计时，[原始记录](../../../docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json)保留其上下文和限制。这些历史反馈不是当前24MP模式的硬件通过记录。
+7.0.9交付后用户报告24MP能跑：总计9781ms、渲染6467、解码934、缓存216、RAW处理3843、拼接1058、编码2091、写卡156。[原读数](../../../docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json)按当时页面顺序映射，块数、设备hash和原图未独立确认；这是旧版反馈，不是本版提速证据。
 
-## 7.0.9：24MP 一次低倍率渲染
+## 当前尺寸与配置
 
-JPEG Size 新增 **24MP（中文：2400万像素）**，扩展choice为2；原有0=4K、1=8K保持。对151MP的14204×10652输入，名义输出为 **5660×4245（约24.03MP）**，纵向交换宽高。尺寸按原厂单精度浮点倍率与向上取整生成，倍率约 **0.39848**；短边不是4246，也不是固定16:9。
+JPEG Size菜单为 **4K / 24MP（2400万像素）**，扩展choice只接受0/2，native JPEG enum继续1。旧v1魔数、版本、20字节布局保留；完整校验的旧choice1（8K）在加载时只读归一为0（4K），不改写磁盘原记录。后续成功保存0/2时才按原子写入与备份流程更新。
 
-这条路径提交一次完整RAW ROI，并在原厂处理阶段使用不大于0.5的倍率。它不是先生成8K的16块再缩小到24MP，也不是Sensor+拍摄或预览放大。原厂仍负责完整RAW解码、成像及低倍率处理；扩展负责精确请求、输入租约、结果布局验证、方向、编码与发布边界。减少请求数不等于已证明提速，完整RAW解码和原厂内部处理仍需要资源。
+配置为 `/mnt/qspi/iq4-jpeg8k80.cfg`，备份同名 `.bak`。缺记录/读取失败默认4K，陌生记录、符号链接或身份不符拒绝覆盖。实际setter成功后才更新内存选择、策略代次及容量；rename成功而目录同步失败仍返回失败，重试必须证明同步完成。真实UBIFS冷启动、迁移及故障恢复仍需设备验证。
 
-当前24MP准入要求源图长边 **至少11320像素**，使5660目标长边的倍率不超过0.5。IQ4 150MP Sensor+长边约7102，不支持本24MP模式；较小来源被拒绝，不改拍摄RAW格式、不放大，也不降级4K冒充24MP。输入仍须是普通新拍、精确匹配且可持有的完整RAW/mono缓存；历史IIQ文件加载不因此接通。
+8K不进入当前普通JPEG菜单、worker尺寸路由或容量观测；历史实现、研究目录和冻结证据保留。旧版回装前宜先成功保存4K，避免旧模块把choice2视为陌生记录；不要删除配置规避校验。
 
-### 使用与测量
+## 24MP请求、输入与完成
 
-1. 保留原厂RAW格式选择。初次验证可使用 **IIQ 16 Large EX／IIQ+JPEG**，便于保留RAW对照；不需要切换Sensor+。
-2. 在 **Storage Setup → JPEG Size（存储设置 → JPEG尺寸）** 选择 **24MP／2400万像素**，确认实际勾选。JPEG质量保持100，XQD/SD原有输出和存储策略决定写卡目标。
-3. 关闭叠加曝光的“保存合成照片”，正常拍一张，等保存结束后检查普通JPEG的实际尺寸、图像内容和原厂JPEG状态。失败时保留RAW，不输出小图假装24MP。
-4. 进入同一菜单内的 **JPEG Timing／JPEG耗时**，记录测量来源尺寸及总计、渲染、解码、缓存、处理、拼接、编码、写卡、块数和状态。24MP完整路径一次请求；8K仍为16块。
+151MP的14204×10652输入目标 **5660×4245（约24.03MP）**，竖拍按orientation交换宽高。原厂fp32倍率 **0.39847931265830994**，尺寸按原厂向上取整生成。源长边≥11320才能保证倍率≤0.5；约7102长边的150MP Sensor+拒绝且保RAW，不修改RAW格式或放大较小来源。历史IIQ文件loader和批量All大图导出未接通。
 
-计时页从7.0.8的“8K Timing”改为通用名称，新增只读“JPEG Size／JPEG尺寸”行，用该次测量冻结的mode显示8K或24MP。它不根据现在菜单的选择重命名上一次任务；JPEG错误状态也一次读取冻结的stage/detail/mode。切换尺寸后看到的旧结果仍属于原任务，数据仅在RAM中，重启清空。总计不含曝光及初始RAW拍摄，渲染含解码／缓存／处理，父子项不能相加；解码调用次数不代表整张RAW重新解压次数。详细边界和历史8K记录见 [JPEG计时说明](../../../docs/JPEG_8K_TIMING.md)。
+来源必须是普通新拍、可精确持有的完整RAW/mono缓存：`node+0x88/+0x90`匹配额外租用的wrapper，`495094/4950ac`包独立有效，RAW包blob和字节数有效。原producer请求可同时有loader和cache；只将准确私有请求的`+0x38`清零，原请求与producer loader正常close/unlock保留。源引用及RGB/mono资源持续到完整consumer结束，包括timeout/late。
 
-普通JPEG可选择24MP或8K，两张叠加的 `DExxxxxx.JPG` **始终单独为4K**。一轮两张之间不要切换尺寸。新路径保留原厂RAW位深、压缩、黑参考、校准与处理设置；这说明代码边界，不是动态范围或Black Ref实机回归保证。
+原厂public矩形按6*int(1/scale)-1扩边11，再由原厂矩阵得到active ROI。consumer完成反算14204×10653，与提交的14204×10652不同，提交和完成分别严格校验。失败/OOM可能回写0；精确TID/代次/result property继续拦截到完整consumer退出，不能提前delegate通知。超时不等于worker已停止。
 
-## 7.0.7：拒绝未真正渲染的像素，缩小单块工作集
+decoded容量由初始化reader六getter计算；Settings+30保持0，不新增可选input-sized fmt13。24MP预检 decoded+(outputW+128)*(outputH+128)*20+64MiB 是保守准入，非实测峰值；graph border未知，原厂OOM检测和实际view边界判定保留。[原件小倍率证据](../../../analysis/firmware/jpeg_24_native_81/README.md)与[资源生命周期](../../../docs/RESOURCE_LIFECYCLES.md)说明请求、buffer和失败边界。
 
-7.0.6 的原始 JPEG 经严格解码，主图为 7680×5760、无内嵌预览，约 79.86% 为黑。因此黑区和彩条已写入主图，不是机内回放缩略图故障。像素反推与旧 1600×1200 RGBA/mono 工作区内容被按新大图 stride 读取相吻合：RGBA 的 32 字节对齐步长、有效图像终点和后续 mono 区域起点均能对应实图。详细证据见[像素损坏分析](../../../analysis/firmware/jpeg_7680_80/PIXEL_CORRUPTION.md)。
+## 7.0.10的24MP像素搬运优化
 
-静态复核发现更具体的失败机制。原厂 RAW 处理器会在最终 RGBA/mono 之外保留两份每像素 6 字节的中间图；多阶段路径中，原先按 5 字节/像素估算的四分块仍可能超过工作区。它先填写输出描述符，再检查容量；容量不足只记录日志并从 `void` 函数返回，外层却仍可继续报告完成。因此“地址、尺寸合法”不能证明像素已经重算。这与原图症状相符，但尚未取得该次设备的原厂内存不足日志，不能把静态解释写成已捕获的实机根因。
+| 操作 | 当前行为与边界 |
+| --- | --- |
+| RGBA→RGB | 仅mode2采用有界NEON，每四字节像素跳过byte0，复制byte1/2/3；16像素块加有界标量尾部。 |
+| mono | 验证真实region、stride及extent后按行复制有效像素，不读行padding。 |
+| 无旋转最终图 | 完整consumer fence后交换独立RGB描述符/像素所有权，省去最后RGB复制。 |
+| 旋转最终图 | 不进入交换捷径，继续有界方向转换与复制。 |
 
-7.0.7 将 2×2 四块改为 **4×4 共16块**，维持完整 RAW 输入、全局取样坐标和原比例 7680 长边输出。像素前预检改用每个扩边像素 32 字节，加真实 decoded RAW 大小及 64 MiB 余量；这是保守准入量，不是原厂峰值的精确公式。新增连接点观察原厂明确的内存不足日志，仅令匹配的私有 8K 任务失败，仍转发原厂日志。检测失败后置取消、清空输出视图描述符，禁止编码和发布旧像素；4K、RAW 缓存及原厂图像处理参数不因这一检测而修改。
+打包在写入前验证宽高、输入extent、stride、目标容量及不重叠；输入指针是已验证的view region，不是未经偏移的分配基址。NEON与标量遵循原厂`7b982c`的字节1/2/3约定，不假定byte0是RGB中的R。资源只有精确消费者完整退出后才可交换或归还，不能为省复制提前释放。
 
-容量下界、原厂分配顺序、`void` 返回及新增连接点见[工作区失败分析](../../../analysis/firmware/jpeg_7680_80/WORKSPACE_FAILURE.md)。16块的颜色、拼接边界、方向、连续拍摄及内存峰值仍须以新版本实机结果验收。
+这些优化只接24MP。原厂4K像素packer、RAW解码/行缓存、校准、Black Ref、native processing、压缩参数和JPEG质量100保持原实现。主机字节等价与边界验证不证明真实图像或提速；需同条件实机比较。
 
-## 7.0.6 的双来源与缓存选择
+## 编码、卡保存与叠加
 
-原厂producer构造的请求可以同时有`+0x38`文件loader和`+0x40`缓存RAW。consumer优先loader；7.0.5却把任何非空loader当成不支持，在入队前拒绝，即使相同请求RAW已匹配节点缓存。7.0.5当时的反馈只证明这一前置拒绝，不证明已经走到原厂文件读取或四ROI渲染。
+24MP使用原厂100MiB有界目标区；满缓冲走已核对的原厂setjmp/longjmp错误路线，返回失败，不增长到外层无法取得的新指针、不发布部分JPEG。worker要求实际长边5660；渲染失败不以4K冒充24MP。
 
-7.0.6先核对现有RAW/mono slots，取得并保持精确wrapper租约，验证两包与RAW blob/非零字节数，不通过getter凭空制造文件缓存。每块submit复查缓存身份，只把私有Request的`+0x38`改成0，`+0x40`/节点身份沿用。原Request不变，producer的局部loader继续原厂close/unlock，未借入loader不由扩展释放，迟到消费者也不能使用已结束的producer loader。
+XQD/SD输出、归档与溢出策略决定卡目标。JPEG Only必须等所有必需JPEG成功关闭并发布，才删除准确属于本次普通拍摄的临时RAW；失败、Black Ref、校准与未知身份不授权删除。Capture One的JPEG下载/通知和无卡联机输出未接通。
 
-主机fixture默认BOTH，并另外测试cache-only；native端口先按实际r38/r40选择来源，再取得额外RAW/mono消费租约和reader。RAW/mono包分离，getter从各wrapper读真实指针，不再无条件返回全局健康包。file-only、缺mono/包/blob拒绝在入队前；原Request逐字节比较、loader各块清理spy、late/fence与foreign4K检查保留。异常中的RAII仅模拟该host端口的synthetic完成，不证明真实native异常landing释放什么。
+`DExxxxxx.JPG`两张叠加合成固定4K。普通24MP保留独立RGB，另缩小副本供叠加；不修改普通图或RAW，一轮两张之间不切尺寸。容量只按4K/24MP分别观测，DE仍单独保守预留。
 
-## 7.0.5 的照片身份与矩形契约修正
+## 4K/24MP耗时
 
-原厂 `node+0xdc` 保存photo ID，catalog index是当前图库槽位，不能把两者当同一个编号。请求身份必须跟随照片节点的真实photo ID，同时保留用于查节点/缓存的index。旧fixture让编号与索引恰好相等，掩盖了真实请求的区别。
+**Storage Setup → JPEG Size → JPEG Timing（存储设置→JPEG尺寸→JPEG耗时）**有13行：总计、渲染请求、RAW解码、RAW缓存、RAW处理、RGB/mono打包、拼接、JPEG编码、写卡、块数、渲染包含、JPEG尺寸、状态。最近普通4K或24MP任务冻结来源，切菜单不改名，RAM记录重启清空；失败状态也绑定任务mode。
 
-完整输入矩形也不是可随意写成 `{0,0,W,H}` 的原厂请求值。原厂调用 `457cf0/487e98` 构造并变换矩形，其0角端点范围为W−1/H−1。新准入用原生接口和返回的24字节矩形布局核对，不能因其不等于W/H就拒绝有效请求，也不能据此把输出JPEG目标缩小一像素。
+24MP新增打包子项，包含在render内。无旋转交换可减少assembly，但没有实机提速结论。4K通过准确的新拍普通收据与原厂job绑定只读跟踪，foreign/replay/不匹配任务排除；不替换原厂4Kpacker，不改变请求、完成结果或缓冲。4K未独立观测的打包不能由零值推断不存在。
 
-原厂 **Request 是X/Y顺序，consumer转换后的Settings才是Y/X**。旧private Request提前使用了Settings顺序；第一块原点X=Y=0看不出问题，第二/第三块原点不同就必然失配。7.0.5在提交、匹配与consumer输入间明确区分坐标契约，保持四块的完整覆盖和全局取样相位。
+总计不含曝光/初始RAW拍摄；渲染已含解码、缓存、处理和打包，不能相加。调用次数不代表整张RAW解压次数；写卡含同步、关闭、发布及必需多卡累计。测量基准关闭DE合成并读卡核实图像。[完整测量指南](../../../docs/JPEG_8K_TIMING.md)
 
-旧主机fixture直接填写合法矩形/Settings，并将几何变换简化为复制，不能验证上述原厂构造链。7.0.5当时的新替身区分图库索引42与照片编号4242，也接受有效编号0；按原厂W−1/H−1端点、半像素+6取整和边界夹取模拟转换，并检查Request的X/Y转为Settings的Y/X。相同新用例使旧7.0.4提交aa21e18确定性SIGABRT，新实现通过。已确认代码错误不证明用户每次失败的首个分支；来源原因6同时用于提交与像素前检查，仍需本版实际状态和输入上下文验证。
-
-## 7.0.4 的 RAW 输入对象修正
-
-静态复核发现，`495094` 返回的是完整 **RAW 数据包**，不是 decoded pixel view。7.0.3 把包的 `+0x14/+0x50` 误读为解码图像的高度和 stride；相同偏移只对原厂另行构造的临时像素视图有此含义。旧主机替身又人为填入了视图数值，因此没有覆盖真实对象布局。这种前置检查足以误拒有效输入，但仍需用新版本的具体状态验证用户那次失败的实际分支。
-
-修复删除这两个字段的误读，在原厂已经初始化的 `RenderEngine+0x1a8` reader 上调用六个原厂 getter：
-
-| 内容 | 元数据 key | getter |
-| --- | --- | --- |
-| 完整宽度 / 高度 | `0x108 / 0x109` | `0x943378 / 0x9431f8` |
-| 裁切起点 x / y | `0x10a / 0x10b` | `0x943078 / 0x9437f8` |
-| 有效宽度 / 高度 | `0x10c / 0x10d` | `0x943978 / 0x943c88` |
-
-原厂 `9227b0 → 922170` 临时 decoded view 的内部样本为 16 bit。容量预算按 `max(full, crop+active)` 的物理宽高计算，行跨度为 `align32(physicalWidth*2)`，再乘物理高度；扩展使用 64 bit 检查加法、对齐和乘法。这个内部解码布局不改变用户选择的 IIQ 格式或位深，也不是按压缩 IIQ 文件长度估算内存。证据入口见 [原厂接口分析](../../../analysis/firmware/jpeg_7680_80/native_reviewer/README.md) 与 [资源分析](../../../analysis/firmware/jpeg_7680_80/resource/README.md)。
-
-错误状态和原因作为一个原子 stage/detail 记录，保留第一个失败原因；后续清理不会把它覆盖成另一个笼统错误。主机用例把 RAW 数据包、reader 和 decoded view 分成三个对象，让包的错误偏移含非法视图值，检查成功路径不读取它们；菜单测试覆盖八种具体原因、中文/英文切换、未知原因回退与不同错误阶段的隔离。7.0.4 当时仍使用四个 ROI、独立像素区和原厂有界 JPEG 编码，不扩大历史文件输入范围。
-
-## 为什么采用 ROI 拼合
-
-原厂完整 RAW 渲染后再缩放到 8K 的路径存在，但已定位的固定渲染工作区与 JPEG 输出缓冲不足以直接承载该组合。仅增加尺寸枚举或提高编码器范围检查不能解决容量问题。[资源分析](../../../analysis/firmware/jpeg_7680_80/resource/README.md) 给出准确原件、地址、容量和生命周期证据。
-
-**8K路径**从完整RAW输入调用原厂局部ROI渲染，分4×4共16个区域处理，以全局坐标取样相位拼成独立拥有的8K RGB，再交给既有JPEG编码与卡发布路径。原厂负责RAW解码及图像处理；扩展负责请求约束、独立像素区、拼合和完成检查。它不把4K JPEG或thumbnail放大，也不把相邻RAW区域当作互不相关的照片。**24MP路径独立使用一次完整ROI和原厂低倍率处理**，不沿用这组16块取样。
-
-最终 RGB、单块 RGB/mono、取消标志和节点/RAW 引用都有自己的生命周期。只有精确请求匹配、实际原厂消费者已完成，且目标像素覆盖完整时，结果才进入普通 JPEG 编码。超时不等于原厂 worker 已停止；迟到消费者的资源保留到对应完成边界，不能为了恢复按钮而提前释放。
-
-原厂JPEG编码保留，质量100。8K/24MP的大尺寸任务使用 **100 MiB** 内联目标区；原厂memory destination的满缓冲回调会分配更大的区，而外层编码接口只返回字节数，不返回新指针。因此候选仅对准确属于本次大尺寸任务的destination替换满缓冲回调，满时使用已核对的原厂 `setjmp`/`longjmp` 错误路线销毁compressor并返回0，不增长目标区、不发布部分JPEG。该回调只使用POD数据，不分配、不持锁，不能把有析构需求的C++局部对象带过 `longjmp`。4K与DE合成的不同输出区继续调用原厂设置接口。这些边界由 [原厂调用检查器](../../../analysis/firmware/jpeg_7680_80/native_reviewer/verify_native.py) 和主机回调场景检查，不是当前24MP的设备编码成功证明。
-
-## 接入与阅读入口
+## 接入与验证
 
 | 文件 | 职责 |
 | --- | --- |
-| [render.h](render.h)、[render.cpp](render.cpp) | mode1=8K分块、mode2=24MP低倍率准入；原厂请求连接、owner/generation验证、像素结果、计时、有界编码目标与归还。 |
-| [geometry.h](geometry.h) | 8K原比例尺寸与全局取样；24MP的fp32低倍率及原厂ceil尺寸。 |
-| [size_settings.h](size_settings.h)、[size_settings.c](size_settings.c) | 独立v1尺寸配置，choice 0=4K、1=8K、2=24MP；旧0/1记录保持可读。 |
-| [JPEG 菜单](../localization_70/jpeg_menu.c)、[语言目录](../localization_70/catalog.def) | 原厂菜单控件、实际选择勾选、质量、冻结来源的错误与JPEG耗时。 |
-| [存储运行期](../capture_capacity_70/storage_runtime.cpp) | 冻结每张照片的尺寸策略，调用 begin/native job/end，编码与卡发布。 |
-| [RAW 收据](../jpeg_only_retire_75/receipt.cpp) | 普通拍摄身份、输出策略与成功后 JPEG Only 原件清理。 |
-| [容量估算](../capture_capacity_70/runtime.cpp) | 4K/8K/24MP分别记录JPEG大小观测；未知时使用保守预算。 |
-| [downsample.h](downsample.h)、[downsample.c](downsample.c) | 为既有两张叠加准备独立4K输入，不修改普通8K/24MP或RAW。 |
+| [render.h](render.h)、[render.cpp](render.cpp) | mode2小倍率请求、输入租约、结果、完成fence、有界编码；mode0原厂任务只读计时。 |
+| [geometry.h](geometry.h) | 24MP fp32倍率与原厂ceil尺寸。 |
+| [pack.h](../jpeg_24_opt_82/pack.h) | 24MP有界RGBA→RGB、mono逐行复制。 |
+| [size_settings.h](size_settings.h)、[size_settings.c](size_settings.c) | v1读取、旧choice1只读归一、choice0/2原子保存及备份。 |
+| [JPEG菜单](../localization_70/jpeg_menu.c)、[语言目录](../localization_70/catalog.def) | 4K/24MP实际勾选、13行耗时与冻结错误来源。 |
+| [存储运行期](../capture_capacity_70/storage_runtime.cpp) | 每张照片尺寸策略、原厂job/24MP请求、编码发布和4K计时绑定。 |
+| [RAW收据](../jpeg_only_retire_75/receipt.cpp) | 准确普通拍摄身份与成功发布后JPEG Only清理。 |
+| [容量估算](../capture_capacity_70/runtime.cpp) | 两个有效尺寸的JPEG观测和保守预留。 |
+| [downsample.h](downsample.h)、[downsample.c](downsample.c) | 24MP独立缩到4K供两张叠加。 |
 
-原厂绑定是 **P1Linux 6.03.21**，完整 User SHA-256 为 `9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb`。这里的地址、布局与 ABI 不能用于其他原厂版本，也不能用于 XF 机身、其他相机或主机执行。新增连接应按 [功能接入指南](../../../docs/ADDING_A_FEATURE.md) 登记原字节、pins、recipe、连接符号和主机用例，并按 [发布流程](../../../docs/RELEASE_WORKFLOW.md) 冻结实际产物。
+原厂绑定 **P1Linux6.03.21**，User SHA-256 `9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb`。地址、布局与ABI不可用于其他版本、XF或其他相机。接线按[新增功能](../../../docs/ADDING_A_FEATURE.md)登记pins、recipes、连接与测试，并按[发布流程](../../../docs/RELEASE_WORKFLOW.md)冻结本版产物。
 
-## 当前边界与失败行为
+正式主机入口 `python3 tests/run_current.py`；当前25组清单覆盖当前生产入口，包括24MPpacking字节/边界、原厂4K任务计时匹配、配置归一及后续保存、旋转、完成/timeout、失败保RAW。主机替身不执行原厂像素算法，不运行相机UBIFS/菜单或证明设备内存峰值。原厂JPEG静态检查18连接点/131窗口/16732字节、低倍率61指令、packing69项和资源114项通过；[链接报告](../../../docs/verification_7.0.10/PACKING_LINKED.json)确认两处实际packing调用及NEON，三计时桥ABI见[报告](../../../docs/verification_7.0.10/PROFILE_ABI.json)。本版构建成功与设备验收分别记录。
 
-- **输入只限已存在且可精确保留完整RAW/mono缓存的普通新拍。** `node+0x88/+0x90`必须匹配额外取得的wrapper，各自`495094/4950ac`包及RAW包首指针blob必须有效。非空fileloader不是缓存有效证明；旧IIQ文件loader没有独立所有权支持，不能承诺历史批量8K导出。
-- 8K要求源图长边大于7680；24MP要求至少11320且实际fp32倍率不超过0.5。较小来源不放大，IQ4 150MP Sensor+不进入这两条大尺寸路径。选择4K可使用原有路径；其他传感器/RAW格式须按真实输入验证。
-- 4K保留原有原厂JPEG渲染和保存路径。原厂JPEG属性仍使用native enum1；扩展choice1/2不会写成原厂未知enum2。
-- 8K/24MP输入、缓冲或渲染失败时，不输出小图冒充所选模式。失败不能授权删除RAW；普通JPEG Only收据仍要求所有必需卡的JPEG已成功关闭并发布。
-- Black Ref、校准及未知照片身份不进入普通大尺寸JPEG/叠加准入或JPEG Only删除。此声明是代码边界，传感器动态范围和真实黑参考工作仍需设备验收。
-- 两张叠加生成的 `DExxxxxx.JPG` **仍为4K**。普通JPEG可为8K或24MP；合成单独使用缩小的RGB副本，原片按保存格式保留。一轮两张之间不要切换尺寸。
-- 这里没有新增 Capture One 的 JPEG 下载/通知或无卡联机输出。既有 XQD/SD 保存策略继续决定写卡目标，不能把写卡成功视为主机接收成功。
+## 历史证据
 
-## 配置与相机文案
+7.0.6保存的7680×5760主JPEG约79.86%为黑；[像素损坏](../../../analysis/firmware/jpeg_7680_80/PIXEL_CORRUPTION.md)与[工作区失败](../../../analysis/firmware/jpeg_7680_80/WORKSPACE_FAILURE.md)有静态证据，该次设备OOM未取得。7.0.7改4×4共16块、每扩边像素32字节保守预检和精确OOM日志检测，用户后来报告图像正确但较慢。7.0.8抄录总计43936ms/16块，[历史读数](../../../docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json)未独立绑定新原图及设备hash。历史版本的主机/构建结果和冻结目录保持其原含义，不属于7.0.10验收。
 
-尺寸写入独立 UBIFS 记录 `/mnt/qspi/iq4-jpeg8k80.cfg`，备份为同名 `.bak`。记录验证、原子替换及同步采用已有检查模式；陌生记录、符号链接或身份不符时拒绝覆盖。首次缺少记录或读取失败时使用 4K。保存返回成功后，运行期才更新选择、策略代次和容量显示；rename 成功而目录同步失败时返回失败，重试同一选择仍须证明同步成功。
+7.0.4区分RAW包与decoded view，7.0.5修正photo ID与catalog index、原厂W−1/H−1矩形及Request X/Y→Settings Y/X，7.0.6修正准确缓存与loader并存的私有来源选择。相关旧研究继续保留，不能从旧目录名自动开启退役8K保存路径。
 
-7.0.9不改变v1魔数、版本、20字节布局或旧choice值，新增choice2可以原子保存并重读。旧的7.0.3–7.0.8尺寸模块不接受choice2；正常回装这些版本之前先选4K，等设置保存成功，避免旧版把24MP配置视为陌生记录。不要通过删除陌生配置规避校验。
+## 使用、禁用与恢复
 
-| English | 中文模式 | 含义 |
-| --- | --- | --- |
-| JPEG Size → 4K / 8K / 24MP | JPEG尺寸 → 4K / 8K / 2400万像素 | 三条明确区分的尺寸路径。 |
-| JPEG Quality | JPEG质量 | 当前编码质量 100。 |
-| JPEG Status / Ready | JPEG状态 / 就绪 | 工作状态，不是上一张图像已验收的证明。 |
-| JPEG Timing | JPEG耗时 | 只读阶段测量；来源尺寸来自测量任务，不由当前选择猜测。 |
-| Waiting for 8K / 24MP shot | 待拍摄8K/24MP | 本次开机尚无相应测量；4K不生成这组计时。 |
-| 8K interface mismatch | 8K接口不匹配 | 原厂接口或绑定不符合当前版本。 |
-| 8K source size unsupported | 8K原始尺寸不支持 | 真实源尺寸不满足 8K 准入，不放大较小输入。 |
-| 8K RAW cache unavailable | 8K原始缓存不可用 | 当前照片没有可安全持有的完整 RAW 缓存。 |
-| 8K orientation unsupported | 8K方向不支持 | 当前方向值不在已核对范围。 |
-| 8K source metadata mismatch | 8K原始信息不匹配 | 初始化 reader 的完整尺寸、裁切或有效尺寸不匹配。 |
-| 8K render request mismatch | 8K渲染请求不匹配 | 源对象、目标对象或 ROI 请求不属于本次任务。 |
-| 8K file source unsupported | 8K文件来源未接通 | 历史 IIQ 文件 loader 不在已支持的缓存路径内。 |
-| 8K photo identity mismatch | 8K照片身份不匹配 | 照片节点或编号与本次任务不一致。 |
-| 8K source unsupported | 8K原始图像不支持 | 未知或旧 detail 的保守回退，不显示调试编号。 |
-| 8K buffer unavailable | 8K工作内存不足 | 独立资源无法安全取得。 |
-| 8K render failed | 8K渲染失败 | 原厂渲染或最终覆盖/结果检查失败。 |
+初次24MP验收使用IIQ16EX、IIQ+JPEG、2400万像素、质量100、关闭保存合成，检查实际5660×4245、完整色调/镜头校正、四方向、连续保存、耗时、卡失败、RAW保留、回放/重启、Black Ref与关机。4K切回后另新拍并检查冻结计时来源。
 
-24MP失败使用相同原因的人话提示，但前缀为24MP，例如“24MP原始尺寸不支持”“24MP工作内存不足”“24MP渲染失败”。错误的mode与stage/detail一次读取，用户随后切换尺寸不会将旧8K错误误标成24MP，或反过来。无法确认来源时使用通用JPEG错误，不显示数字调试码。
-
-选项勾选由实际 getter 决定。忙碌、绑定失败或配置保存失败时 setter 拒绝选择，不显示假勾选，也不发布新的内存状态。
-
-## 验证入口与验收层级
-
-正式主机入口是 `python3 tests/run_current.py`，用 [测试清单](../../../tests/current_host_cases.json) 核对本版实际运行的用例，而不是从目录中的测试文件推断已经通过。
-
-7.0.9的配置/菜单隔离主机用例已覆盖固定旧v1的0/1记录、choice2重读与备份、故障后的同步重试、勾选、双语文案，以及当前菜单选择改变后错误和计时来源仍冻结。它们不执行原厂RAW像素处理，也不运行相机UBIFS或触摸界面。24MP的完整构建、原厂边界检查和正式回归以7.0.9最终发布记录为准，不能沿用旧版成绩或在构建完成前填入旧哈希。
-
-历史7.0.7原件静态检查为13个8K连接点、116窗口/15,264字节，新增31项工作区语义检查；它们证明固定原件的调用与布局，不能证明内存不足日志已在设备出现。完整构建与正式主机结果见 [7.0.7验证](../../../docs/verification_7.0.7/README.md)；之后的用户正确图像反馈和 [7.0.8计时记录](../../../docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json)不改写这些冻结证据，也不属于当前24MP实测。
-
-历史7.0.6开发与默认两次完整源码构建各重编译170对象、连接82 hooks，7项构建检查全部通过，每个对象、User和FWP完全一致，`exact_release_reproduced=true`。8K的12连接点、108窗口/14,320字节、29请求语义、35来源语义及114资源检查全部通过；23组正式主机回归与57项工具测试通过，见[7.0.6验证目录](../../../docs/verification_7.0.6/README.md)。新来源fixture隔离PASS；旧7.0.5提交95c877c在同一BOTH成功断言确定性SIGABRT。两全新输出目录位于同一macOS arm64源码根，不是独立克隆，也不运行相机。随后取得的7.0.6损坏主图说明这些检查没有验证实际像素内容。
-
-历史7.0.4开发/默认构建的170对象、82 hooks、23主机组及57工具测试通过，8K检查为12连接点/71窗口9944字节/114资源指令；[冻结记录](../../../docs/verification_7.0.4/README.md)保持旧版本含义。随后用户实机的请求不匹配反馈表明，这些主机结果没有证明其实际8K渲染链正确。
-
-| 检查 | 能证明的事项 | 不能证明的事项 |
-| --- | --- | --- |
-| 原件静态资源与接口分析 | 指定原件的容量、调用点、请求/引用布局。 | 当前候选在设备上的图像和时序正确。 |
-| [test_size_settings.c](test_size_settings.c)、[test_menu.c](test_menu.c) | 配置重读/失败注入、菜单勾选与双语文案。 | 真实 UBIFS 冷启动和相机触摸行为。 |
-| 容量、收据、worker、DE downsample 主机用例 | 策略冻结、失败保 RAW、退休 pending、尺寸分桶和独立缩小副本。 | 原厂 RAW 渲染的颜色、接缝、内存峰值和耗时。 |
-| [真实 JPEG 解码收据](../../../analysis/firmware/jpeg_7680_80/ui_host/REPLAY_DECODE_HOST.json) | 生成的 7680 JPEG 经实际生产 file/probe/entropy decoder 处理，含方向与 LCD fit/crop。 | 从 RAW 成功生成 8K，或机内图库/重启回放成功。 |
-| 精确版本相机验收 | 需另存包哈希、操作、文件尺寸与结果。 | 当前24MP没有这项验收记录；历史8K反馈不能替代。 |
-
-设备阶段须检查真实RAW格式、24MP实际尺寸/色调/镜头校正、8K的16块边界、方向、连续拍摄、卡失败、原片保留、回放与放大、冷启动、正常关机，以及切回4K/8K后的回归。内存预算或主机填色替身不能代替这些检查。
-
-## 禁用与恢复
-
-等待当前 JPEG 保存结束，在 Storage Setup → JPEG Size（存储设置 → JPEG尺寸）选择 **4K**，确认实际勾选已变化。要关闭扩展 JPEG 保存，使用既有 IIQ Only（仅IIQ）输出策略。不要删除配置文件作为普通用户操作。
-
-需要回装时，使用已经保存的**准确旧版本**及其校验和；未加入 8K 的冻结基线为 **IQ4 7.0.2 / P1Linux 7.00.2 / IQ 7.00.2 / System 9.00.2**，FWP SHA-256 为 `76aed35ec5b261d4360f318455de4a219f3b8bda0eb84c75800e771cf1009d75`，步骤见 [7.0.2 安装与恢复](../../../deploy/iq4_7.0.2/README.md)。新版尺寸配置独立于旧版设置，旧版不读取该记录。
-
-只在相机仍能正常启动时，上述原厂菜单回装路线才适用。它不证明应用无法启动时的独立恢复；对应原件备份和恢复边界仍应遵守 [AGENTS.md](../../../AGENTS.md)。
+等待保存结束，选择4K并确认勾选可回到原厂4K渲染；仅IIQ可关闭JPEG保存，不删除配置。精确旧版本正常启动回装见[7.0.2安装与恢复](../../../deploy/iq4_7.0.2/README.md)。这不证明User无法启动时的独立恢复；设备备份与恢复边界遵守[AGENTS](../../../AGENTS.md)。

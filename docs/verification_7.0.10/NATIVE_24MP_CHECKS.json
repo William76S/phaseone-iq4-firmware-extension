@@ -1,0 +1,606 @@
+{
+  "schema": "iq4_jpeg_24_low_scale_static_v1",
+  "camera_tested": false,
+  "firmware": {
+    "path": "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+    "bytes": 11874544,
+    "sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb"
+  },
+  "capstone": "5.0.3",
+  "all_instruction_checks_passed": true,
+  "instruction_checks": [
+    {
+      "va": "0x7b7b40",
+      "bytes": "ff7f1839",
+      "mnemonic": "strb",
+      "operands": "wzr, [sp, #0x61f]"
+    },
+    {
+      "va": "0x7b7b44",
+      "bytes": "ff7b1839",
+      "mnemonic": "strb",
+      "operands": "wzr, [sp, #0x61e]"
+    },
+    {
+      "va": "0x7b7b48",
+      "bytes": "c0008052",
+      "mnemonic": "mov",
+      "operands": "w0, #6"
+    },
+    {
+      "va": "0x7b7d50",
+      "bytes": "2018201e",
+      "mnemonic": "fdiv",
+      "operands": "s0, s1, s0"
+    },
+    {
+      "va": "0x7b7d54",
+      "bytes": "0100381e",
+      "mnemonic": "fcvtzs",
+      "operands": "w1, s0"
+    },
+    {
+      "va": "0x7b7d5c",
+      "bytes": "207c001b",
+      "mnemonic": "mul",
+      "operands": "w0, w1, w0"
+    },
+    {
+      "va": "0x7b7d60",
+      "bytes": "00040051",
+      "mnemonic": "sub",
+      "operands": "w0, w0, #1"
+    },
+    {
+      "va": "0x7b7d90",
+      "bytes": "a0000054",
+      "mnemonic": "b.eq",
+      "operands": "#0x7b7da4"
+    },
+    {
+      "va": "0x7b7dac",
+      "bytes": "a0000054",
+      "mnemonic": "b.eq",
+      "operands": "#0x7b7dc0"
+    },
+    {
+      "va": "0x7b7dd0",
+      "bytes": "2000000b",
+      "mnemonic": "add",
+      "operands": "w0, w1, w0"
+    },
+    {
+      "va": "0x7b7de0",
+      "bytes": "2000000b",
+      "mnemonic": "add",
+      "operands": "w0, w1, w0"
+    },
+    {
+      "va": "0x7b7e04",
+      "bytes": "408434a9",
+      "mnemonic": "stp",
+      "operands": "x0, x1, [x2, #-0xb8]"
+    },
+    {
+      "va": "0x7b7e08",
+      "bytes": "e02344b9",
+      "mnemonic": "ldr",
+      "operands": "w0, [sp, #0x420]"
+    },
+    {
+      "va": "0x7b7e84",
+      "bytes": "ff6b01b9",
+      "mnemonic": "str",
+      "operands": "wzr, [sp, #0x168]"
+    },
+    {
+      "va": "0x963de0",
+      "bytes": "68260054",
+      "mnemonic": "b.hi",
+      "operands": "#0x9642ac"
+    },
+    {
+      "va": "0x963e58",
+      "bytes": "e680fe97",
+      "mnemonic": "bl",
+      "operands": "#0x9041f0"
+    },
+    {
+      "va": "0x963e6c",
+      "bytes": "613240b9",
+      "mnemonic": "ldr",
+      "operands": "w1, [x19, #0x30]"
+    },
+    {
+      "va": "0x963e7c",
+      "bytes": "3f000071",
+      "mnemonic": "cmp",
+      "operands": "w1, #0"
+    },
+    {
+      "va": "0x963e80",
+      "bytes": "e0c29f9a",
+      "mnemonic": "csel",
+      "operands": "x0, x23, xzr, gt"
+    },
+    {
+      "va": "0x963e94",
+      "bytes": "cc000054",
+      "mnemonic": "b.gt",
+      "operands": "#0x963eac"
+    },
+    {
+      "va": "0x963ea8",
+      "bytes": "2d4a0054",
+      "mnemonic": "b.le",
+      "operands": "#0x9647ec"
+    },
+    {
+      "va": "0x964844",
+      "bytes": "0301669e",
+      "mnemonic": "fmov",
+      "operands": "x3, d8"
+    },
+    {
+      "va": "0x96484c",
+      "bytes": "e47b40f9",
+      "mnemonic": "ldr",
+      "operands": "x4, [sp, #0xf0]"
+    },
+    {
+      "va": "0x964850",
+      "bytes": "e50313aa",
+      "mnemonic": "mov",
+      "operands": "x5, x19"
+    },
+    {
+      "va": "0x964860",
+      "bytes": "3ed5fe97",
+      "mnemonic": "bl",
+      "operands": "#0x919d58"
+    },
+    {
+      "va": "0x917018",
+      "bytes": "200340bd",
+      "mnemonic": "ldr",
+      "operands": "s0, [x25]"
+    },
+    {
+      "va": "0x917028",
+      "bytes": "1020211e",
+      "mnemonic": "fcmpe",
+      "operands": "s0, s1"
+    },
+    {
+      "va": "0x91702c",
+      "bytes": "e8160054",
+      "mnemonic": "b.hi",
+      "operands": "#0x917308"
+    },
+    {
+      "va": "0x91704c",
+      "bytes": "f1ceff97",
+      "mnemonic": "bl",
+      "operands": "#0x90ac10"
+    },
+    {
+      "va": "0x9171e4",
+      "bytes": "21dc222e",
+      "mnemonic": "fmul",
+      "operands": "v1.2s, v1.2s, v2.2s"
+    },
+    {
+      "va": "0x9171e8",
+      "bytes": "00dc222e",
+      "mnemonic": "fmul",
+      "operands": "v0.2s, v0.2s, v2.2s"
+    },
+    {
+      "va": "0x9171f0",
+      "bytes": "21b8210e",
+      "mnemonic": "fcvtms",
+      "operands": "v1.2s, v1.2s"
+    },
+    {
+      "va": "0x9171f4",
+      "bytes": "00a8a10e",
+      "mnemonic": "fcvtps",
+      "operands": "v0.2s, v0.2s"
+    },
+    {
+      "va": "0x919e08",
+      "bytes": "68f4ff97",
+      "mnemonic": "bl",
+      "operands": "#0x916fa8"
+    },
+    {
+      "va": "0x919e10",
+      "bytes": "3af4ff97",
+      "mnemonic": "bl",
+      "operands": "#0x916ef8"
+    },
+    {
+      "va": "0x919e54",
+      "bytes": "47a8ff97",
+      "mnemonic": "bl",
+      "operands": "#0x903f70"
+    },
+    {
+      "va": "0x919e80",
+      "bytes": "5a0300b4",
+      "mnemonic": "cbz",
+      "operands": "x26, #0x919ee8"
+    },
+    {
+      "va": "0x919e8c",
+      "bytes": "add1ff97",
+      "mnemonic": "bl",
+      "operands": "#0x90e540"
+    },
+    {
+      "va": "0x919eb8",
+      "bytes": "020cc21a",
+      "mnemonic": "sdiv",
+      "operands": "w2, w0, w2"
+    },
+    {
+      "va": "0x919ecc",
+      "bytes": "03008052",
+      "mnemonic": "mov",
+      "operands": "w3, #0"
+    },
+    {
+      "va": "0x91aef0",
+      "bytes": "e280ff54",
+      "mnemonic": "b.hs",
+      "operands": "#0x919f0c"
+    },
+    {
+      "va": "0x9621fc",
+      "bytes": "610218a9",
+      "mnemonic": "stp",
+      "operands": "x1, x0, [x19, #0x180]"
+    },
+    {
+      "va": "0x962200",
+      "bytes": "77d619a9",
+      "mnemonic": "stp",
+      "operands": "x23, x21, [x19, #0x198]"
+    },
+    {
+      "va": "0x7b7f74",
+      "bytes": "5ba0f297",
+      "mnemonic": "bl",
+      "operands": "#0x4600e0"
+    },
+    {
+      "va": "0x7b7fe0",
+      "bytes": "400c00b9",
+      "mnemonic": "str",
+      "operands": "w0, [x2, #0xc]"
+    },
+    {
+      "va": "0x7b8008",
+      "bytes": "36a0f297",
+      "mnemonic": "bl",
+      "operands": "#0x4600e0"
+    },
+    {
+      "va": "0x7b7ed4",
+      "bytes": "ff1306b9",
+      "mnemonic": "str",
+      "operands": "wzr, [sp, #0x610]"
+    },
+    {
+      "va": "0x7b807c",
+      "bytes": "2018201e",
+      "mnemonic": "fdiv",
+      "operands": "s0, s1, s0"
+    },
+    {
+      "va": "0x7b8080",
+      "bytes": "0000381e",
+      "mnemonic": "fcvtzs",
+      "operands": "w0, s0"
+    },
+    {
+      "va": "0x7b8084",
+      "bytes": "e01b04b9",
+      "mnemonic": "str",
+      "operands": "w0, [sp, #0x418]"
+    },
+    {
+      "va": "0x7b8098",
+      "bytes": "2018201e",
+      "mnemonic": "fdiv",
+      "operands": "s0, s1, s0"
+    },
+    {
+      "va": "0x7b809c",
+      "bytes": "0000381e",
+      "mnemonic": "fcvtzs",
+      "operands": "w0, s0"
+    },
+    {
+      "va": "0x7b80a0",
+      "bytes": "e01f04b9",
+      "mnemonic": "str",
+      "operands": "w0, [sp, #0x41c]"
+    },
+    {
+      "va": "0x7b80a4",
+      "bytes": "e03342f9",
+      "mnemonic": "ldr",
+      "operands": "x0, [sp, #0x460]"
+    },
+    {
+      "va": "0x7b80b8",
+      "bytes": "200f0054",
+      "mnemonic": "b.eq",
+      "operands": "#0x7b829c"
+    },
+    {
+      "va": "0x7b82c4",
+      "bytes": "e03342f9",
+      "mnemonic": "ldr",
+      "operands": "x0, [sp, #0x460]"
+    },
+    {
+      "va": "0x7b82d0",
+      "bytes": "e0179f1a",
+      "mnemonic": "cset",
+      "operands": "w0, eq"
+    },
+    {
+      "va": "0x7b82d8",
+      "bytes": "e0031039",
+      "mnemonic": "strb",
+      "operands": "w0, [sp, #0x400]"
+    },
+    {
+      "va": "0x7b82f8",
+      "bytes": "9e5af397",
+      "mnemonic": "bl",
+      "operands": "#0x48ed70"
+    },
+    {
+      "va": "0x7b8308",
+      "bytes": "3c5ff397",
+      "mnemonic": "bl",
+      "operands": "#0x48fff8"
+    },
+    {
+      "va": "0x7b78c4",
+      "bytes": "cd61f397",
+      "mnemonic": "bl",
+      "operands": "#0x48fff8"
+    }
+  ],
+  "instruction_check_count": 61,
+  "windows": [
+    {
+      "name": "ordinary_request_flags",
+      "va": "0x7b7b38",
+      "bytes": 68,
+      "sha256": "8de8cbc131777b4fb5a3e62e881d38cc48d9918d35e8a47d0c8fd9be60c199c7"
+    },
+    {
+      "name": "inverse_scale_margin_and_settings",
+      "va": "0x7b7d48",
+      "bytes": 208,
+      "sha256": "88ffb19a52ef1b66c8abe5f3bbac1896941671db817e87decc8837385f163ecf"
+    },
+    {
+      "name": "ordinary_settings_auxiliary_disabled",
+      "va": "0x7b7e78",
+      "bytes": 16,
+      "sha256": "84ebdc7e09f255571e7384cc9160962aa3e3c8e2e689963f82343e823840e892"
+    },
+    {
+      "name": "native_input_scale_boundary",
+      "va": "0x963dd0",
+      "bytes": 140,
+      "sha256": "b17ed3cbdebc337d6e94fd3ac0b5b86cd4df520e1377e738c0e8af1b616fce7f"
+    },
+    {
+      "name": "native_scale_dispatch_and_auxiliary",
+      "va": "0x963e68",
+      "bytes": 68,
+      "sha256": "d1000a70fa95e714c1877f6fdc65705f5b3ae6694d2a0e186b94353b5ca11d12"
+    },
+    {
+      "name": "direct_processor_call",
+      "va": "0x96483c",
+      "bytes": 48,
+      "sha256": "9dca956f53fbf3e3b20fdf1a4ad18c48180f396fb0294b580767977d344298dd"
+    },
+    {
+      "name": "low_scale_stage_selection",
+      "va": "0x917014",
+      "bytes": 92,
+      "sha256": "a0b17a63f4acb09c3fd5d218660d3f129cfb7a9068609e92f7cad8c9d4026012"
+    },
+    {
+      "name": "low_scale_stage_output_geometry",
+      "va": "0x917188",
+      "bytes": 120,
+      "sha256": "585291b40a1b95e13b461138fc654d9880739224e6c5be5084323f31800b720e"
+    },
+    {
+      "name": "processor_output_and_auxiliary_allocation",
+      "va": "0x919df4",
+      "bytes": 260,
+      "sha256": "46a99c69c4633f13952e6e4ef2f484d99977af79b10c8781b9be60ccb2f57496"
+    },
+    {
+      "name": "processor_multistage_capacity",
+      "va": "0x91ae6c",
+      "bytes": 164,
+      "sha256": "a2947bad325b7a6e64a0952fe23a58378fdbb90aa9bc5e78f346902f631d3b7f"
+    },
+    {
+      "name": "consumer_renderer_return_ignored",
+      "va": "0x7b7ed0",
+      "bytes": 24,
+      "sha256": "4d12a97b86bad2132d5c0f3bd54fc6950f793e9002145ed05832299e801bfc91"
+    },
+    {
+      "name": "consumer_output_size_and_stride",
+      "va": "0x7b7f50",
+      "bytes": 364,
+      "sha256": "6f152e5526a0334b39da67787ba1503e601264d9022b0c40e1f321329138982f"
+    },
+    {
+      "name": "consumer_completion_result_and_publish",
+      "va": "0x7b82c4",
+      "bytes": 72,
+      "sha256": "b1bb12ab6cdb97854c3437e7e00b5f00eca04648cb4b06ac918aac3f18a8c5cb"
+    },
+    {
+      "name": "consumer_early_failure_publish",
+      "va": "0x7b78b0",
+      "bytes": 28,
+      "sha256": "d04fe376b1d73883b1e24ab047cf7a7b7ec83cbc365c7f745a86ffe918dab62e"
+    },
+    {
+      "name": "render_arena_partition",
+      "va": "0x9621e4",
+      "bytes": 32,
+      "sha256": "d390dc28be757c2af2a91c54d9bc03e622a383b044a504a4f4cd6cbee86e24f9"
+    }
+  ],
+  "window_count": 15,
+  "window_bytes": 1704,
+  "direct_process_call": {
+    "callsite": "0x964860",
+    "target": "0x919d58",
+    "abi": "void(uintptr_t x0..x7, uintptr_t at caller sp)",
+    "existing_8k_profile_hook_covers_low_scale": true
+  },
+  "completion_contract": {
+    "input_roi_fields": [
+      "request+0x18",
+      "request+0x1c"
+    ],
+    "successful_roi_fields": "int(float32(copied_output_width_or_height / scale))",
+    "rewritten_before_abort_skip": true,
+    "native_ignores_renderer_boolean": true,
+    "zero_output_views_rewrite_roi_to_zero": true,
+    "result_success_byte": "request+0x0 = (private_abort == 0)",
+    "early_failure_preserves_initial_roi": true,
+    "safety_requirement": "Match owned consumer TID, generation and exact result property before geometry validation. Capture every owned result, including failed or malformed geometry, until the complete native consumer returns; never delegate an owned failure early merely because its rewritten ROI differs. Validate a successful result against the exact float32 division result, not a permissive size range."
+  },
+  "geometry_and_budget": {
+    "active_raw": [
+      14204,
+      10652
+    ],
+    "requested_long_edge": 5660,
+    "scale_float32": 0.39847931265830994,
+    "scale_bits": "0x3ecc057b",
+    "nominal_full_output": [
+      5660,
+      4245
+    ],
+    "output_pixels": 24026700,
+    "packed_rgb_bytes": 72080100,
+    "public_settings_yxwh_before_transform": [
+      0,
+      0,
+      14215,
+      10663
+    ],
+    "margin_each_trailing_axis": 11,
+    "derived_full_roi_after_active_clamp": [
+      0,
+      0,
+      14204,
+      10652
+    ],
+    "completion_roi_wh_after_native_output_division": [
+      14204,
+      10653
+    ],
+    "completion_zero_view_roi_wh_after_native_output_division": [
+      0,
+      0
+    ],
+    "fixture_geometry": {
+      "raw_wh": [
+        32,
+        24
+      ],
+      "output_wh": [
+        5,
+        4
+      ],
+      "scale_float32": 0.15625,
+      "completion_roi_wh": [
+        32,
+        25
+      ]
+    },
+    "decoded_bytes_16_bit_aligned": 302687232,
+    "usable_arena_bytes": 912261120,
+    "normal_jpeg_settings_0x30": 0,
+    "normal_jpeg_auxiliary_format13_enabled": false,
+    "conditional_auxiliary_bytes_if_enabled": 151343616,
+    "multistage_plane_examples": [
+      {
+        "hypothetical_border": 0,
+        "rgba_bytes": 96174720,
+        "mono_bytes": 24043680,
+        "intermediate_each_bytes": 144262080,
+        "decoded_and_planes_bytes": 711429792,
+        "with_64_MiB_margin_bytes": 778538656
+      },
+      {
+        "hypothetical_border": 40,
+        "rgba_bytes": 99371200,
+        "mono_bytes": 24912000,
+        "intermediate_each_bytes": 149056800,
+        "decoded_and_planes_bytes": 725084032,
+        "with_64_MiB_margin_bytes": 792192896
+      },
+      {
+        "hypothetical_border": 128,
+        "rgba_bytes": 106583680,
+        "mono_bytes": 26645920,
+        "intermediate_each_bytes": 159875520,
+        "decoded_and_planes_bytes": 755667872,
+        "with_64_MiB_margin_bytes": 822776736
+      }
+    ],
+    "qualification": "IEEE float32 geometry and allocation formulas with example uncropped full dimensions equal to active dimensions, not device output or measured peak; real decoded admission uses max(full,crop+active). The example borders are not a proof of actual graph border. Preserve native workspace guards and the OOM/completion fence."
+  },
+  "release_context": {
+    "release": {
+      "schema": "iq4_clean_source_release_v1",
+      "project_version": "7.0.10",
+      "revision": "jpeg-24mp-optimized",
+      "app_version": "7.00.10",
+      "system_version": "9.00.10",
+      "date": "2026-10-12",
+      "User_bytes": 14392504,
+      "User_sha256": "b6c095f2dc759ac2d4c0bca6f4bf568789efe20e5702e191524c949b417e1696",
+      "FWP_bytes": 14393579,
+      "FWP_sha256": "f7be85f7d3443acc133bab38180def0e3bc2543327c1f2cd59194da60c6f1940",
+      "compiled_objects": 170,
+      "hardware_acceptance": false
+    },
+    "host_only": true,
+    "camera_accessed": false,
+    "hardware_acceptance": false
+  },
+  "check_command": [
+    "build/research-tools-80/bin/python",
+    "analysis/firmware/jpeg_24_native_81/inspect_native.py",
+    "--output",
+    "build/jpeg24-worker-81/NATIVE_24MP_CHECKS.json"
+  ],
+  "check_script": {
+    "path": "analysis/firmware/jpeg_24_native_81/inspect_native.py",
+    "bytes": 10421,
+    "sha256": "038dbd811bd811b17922bef70d7051ea57398538b973986db79472ca696bce46"
+  }
+}

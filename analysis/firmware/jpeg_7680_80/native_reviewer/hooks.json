@@ -96,6 +96,18 @@
       "original": "c4090094",
       "original_target": "0x966350",
       "symbol": "iq4_jpeg8k_cache_profile_80"
+    },
+    {
+      "va": "0x7b8250",
+      "original": "77050094",
+      "original_target": "0x7b982c",
+      "symbol": "iq4_jpeg24_rgb_pack_82"
+    },
+    {
+      "va": "0x7b8298",
+      "original": "35050094",
+      "original_target": "0x7b976c",
+      "symbol": "iq4_jpeg24_mono_pack_82"
     }
   ],
   "abi_windows": [
@@ -713,6 +725,46 @@
       "va": "0x91a150",
       "bytes": 60,
       "sha256": "84a5c071d2769aece191b4afd9d976b5e3f922eb307edc286b11fe94aa367443"
+    },
+    {
+      "va": "0x7b81fc",
+      "bytes": 88,
+      "sha256": "525e9dbba7850aa754e9d8e795c61f33a4cce45a39aa705ddb5ac16948c846c3"
+    },
+    {
+      "va": "0x7b8254",
+      "bytes": 72,
+      "sha256": "1d6328d53991b6eebb277a9a855115eb4819ad22b97bb039131c681de47c88c7"
+    },
+    {
+      "va": "0x7b7b38",
+      "bytes": 68,
+      "sha256": "8de8cbc131777b4fb5a3e62e881d38cc48d9918d35e8a47d0c8fd9be60c199c7"
+    },
+    {
+      "va": "0x9043c8",
+      "bytes": 164,
+      "sha256": "5f4607d073c5c2254096569a38afd27f7d228078e462b28c88411ad1c5db50b9"
+    },
+    {
+      "va": "0x7b982c",
+      "bytes": 284,
+      "sha256": "bc206d465837cbfb345b2f714227dfbda92c4b8aee97a237a4eb3096c4dc16c5"
+    },
+    {
+      "va": "0x8e1938",
+      "bytes": 56,
+      "sha256": "fc44c23d3fc653479211bf8879775a98a57cb20d3dd3476b80b20cdfcf26c409"
+    },
+    {
+      "va": "0x8e1b40",
+      "bytes": 56,
+      "sha256": "f73aa4ce9c54b7c61bb027a59685cebb0b14785fc5d8622acc2a463dedc65f86"
+    },
+    {
+      "va": "0x7b80bc",
+      "bytes": 108,
+      "sha256": "43f3f8d716da82c1f09c228e1fe57382a5ed97e58babfb989f320158aec234a1"
     }
   ],
   "raw_source_contract": {
@@ -881,7 +933,7 @@
   },
   "profiling_contract": {
     "measurement_only": true,
-    "scope": "exact active 8K consumer TID and generation; other native calls forward without attribution",
+    "scope": "Exact private24MP consumer TID/generation/measurement serial; ordinary4K new-receipt request tracked read-only by copied fields and consumer TID. Other native calls delegate without attribution.",
     "raw_decode": {
       "callsite": "0x963d28",
       "target": "0x9227b0",
@@ -939,14 +991,19 @@
       "register_arguments": 8,
       "stack_argument_slots": 1,
       "stack_argument_bytes": 8,
-      "scale_one_path_only": true,
+      "scale_one_path_only": false,
       "other_processor_callsite_not_hooked": "0x963f44",
       "timing_includes": [
         "local stage graph construction",
         "workspace checks",
         "local RAW processing and output planes"
       ],
-      "out_of_memory_still_forwarded": true
+      "out_of_memory_still_forwarded": true,
+      "supported_modes": [
+        "native4K observer",
+        "native small-scale24MP"
+      ],
+      "note": "Use exact linked processor path; mode2 small-scale stage graph replaces sixteen scale-one tiles."
     },
     "row_cache": {
       "callsite": "0x963c40",

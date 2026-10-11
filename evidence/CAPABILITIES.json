@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.0.9",
-    "revision": "jpeg-24mp-native",
-    "app_version": "7.00.9",
-    "system_version": "9.00.9",
+    "project_version": "7.0.10",
+    "revision": "jpeg-24mp-optimized",
+    "app_version": "7.00.10",
+    "system_version": "9.00.10",
     "date": "2026-10-12",
-    "User_bytes": 14326552,
-    "User_sha256": "3bcf2191b09a81b4320a4d6b5028a5edfc5bdb72b9837fea94736edbd01b33ec",
-    "FWP_bytes": 14327620,
-    "FWP_sha256": "369bb5be8935c3efcff6363b5e84c173ec2392898a15da1bda67660fcfdb5954",
+    "User_bytes": 14392504,
+    "User_sha256": "b6c095f2dc759ac2d4c0bca6f4bf568789efe20e5702e191524c949b417e1696",
+    "FWP_bytes": 14393579,
+    "FWP_sha256": "f7be85f7d3443acc133bab38180def0e3bc2543327c1f2cd59194da60c6f1940",
     "compiled_objects": 170,
     "hardware_acceptance": false
   },
@@ -20,12 +20,12 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.0.9/SOURCE_BUILD.json",
+    "record": "docs/verification_7.0.10/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
     "validation_status": "Development and default full builds passed in two fresh outputs under one macOS arm64 source root;170 objects/User/FWP match, no independent clone/Linux/device claim",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
-    "hooks": 86,
+    "hooks": 88,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
     "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
   },
@@ -83,7 +83,7 @@
       "reported_file_state": "Files survive restart; native replay entries were missing",
       "current_release_hardware_acceptance": "pending",
       "records": [
-        "docs/verification_7.0.9/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.10/CURRENT_HOST_TESTS.json"
       ],
       "scope": "Current native DCIM directory; at most 1024 JPEG candidates; XQD priority may delay SD while XQD remains busy"
     },
@@ -93,7 +93,7 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "Original 4K pre-RGB result 7 only; same receipt/inode, no partial publication, released JPEG-task tokens; native timer retries",
       "records": [
-        "docs/verification_7.0.9/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.10/CURRENT_HOST_TESTS.json"
       ]
     },
     "JPEG_only_RAW_mode_coupling": {
@@ -102,7 +102,7 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "Stable effective output on XQD/SD; native Frame Averaging and Dual EXP entry/start rejected only under known JPEG Only; other factory events preserved",
       "records": [
-        "docs/verification_7.0.9/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.10/CURRENT_HOST_TESTS.json"
       ]
     },
     "RAW_only_two_shot_overlay": {
@@ -111,13 +111,240 @@
       "current_release_hardware_acceptance": "pending",
       "scope": "IIQ Only guide preview copied independently of recycled RAW node; composite saving forced off; ordinary originals follow format",
       "records": [
-        "docs/verification_7.0.9/CURRENT_HOST_TESTS.json"
+        "docs/verification_7.0.10/CURRENT_HOST_TESTS.json"
       ]
     },
-    "8K_JPEG_native_RAW_ROI": {
+    "24MP_JPEG_native_small_scale": {
       "implementation": "linked_candidate",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending_full_device_regression",
+      "current_release_hardware_acceptance": "pending_optimized7.0.10; previous7.0.9 user success recorded separately",
+      "target_long_edge_px": 5660,
+      "example_input": [
+        14204,
+        10652
+      ],
+      "example_output": [
+        5660,
+        4245
+      ],
+      "example_fp32_scale": 0.39847931265830994,
+      "native_ROIs": 1,
+      "native_scale_max": 0.5,
+      "minimum_source_long_edge": 11320,
+      "quality": 100,
+      "source": "Fresh ordinary exact RAW/mono cache; shared input pixel/calibration/Black Ref algorithms unchanged",
+      "output_capacity_bytes": 104857600,
+      "preflight": "decoded reader bytes + (outputW+128)*(outputH+128)*20 +64MiB; conservative estimate, actual native OOM hook/view checks remain",
+      "completion_contract": "Native success extent int(fp32(output/scale))14204x10653; queued ROI14204x10652. Failed/invalid exact consumer result cannot bypass delayed lifetime fence.",
+      "failure": "No size fallback; allrequiredJPEGsclose/publish before exactordinaryRAWretirement; failedorlateconsumer preservesboundedresources",
+      "DE": "Separate owned5660-bound fit-to4K output; ordinary24MP pixels remainunchanged; composite fixed4K",
+      "limits": [
+        "Source long>=11320; Sensor+ rejected",
+        "Historical file-only/IIQ reload not implemented",
+        "User reports24MP runs at9.781s; actual file geometry/pixels, shutdown/reboot and full regression unverified",
+        "Graph border/peak allocation not measured"
+      ],
+      "records": [
+        "docs/verification_7.0.10/NATIVE_24MP_CHECKS.json",
+        "docs/verification_7.0.10/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.10/SOURCE_BUILD.json",
+        "analysis/firmware/jpeg_24_native_81/README.md",
+        "docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json",
+        "docs/verification_7.0.10/NATIVE_PACKING_CHECKS.json",
+        "docs/verification_7.0.10/PACKING_LINKED.json"
+      ],
+      "previous_user_feedback": {
+        "date": "2026-10-12",
+        "validation_level": "user_reported_device_measurement",
+        "candidate_version_from_conversation": "7.0.9",
+        "device_version_explicitly_reported_with_this_readout": false,
+        "device_version_independently_read": false,
+        "device_package_hash_independently_read": false,
+        "user_reports_24MP_runs": true,
+        "reported_ms": {
+          "total": 9781,
+          "render_request": 6467,
+          "RAW_decode": 934,
+          "RAW_cache_lookup": 216,
+          "RAW_processing": 3843,
+          "assembly": 1058,
+          "JPEG_encoding": 2091,
+          "card_write": 156
+        },
+        "reported_tiles": null,
+        "label_mapping": "First value explicitly total; remaining seven assigned using documented timing-page order, not explicit labels in this user message",
+        "camera_accessed_by_agent": false,
+        "new_original_JPEG_independently_checked": false,
+        "record": "docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json"
+      },
+      "optimizations": [
+        "Only exact privately-owned24MP: boundedNEON sourceRGBAbytes1/2/3toRGB, mono rowcopies. Othernativepackers unchanged.",
+        "Nonrotated independentpackedRGBpixelpointers exchanged after fullconsumercompletion fence; descriptoraddress and bothcleanupownerspreserved.",
+        "Rotatedimages useblockedbytecopy ratherthan per-pixel out-of-linememcpy."
+      ],
+      "performance_change_measured": false
+    },
+    "JPEG_stage_timing": {
+      "implementation": "linked",
+      "static_and_host": "verified",
+      "current_release_hardware_acceptance": "pending",
+      "menu": "Storage Setup / JPEG Size / JPEG Timing",
+      "clock": "CLOCK_MONOTONIC wall duration, not CPU time",
+      "storage": "Last admitted fresh ordinary4K or24MP job and frozen mode inRAM; restart clears; changing selection never relabels old measurement",
+      "units": "milliseconds, one decimal",
+      "render_includes": [
+        "RAW cache",
+        "RAW decode/view construction and worker waiting",
+        "RAW processing",
+        "RGB/mono packing"
+      ],
+      "total_excludes": [
+        "exposure and initial RAW capture",
+        "post-native ordinary RAW retirement"
+      ],
+      "total_may_include": "optional attached DE preparation/publication; turn composite saving off for ordinary baseline",
+      "write_includes": "ordinary JPEG publication including file sync/close/rename, summed across required cards",
+      "write_excludes": "preceding directory preparation and card-ready waits",
+      "decode_call_count_is_whole_RAW_decode_count": false,
+      "records": [
+        "docs/JPEG_8K_TIMING.md",
+        "docs/verification_7.0.10/PROFILE_ABI.json",
+        "docs/verification_7.0.10/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json",
+        "docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json"
+      ],
+      "latest_user_measurement": {
+        "date": "2026-10-12",
+        "validation_level": "user_reported_device_measurement",
+        "candidate_version_from_conversation": "7.0.9",
+        "device_version_explicitly_reported_with_this_readout": false,
+        "device_version_independently_read": false,
+        "device_package_hash_independently_read": false,
+        "user_reports_24MP_runs": true,
+        "reported_ms": {
+          "total": 9781,
+          "render_request": 6467,
+          "RAW_decode": 934,
+          "RAW_cache_lookup": 216,
+          "RAW_processing": 3843,
+          "assembly": 1058,
+          "JPEG_encoding": 2091,
+          "card_write": 156
+        },
+        "reported_tiles": null,
+        "label_mapping": "First value explicitly total; remaining seven assigned using documented timing-page order, not explicit labels in this user message",
+        "camera_accessed_by_agent": false,
+        "new_original_JPEG_independently_checked": false,
+        "record": "docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json",
+        "note": "Previous7.0.9 readout; not a7.0.10 optimization benchmark."
+      },
+      "RAW_cache_scope": "Lookup at 0x963c40 -> 0x966350 only; separate row fill/restore at 0x963d50 -> 0x966000 remains unmeasured",
+      "modes": [
+        "4K",
+        "24MP"
+      ],
+      "menu_rows": 13,
+      "ordinary_4K_identity": "Requires admitted new ordinary RAW receipt; read-only source/target/queue/photo/copied request-field matching, exact consumer thread and active serial; padding is excluded.",
+      "limits": [
+        "No device4K timing supplied yet; a field remains0 when its exact native call does not occur.",
+        "Timing is diagnostic and does not change native4K buffers/requests/processing."
+      ]
+    },
+    "JPEG_two_sizes": {
+      "implementation": "linked",
+      "static_and_host": "verified",
+      "current_release_hardware_acceptance": "pending",
+      "choices": {
+        "0": "4K",
+        "2": "24MP"
+      },
+      "retired_choice_1": "Only validated legacy config1 normalizes read-only to4K. Next atomic0/2 save preserves exact legacy record in backup; startup performs no config write.",
+      "records": [
+        "docs/verification_7.0.10/CURRENT_HOST_TESTS.json",
+        "docs/verification_7.0.10/SOURCE_BUILD.json"
+      ]
+    }
+  },
+  "unimplemented": [
+    "in_camera_1080p60",
+    "hardware_video_encoder",
+    "no_card_Capture_One_JPEG_transport",
+    "video_replay",
+    "XF_body_UI_and_all_physical_shutter_variants",
+    "Capture_One_IIQ_plus_JPEG_transport",
+    "in_camera_cube_LUT",
+    "general_full_size_JPEG",
+    "historical_IIQ_large_JPEG_export"
+  ],
+  "security_incident": {
+    "status": "original_save_settings_access_restored_and_user_saved_setup",
+    "cause": "undetermined",
+    "private_originals_published": false
+  },
+  "recovery": {
+    "known_working_boot_card_update": "documented",
+    "independent_boot_failure_recovery": "not_verified"
+  },
+  "RAW_and_Black_Ref": {
+    "factory_pixel_and_compression_algorithms": "preserved",
+    "current_dynamic_range_measurement": "not_performed",
+    "record": "docs/verification_7.0.10/CURRENT_HOST_TESTS.json"
+  },
+  "camera_accessed_during_repository_cleanup": false,
+  "camera_accessed_during_this_revision": false,
+  "tethering_boundary": {
+    "native_IIQ_path": "preserved",
+    "generated_card_JPEG_host_notify_download_ack": "not_implemented",
+    "IIQ_plus_JPEG_setting_scope": "card_storage",
+    "record": "docs/RESOURCE_LIFECYCLES.md"
+  },
+  "development_entry": {
+    "guide": "docs/AGENT_START_HERE.md",
+    "navigation": "tools/repro/navigate.py",
+    "integration_example": "docs/ADDING_A_FEATURE.md",
+    "resources": "docs/RESOURCE_LIFECYCLES.md",
+    "release_workflow": "docs/RELEASE_WORKFLOW.md",
+    "camera_control": false
+  },
+  "current_validation": {
+    "status": "24mp_optimization_two_source_builds_static_and_host_verified_current_device_acceptance_pending",
+    "static_instruction_counts": {
+      "native_windows": 131,
+      "native_bytes": 16732,
+      "request_semantic_checks": 29,
+      "source_selection_semantic_checks": 35,
+      "workspace_semantic_checks": 31,
+      "resource_checks": 114,
+      "timing_abi_checks": 33,
+      "native_24mp_checks": 61,
+      "native_24mp_windows": 15,
+      "native_24mp_bytes": 1704,
+      "jpeg_hooks": 18,
+      "native_packing_checks": 69,
+      "native_packing_windows": 9,
+      "native_packing_bytes": 1092
+    },
+    "host_groups": 25,
+    "tool_tests": 57,
+    "production_objects": 170,
+    "production_hooks": 88,
+    "exact_release_reproduced": true,
+    "hardware_success_claimed": false,
+    "hardware_observation": "Previous7.0.9 user reports24MP runs/9781ms. No7.0.10 camera measurement, package identity or pixel inspection.",
+    "diagnostic_tests": 0,
+    "historical_diagnostic_tests": {
+      "release": "7.0.7",
+      "count": 7
+    },
+    "user_reported_device_success": false,
+    "previous_release_user_reported_device_success": true,
+    "previous_user_device_measurement_record": "docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json"
+  },
+  "historical_features": {
+    "8K_JPEG_native_RAW_ROI": {
+      "implementation": "removed_from_current_production",
+      "static_and_host": "verified",
+      "current_release_hardware_acceptance": "not_applicable_removed",
       "long_edge_px": 7680,
       "aspect_ratio": "original",
       "quality": 100,
@@ -139,7 +366,7 @@
       "source_layout_validation": "Initialized native reader metadata; 16-bit decoded view, 32-byte row alignment, checked uint64 budget and native uint32 overflow",
       "previous_user_feedback": {
         "delivery_version": "7.0.5",
-        "reported_status": "8k文件来源未接通",
+        "reported_status": "8k\u6587\u4ef6\u6765\u6e90\u672a\u63a5\u901a",
         "failure_stage": 9,
         "failure_detail": 7,
         "device_package_hash_independently_read": false,
@@ -168,7 +395,7 @@
         },
         {
           "delivery_version": "7.0.5",
-          "reported_status": "8k文件来源未接通",
+          "reported_status": "8k\u6587\u4ef6\u6765\u6e90\u672a\u63a5\u901a",
           "failure_stage": 9,
           "failure_detail": 7,
           "device_package_hash_independently_read": false,
@@ -278,198 +505,9 @@
         "device_OOM_log_observed": false,
         "guard": "exact active private 8K consumer thread and generation",
         "budget_bytes_per_padded_pixel": 32
-      }
-    },
-    "8K_JPEG_stage_timing": {
-      "implementation": "linked",
-      "static_and_host": "verified",
-      "current_release_hardware_acceptance": "24MP user readout received; full device regression pending",
-      "menu": "Storage Setup / JPEG Size / JPEG Timing",
-      "clock": "CLOCK_MONOTONIC wall duration, not CPU time",
-      "storage": "Last admitted8K/24MP task and frozen mode in RAM; restart clears,4K does not replace",
-      "units": "milliseconds, one decimal",
-      "render_includes": [
-        "RAW cache",
-        "RAW decode/view construction and worker waiting",
-        "RAW processing"
-      ],
-      "total_excludes": [
-        "exposure and initial RAW capture",
-        "post-native ordinary RAW retirement"
-      ],
-      "total_may_include": "optional attached DE preparation/publication; turn composite saving off for ordinary baseline",
-      "write_includes": "ordinary JPEG publication including file sync/close/rename, summed across required cards",
-      "write_excludes": "preceding directory preparation and card-ready waits",
-      "decode_call_count_is_whole_RAW_decode_count": false,
-      "records": [
-        "docs/JPEG_8K_TIMING.md",
-        "docs/verification_7.0.9/PROFILE_ABI.json",
-        "docs/verification_7.0.9/CURRENT_HOST_TESTS.json",
-        "docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json",
-        "docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json"
-      ],
-      "latest_user_measurement": {
-        "date": "2026-10-12",
-        "validation_level": "user_reported_device_measurement",
-        "candidate_version_from_conversation": "7.0.9",
-        "device_version_explicitly_reported_with_this_readout": false,
-        "device_version_independently_read": false,
-        "device_package_hash_independently_read": false,
-        "user_reports_24MP_runs": true,
-        "reported_ms": {
-          "total": 9781,
-          "render_request": 6467,
-          "RAW_decode": 934,
-          "RAW_cache_lookup": 216,
-          "RAW_processing": 3843,
-          "assembly": 1058,
-          "JPEG_encoding": 2091,
-          "card_write": 156
-        },
-        "reported_tiles": null,
-        "label_mapping": "First value explicitly total; remaining seven assigned using documented timing-page order, not explicit labels in this user message",
-        "camera_accessed_by_agent": false,
-        "new_original_JPEG_independently_checked": false,
-        "record": "docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json"
       },
-      "RAW_cache_scope": "Lookup at 0x963c40 -> 0x966350 only; separate row fill/restore at 0x963d50 -> 0x966000 remains unmeasured",
-      "modes": [
-        "8K",
-        "24MP"
-      ]
-    },
-    "24MP_JPEG_native_small_scale": {
-      "implementation": "linked_user_reported_device_success",
-      "static_and_host": "verified",
-      "current_release_hardware_acceptance": "partial_user_reported_device_success; full_regression_pending",
-      "target_long_edge_px": 5660,
-      "example_input": [
-        14204,
-        10652
-      ],
-      "example_output": [
-        5660,
-        4245
-      ],
-      "example_fp32_scale": 0.39847931265830994,
-      "native_ROIs": 1,
-      "native_scale_max": 0.5,
-      "minimum_source_long_edge": 11320,
-      "quality": 100,
-      "source": "Fresh ordinary exact RAW/mono cache; shared input pixel/calibration/Black Ref algorithms unchanged",
-      "output_capacity_bytes": 104857600,
-      "preflight": "decoded reader bytes + (outputW+128)*(outputH+128)*20 +64MiB; conservative estimate, actual native OOM hook/view checks remain",
-      "completion_contract": "Native success extent int(fp32(output/scale))14204x10653; queued ROI14204x10652. Failed/invalid exact consumer result cannot bypass delayed lifetime fence.",
-      "failure": "No fake4K/8K fallback; no incomplete JPEG publication; RAW retained until every required JPEG successfully closes/publishes; late consumers retain bounded resources",
-      "DE": "Separate owned downsample to4K; ordinary pixels unchanged;8K original half-average unchanged",
-      "limits": [
-        "Source long>=11320; Sensor+ rejected",
-        "Historical file-only/IIQ reload not implemented",
-        "User reports24MP runs at9.781s; actual file geometry/pixels, shutdown/reboot and full regression unverified",
-        "Graph border/peak allocation not measured"
-      ],
-      "records": [
-        "docs/verification_7.0.9/NATIVE_24MP_CHECKS.json",
-        "docs/verification_7.0.9/CURRENT_HOST_TESTS.json",
-        "docs/verification_7.0.9/SOURCE_BUILD.json",
-        "analysis/firmware/jpeg_24_native_81/README.md",
-        "docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json"
-      ],
-      "current_user_feedback": {
-        "date": "2026-10-12",
-        "validation_level": "user_reported_device_measurement",
-        "candidate_version_from_conversation": "7.0.9",
-        "device_version_explicitly_reported_with_this_readout": false,
-        "device_version_independently_read": false,
-        "device_package_hash_independently_read": false,
-        "user_reports_24MP_runs": true,
-        "reported_ms": {
-          "total": 9781,
-          "render_request": 6467,
-          "RAW_decode": 934,
-          "RAW_cache_lookup": 216,
-          "RAW_processing": 3843,
-          "assembly": 1058,
-          "JPEG_encoding": 2091,
-          "card_write": 156
-        },
-        "reported_tiles": null,
-        "label_mapping": "First value explicitly total; remaining seven assigned using documented timing-page order, not explicit labels in this user message",
-        "camera_accessed_by_agent": false,
-        "new_original_JPEG_independently_checked": false,
-        "record": "docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json"
-      }
+      "removed_in": "7.0.10",
+      "note": "Historical research/results retained as evidence; no selectable8K path in7.0.10."
     }
-  },
-  "unimplemented": [
-    "in_camera_1080p60",
-    "hardware_video_encoder",
-    "no_card_Capture_One_JPEG_transport",
-    "video_replay",
-    "XF_body_UI_and_all_physical_shutter_variants",
-    "Capture_One_IIQ_plus_JPEG_transport",
-    "in_camera_cube_LUT",
-    "general_full_size_JPEG",
-    "8K_historical_IIQ_file_export"
-  ],
-  "security_incident": {
-    "status": "original_save_settings_access_restored_and_user_saved_setup",
-    "cause": "undetermined",
-    "private_originals_published": false
-  },
-  "recovery": {
-    "known_working_boot_card_update": "documented",
-    "independent_boot_failure_recovery": "not_verified"
-  },
-  "RAW_and_Black_Ref": {
-    "factory_pixel_and_compression_algorithms": "preserved",
-    "current_dynamic_range_measurement": "not_performed",
-    "record": "docs/verification_7.0.9/CURRENT_HOST_TESTS.json"
-  },
-  "camera_accessed_during_repository_cleanup": false,
-  "camera_accessed_during_this_revision": false,
-  "tethering_boundary": {
-    "native_IIQ_path": "preserved",
-    "generated_card_JPEG_host_notify_download_ack": "not_implemented",
-    "IIQ_plus_JPEG_setting_scope": "card_storage",
-    "record": "docs/RESOURCE_LIFECYCLES.md"
-  },
-  "development_entry": {
-    "guide": "docs/AGENT_START_HERE.md",
-    "navigation": "tools/repro/navigate.py",
-    "integration_example": "docs/ADDING_A_FEATURE.md",
-    "resources": "docs/RESOURCE_LIFECYCLES.md",
-    "release_workflow": "docs/RELEASE_WORKFLOW.md",
-    "camera_control": false
-  },
-  "current_validation": {
-    "status": "24mp_native_static_host_build_verified_and_user_reported_device_success_full_regression_pending",
-    "static_instruction_counts": {
-      "8K_hooks": 16,
-      "native_windows": 123,
-      "native_bytes": 15836,
-      "request_semantic_checks": 29,
-      "source_selection_semantic_checks": 35,
-      "workspace_semantic_checks": 31,
-      "resource_checks": 114,
-      "timing_abi_checks": 33,
-      "native_24mp_checks": 61,
-      "native_24mp_windows": 15,
-      "native_24mp_bytes": 1704
-    },
-    "host_groups": 23,
-    "tool_tests": 57,
-    "production_objects": 170,
-    "production_hooks": 86,
-    "exact_release_reproduced": true,
-    "hardware_success_claimed": false,
-    "hardware_observation": "User reports24MP runs,9781ms total; device version/hash and file pixels/dimensions not independently checked",
-    "diagnostic_tests": 0,
-    "historical_diagnostic_tests": {
-      "release": "7.0.7",
-      "count": 7
-    },
-    "user_device_measurement_record": "docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json",
-    "user_reported_device_success": true
   }
 }

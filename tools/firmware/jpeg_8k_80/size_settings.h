@@ -11,8 +11,10 @@ enum Iq4Jpeg8k80SettingsResult {
     IQ4_JPEG8K80_SETTINGS_INVALID=2,
     IQ4_JPEG8K80_SETTINGS_IO=3
 };
-/* Independent UBIFS v1 record: 0=4K, 1=8K, 2=24MP. Existing records retain
- * their magic/version, choice values and checksum. Every unsuccessful load
+/* Independent UBIFS v1 record: 0=4K, 2=24MP. Retired8K value1 is recognized
+ * and read as4K without writing; saving1 is rejected. A later save preserves
+ * the exact old bytes as backup and atomically publishes0 or2. Existing
+ * records retain their magic/version and checksum. Every unsuccessful load
  * defaults to 4K. An unsuccessful save is not permission to update the active
  * choice; retry the same value after an uncertain rename/fsync result. */
 enum Iq4Jpeg8k80SettingsResult iq4_jpeg8k80_settings_load_80(struct Iq4Jpeg8k80Settings *out);

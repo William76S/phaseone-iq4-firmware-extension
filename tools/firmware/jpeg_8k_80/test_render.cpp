@@ -56,6 +56,17 @@ unsigned full_rect_calls,rect_destructors;
 bool invalid_view,invalid_region,short_view;
 alignas(64) unsigned char native_arena[16384],native_snapshot[sizeof native_arena];
 unsigned native_rgb_copies,native_gray_copies,native_padded_rows,native_origins;
+unsigned delegated_rgb_packs,delegated_mono_packs;
+bool wrong_pack_source,wrong_pack_destination,wrong_pack_stride,wrong_mono_source,wrong_mono_destination,wrong_mono_stride;
+uintptr_t packed_tile_pixels;
+enum class Native4Case {OK,PADDING,WRONG_NODE,WRONG_RGB,WRONG_MONO,WRONG_PHOTO,NO_SOURCE,
+    NO_ABORT,AUX_REQUEST,WRONG_QUEUE,WRONG_INDEX,WRONG_MANAGER_IFM,WRONG_DEQUEUE,
+    WRONG_ABORT,PIXEL_THROW,LOAD_THROW,LATE_SERIAL,EARLY_ENTRY};
+Native4Case native4_case;
+bool native4_mode,native4_timing_ended,native4_defer_consume;
+uint8_t native4_abort;
+RGB native4_rgb,native4_mono;
+unsigned native4_calls;
 struct Allocation {unsigned char *storage,*data;size_t size;bool live;};
 std::vector<Allocation> allocations;
 unsigned package_view_reads;
@@ -111,6 +122,9 @@ static void reset(){
     workspace_fail_tile=workspace_logs=0;foreign_workspace_error=false;
     logged_kind=logged_line=0;logged_source=logged_message=0;
     native_rgb_copies=native_gray_copies=native_padded_rows=native_origins=0;
+    delegated_rgb_packs=delegated_mono_packs=0;wrong_pack_source=wrong_pack_destination=wrong_pack_stride=wrong_mono_source=wrong_mono_destination=wrong_mono_stride=false;packed_tile_pixels=0;
+    native4_mode=native4_timing_ended=native4_defer_consume=false;native4_case=Native4Case::OK;native4_abort=0;native4_calls=0;
+    native4_rgb={0,8,6,24,0};native4_mono={1,8,6,8,0};
     memset(native_arena,0xa7,sizeof native_arena);memcpy(native_snapshot,native_arena,sizeof native_arena);
     wrong_photo_id=wrong_angle=wrong_stock_extent=false;full_rect_calls=rect_destructors=0;
     tail_done=false;alloc_fail=0;pins_ok=true;stored_output=0;
@@ -190,12 +204,18 @@ static void property_set(uintptr_t p,uintptr_t request){
     const Request &r=*(const Request*)request;
     if(p==queue+8){queued=r;return;}
     if(p==queue+0x1e0){
-        assert(tail_done);assert(raw_refs>=2&&node_refs>=2);
+        if(!native4_mode){assert(tail_done);assert(raw_refs>=2&&node_refs>=2);}
         result=r;++publishes;
         if(concurrent_publish){publish_entered=1;while(!publish_exit_allowed.load())std::this_thread::yield();}
     }else{foreign_submitted=r;++foreign_publishes;}
 }
-static Request property_get(uintptr_t){++delegate_get;return queued;}
+static Request property_get(uintptr_t){++delegate_get;Request r=queued;
+    if(native4_mode&&native4_case==Native4Case::PADDING){
+        memset((char*)&r+1,0x37,7);memset((char*)&r+0x72,0x83,2);memset((char*)&r+0x7c,0xf4,4);
+    }
+    if(native4_mode&&native4_case==Native4Case::WRONG_DEQUEUE)set(r,0x28,4243u);
+    return r;
+}
 static const float *clamp(const float *v,const float*,const float*){++delegate_scale;return v;}
 static void dispatch(uintptr_t,int32_t){++delegate_dispatch;}
 static void zero_view(uintptr_t p,uint32_t w,uint32_t h){
@@ -271,6 +291,17 @@ static void write_native_plane(uintptr_t out,unsigned channels,unsigned tile_num
     }
     memcpy((void*)out,&v,sizeof v);
 }
+static void native_rgb_pack(uintptr_t thread,uintptr_t src,uintptr_t dst,uint32_t w,uint32_t h,uint32_t stride){
+    assert(thread==0x50000000);++delegated_rgb_packs;
+    auto *d=(uint8_t*)dst;const auto *p=(const uint8_t*)src;
+    for(uint32_t y=0;y<h;++y)for(uint32_t x=0;x<w;++x)for(unsigned c=0;c<3;++c)
+        d[((size_t)y*w+x)*3+c]=p[(size_t)y*stride+x*4+c+1];
+}
+static void native_mono_pack(uintptr_t thread,uintptr_t src,uintptr_t dst,uint32_t w,uint32_t h,uint32_t stride){
+    assert(thread==0x50000000);++delegated_mono_packs;
+    auto *d=(uint8_t*)dst;const auto *p=(const uint8_t*)src;
+    for(uint32_t y=0;y<h;++y)for(uint32_t x=0;x<w;++x)d[(size_t)y*w+x]=p[(size_t)y*stride+x];
+}
 static void native_copy_planes(Request &r,uintptr_t rgba,uintptr_t gray){
     const NativeView color=read_view(rgba),mono_view=read_view(gray);
     if(!color.width||!color.height||!mono_view.width||!mono_view.height){
@@ -287,19 +318,28 @@ static void native_copy_planes(Request &r,uintptr_t rgba,uintptr_t gray){
     assert(width==target.width&&height==target.height&&width*3==target.stride);
     assert(gray_width==mono_target.width&&gray_height==mono_target.height&&gray_width==mono_target.stride);
     assert(color.width>width&&color.height>height&&mono_view.width>gray_width&&mono_view.height>gray_height);
-    unsigned char *dst=(unsigned char*)target.pixels,*gray_dst=(unsigned char*)mono_target.pixels;
+    unsigned char *dst=(unsigned char*)target.pixels,*gray_dst=(unsigned char*)mono_target.pixels;packed_tile_pixels=target.pixels;
     const unsigned char *src=region_start(color,4),*gray_src=region_start(mono_view,1);
-    /* 7b982c skips the first byte of each four-byte pixel, writes three packed
-     * bytes, and advances source rows by the source stride. 7b976c copies
-     * one packed gray byte per pixel, also honoring source row stride. */
-    for(uint32_t row=0;row<height;++row){
-        const unsigned char *pixel=src+(size_t)row*color.stride;
-        for(uint32_t col=0;col<width;++col){++pixel;for(unsigned c=0;c<3;++c)*dst++=*pixel++;}
+    /* An independent scalar oracle checks actual production pack hooks.
+     * Alpha, source padding/border, both region offsets and destination guards
+     * are distinct; no fixture pre-populates a successful packed output. */
+    std::vector<uint8_t> expected((size_t)width*height*3),gray_expected((size_t)gray_width*gray_height);
+    for(uint32_t y=0;y<height;++y)for(uint32_t x=0;x<width;++x)for(unsigned c=0;c<3;++c)
+        expected[((size_t)y*width+x)*3+c]=src[(size_t)y*color.stride+x*4+c+1];
+    for(uint32_t y=0;y<gray_height;++y)for(uint32_t x=0;x<gray_width;++x)
+        gray_expected[(size_t)y*gray_width+x]=gray_src[(size_t)y*mono_view.stride+x];
+    iq4_jpeg24_rgb_pack_82(0x50000000,wrong_pack_source?1u:(uintptr_t)src,
+        wrong_pack_destination?1u:(uintptr_t)dst,width,height,wrong_pack_stride?color.stride+1:color.stride);
+    iq4_jpeg24_mono_pack_82(0x50000000,wrong_mono_source?1u:(uintptr_t)gray_src,wrong_mono_destination?1u:(uintptr_t)gray_dst,
+        gray_width,gray_height,wrong_mono_stride?mono_view.stride+1:mono_view.stride);
+    if(wrong_pack_source||wrong_pack_destination||wrong_pack_stride||wrong_mono_source||wrong_mono_destination||wrong_mono_stride){
+        assert(iq4_jpeg8k_failure_80()==11&&!delegated_rgb_packs&&!delegated_mono_packs);
+        if(wrong_pack_source||wrong_pack_destination||wrong_pack_stride){for(size_t i=0;i<expected.size();++i)assert(dst[i]==0xcd);}
+        else assert(!memcmp(dst,expected.data(),expected.size()));
+        for(size_t i=0;i<gray_expected.size();++i)assert(gray_dst[i]==0xcd);
+        allocation_guards();assert(!memcmp(native_arena,native_snapshot,sizeof native_arena));return;
     }
-    for(uint32_t row=0;row<gray_height;++row){
-        const unsigned char *pixel=gray_src+(size_t)row*mono_view.stride;
-        for(uint32_t col=0;col<gray_width;++col)*gray_dst++=*pixel++;
-    }
+    assert(!memcmp(dst,expected.data(),expected.size())&&!memcmp(gray_dst,gray_expected.data(),gray_expected.size()));
     const uint32_t source_x=get<uint32_t>(r,0x10),source_y=get<uint32_t>(r,0x14);
     for(uint32_t row=0;row<gray_height;++row)for(uint32_t col=0;col<gray_width;++col)
         assert(((uint8_t*)mono_target.pixels)[row*gray_width+col]==(uint8_t)(1+7*(source_x+col)+11*(source_y+row)));
@@ -337,6 +377,11 @@ static void measure_native_ports(){
 }
 static int pixels(uintptr_t,uintptr_t,uintptr_t rgba,uintptr_t gray,uintptr_t settings,uintptr_t,uintptr_t abort){
     ++delegate_render;++render_calls;
+    if(native4_mode){
+        ++native4_calls;measure_native_ports();
+        if(native4_case==Native4Case::PIXEL_THROW)throw 124;
+        return 1;
+    }
     if(foreign_consumer)return 7;
     assert(consumer_source_ready&&raw_refs>=3&&mono_refs>=3);
     if(iq4_jpeg8k_mode_80()==2){
@@ -375,8 +420,38 @@ static int pixels(uintptr_t,uintptr_t,uintptr_t rgba,uintptr_t gray,uintptr_t se
 static void workspace_log(uint32_t kind,uintptr_t source,uint32_t line,uintptr_t message){
     ++workspace_logs;logged_kind=kind;logged_source=source;logged_line=line;logged_message=message;
 }
+static void consume_native4(){
+    Request r=iq4_jpeg8k_request_80(queue+8),before=r;
+    /* Decoder calls outside the pixel function must not be attributed. */
+    measure_native_ports();
+    uint8_t rgba[8*6*4],rgb[8*6*3],mono_src[8*6],mono_dst[8*6];
+    for(size_t i=0;i<sizeof rgba;++i)rgba[i]=(uint8_t)(i*3+7);
+    for(size_t i=0;i<sizeof mono_src;++i)mono_src[i]=(uint8_t)(i*7+3);
+    const uint8_t *first=rgba;
+    const uintptr_t abort=native4_case==Native4Case::WRONG_ABORT?(uintptr_t)&native4_calls:get<uintptr_t>(r,0x60);
+    iq4_jpeg8k_pixels_80(renderer,0,0,0,0,0,abort);
+    iq4_jpeg24_rgb_pack_82(0x50000000,(uintptr_t)rgba,(uintptr_t)rgb,8,6,32);
+    iq4_jpeg24_mono_pack_82(0x50000000,(uintptr_t)mono_src,(uintptr_t)mono_dst,8,6,8);
+    for(size_t i=0;i<sizeof rgb/3;++i)for(unsigned c=0;c<3;++c)assert(rgb[i*3+c]==first[i*4+c+1]);
+    assert(!memcmp(mono_src,mono_dst,sizeof mono_src));
+    /* 4K timing observation does not modify status, rectangles, color
+     * settings, sources, descriptors or native producer notification order. */
+    iq4_jpeg8k_publish_80(queue+0x1e0,(uintptr_t)&r);assert(!memcmp(&r,&before,sizeof r));
+    tail_done=true;
+}
+static void load_native4(int32_t,uintptr_t,uint32_t,uintptr_t);
 static void consumer(uintptr_t){
-    tail_done=false;
+    tail_done=false;if(native4_mode){
+        if(native4_case==Native4Case::EARLY_ENTRY){
+            /* ICE entered its loop before the producer created a timing
+             * serial. It obtains the request only after the producer submits. */
+            current_tid=1;iq4_jpeg_timing_81_begin(0,ifm,42,(uintptr_t)node);
+            native4_defer_consume=true;
+            iq4_jpeg8k_load_80(manager,42,(uintptr_t)&native4_rgb,144,(uintptr_t)&native4_mono);
+            native4_defer_consume=false;current_tid=2;
+        }
+        consume_native4();return;
+    }
     Request r=iq4_jpeg8k_request_80(foreign_consumer?queue+0x1000:queue+8);
     if(foreign_consumer){
         const Request before=r;select_native_source(r);
@@ -424,8 +499,39 @@ static uintptr_t wait_native(uintptr_t,uint32_t ms,uintptr_t observer){
     }
     consume_now();return observer;
 }
+static void load_native4(int32_t index,uintptr_t rgb,uint32_t cap,uintptr_t gray){
+    if(native4_case==Native4Case::LOAD_THROW)throw 125;
+    Request r;memset(&r,0xa5,sizeof r);
+    set(r,0,(uint8_t)1);set(r,8,0u);set(r,0xc,0u);set(r,0x10,0u);set(r,0x14,0u);set(r,0x18,31u);set(r,0x1c,23u);
+    set(r,0x20,.25f);set(r,0x24,0.f);set(r,0x28,photo_id((uintptr_t)node));set(r,0x2c,cap);set(r,0x30,0u);
+    set(r,0x38,(uintptr_t)&foreign_loader);set(r,0x40,(uintptr_t)raw);
+    set(r,0x48,rgb);set(r,0x50,gray);set(r,0x58,(uintptr_t)node);set(r,0x60,(uintptr_t)&native4_abort);
+    set(r,0x68,8u);set(r,0x6c,6u);set(r,0x70,(uint8_t)0);set(r,0x71,(uint8_t)0);set(r,0x74,0u);set(r,0x78,0u);
+    switch(native4_case){
+      case Native4Case::WRONG_NODE:set(r,0x58,(uintptr_t)raw_package);break;
+      case Native4Case::WRONG_RGB:set(r,0x48,(uintptr_t)&native4_mono);break;
+      case Native4Case::WRONG_MONO:set(r,0x50,(uintptr_t)&native4_rgb);break;
+      case Native4Case::WRONG_PHOTO:set(r,0x28,4243u);break;
+      case Native4Case::NO_SOURCE:set(r,0x38,(uintptr_t)0);set(r,0x40,(uintptr_t)0);break;
+      case Native4Case::NO_ABORT:set(r,0x60,(uintptr_t)0);break;
+      case Native4Case::AUX_REQUEST:set(r,0x71,(uint8_t)1);break;
+      default:break;
+    }
+    const Request original=r;
+    iq4_jpeg8k_submit_80(native4_case==Native4Case::WRONG_QUEUE?queue+0x1000:queue+8,(uintptr_t)&r);
+    assert(!memcmp(&r,&original,sizeof r));
+    if(native4_case==Native4Case::WRONG_QUEUE)queued=r;
+    if(native4_case==Native4Case::LATE_SERIAL){
+        iq4_jpeg_timing_81_end(7);native4_timing_ended=true;
+        iq4_jpeg_timing_81_begin(0,ifm,42,(uintptr_t)node);
+    }
+    if(native4_defer_consume)return;
+    current_tid=2;try{iq4_jpeg8k_consume_80(0x50000000);}catch(...){current_tid=1;throw;}
+    current_tid=1;assert(index==42||native4_case==Native4Case::WRONG_INDEX);
+    assert(!memcmp(&r,&original,sizeof r));
+}
 static void load(uintptr_t,int32_t index,uintptr_t rgb,uint32_t cap,uintptr_t gray){
-    ++delegate_load;if(foreign_consumer)return;
+    ++delegate_load;if(native4_mode){load_native4(index,rgb,cap,gray);return;}if(foreign_consumer)return;
     ProducerLoaderScope loader;
     assert(index==42);NativeRect rect;rect_ctor(&rect,0,0,source_w,source_h);
     const NativeRect stock=full_rect((uintptr_t)&rect,(uintptr_t)node,1);
@@ -474,9 +580,6 @@ static int codec_invoke(int overflow,uintptr_t output,uint64_t capacity=10485760
     if(overflow)((int(*)(uintptr_t))codec_dest[3])((uintptr_t)(codec+0x140));
     return 77;
 }
-static uint32_t run(){assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==0);
-    stored_output=iq4_jpeg8k_borrow_80(ifm);assert(stored_output);
-    iq4_jpeg8k_dispatch_80(ifm+0xb58,42);release_ifm(ifm);return iq4_jpeg8k_end_80(0);}
 static uint32_t run_small(){assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==0);
     stored_output=iq4_jpeg8k_borrow_80(ifm);assert(stored_output);
     iq4_jpeg8k_dispatch_80(ifm+0xb58,42);release_ifm(ifm);return iq4_jpeg8k_end_80(0);}
@@ -486,6 +589,8 @@ static void check_small_pixels(unsigned degrees){
     allocation_guards();
     assert(o->width==((degrees==90||degrees==270)?oh:ow));
     assert(o->height==((degrees==90||degrees==270)?ow:oh));
+    if(!degrees)assert(o->pixels==packed_tile_pixels); /* One ownership transfer after completion, no image recopy. */
+    else assert(o->pixels!=packed_tile_pixels);
     for(uint32_t y=0;y<oh;++y)for(uint32_t x=0;x<ow;++x){
         uint32_t dx=x,dy=y;if(degrees==90){dx=oh-1-y;dy=x;}
         if(degrees==180){dx=ow-1-x;dy=oh-1-y;}if(degrees==270){dx=y;dy=ow-1-x;}
@@ -494,25 +599,12 @@ static void check_small_pixels(unsigned degrees){
         assert(p[0]==x&&p[1]==y&&p[2]==x+y*3);
     }
 }
-static void check_pixels(unsigned degrees){
-    RGB *o=(RGB*)stored_output;const uint32_t ow=8,oh=6;
-    assert(native_rgb_copies==16&&native_gray_copies==16&&native_padded_rows==192&&native_origins==15);
-    allocation_guards();
-    assert(o->width==((degrees==90||degrees==270)?oh:ow));
-    assert(o->height==((degrees==90||degrees==270)?ow:oh));
-    for(uint32_t y=0;y<oh;++y)for(uint32_t x=0;x<ow;++x){
-        uint32_t dx=x,dy=y;if(degrees==90){dx=oh-1-y;dy=x;}
-        if(degrees==180){dx=ow-1-x;dy=oh-1-y;}if(degrees==270){dx=y;dy=ow-1-x;}
-        const uint8_t *p=(uint8_t*)o->pixels+(size_t)dy*o->stride+dx*3;
-        const uint32_t sx=iq4_jpeg8k_sample_80(x,source_w,8,source_w),sy=iq4_jpeg8k_sample_80(y,source_w,8,source_h);
-        assert(p[0]==sx&&p[1]==sy&&p[2]==sx+sy*3);
-    }
-}
+
 }
 extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void *out,size_t n){
     if(p==(uintptr_t)raw_package+0x14||p==(uintptr_t)raw_package+0x50)++package_view_reads;
     if(p==ifm+0x7f4cc40&&n==4){memcpy(out,&refs,n);return 1;}
-    if(p==manager+0x328&&n==8){memcpy(out,&ifm,n);return 1;}
+    if(p==manager+0x328&&n==8){const uintptr_t value=native4_mode&&native4_case==Native4Case::WRONG_MANAGER_IFM?ifm+0x100:ifm;memcpy(out,&value,n);return 1;}
     if(p==manager+0x4d0&&n==8){memcpy(out,&queue,n);return 1;}
     if(p==renderer+0x198&&n==8){const uint64_t cap=low_capacity?1024:workspace_capacity?workspace_capacity:UINT64_C(912261120);memcpy(out,&cap,n);return 1;}
     if(p==renderer+0x1a0&&n==8){
@@ -552,7 +644,7 @@ extern "C" uintptr_t iq4_jpeg8k_test_target_80(uintptr_t f){
     TARGET(0x943c88,active_h);TARGET(0x943078,crop_x);TARGET(0x9437f8,crop_y);
     TARGET(0x48fff8,property_set);TARGET(0x490098,property_get);TARGET(0x48f390,clamp);TARGET(0x40c8b4,dispatch);
     TARGET(0x904010,zero_view);TARGET(0x963a28,pixels);TARGET(0x713a18,wait_native);TARGET(0x48c394,load);
-    TARGET(0x74654c,workspace_log);
+    TARGET(0x74654c,workspace_log);TARGET(0x7b982c,native_rgb_pack);TARGET(0x7b976c,native_mono_pack);
     TARGET(0x9227b0,profile_decode);TARGET(0x919d58,profile_process);TARGET(0x966350,profile_cache);
     TARGET(0x496ab0,ifm_worker);TARGET(0x7b749c,consumer);
     TARGET(0x984670,matrix_ctor);TARGET(0x9846c0,matrix_config);TARGET(0x9834e8,transform_ctor);
@@ -569,52 +661,6 @@ int main(){
     NativeRect stock;rect_ctor(&stock,0,0,source_w,source_h);
     stock=full_rect((uintptr_t)&stock,(uintptr_t)node,1);
     assert(stock.x==0&&stock.y==0&&stock.w==31&&stock.h==23&&photo_id((uintptr_t)node)==4242);
-    /* Independently model the stock half-pixel transformation on each native
-     * public Y,X rectangle. Direct copying would give 13x11 and miss clamps. */
-    for(unsigned i=0;i<16;++i){
-        alignas(16) unsigned char settings[0x2d0]={},matrix[0x118],transform[0x128];
-        poke(settings,0,1.0f);poke(settings,4,(float)source_w);poke(settings,8,(float)source_h);
-        /* Keep every segment at least six pixels wide/high, as real 8K RAW
-         * segments are. Smaller synthetic segments are dominated by the
-         * stock five-pixel trailing border and reflected edge transform. */
-        const uint32_t xs[4]={0,8,16,24},ys[4]={0,6,12,18};
-        const uint32_t x=xs[i%4],y=ys[i/4],tw=8,th=6;
-        uint32_t got_start,got_length;
-        assert(iq4_jpeg8k_segment_80(source_w,i%4,&got_start,&got_length)&&got_start==x&&got_length==tw);
-        assert(iq4_jpeg8k_segment_80(source_h,i/4,&got_start,&got_length)&&got_start==y&&got_length==th);
-        poke(settings,0x10,y);poke(settings,0x14,x);poke(settings,0x18,tw+5);poke(settings,0x1c,th+5);
-        matrix_ctor(matrix);matrix_config(matrix,(uintptr_t)(settings+4));
-        transform_ctor(transform,matrix,(uintptr_t)settings);
-        transform_roi(transform,(uintptr_t)(settings+0x2b8),(uintptr_t)(settings+0x10));
-        int32_t derived[4];memcpy(derived,settings+0x2b8,16);
-        assert(derived[0]==(int32_t)y&&derived[1]==(int32_t)x);
-        assert(derived[2]==(int32_t)std::min(source_w-x,tw+6)&&derived[3]==(int32_t)std::min(source_h-y,th+6));
-    }
-    for(uint32_t dimension:{8u,10u,12u,16u,10652u,14204u}){
-        uint32_t previous=0;
-        std::vector<unsigned> coverage(dimension,0);
-        for(uint32_t i=0;i<4;++i){uint32_t start,length;
-            assert(iq4_jpeg8k_segment_80(dimension,i,&start,&length));
-            assert(start==previous&&!(start&1)&&!(length&1)&&length);
-            for(uint32_t p=start;p<start+length;++p)++coverage[p];
-            previous=start+length;
-        }
-        assert(previous==dimension);
-        for(unsigned count:coverage)assert(count==1);
-        /* Every globally sampled output coordinate has exactly one owner,
-         * including seams and the right/bottom edge of the real 151MP RAW. */
-        for(uint32_t p=0;p<7680;++p){
-            const uint32_t sample=iq4_jpeg8k_sample_80(p,14204,7680,dimension);
-            unsigned owners=0;for(uint32_t i=0;i<4;++i){uint32_t start,length;
-                assert(iq4_jpeg8k_segment_80(dimension,i,&start,&length));
-                owners+=sample>=start&&sample<start+length;}
-            assert(owners==1);
-        }
-    }
-    assert(!iq4_jpeg8k_segment_80(6,0,&w,&h));
-    assert(!iq4_jpeg8k_segment_80(9,0,&w,&h));
-    assert(!iq4_jpeg8k_segment_80(16,4,&w,&h));
-    assert(!iq4_jpeg8k_segment_80(16,0,nullptr,&h));
     uint64_t decoded;
     assert(iq4_jpeg8k_decoded_bytes_80(16,12,0,0,16,12,&decoded)&&decoded==384);
     assert(iq4_jpeg8k_decoded_bytes_80(17,13,6,4,16,12,&decoded)&&decoded==1024);
@@ -630,9 +676,6 @@ int main(){
     assert(!iq4_jpeg8k_decoded_bytes_80(15,12,0,0,16,12,&decoded));
     assert(!iq4_jpeg8k_decoded_bytes_80(16,11,0,0,16,12,&decoded));
     assert(!iq4_jpeg8k_decoded_bytes_80(16,12,0,0,16,12,nullptr));
-    assert(iq4_jpeg8k_shape_80(14204,10652,7680,&w,&h)&&w==7680&&h==5760);
-    assert(!iq4_jpeg8k_shape_80(7102,5326,7680,&w,&h));
-    assert(iq4_jpeg8k_shape_80(10652,14204,7680,&w,&h)&&w==5760&&h==7680);
     float native_scale;
     assert(iq4_jpeg24_shape_81(14204,10652,5660,&w,&h,&native_scale)&&w==5660&&h==4245);
     assert(native_scale>0.398f&&native_scale<0.399f&&native_scale<=.5f);
@@ -642,9 +685,8 @@ int main(){
     assert(!iq4_jpeg24_shape_81(11319,8488,5660,&w,&h,&native_scale));
     assert(!iq4_jpeg24_shape_81(14204,10652,5660,&w,&h,nullptr));
     assert(!iq4_jpeg24_shape_81(0,10652,5660,&w,&h,&native_scale));
-    /* Exercise the new whole-frame small-scale branch separately from all
-     * sixteen identity-scale 8K tiles below. No host port implements stock
-     * debayer; these tests verify request/output ABI, ownership and cleanup. */
+    /* Host ports do not implement debayer. These cases verify the actual
+     * native small-scale request, copied pixel ABI, ownership and cleanup. */
     for(int32_t degrees:{0,90,180,270,-90}){
         reset();poke(node,0x70,degrees);
         assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==0);
@@ -681,76 +723,69 @@ int main(){
     consume_now();assert(!publishes&&allocs==frees&&raw_refs==1&&mono_refs==1&&node_refs==1);
     reset();poke(node,0x38,6u);poke(node,0x3c,4u);
     assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_SIZE80&&!allocs);
-    for(int32_t degrees: {0,90,180,270,-90}){
-        reset();poke(node,0x70,degrees);assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==0);
-        stored_output=iq4_jpeg8k_borrow_80(ifm);iq4_jpeg8k_dispatch_80(ifm+0xb58,42);
-        assert(!iq4_jpeg8k_failure_80()&&!iq4_jpeg8k_detail_80()&&publishes==16&&render_calls==16&&!package_view_reads&&reader_calls==96);
-        assert(full_rect_calls==17&&rect_destructors==2);check_pixels(degrees==-90?270u:(unsigned)degrees);
-        assert(consumer_caches==16&&!consumer_files&&producer_loaders==16&&producer_unlocks==16&&producer_closes==16);
-        assert(iq4_jpeg8k_timing_80(&timings)&&timings.active&&!timings.valid&&!timings.clock_error);
-        assert(timings.mode==1&&timings.tiles==16&&timings.decode_calls==16&&timings.process_calls==16);
-        assert(timings.decode_ns&&timings.process_ns&&timings.cache_ns&&timings.assemble_ns);
-        assert(timings.render_ns>=timings.decode_ns+timings.process_ns+timings.cache_ns);
-        const uint64_t render_duration=timings.render_ns,decode_duration=timings.decode_ns;
-        current_tid=99;measure_native_ports();
-        iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_ENCODE80,999);
-        current_tid=1;
-        assert(iq4_jpeg8k_timing_80(&timings)&&timings.decode_ns==decode_duration&&!timings.encode_ns);
-        iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_ENCODE80,1000);
-        iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_WRITE80,2000);
-        iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_WRITE80,3000);
-        const Request private_request=queued;
-        set(queued,0x38,(uintptr_t)&foreign_loader);set(queued,0x40,(uintptr_t)raw);
-        const Request foreign_request=queued;
-        foreign_consumer=true;consume_now();assert(foreign_publishes==1&&publishes==16&&consumer_files==1);
-        assert(!memcmp(&queued,&foreign_request,sizeof queued)&&foreign_loader.locked&&!foreign_loader.closed);
-        assert(!foreign_loader.unlocks&&!foreign_loader.closes&&raw_refs==2&&mono_refs==2);
-        queued=private_request;
-        release_ifm(ifm);assert(iq4_jpeg8k_end_80(0)==0);
-        assert(iq4_jpeg8k_timing_80(&timings)&&!timings.active&&timings.valid&&!timings.result&&!timings.clock_error);
-        assert(timings.total_ns>=render_duration&&timings.encode_ns==1000&&timings.write_ns==5000);
-        const Iq4Jpeg8kTiming80 completed=timings;
-        measure_native_ports();iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_WRITE80,4000);
-        assert(iq4_jpeg8k_timing_80(&timings)&&!memcmp(&timings,&completed,sizeof timings));
-    }
+    reset();assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==0);
+    stored_output=iq4_jpeg8k_borrow_80(ifm);iq4_jpeg8k_dispatch_80(ifm+0xb58,42);
+    assert(publishes==1&&render_calls==1&&!package_view_reads&&reader_calls==6);
+    check_small_pixels(0);
+    assert(iq4_jpeg8k_timing_80(&timings)&&timings.active&&!timings.valid&&!timings.clock_error);
+    assert(timings.mode==2&&timings.tiles==1&&timings.decode_calls==1&&timings.process_calls==1);
+    assert(timings.decode_ns&&timings.process_ns&&timings.cache_ns&&timings.pack_ns);
+    assert(timings.render_ns>=timings.decode_ns+timings.process_ns+timings.cache_ns);
+    const uint64_t render_duration=timings.render_ns,decode_duration=timings.decode_ns;
+    current_tid=99;measure_native_ports();iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_ENCODE80,999);current_tid=1;
+    assert(iq4_jpeg8k_timing_80(&timings)&&timings.decode_ns==decode_duration&&!timings.encode_ns);
+    iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_ENCODE80,1000);
+    iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_WRITE80,2000);iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_WRITE80,3000);
+    const Request private_request=queued;
+    set(queued,0x38,(uintptr_t)&foreign_loader);set(queued,0x40,(uintptr_t)raw);
+    const Request foreign_request=queued;
+    foreign_consumer=true;consume_now();assert(foreign_publishes==1&&publishes==1&&consumer_files==1);
+    assert(!memcmp(&queued,&foreign_request,sizeof queued)&&foreign_loader.locked&&!foreign_loader.closed);
+    assert(!foreign_loader.unlocks&&!foreign_loader.closes&&raw_refs==2&&mono_refs==2);queued=private_request;
+    release_ifm(ifm);assert(iq4_jpeg8k_end_80(0)==0);
+    assert(iq4_jpeg8k_timing_80(&timings)&&!timings.active&&timings.valid&&!timings.result&&!timings.clock_error);
+    assert(timings.total_ns>=render_duration&&timings.encode_ns==1000&&timings.write_ns==5000);
+    const Iq4Jpeg8kTiming80 completed=timings;
+    measure_native_ports();iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_WRITE80,4000);
+    assert(iq4_jpeg8k_timing_80(&timings)&&!memcmp(&timings,&completed,sizeof timings));
     const uint64_t previous_serial=timings.serial;
-    reset();profile_clock_bad=true;assert(run()==0&&publishes==16);
+    reset();profile_clock_bad=true;assert(run_small()==0&&publishes==1);
     assert(iq4_jpeg8k_timing_80(&timings)&&timings.serial>previous_serial&&timings.valid&&timings.clock_error);
-    assert(!timings.result&&timings.tiles==16&&timings.decode_calls==16&&timings.process_calls==16);
+    assert(!timings.result&&timings.tiles==1&&timings.decode_calls==1&&timings.process_calls==1);
     assert(!timings.total_ns&&!timings.render_ns&&!timings.encode_ns&&!timings.write_ns);
-    reset();poke(node,0xdc,0u);assert(run()==0&&!iq4_jpeg8k_detail_80()&&publishes==16); /* ID zero is valid. */
-    reset();source_mode=Source::CACHE_ONLY;assert(run()==0&&publishes==16&&consumer_caches==16&&!consumer_files);
-    assert(raw_package_gets>=17&&mono_package_gets>=17&&consumer_raw_acquires==16&&consumer_raw_releases==16);
-    assert(consumer_mono_acquires==16&&consumer_mono_releases==16);
+    reset();poke(node,0xdc,0u);assert(run_small()==0&&!iq4_jpeg8k_detail_80()&&publishes==1); /* ID zero is valid. */
+    reset();source_mode=Source::CACHE_ONLY;assert(run_small()==0&&publishes==1&&consumer_caches==1&&!consumer_files);
+    assert(raw_package_gets>=2&&mono_package_gets>=2&&consumer_raw_acquires==1&&consumer_raw_releases==1);
+    assert(consumer_mono_acquires==1&&consumer_mono_releases==1);
     /* The native reader supplies physical dimensions independently from the
      * active node geometry. Crop+active width 38 makes a 96-byte decoded row;
      * crop+active height 28 exceeds node height 24. Neither is unsupported. */
     reset();reader_full_w=33;reader_full_h=25;reader_crop_x=6;reader_crop_y=4;
-    const uint64_t cropped_budget=UINT64_C(28)*96+UINT64_C(142)*140*32+UINT64_C(67108864);
+    const uint64_t cropped_budget=UINT64_C(28)*96+UINT64_C(133)*132*20+UINT64_C(67108864);
     workspace_capacity=cropped_budget;
-    assert(run()==0&&!iq4_jpeg8k_detail_80()&&render_calls==16&&reader_calls==96&&!package_view_reads);
+    assert(run_small()==0&&!iq4_jpeg8k_detail_80()&&render_calls==1&&reader_calls==6&&!package_view_reads);
     reset();reader_full_w=33;reader_full_h=25;reader_crop_x=6;reader_crop_y=4;
     workspace_capacity=cropped_budget-1;
-    assert(run()==10&&render_calls==0&&zero_views==2&&!package_view_reads);
-    reset();missing_reader=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&reader_calls==0);
-    reset();reader_full_w=0;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&!package_view_reads);
-    reset();reader_active_w=source_w-1;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&!package_view_reads);
-    reset();reader_full_w=UINT32_MAX;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&!package_view_reads);
-    reset();reader_crop_x=UINT32_MAX;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&!package_view_reads);
-    reset();render_fail=true;assert(run()==11&&zero_views==2&&publishes==1);
-    reset();low_capacity=true;assert(run()==10&&zero_views==2&&render_calls==0);
-    for(unsigned fail_at:{1u,2u,16u}){
+    assert(run_small()==10&&render_calls==0&&zero_views==2&&!package_view_reads);
+    reset();missing_reader=true;assert(run_small()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&reader_calls==0);
+    reset();reader_full_w=0;assert(run_small()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&!package_view_reads);
+    reset();reader_active_w=source_w-1;assert(run_small()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&!package_view_reads);
+    reset();reader_full_w=UINT32_MAX;assert(run_small()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&!package_view_reads);
+    reset();reader_crop_x=UINT32_MAX;assert(run_small()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0&&!package_view_reads);
+    reset();render_fail=true;assert(run_small()==11&&zero_views==2&&publishes==1);
+    reset();low_capacity=true;assert(run_small()==10&&zero_views==2&&render_calls==0);
+    for(unsigned fail_at:{1u}){
         reset();workspace_fail_tile=fail_at;
-        assert(run()==10&&iq4_jpeg8k_failure_80()==10&&!iq4_jpeg8k_detail_80());
+        assert(run_small()==10&&iq4_jpeg8k_failure_80()==10&&!iq4_jpeg8k_detail_80());
         assert(render_calls==fail_at&&zero_views==2&&publishes==fail_at&&rendered_ok==0);
         assert(native_rgb_copies==fail_at-1&&native_gray_copies==fail_at-1);
         assert(workspace_logs==1&&logged_kind==4&&logged_source==0xdc64b0&&logged_line==104&&logged_message==0xdc6560);
         assert(allocs==frees&&raw_refs==1&&mono_refs==1&&node_refs==1);
         assert(producer_loaders==producer_unlocks&&producer_loaders==producer_closes);
     }
-    reset();foreign_workspace_error=true;assert(run()==0&&workspace_logs==16&&publishes==16);
+    reset();foreign_workspace_error=true;assert(run_small()==0&&workspace_logs==1&&publishes==1);
     reset();workspace_fail_tile=1;throw_consumer=true;
-    assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==0);
+    assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==0);
     stored_output=iq4_jpeg8k_borrow_80(ifm);
     try{iq4_jpeg8k_dispatch_80(ifm+0xb58,42);assert(false);}catch(int){current_tid=1;}
     release_ifm(ifm);
@@ -759,74 +794,80 @@ int main(){
     assert(publishes==1&&!get<uint8_t>(result,0)); /* Failure wakeup, never a saved image. */
     assert(allocs==frees&&raw_refs==1&&mono_refs==1&&node_refs==1);
     assert(consumer_raw_acquires==consumer_raw_releases&&consumer_mono_acquires==consumer_mono_releases);
-    reset();invalid_view=true;assert(run()==11&&zero_views==2&&publishes==1);
+    reset();invalid_view=true;assert(run_small()==11&&zero_views==2&&publishes==1);
     assert(!native_rgb_copies&&!native_gray_copies);
-    reset();invalid_region=true;assert(run()==11&&zero_views==2&&publishes==1);
+    reset();invalid_region=true;assert(run_small()==11&&zero_views==2&&publishes==1);
     assert(!native_rgb_copies&&!native_gray_copies);
-    reset();short_view=true;assert(run()==11&&zero_views==2&&publishes==1);
+    reset();short_view=true;assert(run_small()==11&&zero_views==2&&publishes==1);
     assert(!native_rgb_copies&&!native_gray_copies);
+    for(unsigned bad=0;bad<6;++bad){
+        reset();wrong_pack_source=bad==0;wrong_pack_destination=bad==1;wrong_pack_stride=bad==2;
+        wrong_mono_source=bad==3;wrong_mono_destination=bad==4;wrong_mono_stride=bad==5;
+        assert(run_small()==11&&!native_rgb_copies&&!native_gray_copies);
+        assert(!delegated_rgb_packs&&!delegated_mono_packs&&allocs==frees&&raw_refs==1&&mono_refs==1&&node_refs==1);
+    }
     /* File-only is an actual empty RAW slot, not a BOTH request with r38
      * toggled. The cache bridge does not implement native file acquisition. */
     reset();source_mode=Source::FILE_ONLY;poke(node,0x88,(uintptr_t)0);
-    assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_CACHE80);
+    assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_CACHE80);
     assert(!allocs&&!delegate_load&&!delegate_submit&&!render_calls&&foreign_loader.locked&&!foreign_loader.closed);
     reset();source_mode=Source::NONE;poke(node,0x88,(uintptr_t)0);poke(node,0x90,(uintptr_t)0);
-    assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_CACHE80&&!allocs);
+    assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_CACHE80&&!allocs);
     reset();poke(node,0x90,(uintptr_t)0);
-    assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_CACHE80);
+    assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_CACHE80);
     assert(!allocs&&!delegate_load&&!delegate_submit&&raw_refs==1&&mono_refs==1&&node_refs==1);
     reset();poke(raw,0x40,(uintptr_t)0);
-    assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_CACHE80);
+    assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_CACHE80);
     assert(!allocs&&!delegate_load&&!delegate_submit&&raw_refs==1&&mono_refs==1&&node_refs==1);
     reset();poke(mono,0x40,(uintptr_t)0);
-    assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_CACHE80);
+    assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_CACHE80);
     assert(!allocs&&!delegate_load&&!delegate_submit&&raw_refs==1&&mono_refs==1&&node_refs==1);
     reset();poke(raw_package,0,(uintptr_t)0);
-    assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_CACHE80);
+    assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_CACHE80);
     assert(!allocs&&!delegate_load&&!delegate_submit&&raw_refs==1&&mono_refs==1&&node_refs==1);
     reset();poke(raw_package,0x2d888,0u);
-    assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_CACHE80);
+    assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_CACHE80);
     assert(!allocs&&!delegate_load&&!delegate_submit&&raw_refs==1&&mono_refs==1&&node_refs==1);
-    reset();wrong_raw=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&publishes==0);
-    reset();wrong_rectangle=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&publishes==0);
-    reset();wrong_stock_extent=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&publishes==0);
-    reset();wrong_photo_id=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&publishes==0);
-    reset();wrong_angle=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&publishes==0);
-    reset();wrong_settings=true;assert(run()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&render_calls==0&&zero_views==2);
-    reset();alloc_fail=1;assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==10);
-    reset();pins_ok=false;assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_INTERFACE80);
-    reset();poke(node,0x88,(uintptr_t)0);assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_CACHE80);
-    reset();poke(node,0x38,8u);poke(node,0x3c,6u);assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_SIZE80);
-    reset();poke(node,0x70,45);assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_ORIENTATION80);
-    reset();assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==0);refs=1;
+    reset();wrong_raw=true;assert(run_small()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&publishes==0);
+    reset();wrong_rectangle=true;assert(run_small()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&publishes==0);
+    reset();wrong_stock_extent=true;assert(run_small()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&publishes==0);
+    reset();wrong_photo_id=true;assert(run_small()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&publishes==0);
+    reset();wrong_angle=true;assert(run_small()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&publishes==0);
+    reset();wrong_settings=true;assert(run_small()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&render_calls==0&&zero_views==2);
+    reset();alloc_fail=1;assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==10);
+    reset();pins_ok=false;assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_INTERFACE80);
+    reset();poke(node,0x88,(uintptr_t)0);assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_CACHE80);
+    reset();poke(node,0x38,8u);poke(node,0x3c,6u);assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_SIZE80);
+    reset();poke(node,0x70,45);assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_ORIENTATION80);
+    reset();assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==0);refs=1;
     assert(!iq4_jpeg8k_borrow_80(ifm)&&refs==1);refs=0;assert(iq4_jpeg8k_end_80(7)==10);
-    reset();throw_consumer=true;assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==0);
+    reset();throw_consumer=true;assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==0);
     stored_output=iq4_jpeg8k_borrow_80(ifm);try{iq4_jpeg8k_dispatch_80(ifm+0xb58,42);assert(false);}catch(int){current_tid=1;}
     release_ifm(ifm);assert(iq4_jpeg8k_end_80(8)==11);
     assert(consumer_raw_acquires==1&&consumer_raw_releases==1&&consumer_mono_acquires==1&&consumer_mono_releases==1);
     assert(raw_refs==1&&mono_refs==1&&producer_loaders==1&&producer_unlocks==1&&producer_closes==1);
-    reset();timeout_mode=true;assert(run()==11&&native_waits==2&&publishes==0);
+    reset();timeout_mode=true;assert(run_small()==11&&native_waits==2&&publishes==0);
     assert(consumer_caches==0&&consumer_files==0&&producer_loaders==1&&producer_unlocks==1&&producer_closes==1);
     assert(raw_refs==2&&mono_refs==2&&node_refs==2&&allocs-frees==2);
-    assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==10);
+    assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==10);
     set(result,0,(uint8_t)0x5a);consume_now();assert(publishes==0&&get<uint8_t>(result,0)==0x5a);
     assert(consumer_caches==1&&consumer_files==0&&consumer_raw_acquires==1&&consumer_raw_releases==1&&consumer_mono_acquires==1&&consumer_mono_releases==1);
     assert(raw_refs==1&&mono_refs==1&&node_refs==1&&allocs==frees);
     foreign_consumer=true;consume_now();assert(foreign_publishes==1&&publishes==0);
-    reset();timeout_mode=true;assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==0);
+    reset();timeout_mode=true;assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==0);
     stored_output=iq4_jpeg8k_borrow_80(ifm);iq4_jpeg8k_dispatch_80(ifm+0xb58,42);
     assert(iq4_jpeg8k_failure_80()==11&&allocs-frees==3);
     /* Late native completion while the producer still owns output/observer. */
     consume_now();assert(publishes==0&&allocs-frees==3&&raw_refs==2&&node_refs==2);
     release_ifm(ifm);assert(iq4_jpeg8k_end_80(8)==11);assert(allocs==frees);
     reset();concurrent_publish=true;publish_exit_allowed=0;
-    assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==0);stored_output=iq4_jpeg8k_borrow_80(ifm);
+    assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==0);stored_output=iq4_jpeg8k_borrow_80(ifm);
     std::atomic<bool> returned{false};std::thread producer([&]{current_tid=1;iq4_jpeg8k_dispatch_80(ifm+0xb58,42);returned=true;});
     while(!publish_entered.load())std::this_thread::yield();assert(!returned.load());
     publish_exit_allowed=1;producer.join();for(auto &t:threads)t.join();threads.clear();
-    assert(returned&&publishes==16);check_pixels(0);release_ifm(ifm);assert(iq4_jpeg8k_end_80(0)==0);
+    assert(returned&&publishes==1);check_small_pixels(0);release_ifm(ifm);assert(iq4_jpeg8k_end_80(0)==0);
     for(unsigned c=0;c<5;++c){
-        reset();assert(iq4_jpeg8k_begin_80((uintptr_t)codec_task,ifm,42,(uintptr_t)node)==0);
+        reset();assert(iq4_jpeg8k_begin_mode_80((uintptr_t)codec_task,ifm,42,(uintptr_t)node,2)==0);
         stored_output=iq4_jpeg8k_borrow_80(ifm);iq4_jpeg8k_dispatch_80(ifm+0xb58,42);
         if(c==1)codec_bad_dest=true;
         if(c==2)poke(codec,0x388,(uintptr_t)0x1234);
@@ -837,11 +878,63 @@ int main(){
         else{assert(count==77&&!codec_destroys&&codec_dest[3]!=0x9a26e8);}
         release_ifm(ifm);assert(iq4_jpeg8k_end_80(0)==(c<4?10u:0u));
     }
-    reset();assert(iq4_jpeg8k_begin_80((uintptr_t)codec_task,ifm,42,(uintptr_t)node)==0);
+    reset();assert(iq4_jpeg8k_begin_mode_80((uintptr_t)codec_task,ifm,42,(uintptr_t)node,2)==0);
     stored_output=iq4_jpeg8k_borrow_80(ifm);iq4_jpeg8k_dispatch_80(ifm+0xb58,42);
     assert(codec_invoke(0,(uintptr_t)raw_package)==77&&codec_dest[3]==0x9a26e8); /* DE output differs. */
     release_ifm(ifm);assert(iq4_jpeg8k_end_80(0)==0);
     reset();assert(codec_invoke(0,(uintptr_t)(codec_task+0x1f8))==77&&codec_dest[3]==0x9a26e8); /* 4K. */
+    for(Native4Case variant:{Native4Case::OK,Native4Case::PADDING,Native4Case::WRONG_NODE,
+        Native4Case::WRONG_RGB,Native4Case::WRONG_MONO,Native4Case::WRONG_PHOTO,Native4Case::NO_SOURCE,
+        Native4Case::NO_ABORT,Native4Case::AUX_REQUEST,Native4Case::WRONG_QUEUE,Native4Case::WRONG_INDEX,
+        Native4Case::WRONG_MANAGER_IFM,Native4Case::WRONG_DEQUEUE,Native4Case::WRONG_ABORT,
+        Native4Case::PIXEL_THROW,Native4Case::LOAD_THROW,Native4Case::LATE_SERIAL,Native4Case::EARLY_ENTRY}){
+        reset();native4_mode=true;native4_case=variant;
+        uint64_t admitted_serial=0;
+        if(variant!=Native4Case::EARLY_ENTRY){
+            iq4_jpeg_timing_81_begin(0,ifm,42,(uintptr_t)node);
+            assert(iq4_jpeg8k_timing_80(&timings)&&timings.active&&timings.mode==0);admitted_serial=timings.serial;
+        }
+        bool threw=false;
+        try{
+            if(variant==Native4Case::EARLY_ENTRY){
+                current_tid=2;iq4_jpeg8k_consume_80(0x50000000);current_tid=1;
+                assert(iq4_jpeg8k_timing_80(&timings));admitted_serial=timings.serial;
+            }else iq4_jpeg8k_load_80(manager,variant==Native4Case::WRONG_INDEX?43:42,
+                (uintptr_t)&native4_rgb,144,(uintptr_t)&native4_mono);
+        }
+        catch(int e){assert(e==124||e==125);threw=true;}
+        const bool exception=variant==Native4Case::PIXEL_THROW||variant==Native4Case::LOAD_THROW;
+        assert(threw==exception&&delegate_load==1&&!allocs&&!frees&&refs==0);
+        assert(raw_refs==1&&mono_refs==1&&node_refs==1&&!producer_loaders&&!consumer_source_ready);
+        const bool associated=variant==Native4Case::OK||variant==Native4Case::PADDING||variant==Native4Case::PIXEL_THROW||variant==Native4Case::EARLY_ENTRY;
+        assert(iq4_jpeg8k_timing_80(&timings)&&timings.active&&timings.mode==0);
+        if(associated){
+            assert(timings.decode_calls==1&&timings.process_calls==1&&timings.decode_ns&&timings.process_ns&&timings.cache_ns);
+            assert(timings.tiles==(exception?0u:1u));
+            if(!exception)assert(timings.pack_ns&&delegated_rgb_packs==1&&delegated_mono_packs==1&&publishes==1);
+        }else{
+            assert(!timings.decode_calls&&!timings.process_calls&&!timings.decode_ns&&!timings.process_ns&&!timings.cache_ns&&!timings.tiles);
+            if(variant!=Native4Case::WRONG_ABORT)assert(!timings.pack_ns);
+        }
+        if(variant==Native4Case::LATE_SERIAL)assert(native4_timing_ended&&timings.serial>admitted_serial&&!timings.render_ns);
+        else assert(timings.serial==admitted_serial);
+        /* A completed/throwing consumer cannot attribute later same-thread
+         * calls; neither can a foreign producer inject encoder/write costs. */
+        const auto after_consumer=timings;
+        current_tid=2;measure_native_ports();
+        uint8_t retired_rgba[4]={0xaa,1,2,3},retired_rgb[3],retired_gray=4,retired_mono;
+        iq4_jpeg24_rgb_pack_82(0x50000000,(uintptr_t)retired_rgba,(uintptr_t)retired_rgb,1,1,4);
+        iq4_jpeg24_mono_pack_82(0x50000000,(uintptr_t)&retired_gray,(uintptr_t)&retired_mono,1,1,1);
+        assert(retired_rgb[0]==1&&retired_rgb[1]==2&&retired_rgb[2]==3&&retired_mono==4);
+        current_tid=99;iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_ENCODE80,999);current_tid=1;
+        assert(iq4_jpeg8k_timing_80(&timings)&&!memcmp(&timings,&after_consumer,sizeof timings));
+        iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_ENCODE80,1000);iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_WRITE80,2000);
+        iq4_jpeg_timing_81_end(exception?8:0);
+        assert(iq4_jpeg8k_timing_80(&timings)&&timings.valid&&!timings.active&&timings.result==(exception?8u:0u));
+        assert(timings.encode_ns==1000&&timings.write_ns==2000);
+        const auto ended=timings;measure_native_ports();iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_WRITE80,5000);
+        assert(iq4_jpeg8k_timing_80(&timings)&&!memcmp(&timings,&ended,sizeof timings));
+    }
     reset();
     /* Every nonmatching hook delegates with the original argument ABI. */
     iq4_jpeg8k_workspace_error_80(7,0x12345678,819,0x87654321);
@@ -862,9 +955,17 @@ int main(){
         delegate_load==1&&delegate_render==1&&foreign_publishes==3);
     assert(consumer_files==1&&consumer_caches==0&&foreign_loader.locked&&!foreign_loader.closed&&
         !foreign_loader.unlocks&&!foreign_loader.closes&&!producer_loaders&&raw_refs==1&&mono_refs==1);
+    uint8_t foreign_rgba[32],foreign_rgb[26],foreign_gray[8],foreign_mono[10];
+    for(size_t i=0;i<sizeof foreign_rgba;++i)foreign_rgba[i]=(uint8_t)(i+5);
+    for(size_t i=0;i<sizeof foreign_gray;++i)foreign_gray[i]=(uint8_t)(i+11);
+    memset(foreign_rgb,0x66,sizeof foreign_rgb);memset(foreign_mono,0x77,sizeof foreign_mono);
+    iq4_jpeg24_rgb_pack_82(0x50000000,(uintptr_t)foreign_rgba,(uintptr_t)(foreign_rgb+1),4,2,16);
+    iq4_jpeg24_mono_pack_82(0x50000000,(uintptr_t)foreign_gray,(uintptr_t)(foreign_mono+1),4,2,4);
+    assert(delegated_rgb_packs==1&&delegated_mono_packs==1&&foreign_rgb[0]==0x66&&foreign_rgb[25]==0x66&&foreign_mono[0]==0x77&&foreign_mono[9]==0x77);
+    for(unsigned i=0;i<8;++i){for(unsigned c=0;c<3;++c)assert(foreign_rgb[1+i*3+c]==foreign_rgba[i*4+c+1]);assert(foreign_mono[1+i]==foreign_gray[i]);}
     uint32_t original=0x94000000u|((uint32_t)((0x4979d0-0x8e1940)/4)&0x03ffffffu);
     assert(iq4_jpeg8k_normalize_pins_80(0x8e1940,&original,4));original^=1;
     assert(!iq4_jpeg8k_normalize_pins_80(0x8e1940,&original,4));
     assert(!iq4_jpeg8k_normalize_pins_80(0x8e1941,&original,3));
-    puts("jpeg render: native small-scale whole-frame request/all rotations/nonintegral result ROI/failure fence, sixteen 8K tiles, exact source cache leases, native geometry, reader budgets, padded RGBA/gray to packed RGB, OOM/invalid view/timeout cleanup, foreign4K passthrough PASS");
+    puts("jpeg render: native24 whole-frame/rotations/nonintegral ROI/fence, exact cache leases/reader budgets/owned pack hooks/padded regions/OOM/invalid view/timeout, native4K read-only timings and foreign passthrough PASS");
 }

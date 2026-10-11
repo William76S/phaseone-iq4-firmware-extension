@@ -277,10 +277,10 @@
         "legacy_mode_gate"
       ],
       [
-        "8k_source_only"
+        "retired_size_only"
       ],
       [
-        "8k_source_both"
+        "retired_size_both"
       ],
       [
         "size_save_fail"
@@ -289,28 +289,28 @@
         "size_busy"
       ],
       [
-        "timing_8k_success"
+        "timing_4k_success"
       ],
       [
-        "timing_8k_archive"
+        "timing_4k_archive"
       ],
       [
-        "timing_8k_encode_fail"
+        "timing_4k_encode_fail"
       ],
       [
-        "timing_8k_encode_throw"
+        "timing_4k_encode_throw"
       ],
       [
-        "timing_8k_write_fail"
+        "timing_4k_write_fail"
       ],
       [
-        "timing_8k_write_throw"
+        "timing_4k_write_throw"
       ],
       [
-        "timing_8k_clock_zero"
+        "timing_4k_clock_zero"
       ],
       [
-        "timing_8k_clock_backwards"
+        "timing_4k_clock_backwards"
       ],
       [
         "native24_both"
@@ -344,6 +344,12 @@
       ],
       [
         "native24_size_set"
+      ],
+      [
+        "timing_4k_native_throw"
+      ],
+      [
+        "timing_4k_only_write_fail"
       ]
     ],
     "c_sources": [
@@ -411,7 +417,7 @@
     ]
   },
   {
-    "name": "jpeg_8k_size_settings",
+    "name": "jpeg_size_settings",
     "cxx": false,
     "defines": [
       "-DIQ4_JPEG8K80_SETTINGS_HOST"
@@ -422,7 +428,7 @@
     ]
   },
   {
-    "name": "jpeg_8k_menu",
+    "name": "jpeg_size_menu",
     "cxx": false,
     "defines": [
       "-DIQ4_L10N_HOST"
@@ -459,7 +465,7 @@
     ]
   },
   {
-    "name": "jpeg_8k_composite_downsample",
+    "name": "jpeg_24mp_composite_downsample",
     "cxx": false,
     "defines": [],
     "sources": [
@@ -468,7 +474,7 @@
     ]
   },
   {
-    "name": "jpeg_8k_render",
+    "name": "jpeg_24mp_render",
     "cxx": true,
     "defines": [
       "-DIQ4_JPEG8K_HOST80"
@@ -476,6 +482,24 @@
     "sources": [
       "tools/firmware/jpeg_8k_80/render.cpp",
       "tools/firmware/jpeg_8k_80/test_render.cpp"
+    ]
+  },
+  {
+    "name": "jpeg_packing_vector",
+    "cxx": false,
+    "defines": [],
+    "sources": [
+      "tools/firmware/jpeg_24_opt_82/test_pack.c"
+    ]
+  },
+  {
+    "name": "jpeg_packing_scalar",
+    "cxx": false,
+    "defines": [
+      "-DIQ4_JPEG24_PACK_HOST82"
+    ],
+    "sources": [
+      "tools/firmware/jpeg_24_opt_82/test_pack.c"
     ]
   }
 ]

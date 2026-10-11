@@ -2,17 +2,6 @@
 #define IQ4_JPEG8K80_GEOMETRY_H
 #include <stdint.h>
 #include <string.h>
-/* Four even-aligned segments per axis limit native intermediate workspace.
- * Boundaries partition the complete RAW; sampling remains global, so changing
- * tile count does not change the output scale or introduce seam rounding. */
-static inline int iq4_jpeg8k_segment_80(uint32_t dimension,uint32_t index,
-                                      uint32_t *start,uint32_t *length) {
-    if(!start||!length||dimension<8||(dimension&1)||index>=4)return 0;
-    const uint32_t a=(uint32_t)(((uint64_t)dimension*index/4)&~UINT64_C(1));
-    const uint32_t b=(uint32_t)(((uint64_t)dimension*(index+1)/4)&~UINT64_C(1));
-    if(b<=a)return 0;
-    *start=a;*length=b-a;return 1;
-}
 /* Native 9227b0 constructs a 16-bit decoded view using the initialized
  * RenderEngine reader. A RAW package pointer is a different object type.
  * 922170 uses max(full, crop+active) and a 32-byte row alignment. Validate
@@ -27,23 +16,6 @@ static inline int iq4_jpeg8k_decoded_bytes_80(uint32_t fullw,uint32_t fullh,
     const uint64_t stride=(w*2+31)&~UINT64_C(31);
     if(stride>UINT32_MAX||h>UINT32_MAX/stride)return 0;
     *bytes=stride*h;return 1;
-}
-/* Global-coordinate sampling avoids giving each tile a different rounding
- * phase. Native scale=1 produces these samples directly from RAW. */
-static inline uint32_t iq4_jpeg8k_sample_80(uint32_t p,uint32_t raw_long,
-                                         uint32_t output_long,uint32_t limit) {
-    const uint64_t n=(uint64_t)p*raw_long+output_long/2;
-    const uint32_t q=(uint32_t)(n/output_long);
-    return q<limit?q:limit-1;
-}
-static inline int iq4_jpeg8k_shape_80(uint32_t w,uint32_t h,uint32_t edge,
-                                    uint32_t *ow,uint32_t *oh) {
-    if(!w||!h||!edge||!ow||!oh||w>16384||h>16384)return 0;
-    const uint32_t large=w>h?w:h;
-    if(large<=edge)return 0; /* Never upscale a smaller source. */
-    *ow=(uint32_t)(((uint64_t)w*edge+large-1)/large);
-    *oh=(uint32_t)(((uint64_t)h*edge+large-1)/large);
-    return *ow&&*oh&&(*ow==edge||*oh==edge);
 }
 /* Match native single-precision scale and ceil output, not a power-of-two
  * preview enlargement. Small-scale graph is admitted only at <=0.5.

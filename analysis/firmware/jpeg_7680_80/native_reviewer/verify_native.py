@@ -298,7 +298,8 @@ def main():
             process['callsite'] != '0x964860' or process['target'] != '0x919d58' or
             process['return_type'] != 'void' or process['register_arguments'] != 8 or
             process['stack_argument_slots'] != 1 or process['stack_argument_bytes'] != 8 or
-            process['scale_one_path_only'] is not True or
+            process['scale_one_path_only'] is not False or
+            process['supported_modes'] != ['native4K observer', 'native small-scale24MP'] or
             cache['callsite'] != '0x963c40' or cache['target'] != '0x966350' or
             cache['return_type'] != 'void' or
             cache['argument_registers'] != ['x0', 'w1', 'x2', 'x3', 'x4', 'x5'] or

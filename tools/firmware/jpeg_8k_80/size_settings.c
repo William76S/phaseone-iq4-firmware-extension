@@ -148,7 +148,7 @@ static int rootfd(void) {
 static uint32_t get32(const unsigned char *p) {return (uint32_t)p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24;}
 static void put32(unsigned char *p,uint32_t n){for(unsigned i=0;i<4;++i)p[i]=(unsigned char)(n>>(i*8));}
 static uint32_t checksum(const unsigned char *p,unsigned n){uint32_t h=2166136261u;for(unsigned i=0;i<n;++i)h=(h^p[i])*16777619u;return h;}
-static int values(const struct Iq4Jpeg8k80Settings *s){return s&&s->choice<=1u;}
+static int values(const struct Iq4Jpeg8k80Settings *s){return s&&s->choice<=2u;}
 static void encode(unsigned char *p,const struct Iq4Jpeg8k80Settings *s){
     static const unsigned char magic[8]={'I','Q','4','J','8','K','8','0'};
     for(unsigned i=0;i<8;++i)p[i]=magic[i];

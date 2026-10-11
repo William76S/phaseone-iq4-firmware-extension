@@ -1,0 +1,69 @@
+{
+  "schema": "iq4_profile_abi_build_v1",
+  "host_only": true,
+  "camera_tested": false,
+  "production_recipe_id": 169,
+  "compiler": {
+    "path": "build/dependencies/zig-local/zig",
+    "bytes": 188226560,
+    "sha256": "c65cd34917923f575448cc0603dd7c2326da0af0e5c323043d090662dcdf351c"
+  },
+  "inputs": [
+    {
+      "path": "tools/firmware/jpeg_8k_80/render.cpp",
+      "bytes": 41945,
+      "sha256": "0394d0ac1407e12bad3558fce46b170c8d3f83ad816f9a6240a61be4fb320281"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/render.h",
+      "bytes": 5137,
+      "sha256": "53a5942f6223191add4832a30f8023bb47a5fd4b26ef15d7a5fc0266667d5c8b"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/geometry.h",
+      "bytes": 3578,
+      "sha256": "5e14f1fc855df4286bbffa99d81b97048a9c17c838daa662f0bcdd138e031ac0"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/render_pins.h",
+      "bytes": 95370,
+      "sha256": "8c0b8a6d7172e2812889029518cc3e70a96e8fbf95f0965cea219336df15a426"
+    }
+  ],
+  "compile_argv": [
+    "${ROOT}/build/dependencies/zig-local/zig",
+    "c++",
+    "-target",
+    "aarch64-linux-gnu.2.28",
+    "-Os",
+    "-g0",
+    "-fPIC",
+    "-ffreestanding",
+    "-mno-outline-atomics",
+    "-funwind-tables",
+    "-fno-stack-protector",
+    "-std=c++17",
+    "-fexceptions",
+    "-fno-rtti",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-MMD",
+    "-MF",
+    "${ROOT}/build/jpeg24-profile-abi/deps/169.d",
+    "-c",
+    "${ROOT}/tools/firmware/jpeg_8k_80/render.cpp",
+    "-o",
+    "${ROOT}/build/jpeg24-profile-abi/render.o"
+  ],
+  "compile_environment": {
+    "ZIG_GLOBAL_CACHE_DIR": "${ROOT}/build/zig-cache"
+  },
+  "compile_exit": 0,
+  "compile_seconds": 0.3122030422091484,
+  "object": {
+    "path": "build/jpeg24-profile-abi/render.o",
+    "bytes": 74664,
+    "sha256": "e6c91578e1dd384bf94b383123c1a85f943df6d320ed1e818444d5c92f4b670c"
+  }
+}

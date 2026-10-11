@@ -32,6 +32,7 @@ static unsigned receipt_active,receipt_retired,reported_mask,ended_ok,cleanup_do
 static unsigned begin_calls,rgb_calls,end_calls,end_ok,encoded_at_end,published_at_end,unknown_at_end,mask_at_end;
 static Iq4Storage55Settings format_saved={2,65,1};static Iq4DeCapture74 current_capture;
 static uint8_t source_rgb[8*6*3],extra_rgb[8*6*3];
+static uint8_t *rgb24,*extra24;
 static const char*scenario;static unsigned cycle=1;
 static unsigned format_allowed_calls,raw_dialog_active,capture_busy;
 static uint32_t extension_size,render_begin_calls,render_end_calls;
@@ -39,6 +40,9 @@ static uint64_t timing_now=10000,timing_ns[3];
 static unsigned timing_clock_calls,timing_add_calls,timing_active;
 static bool is(const char*s){return !strcmp(scenario,s)||(!strcmp(scenario,"repeat_unknown")&&!strcmp(s,"derived_unknown"));}
 static bool timing_case(){return !strncmp(scenario,"timing_8k_",10);}
+static bool native24_case(){return !strncmp(scenario,"native24_",9);}
+static bool source24_case(){return is("native24_source")||is("native24_source_only");}
+static uintptr_t ordinary_pixels(){return rgb24?(uintptr_t)rgb24:(uintptr_t)source_rgb;}
 static uintptr_t alloc(size_t n){void*p=calloc(1,n);assert(p);ranges.push_back({(uintptr_t)p,n});return(uintptr_t)p;}
 static void put(uintptr_t p,uintptr_t v,size_t n=8){memcpy((void*)p,&v,n);}static uintptr_t get(uintptr_t p,size_t n=8){uintptr_t v=0;memcpy(&v,(void*)p,n);return v;}
 extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void*out,size_t n){++selfreads;
@@ -46,14 +50,14 @@ extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void*out,size_t n){++se
  for(auto r:ranges)if(p>=r.a&&n<=r.n&&p-r.a<=r.n-n){memcpy(out,(void*)p,n);return 1;}return 0;
 }
 extern "C" uint64_t iq4_native_current_tid_01(void){return 77;}
-extern "C" void*iq4_de_test_allocate_74(size_t n){assert(n==104857600u);return is("allocation_fail")?nullptr:malloc(n);}
+extern "C" void*iq4_de_test_allocate_74(size_t n){assert(n==104857600u||(native24_case()&&n==33177600u));return is("allocation_fail")?nullptr:malloc(n);}
 extern "C" int iq4_stock_jpeg_probe_mount_01(const char*,int(*guard)(void)){return guard();}
 extern "C" int iq4_stock_jpeg_publish_01(const char*root,const char*name,const void*p,uint32_t n,int(*guard)(void)){
  assert(!strcmp(root,"/run/media/xqdcard/")||!strcmp(root,"/run/media/sdcard/"));assert(n==24&&guard()==1);
  const unsigned char*bytes=(const unsigned char*)p;assert(bytes[0]==255&&bytes[1]==216&&bytes[22]==255&&bytes[23]==217);
  if(!strcmp(name,"DCIM/100PHASE/IMG0001.JPG")){assert(p==(void*)(task+0x1f8)&&bytes[2]==0x41);++ordinary_publishes;timing_now+=300;
   if(is("timing_8k_write_throw"))throw std::runtime_error("ordinary publisher fixture");
-  if(is("ordinary_write_fail")||is("timing_8k_write_fail"))return 0;return 1;}
+  if(is("ordinary_write_fail")||is("timing_8k_write_fail")||is("native24_write_fail")||is("native24_only_write_fail"))return 0;return 1;}
  assert(!strcmp(name,"DCIM/100PHASE/DE000001.JPG")&&p!=(void*)(task+0x1f8)&&bytes[2]==0x42);++derived_publishes;
  assert(ordinary_publishes==derived_publishes); /* Additional file follows its ordinary file on each card. */
  if(is("derived_write_fail")||is("collision"))return 0;
@@ -65,21 +69,22 @@ extern "C" Iq4Storage55SettingsResult iq4_storage55_settings_save_01(const Iq4St
 extern "C" Iq4Jpeg8k80SettingsResult iq4_jpeg8k80_settings_load_80(Iq4Jpeg8k80Settings*out){out->choice=extension_size;return IQ4_JPEG8K80_SETTINGS_OK;}
 extern "C" Iq4Jpeg8k80SettingsResult iq4_jpeg8k80_settings_save_80(const Iq4Jpeg8k80Settings*value){if(is("size_save_fail"))return IQ4_JPEG8K80_SETTINGS_IO;extension_size=value->choice;return IQ4_JPEG8K80_SETTINGS_OK;}
 extern "C" int iq4_jpeg8k_normalize_pins_80(uintptr_t,void*,size_t){return 1;}
-extern "C" uint32_t iq4_jpeg8k_begin_80(uintptr_t t,uintptr_t i,uint32_t index,uintptr_t n){assert(t==task&&i==ifm&&index==1&&n==node);++render_begin_calls;
+extern "C" uint32_t iq4_jpeg8k_begin_mode_80(uintptr_t t,uintptr_t i,uint32_t index,uintptr_t n,uint32_t choice){assert(t==task&&i==ifm&&index==1&&n==node&&choice==extension_size);++render_begin_calls;
  assert(!get(power[0]+0x17c,4)&&!get(power[1]+0x17c,4));
- if(timing_case()){assert(!timing_active);timing_active=1;return 0;}
+ if(timing_case()||(native24_case()&&!source24_case())){assert(!timing_active);timing_active=1;return 0;}
  cleanup_done=1;return IQ4_JPEG_FAILURE_8K_SOURCE55;}
-extern "C" uint32_t iq4_jpeg8k_end_80(uint32_t result){++render_end_calls;if(timing_case()){assert(timing_active);timing_active=0;}return result;}
+extern "C" uint32_t iq4_jpeg8k_begin_80(uintptr_t t,uintptr_t i,uint32_t index,uintptr_t n){return iq4_jpeg8k_begin_mode_80(t,i,index,n,1);}
+extern "C" uint32_t iq4_jpeg8k_end_80(uint32_t result){++render_end_calls;if(timing_case()||native24_case()){assert(timing_active);timing_active=0;}return result;}
 extern "C" uint32_t iq4_jpeg8k_failure_80(void){return 0;}
 extern "C" uint32_t iq4_jpeg8k_detail_80(void){return IQ4_JPEG8K_DETAIL_METADATA80;}
 extern "C" uint64_t iq4_jpeg8k_clock_80(void){
- assert(timing_case()&&timing_active);++timing_clock_calls;
+ assert((timing_case()||native24_case())&&timing_active);++timing_clock_calls;
  if(is("timing_8k_clock_zero"))return 0;
  if(is("timing_8k_clock_backwards"))return timing_clock_calls&1?20000:19999;
  return timing_now;
 }
 extern "C" void iq4_jpeg8k_timing_add_80(uint32_t phase,uint64_t ns){
- assert(timing_case()&&timing_active&&iq4_native_current_tid_01()==77);
+ assert((timing_case()||native24_case())&&timing_active&&iq4_native_current_tid_01()==77);
  assert(phase==IQ4_JPEG8K_ENCODE80||phase==IQ4_JPEG8K_WRITE80);
  assert(ns==(phase==IQ4_JPEG8K_ENCODE80?100u:300u));
  timing_ns[phase]+=ns;++timing_add_calls;
@@ -125,8 +130,12 @@ extern "C" int iq4_new_raw_retry_55(Iq4NewRawTicket55 t){
 extern "C" int iq4_new_raw_publication_55(Iq4NewRawTicket55 t,uint32_t mask){assert(t.serial==8+cycle&&receipt_state==2);reported_mask=mask;return 1;}
 extern "C" int iq4_new_raw_end_55(Iq4NewRawTicket55 t,int ok){assert(t.serial==8+cycle&&cleanup_done&&receipt_state==2);ended_ok=(unsigned)ok;++receipt_retired;receipt_active=receipt_state=0;return ok&&format_saved.mode==1?IQ4_NEW_RAW_OK55:IQ4_NEW_RAW_KEPT55;}
 extern "C" int iq4_de_capture_begin_worker_74(const Iq4DeCapture74*c){++begin_calls;assert(c&&c->node==node&&c->index==1&&c->ticket==8+cycle&&c->format==format_saved.mode&&c->generation==1&&!strcmp(c->base,"IMG0001"));current_capture=*c;if(is("begin_throw"))throw std::runtime_error("begin fixture");return !is("inactive")&&!timing_case();}
-extern "C" int iq4_de_capture_rgb_worker_74(const Iq4DeCapture74*c,const void*rgb,uint32_t w,uint32_t h,Iq4DeDerived74*out){++rgb_calls;assert(!memcmp(c,&current_capture,sizeof*c)&&rgb==source_rgb&&w==8&&h==6&&!cleanup_done);if(is("rgb_throw"))throw std::runtime_error("RGB fixture");if(is("first_reference"))return 0;
- *out={extra_rgb,sizeof extra_rgb,w,h,w*3,{0}};memcpy(out->base,"DE000001",9);
+extern "C" int iq4_de_capture_rgb_worker_74(const Iq4DeCapture74*c,const void*rgb,uint32_t w,uint32_t h,Iq4DeDerived74*out){++rgb_calls;assert(!memcmp(c,&current_capture,sizeof*c)&&!cleanup_done);
+ if(native24_case()){assert(w==3840&&h==2880&&rgb!=rgb24&&rgb!=extra24);
+  const uint8_t *p=(const uint8_t*)rgb;assert(p[0]==7&&p[(size_t)w*h*3-1]==7);}
+ else assert(rgb==source_rgb&&w==8&&h==6);
+ if(is("rgb_throw"))throw std::runtime_error("RGB fixture");if(is("first_reference"))return 0;
+ *out={native24_case()?extra24:extra_rgb,(size_t)w*h*3,w,h,w*3,{0}};memcpy(out->base,"DE000001",9);
  if(is("bad_stride"))++out->stride;if(is("bad_size"))--out->bytes;if(is("bad_geometry"))++out->width;
  if(is("borrowed_derived"))out->rgb=source_rgb;if(is("bad_name"))out->base[7]='.';if(is("unterminated"))out->base[8]='X';
  if(is("same_name")){memcpy(out->base,"IMG0001",8);out->base[8]=0;}return 1;
@@ -174,11 +183,13 @@ extern "C" uintptr_t iq4_stock_jpeg_test_call(uintptr_t pc,uintptr_t a,uintptr_t
  if(pc==0x496df4){assert(a==ifm&&b==1);return catalog_flags;}
  if(pc==0x525034){assert(a==group[1]+0xdc8||a==group[0]+0xdc8);return 1024*1024*1024;}
  if(pc==0x48f4f0){assert(a==catalog+0x100&&b==1);return map_entry;}
- if(pc==0x98d8a8){assert(a==encoder&&b&&c==(timing_case()?7680u:8u)&&d==(timing_case()?5760u:6u)&&e==100&&g==104857600);const bool extra=f!=task+0x1f8;
-  if(extra){assert(b==(uintptr_t)extra_rgb);++derived_encodes;if(is("derived_encode_fail"))return 0;if(is("derived_encode_throw"))throw std::runtime_error("extra codec fixture");}
-  else{assert(b==(uintptr_t)source_rgb);++ordinary_encodes;timing_now+=100;
+ if(pc==0x98d8a8){assert(a==encoder&&b&&e==100&&g==104857600);const bool extra=f!=task+0x1f8;
+  assert(c==(native24_case()?(extra?3840u:5660u):timing_case()?7680u:8u)&&
+         d==(native24_case()?(extra?2880u:4245u):timing_case()?5760u:6u));
+  if(extra){assert(b==(uintptr_t)(native24_case()?extra24:extra_rgb));++derived_encodes;timing_now+=700;if(is("derived_encode_fail"))return 0;if(is("derived_encode_throw"))throw std::runtime_error("extra codec fixture");}
+  else{assert(b==ordinary_pixels());++ordinary_encodes;timing_now+=100;
    if(is("timing_8k_encode_throw"))throw std::runtime_error("ordinary codec fixture");
-   if(is("ordinary_encode_fail")||is("replay_after_rgb_fail7")||is("timing_8k_encode_fail"))return 0;}
+   if(is("ordinary_encode_fail")||is("replay_after_rgb_fail7")||is("timing_8k_encode_fail")||is("native24_encode_fail"))return 0;}
   unsigned char*p=(unsigned char*)f;memset(p,0,24);p[0]=255;p[1]=216;p[2]=extra?0x42:0x41;p[22]=255;p[23]=217;
   if(extra&&is("derived_bad_jpeg"))p[23]=0;return 24;
  }
@@ -202,10 +213,12 @@ extern "C" uintptr_t iq4_stock_jpeg_test_call(uintptr_t pc,uintptr_t a,uintptr_t
    cleanup_done=1;return is("replay_native8")?8:7;
   }
   if(is("native_exception")){for(unsigned i=0;i<2;++i)put(power[i]+0x17c,0,4);cleanup_done=1;throw std::runtime_error("native unwind fixture");}
+  if(native24_case())assert(!iq4_stock_jpeg_extended_size_set_02(1));
   /* Timing cases use a no-pixel-read codec double and disable the optional
    * composite. Geometry alone admits the ordinary 8K adapter boundary. */
-  char base[33]="IMG0001";int result=iq4_stock_jpeg_encode_write_01(task,base,source_rgb,
-   timing_case()?7680:8,timing_case()?5760:6);
+  char base[33]="IMG0001";int result=iq4_stock_jpeg_encode_write_01(task,base,(const void*)ordinary_pixels(),
+   is("native24_wrong_size")?7680:native24_case()?5660:timing_case()?7680:8,
+   is("native24_wrong_size")?5760:native24_case()?4245:timing_case()?5760:6);
   for(unsigned i=0;i<2;++i)put(power[i]+0x17c,0,4);cleanup_done=1;
   if(!strncmp(scenario,"replay_busy_",12)){assert(get(ifm+0xfb8,4)==2);put(ifm+0xfb8,0,4);}
   if(is("replay_after_rgb7")||is("replay_after_rgb_fail7"))return 7;
@@ -220,13 +233,76 @@ static void setup(){
  for(unsigned i=0;i<2;++i){group[i]=alloc(0x1400);put(group[i],0xbca228);put(group[i]+0x13f3,i?2:4,1);if(i==0)put(group[i]+0x1c8,0xbca8c8);power[i]=alloc(0x400);put(power[i],0xdb6628);put(power[i]+0x80,0xdbcf98);put(power[i]+0x68,i?0x9f3fe8:0x9f4000);fs[i]=alloc(0x218);put(fs[i],0xd91450);strcpy((char*)(fs[i]+0x15),i?"/run/media/xqdcard/":"/run/media/sdcard/");}put(array+8,group[1]);put(array+16,group[0]);put(catalog+0x7a0,fs[0]);put(catalog+0x7d0,fs[1]);
  put(viewmodel+0x1c8,group[0]+8);put(viewmodel+0x2b8,group[0]+0xe8);put(viewmodel+0x2c8,group[0]+0x1c8);
  if(is("sd_only")||is("replay_busy_sd_only")){present[0]=1;present[1]=0;catalog_flags=4;sd_mode=5;}
- if(is("archive")||is("archive_derived_unknown")||is("replay_busy_archive")||is("timing_8k_archive")){present[0]=present[1]=1;catalog_flags=6;sd_mode=4;}
+ if(is("archive")||is("archive_derived_unknown")||is("replay_busy_archive")||is("timing_8k_archive")||is("native24_archive")){present[0]=present[1]=1;catalog_flags=6;sd_mode=4;}
  if(is("8k_source_only")||is("jpeg_only")||is("replay_busy_only")||is("replay_retry_refused")||is("replay_identity_changed")||is("replay_cleanup_busy")||is("replay_native8"))format_saved.mode=1;
  if(is("8k_source_only")||is("8k_source_both")||timing_case())extension_size=1;
+ if(native24_case())extension_size=2;
+ if(is("native24_only")||is("native24_only_write_fail")||is("native24_source_only"))format_saved.mode=1;
+ if(native24_case()&&!source24_case()&&!is("native24_thumbnail")&&!is("native24_size_set")){
+  rgb24=(uint8_t*)alloc((size_t)5660*4245*3);memset(rgb24,7,(size_t)5660*4245*3);
+  extra24=(uint8_t*)alloc((size_t)3840*2880*3);
+ }
+ if(is("native24_size_set"))extension_size=0;
  if(!present[0])put(power[0]+0x178,1,1);
  iq4_stock_jpeg_ctor_01(task,group[0],ifm,power[0],power[1],fs[0],sp);assert(iq4_stock_jpeg_bound_01());
 }
 int main(int argc,char**argv){assert(argc==2);scenario=argv[1];setup();
+ if(native24_case()){
+  uint32_t selected=99,stage=99,detail=99,failure_mode=99;
+  if(is("native24_size_set")){
+   assert(iq4_stock_jpeg_extended_size_get_02(&selected)&&selected==0);
+   assert(iq4_stock_jpeg_extended_size_set_02(2)&&extension_size==2&&size_mode==1);
+   assert(iq4_stock_jpeg_extended_size_get_02(&selected)&&selected==2);
+   assert(!iq4_stock_jpeg_extended_size_set_02(3)&&extension_size==2);
+   pending=1;assert(!iq4_stock_jpeg_extended_size_set_02(1)&&extension_size==2);
+   assert(!pending_clears&&!render_begin_calls&&!ordinary_encodes);
+  }else{
+   assert(iq4_stock_jpeg_extended_size_get_02(&selected)&&selected==2);
+   const bool thumbnail=is("native24_thumbnail"),source=source24_case();
+   const bool wrong=is("native24_wrong_size"),encode_fail=is("native24_encode_fail");
+   const bool write_fail=is("native24_write_fail")||is("native24_only_write_fail");
+   if(thumbnail)cleanup_done=1; /* Rejected before native ownership is acquired. */
+   pending=1;const int result=thumbnail?iq4_stock_jpeg_thumbnail_01(task,1):iq4_stock_jpeg_4k_01(task,1);
+   assert(iq4_stock_jpeg_last_failure_mode_80(&stage,&detail,&failure_mode));
+   uint32_t legacy_stage=99,legacy_detail=99;
+   assert(iq4_stock_jpeg_last_failure_55(&legacy_stage,&legacy_detail)&&legacy_stage==stage&&legacy_detail==detail);
+   if(source||thumbnail){
+    assert(result!=0&&stage==IQ4_JPEG_FAILURE_8K_SOURCE55&&failure_mode==2);
+    assert(detail==(thumbnail?IQ4_JPEG8K_DETAIL_INTERFACE80:IQ4_JPEG8K_DETAIL_METADATA80));
+    assert(render_begin_calls==(thumbnail?0u:1u)&&!render_end_calls&&!timing_active);
+    assert(!ordinary_encodes&&!ordinary_publishes&&!derived_encodes&&!derived_publishes&&!begin_calls&&!end_calls);
+    assert(!ended_ok&&receipt_retired==1&&!receipt_active&&pending_clears==1&&!pending);
+    /* The error describes the captured policy even after the idle menu
+     * changes. The thumbnail rejection happens before renderer begin. */
+    assert(iq4_stock_jpeg_extended_size_set_02(0)&&extension_size==0);
+    assert(iq4_stock_jpeg_last_failure_mode_80(&stage,&detail,&failure_mode)&&failure_mode==2);
+   }else{
+    const bool failed=wrong||encode_fail||write_fail;
+    const unsigned writes=wrong||encode_fail?0u:is("native24_archive")?2u:1u;
+    assert(result==(failed?5:0)&&render_begin_calls==1&&render_end_calls==1&&!timing_active);
+    assert(ordinary_encodes==(wrong?0u:1u)&&ordinary_publishes==writes);
+    assert(begin_calls==(wrong?0u:1u)&&end_calls==(wrong?0u:1u));
+    assert(rgb_calls==(wrong||encode_fail?0u:1u)&&derived_encodes==(wrong||encode_fail?0u:1u));
+    assert(derived_publishes==(failed?0u:writes));
+    assert(reported_mask==(failed?0u:is("native24_archive")?6u:2u));
+    assert(receipt_retired==1&&!receipt_active&&ended_ok==!failed);
+    assert(pending_clears==(failed?1u:0u));
+    assert(timing_ns[IQ4_JPEG8K_ENCODE80]==(wrong?0u:100u)&&timing_ns[IQ4_JPEG8K_WRITE80]==300u*writes);
+    assert(timing_add_calls==(wrong?0u:1u+writes));
+    assert(!end_calls||end_ok==!failed);
+    assert(!end_calls||encoded_at_end==(encode_fail?0u:1u));
+    assert(!end_calls||published_at_end==!failed);
+    if(wrong)assert(stage==IQ4_JPEG_FAILURE_8K_RENDER55&&failure_mode==2);
+    else if(write_fail)assert(stage==IQ4_JPEG_FAILURE_CARD55&&failure_mode==0);
+    else assert(stage==0&&detail==0&&failure_mode==0);
+    assert(extension_size==2); /* Active job refused a conflicting setting. */
+   }
+   assert(cleanup_done&&iq4_stock_jpeg_bound_01()&&requests==releases);
+   assert(!get(power[0]+0x17c,4)&&!get(power[1]+0x17c,4));
+  }
+  printf("PASS %s: native 5660x4245 input, independent owned 3840x2880 composite, receipt/mode/timing cleanup\n",scenario);
+  for(auto r:ranges)free((void*)r.a);return 0;
+ }
  if(timing_case()){
   const bool encode_fail=is("timing_8k_encode_fail")||is("timing_8k_encode_throw");
   const bool write_fail=is("timing_8k_write_fail")||is("timing_8k_write_throw");

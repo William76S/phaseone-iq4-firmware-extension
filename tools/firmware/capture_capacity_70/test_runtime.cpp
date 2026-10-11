@@ -56,15 +56,21 @@ int main(int argc,char**argv){
  output=0;assert(run()==native);output=1;
  iq4_capacity_observe_jpeg_70(8u<<20);uint32_t adapted=run();assert(adapted>conservative);
  iq4_capacity_observe_jpeg_70(4u<<20);assert(run()==adapted);
- /* An 8K selection starts with its own ceiling, then keeps its own observed
-  * maximum. A failed getter must never contaminate either size bucket. */
+ /* Every extended size has its own observed maximum. Unknown and racing
+  * getter snapshots must not contaminate another mode's bucket. */
  size_choice=1;assert(run()==conservative);
  iq4_capacity_observe_jpeg_70(32u<<20);uint32_t eight_k=run();assert(eight_k>conservative&&eight_k<adapted);
  size_choice=0;assert(run()==adapted);
  size_unavailable=1;assert(run()==conservative);iq4_capacity_observe_jpeg_70(90u<<20);
  size_unavailable=0;assert(run()==adapted);size_choice=1;assert(run()==eight_k);size_choice=0;
  size_flip=1;assert(run()==native);size_flip=0;
- size_choice=2;assert(run()==conservative);iq4_capacity_observe_jpeg_70(90u<<20);size_choice=0;assert(run()==adapted);
+ size_choice=2;assert(run()==conservative);
+ iq4_capacity_observe_jpeg_70(16u<<20);uint32_t twenty_four=run();
+ assert(twenty_four>eight_k&&twenty_four<adapted);
+ iq4_capacity_observe_jpeg_70(8u<<20);assert(run()==twenty_four);
+ size_choice=1;assert(run()==eight_k);size_choice=0;assert(run()==adapted);
+ size_choice=3;assert(run()==conservative);iq4_capacity_observe_jpeg_70(90u<<20);
+ size_choice=2;assert(run()==twenty_four);size_choice=0;assert(run()==adapted);
  de_enabled=de_save=1;uint32_t paired=run();assert(paired<adapted);de_enabled=de_save=0;
  de_busy=1;assert(run()==paired);de_busy=0;
  native=0;assert(!run());native=1000;
@@ -74,5 +80,5 @@ int main(int argc,char**argv){
  throw_call=1;assert(run()==native);throw_call=0;
  read_failed=1;assert(run()==native);read_failed=0;
  free_reads=0;iq4_capacity_ui_refresh_70();assert(refreshes==1);uint32_t refreshed;memcpy(&refreshed,info+0xec,4);assert(refreshed==adapted);
- puts("PASS actual capacity runtime: independent 4K/8K observed budgets, unknown-size ceiling, rejected racing snapshots, original getter once, RAW staging and immediate widget refresh");return 0;
+ puts("PASS actual capacity runtime: independent 4K/8K/24MP observed budgets, unknown-size ceiling, rejected racing snapshots, original getter once, RAW staging and immediate widget refresh");return 0;
 }

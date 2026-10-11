@@ -1,0 +1,134 @@
+{
+  "schema": "iq4_native_24mp_acceptance_scope_v1",
+  "release": {
+    "schema": "iq4_clean_source_release_v1",
+    "project_version": "7.0.9",
+    "revision": "jpeg-24mp-native",
+    "app_version": "7.00.9",
+    "system_version": "9.00.9",
+    "date": "2026-10-12",
+    "User_bytes": 14326552,
+    "User_sha256": "3bcf2191b09a81b4320a4d6b5028a5edfc5bdb72b9837fea94736edbd01b33ec",
+    "FWP_bytes": 14327620,
+    "FWP_sha256": "369bb5be8935c3efcff6363b5e84c173ec2392898a15da1bda67660fcfdb5954",
+    "compiled_objects": 170,
+    "hardware_acceptance": false
+  },
+  "date": "2026-10-12",
+  "levels": [
+    "static",
+    "host",
+    "source_build"
+  ],
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "records": [
+    {
+      "path": "docs/verification_7.0.9/FINAL_VERIFICATION.json",
+      "bytes": 51000,
+      "sha256": "5c73d9688923d73c62e23e5bb1956f001ba57accfc12b1b5fed05cd023abb9b2"
+    },
+    {
+      "path": "docs/verification_7.0.9/BUILD_TOOL_TESTS.json",
+      "bytes": 2265,
+      "sha256": "967e094c163700a1610d8cceaa2fd66d95ff8c52acec52829b8fdec3406e080f"
+    },
+    {
+      "path": "docs/verification_7.0.9/NATIVE_24MP_CHECKS.json",
+      "bytes": 14087,
+      "sha256": "e1bf0e5e0d596d2bf67e471e3af0847f5df11f8abcbb2d585dc0b4f39fe29058"
+    },
+    {
+      "path": "docs/verification_7.0.9/NATIVE_8K_CHECKS.json",
+      "bytes": 1059,
+      "sha256": "8d5066b0b552f67268c0abacec7dd9651914346f0545f8527aaff2ac6db527c5"
+    },
+    {
+      "path": "docs/verification_7.0.9/NATIVE_8K_RESOURCES.json",
+      "bytes": 291589,
+      "sha256": "86b64c5192fc4895e693559afe5c4deaf2684325be46594aef38b2797b5f215b"
+    },
+    {
+      "path": "docs/verification_7.0.9/PROFILE_ABI.json",
+      "bytes": 10649,
+      "sha256": "c8f821d2b210b499fb6a232793639f16b7ea755a8ebe10f24f656244c7b6227d"
+    },
+    {
+      "path": "docs/verification_7.0.9/PROFILE_ABI_BUILD.json",
+      "bytes": 1874,
+      "sha256": "e3cb20b1a5d8e595c8b72fe02752c17f77b34861adb779d95512178826fa340d"
+    },
+    {
+      "path": "docs/verification_7.0.9/SOURCE_LOCK.json",
+      "bytes": 38464,
+      "sha256": "56e87d8b29e6f0da1748993e84adcedc958b458debbad5397a252ce76c810d52"
+    },
+    {
+      "path": "docs/verification_7.0.9/CURRENT_HOST_TESTS.json",
+      "bytes": 82937,
+      "sha256": "2273968c446d81bc5881da8ac6aab953f435fad1951f8586703b67e6cd88ebd3"
+    },
+    {
+      "path": "analysis/firmware/jpeg_24_native_81/inspect_native.py",
+      "bytes": 10421,
+      "sha256": "038dbd811bd811b17922bef70d7051ea57398538b973986db79472ca696bce46"
+    },
+    {
+      "path": "analysis/firmware/jpeg_24_native_81/NATIVE_SEMANTICS.json",
+      "bytes": 14087,
+      "sha256": "e1bf0e5e0d596d2bf67e471e3af0847f5df11f8abcbb2d585dc0b4f39fe29058"
+    }
+  ],
+  "artifact": {
+    "path": "deploy/iq4_7.0.9/IQ4_7.0.9.fwp",
+    "bytes": 14327620,
+    "sha256": "369bb5be8935c3efcff6363b5e84c173ec2392898a15da1bda67660fcfdb5954"
+  },
+  "mode": {
+    "choice": 2,
+    "long_edge": 5660,
+    "native_scale_max": 0.5,
+    "minimum_source_long_edge": 11320,
+    "full_raw_14204x10652_target": [
+      5660,
+      4245
+    ],
+    "render_requests": 1,
+    "native_completion_rect_151mp": [
+      14204,
+      10653
+    ],
+    "queued_rect_151mp": [
+      14204,
+      10652
+    ],
+    "RAW_retained_on_failure": true
+  },
+  "verified": {
+    "production_and_test_source_hashes_current": true,
+    "two_complete_output_builds_byte_identical": true,
+    "compiled_objects": 170,
+    "hooks": 86,
+    "build_checks_per_build": 7,
+    "formal_host_groups": 23,
+    "build_tool_tests": 57,
+    "native_low_scale_instruction_checks": 61,
+    "native_low_scale_windows": 15,
+    "native_low_scale_window_bytes": 1704
+  },
+  "pending_device_checks": [
+    "Native RAW renderer returns correct 24MP RGB pixels",
+    "Real geometry, color and all rotations",
+    "Timing and source branch behavior",
+    "Continuous saves and normal shutdown",
+    "JPEG Only retains RAW after any required publication failure",
+    "XQD/SD routing, replay/reboot and Black Ref regression"
+  ],
+  "limits": [
+    "Host substitutes do not run the native RAW processing algorithm",
+    "Memory budget is conservative preflight, not measured hardware peak",
+    "Separate 8K sixteen-ROI path is retained",
+    "Sensor+ and historical file-only RAW sources are not supported by this new mode",
+    "No independent boot-failure recovery test"
+  ]
+}

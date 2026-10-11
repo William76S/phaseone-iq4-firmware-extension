@@ -46,7 +46,7 @@ unsigned refs,raw_refs=1,mono_refs=1,node_refs=1,allocs,frees,alloc_fail;
 unsigned native_waits,publishes,foreign_publishes,zero_views,render_calls;
 unsigned delegate_borrow,delegate_dispatch,delegate_load,delegate_scale,delegate_submit,delegate_get,delegate_render,delegate_wait;
 bool render_fail,timeout_mode,throw_consumer,foreign_consumer,tail_done,pins_ok=true;
-bool wrong_rectangle,wrong_raw,wrong_settings,low_capacity;
+bool wrong_rectangle,wrong_raw,wrong_settings,low_capacity,wrong_scale,unexpected_aux,wrong_completion;
 unsigned workspace_fail_tile,workspace_logs;
 bool foreign_workspace_error;
 uint32_t logged_kind,logged_line;
@@ -107,6 +107,7 @@ static void reset(){
     native_waits=publishes=foreign_publishes=zero_views=render_calls=0;
     delegate_borrow=delegate_dispatch=delegate_load=delegate_scale=delegate_submit=delegate_get=delegate_render=delegate_wait=0;
     render_fail=timeout_mode=throw_consumer=foreign_consumer=wrong_rectangle=wrong_raw=wrong_settings=low_capacity=concurrent_publish=invalid_view=invalid_region=short_view=false;
+    wrong_scale=unexpected_aux=wrong_completion=false;
     workspace_fail_tile=workspace_logs=0;foreign_workspace_error=false;
     logged_kind=logged_line=0;logged_source=logged_message=0;
     native_rgb_copies=native_gray_copies=native_padded_rows=native_origins=0;
@@ -208,7 +209,7 @@ static void transform_ctor(void *p,void *matrix,uintptr_t settings){
 static void transform_roi(void *transform,uintptr_t output,uintptr_t input){
     uintptr_t settings;memcpy(&settings,(char*)transform+0x120,8);
     float dims[3],scale;memcpy(dims,(void*)(settings+4),12);memcpy(&scale,(void*)settings,4);
-    assert(dims[2]==0.0f&&scale==1.0f); /* Private tiles use native identity. */
+    assert(dims[2]==0.0f&&(scale==1.0f||scale==.15625f)); /* Identity RAW ROI; scale belongs to the graph. */
     int32_t public_rect[4];memcpy(public_rect,(void*)input,16);
     const double ly=public_rect[0]+.5,lx=public_rect[1]+.5;
     const double uy=ly+public_rect[3],ux=lx+public_rect[2];
@@ -270,11 +271,12 @@ static void write_native_plane(uintptr_t out,unsigned channels,unsigned tile_num
     }
     memcpy((void*)out,&v,sizeof v);
 }
-static void native_copy_planes(const Request &r,uintptr_t rgba,uintptr_t gray){
+static void native_copy_planes(Request &r,uintptr_t rgba,uintptr_t gray){
     const NativeView color=read_view(rgba),mono_view=read_view(gray);
     if(!color.width||!color.height||!mono_view.width||!mono_view.height){
         ((RGB*)get<uintptr_t>(r,0x48))->width=0;
-        ((RGB*)get<uintptr_t>(r,0x50))->width=0;return;
+        ((RGB*)get<uintptr_t>(r,0x50))->width=0;
+        set(r,0x18,0u);set(r,0x1c,0u);return;
     }
     assert(color.format==5&&mono_view.format==12);
     RGB &target=*(RGB*)get<uintptr_t>(r,0x48),&mono_target=*(RGB*)get<uintptr_t>(r,0x50);
@@ -305,6 +307,10 @@ static void native_copy_planes(const Request &r,uintptr_t rgba,uintptr_t gray){
     allocation_guards();++native_rgb_copies;++native_gray_copies;
     native_padded_rows+=height+gray_height;
     native_origins|=1u<<((source_x?1u:0u)|(source_y?2u:0u));
+    /* Stock completion describes packed output divided by scale. In the
+     * nonintegral fixture this is 32x25, although queued RAW ROI is 32x24. */
+    const float scale=get<float>(r,0x20);
+    set(r,0x18,(uint32_t)((float)width/scale));set(r,0x1c,(uint32_t)((float)height/scale));
 }
 static void profile_cache(uintptr_t a0,uint32_t a1,uintptr_t a2,uintptr_t a3,uintptr_t a4,uintptr_t a5){
     assert(a0==1&&a1==2&&a2==3&&a3==4&&a4==5&&a5==6);profile_clock_ns.fetch_add(300);
@@ -333,6 +339,12 @@ static int pixels(uintptr_t,uintptr_t,uintptr_t rgba,uintptr_t gray,uintptr_t se
     ++delegate_render;++render_calls;
     if(foreign_consumer)return 7;
     assert(consumer_source_ready&&raw_refs>=3&&mono_refs>=3);
+    if(iq4_jpeg8k_mode_80()==2){
+        assert(get<float>(queued,0x20)==.15625f);
+        assert(get<uint32_t>(queued,0x10)==0&&get<uint32_t>(queued,0x14)==0);
+        assert(get<uint32_t>(queued,0x18)==source_w&&get<uint32_t>(queued,0x1c)==source_h);
+        assert(get<uint32_t>(queued,0x68)==5&&get<uint32_t>(queued,0x6c)==4);
+    }
     if(render_fail||*(uint8_t*)abort)return 0;
     measure_native_ports();
     uint32_t y,x;memcpy(&y,(void*)(settings+0x10),4);memcpy(&x,(void*)(settings+0x14),4);
@@ -378,16 +390,20 @@ static void consumer(uintptr_t){
          * which leases the real native exception landing releases. */
         ConsumerCacheScope source(r);
         alignas(16) unsigned char settings[0x2d0]={},rgba[0x58]={},gray[0x58]={};
-        poke(settings,0,1.0f);poke(settings,4,(float)source_w);poke(settings,8,(float)source_h);poke(settings,0xc,0.0f);
+        const float scale=get<float>(r,0x20);
+        poke(settings,0,wrong_scale?scale+.01f:scale);poke(settings,4,(float)source_w);poke(settings,8,(float)source_h);poke(settings,0xc,0.0f);
         /* Native 7b7b58..64 and 7b7dc0..7e04 convert request X,Y to Settings Y,X. */
         poke(settings,0x10,get<uint32_t>(r,0x14));poke(settings,0x14,get<uint32_t>(r,0x10));
-        poke(settings,0x18,get<uint32_t>(r,0x18)+5);poke(settings,0x1c,get<uint32_t>(r,0x1c)+5);
-        if(wrong_settings)poke(settings,0x18,get<uint32_t>(r,0x18)+6);
+        const uint32_t extra=6*(uint32_t)(1.0f/scale)-1;
+        poke(settings,0x18,get<uint32_t>(r,0x18)+extra);poke(settings,0x1c,get<uint32_t>(r,0x1c)+extra);
+        if(wrong_settings)poke(settings,0x18,get<uint32_t>(r,0x18)+extra+1);
+        if(unexpected_aux)poke(settings,0x30,1u);
         /* Poison uninitialized derived fields: the wrapper must compute them. */
         memset(settings+0x2b8,0xa5,16);
         iq4_jpeg8k_pixels_80(renderer,0,(uintptr_t)rgba,(uintptr_t)gray,(uintptr_t)settings,0,get<uintptr_t>(r,0x60));
         if(throw_consumer)throw 123;
         native_copy_planes(r,(uintptr_t)rgba,(uintptr_t)gray);
+        if(wrong_completion)set(r,0x1c,get<uint32_t>(r,0x1c)+1);
         set(r,0,(uint8_t)!*(uint8_t*)get<uintptr_t>(r,0x60));
         iq4_jpeg8k_publish_80(queue+0x1e0,(uintptr_t)&r);
     }catch(...){tail_done=true;throw;}
@@ -424,7 +440,7 @@ static void load(uintptr_t,int32_t index,uintptr_t rgb,uint32_t cap,uintptr_t gr
     set(r,0x40,!wrong_raw&&has_cache?(uintptr_t)raw:0);
     set(r,0x48,rgb);set(r,0x50,gray);set(r,0x58,(uintptr_t)node);set(r,0x60,queue+0x789);
     set(r,0x68,8u);set(r,0x6c,6u);if(wrong_rectangle)set(r,0x10,1u);
-    float a=.5f,b=.01f,c=.49f;assert(*iq4_jpeg8k_scale_80(&a,&b,&c)==1.0f);
+    float a=.5f,b=.01f,c=.49f;assert(*iq4_jpeg8k_scale_80(&a,&b,&c)==(iq4_jpeg8k_mode_80()==2?.15625f:1.0f));
     const Request original=r;
     iq4_jpeg8k_submit_80(queue+8,(uintptr_t)&r);
     assert(!memcmp(&r,&original,sizeof r));
@@ -461,6 +477,23 @@ static int codec_invoke(int overflow,uintptr_t output,uint64_t capacity=10485760
 static uint32_t run(){assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==0);
     stored_output=iq4_jpeg8k_borrow_80(ifm);assert(stored_output);
     iq4_jpeg8k_dispatch_80(ifm+0xb58,42);release_ifm(ifm);return iq4_jpeg8k_end_80(0);}
+static uint32_t run_small(){assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==0);
+    stored_output=iq4_jpeg8k_borrow_80(ifm);assert(stored_output);
+    iq4_jpeg8k_dispatch_80(ifm+0xb58,42);release_ifm(ifm);return iq4_jpeg8k_end_80(0);}
+static void check_small_pixels(unsigned degrees){
+    RGB *o=(RGB*)stored_output;const uint32_t ow=5,oh=4;
+    assert(native_rgb_copies==1&&native_gray_copies==1&&render_calls==1&&publishes==1);
+    allocation_guards();
+    assert(o->width==((degrees==90||degrees==270)?oh:ow));
+    assert(o->height==((degrees==90||degrees==270)?ow:oh));
+    for(uint32_t y=0;y<oh;++y)for(uint32_t x=0;x<ow;++x){
+        uint32_t dx=x,dy=y;if(degrees==90){dx=oh-1-y;dy=x;}
+        if(degrees==180){dx=ow-1-x;dy=oh-1-y;}if(degrees==270){dx=y;dy=ow-1-x;}
+        const uint8_t *p=(uint8_t*)o->pixels+(size_t)dy*o->stride+dx*3;
+        /* Native fixture already emits scaled pixels; the extension may only orient/copy. */
+        assert(p[0]==x&&p[1]==y&&p[2]==x+y*3);
+    }
+}
 static void check_pixels(unsigned degrees){
     RGB *o=(RGB*)stored_output;const uint32_t ow=8,oh=6;
     assert(native_rgb_copies==16&&native_gray_copies==16&&native_padded_rows==192&&native_origins==15);
@@ -600,6 +633,54 @@ int main(){
     assert(iq4_jpeg8k_shape_80(14204,10652,7680,&w,&h)&&w==7680&&h==5760);
     assert(!iq4_jpeg8k_shape_80(7102,5326,7680,&w,&h));
     assert(iq4_jpeg8k_shape_80(10652,14204,7680,&w,&h)&&w==5760&&h==7680);
+    float native_scale;
+    assert(iq4_jpeg24_shape_81(14204,10652,5660,&w,&h,&native_scale)&&w==5660&&h==4245);
+    assert(native_scale>0.398f&&native_scale<0.399f&&native_scale<=.5f);
+    assert(iq4_jpeg24_shape_81(10652,14204,5660,&w,&h,&native_scale)&&w==4245&&h==5660);
+    assert(iq4_jpeg24_shape_81(11320,8490,5660,&w,&h,&native_scale)&&w==5660&&h==4245&&native_scale==.5f);
+    assert(!iq4_jpeg24_shape_81(7102,5326,5660,&w,&h,&native_scale));
+    assert(!iq4_jpeg24_shape_81(11319,8488,5660,&w,&h,&native_scale));
+    assert(!iq4_jpeg24_shape_81(14204,10652,5660,&w,&h,nullptr));
+    assert(!iq4_jpeg24_shape_81(0,10652,5660,&w,&h,&native_scale));
+    /* Exercise the new whole-frame small-scale branch separately from all
+     * sixteen identity-scale 8K tiles below. No host port implements stock
+     * debayer; these tests verify request/output ABI, ownership and cleanup. */
+    for(int32_t degrees:{0,90,180,270,-90}){
+        reset();poke(node,0x70,degrees);
+        assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==0);
+        stored_output=iq4_jpeg8k_borrow_80(ifm);assert(stored_output);
+        iq4_jpeg8k_dispatch_80(ifm+0xb58,42);
+        assert(!iq4_jpeg8k_failure_80()&&!iq4_jpeg8k_detail_80());
+        check_small_pixels(degrees==-90?270u:(unsigned)degrees);
+        assert(consumer_caches==1&&!consumer_files&&producer_loaders==1&&producer_unlocks==1&&producer_closes==1);
+        assert(reader_calls==6&&!package_view_reads);
+        iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_ENCODE80,1000);
+        iq4_jpeg8k_timing_add_80(IQ4_JPEG8K_WRITE80,2000);
+        release_ifm(ifm);assert(iq4_jpeg8k_end_80(0)==0);
+        assert(iq4_jpeg8k_timing_80(&timings)&&timings.mode==2&&timings.valid&&timings.tiles==1);
+        assert(timings.decode_calls==1&&timings.process_calls==1&&timings.encode_ns==1000&&timings.write_ns==2000);
+        assert(allocs==frees&&raw_refs==1&&mono_refs==1&&node_refs==1);
+    }
+    reset();wrong_scale=true;assert(run_small()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&render_calls==0);
+    reset();wrong_settings=true;assert(run_small()==9&&render_calls==0);
+    reset();unexpected_aux=true;assert(run_small()==10&&render_calls==0&&zero_views==2);
+    reset();low_capacity=true;assert(run_small()==10&&render_calls==0&&zero_views==2);
+    const uint64_t small_budget=UINT64_C(1536)+UINT64_C(133)*132*20+UINT64_C(67108864);
+    reset();workspace_capacity=small_budget;assert(run_small()==0&&render_calls==1);
+    reset();workspace_capacity=small_budget-1;assert(run_small()==10&&render_calls==0);
+    reset();workspace_fail_tile=1;assert(run_small()==10&&render_calls==1&&publishes==1&&!rendered_ok);
+    assert(!native_rgb_copies&&!native_gray_copies&&allocs==frees&&raw_refs==1&&mono_refs==1&&node_refs==1);
+    reset();invalid_view=true;assert(run_small()==11&&render_calls==1&&!native_rgb_copies);
+    reset();missing_reader=true;assert(run_small()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_METADATA80&&render_calls==0);
+    reset();wrong_completion=true;assert(run_small()==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_REQUEST80&&render_calls==1&&publishes==1&&!rendered_ok);
+    assert(allocs==frees&&raw_refs==1&&mono_refs==1&&node_refs==1);
+    reset();profile_clock_bad=true;assert(run_small()==0&&publishes==1);
+    assert(iq4_jpeg8k_timing_80(&timings)&&timings.mode==2&&timings.clock_error&&timings.tiles==1&&!timings.total_ns);
+    reset();timeout_mode=true;assert(run_small()==11&&publishes==0&&producer_loaders==1);
+    assert(allocs-frees==2&&raw_refs==2&&mono_refs==2&&node_refs==2);
+    consume_now();assert(!publishes&&allocs==frees&&raw_refs==1&&mono_refs==1&&node_refs==1);
+    reset();poke(node,0x38,6u);poke(node,0x3c,4u);
+    assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_SIZE80&&!allocs);
     for(int32_t degrees: {0,90,180,270,-90}){
         reset();poke(node,0x70,degrees);assert(iq4_jpeg8k_begin_80(0x70000000,ifm,42,(uintptr_t)node)==0);
         stored_output=iq4_jpeg8k_borrow_80(ifm);iq4_jpeg8k_dispatch_80(ifm+0xb58,42);
@@ -607,7 +688,7 @@ int main(){
         assert(full_rect_calls==17&&rect_destructors==2);check_pixels(degrees==-90?270u:(unsigned)degrees);
         assert(consumer_caches==16&&!consumer_files&&producer_loaders==16&&producer_unlocks==16&&producer_closes==16);
         assert(iq4_jpeg8k_timing_80(&timings)&&timings.active&&!timings.valid&&!timings.clock_error);
-        assert(timings.tiles==16&&timings.decode_calls==16&&timings.process_calls==16);
+        assert(timings.mode==1&&timings.tiles==16&&timings.decode_calls==16&&timings.process_calls==16);
         assert(timings.decode_ns&&timings.process_ns&&timings.cache_ns&&timings.assemble_ns);
         assert(timings.render_ns>=timings.decode_ns+timings.process_ns+timings.cache_ns);
         const uint64_t render_duration=timings.render_ns,decode_duration=timings.decode_ns;
@@ -785,5 +866,5 @@ int main(){
     assert(iq4_jpeg8k_normalize_pins_80(0x8e1940,&original,4));original^=1;
     assert(!iq4_jpeg8k_normalize_pins_80(0x8e1940,&original,4));
     assert(!iq4_jpeg8k_normalize_pins_80(0x8e1941,&original,3));
-    puts("jpeg8k render: BOTH/cache source, producer loader preservation, independent cache leases, missing slot/package/blob, stock photo ID/rectangle, Request XY to Settings YX, half-pixel/clamp, conservative reader budget, padded asymmetric RGBA/gray planes to packed tiles, sixteen even RAW tiles/all rotations, workspace log rejects false-success/stale pixels, canaries/edge bounds, synthetic unwind, late result, fence, foreign4K sources/logging PASS");
+    puts("jpeg render: native small-scale whole-frame request/all rotations/nonintegral result ROI/failure fence, sixteen 8K tiles, exact source cache leases, native geometry, reader budgets, padded RGBA/gray to packed RGB, OOM/invalid view/timeout cleanup, foreign4K passthrough PASS");
 }

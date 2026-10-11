@@ -10,6 +10,7 @@ extern "C" {
  * `node` below is catalog slot+20. The original UI path installs the capture
  * node there; acquire verifies this relation, never matches a name alone. */
 struct Iq4NewRawPolicy55 {
+ /* Size choice: 0=stock 4K, 1=8K, 2=native low-scale 24MP trial. */
  uint32_t format,size,sd_mode,jpeg_mask,raw_mask,generation;
 };
 struct Iq4NewRawTicket55 { uint64_t serial; };

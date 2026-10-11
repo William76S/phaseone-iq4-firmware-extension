@@ -12,6 +12,9 @@ enum Iq4JpegFailure55 {IQ4_JPEG_FAILURE_NONE55=0,IQ4_JPEG_FAILURE_HALF_BIND55=1,
 /* Last operation's first finite job failure or explicit rejected Archive choice, independent of backend HOLD. A normal
  * successful new job supplies 0/0; no success is inferred from UI selection. */
 int iq4_stock_jpeg_last_failure_55(uint32_t *stage,uint32_t *detail);
+/* One atomic snapshot, including the failed job's frozen extended choice.
+ * Mode is 1=8K/2=24MP for the big-image stages, otherwise zero. */
+int iq4_stock_jpeg_last_failure_mode_80(uint32_t *stage,uint32_t *detail,uint32_t *mode);
 uintptr_t iq4_stock_jpeg_pending_clear_guard_55(uintptr_t catalog,uint32_t index,uint32_t mask);
 #ifdef __cplusplus
 }

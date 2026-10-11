@@ -17,7 +17,7 @@
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
 
-当前修复候选是 **7.0.7**，P1Linux/IQ为7.00.7、System为9.00.7、日期2026-10-11；两次完整源码构建各170对象/83 hooks、全部7项构建检查及正式23组主机回归通过，准确包身份见[发布说明](RELEASE_7.0.7.md)，没有本版实机图像验收。7.0.6原始JPEG已证明能保存7680×5760文件，但大面积黑区不属于成功图像。当前候选用16个RAW ROI、保守工作区预算和准确OOM日志拦截避免把未更新缓存当成成功，并修正视图Y/X校验。此前精确RAW/mono缓存、包/blob及非零长度的来源契约保留，只清空私有loader而保留producer清理；历史file-only未接通。先读[模块契约](../tools/firmware/jpeg_8k_80/README.md)，不能把非空slot、主机PASS或JPEG尺寸正确当作原厂像素已正确。
+当前候选 **7.0.9**，P1Linux/IQ7.00.9、System9.00.9、日期2026-10-12；170对象/86hooks双构建、23正式主机组与57工具测试通过，尚无本版设备验收。新增24MP用一次完整RAW ROI的原厂小倍率图，151MP目标5660×4245；4K与16ROI的8K保留。新来源、矩形、独立缓冲与完成契约见[模块](../tools/firmware/jpeg_8k_80/README.md)和[发布说明](RELEASE_7.0.9.md)。源长边≥11320才进入24MP，Sensor+拒绝，历史IIQ文件loader仍不支持。主机PASS或JPEG尺寸正确不证明实际像素与速度。
 
 先用只读导航缩小阅读范围，它不需要原厂包或编译器：
 
@@ -29,7 +29,7 @@ python3 tools/repro/navigate.py --feature output-policy --json
 
 工具从当前 recipes、连接 spec 和正式测试清单生成对象、hook 和测试映射；不会执行显示的命令。共享缓冲/线程/卡资源见 [生命周期图](RESOURCE_LIFECYCLES.md)，开发完成后的冻结、默认复建和交付见 [发布工作流](RELEASE_WORKFLOW.md)。
 
-需要追查失败路线时再读 [研究历史](RESEARCH_HISTORY.md)；其中的 50%、Sensor+、24MP JPEG 和 1080p 试验是历史结论，不是等待自动部署的功能清单。
+需要追查失败路线时再读 [研究历史](RESEARCH_HISTORY.md)；其中早期50%、Sensor+、24MP与1080p试验是历史结论；7.0.9的新24MP小倍率分支另有独立证据，不自动复活旧实验。
 
 ## 第一次运行：先得到可信基线
 

@@ -9,18 +9,18 @@
 #include "../jpeg_8k_80/render.h"
 #include <string.h>
 extern uint32_t iq4_extensions_installation_stage_02(void);
-enum { SIZE_CHOICES=2 };
+enum { SIZE_CHOICES=3 };
 enum { TIMING_TOTAL,TIMING_RENDER,TIMING_DECODE,TIMING_CACHE,TIMING_PROCESS,
        TIMING_ASSEMBLE,TIMING_ENCODE,TIMING_WRITE,TIMING_TILES,TIMING_SCOPE,
-       TIMING_STATUS,TIMING_ITEMS };
+       TIMING_SIZE,TIMING_STATUS,TIMING_ITEMS };
 static void *size_menu,*size_items[SIZE_CHOICES],*quality_item,*status_item,*saved_original;
 static void *timing_menu,*timing_items[TIMING_ITEMS];
 static uintptr_t saved_parent,queue,manager,menu_table[24],item_table[22];
 static unsigned building,held;
-static const char *const labels[SIZE_CHOICES]={"4K","8K"};
+static const char *const labels[SIZE_CHOICES]={"4K","8K","24MP"};
 static const char *const timing_labels[TIMING_ITEMS]={"Total","Render request",
     "RAW decode","RAW cache","RAW processing","Assembly","JPEG encoding",
-    "Card write","Tiles","Render includes","Status"};
+    "Card write","Tiles","Render includes","JPEG Size","Status"};
 
 static int rd(uintptr_t p,void *out,size_t n) {
     return p>=4096&&n&&n<=4096&&p<=UINTPTR_MAX-n&&
@@ -61,7 +61,7 @@ static unsigned timing_index(void *p) {
 }
 static const char *timing_state(const struct Iq4Jpeg8kTiming80 *t,int present) {
     if(present&&t->active)return "Measuring";
-    if(!present||!t->valid)return "Waiting for 8K shot";
+    if(!present||!t->valid)return "Waiting for 8K / 24MP shot";
     if(t->clock_error)return "Timing unavailable";
     return t->result?"Measurement failed":"Measured";
 }
@@ -76,7 +76,7 @@ static char *number_text(char *b,int32_t n,uint64_t value,int milliseconds) {
     forward[i]=0;return text(b,n,forward);
 }
 static char *menu_name(void *p,char *b,int32_t n) {
-    if(p==timing_menu)return text(b,n,"8K Timing");
+    if(p==timing_menu)return text(b,n,"JPEG Timing");
     return text(b,n,p==size_menu?"JPEG Size":"");
 }
 static char *menu_value(void *p,char *b,int32_t n) {
@@ -94,17 +94,18 @@ static char *item_name(void *p,char *b,int32_t n) {
     if(p&&p==status_item)return text(b,n,"JPEG Status");
     unsigned i=index_of(p);return text(b,n,i<SIZE_CHOICES?labels[i]:"");
 }
-static const char *source_failure(uint32_t detail) {
+static const char *source_failure(uint32_t detail,uint32_t mode) {
+    const int megapixels=mode==2;
     switch(detail){
-    case IQ4_JPEG8K_DETAIL_INTERFACE80:return "8K interface mismatch";
-    case IQ4_JPEG8K_DETAIL_SIZE80:return "8K source size unsupported";
-    case IQ4_JPEG8K_DETAIL_CACHE80:return "8K RAW cache unavailable";
-    case IQ4_JPEG8K_DETAIL_ORIENTATION80:return "8K orientation unsupported";
-    case IQ4_JPEG8K_DETAIL_METADATA80:return "8K source metadata mismatch";
-    case IQ4_JPEG8K_DETAIL_REQUEST80:return "8K render request mismatch";
-    case IQ4_JPEG8K_DETAIL_FILE_SOURCE80:return "8K file source unsupported";
-    case IQ4_JPEG8K_DETAIL_IDENTITY80:return "8K photo identity mismatch";
-    default:return "8K source unsupported";
+    case IQ4_JPEG8K_DETAIL_INTERFACE80:return megapixels?"24MP interface mismatch":"8K interface mismatch";
+    case IQ4_JPEG8K_DETAIL_SIZE80:return megapixels?"24MP source size unsupported":"8K source size unsupported";
+    case IQ4_JPEG8K_DETAIL_CACHE80:return megapixels?"24MP RAW cache unavailable":"8K RAW cache unavailable";
+    case IQ4_JPEG8K_DETAIL_ORIENTATION80:return megapixels?"24MP orientation unsupported":"8K orientation unsupported";
+    case IQ4_JPEG8K_DETAIL_METADATA80:return megapixels?"24MP source metadata mismatch":"8K source metadata mismatch";
+    case IQ4_JPEG8K_DETAIL_REQUEST80:return megapixels?"24MP render request mismatch":"8K render request mismatch";
+    case IQ4_JPEG8K_DETAIL_FILE_SOURCE80:return megapixels?"24MP file source unsupported":"8K file source unsupported";
+    case IQ4_JPEG8K_DETAIL_IDENTITY80:return megapixels?"24MP photo identity mismatch":"8K photo identity mismatch";
+    default:return megapixels?"24MP source unsupported":"8K source unsupported";
     }
 }
 static char *item_value(void *p,char *b,int32_t n) {
@@ -112,6 +113,8 @@ static char *item_value(void *p,char *b,int32_t n) {
     if(timing<TIMING_ITEMS){
         if(timing==TIMING_SCOPE)return text(b,n,"Decode + cache + processing");
         struct Iq4Jpeg8kTiming80 t={0};const int present=iq4_jpeg8k_timing_80(&t);
+        if(timing==TIMING_SIZE)return text(b,n,present&&(t.mode==1||t.mode==2)?
+            labels[t.mode]:present&&t.valid?"Unavailable":timing_state(&t,present));
         if(timing==TIMING_STATUS||!present||!t.valid||t.active||t.clock_error)
             return text(b,n,timing_state(&t,present));
         if(timing==TIMING_TILES)return number_text(b,n,t.tiles,0);
@@ -119,8 +122,8 @@ static char *item_value(void *p,char *b,int32_t n) {
             t.process_ns,t.assemble_ns,t.encode_ns,t.write_ns};
         return number_text(b,n,values[timing],1);
     }
-    if(p&&p==status_item){uint32_t stage,detail;
-        if(!iq4_stock_jpeg_last_failure_55(&stage,&detail))return text(b,n,"Unavailable");
+    if(p&&p==status_item){uint32_t stage,detail,mode;
+        if(!iq4_stock_jpeg_last_failure_mode_80(&stage,&detail,&mode))return text(b,n,"Unavailable");
         const char *message;
         switch(stage){
         case IQ4_JPEG_FAILURE_NONE55:message="Ready";break;
@@ -128,9 +131,9 @@ static char *item_value(void *p,char *b,int32_t n) {
         case IQ4_JPEG_FAILURE_HOLD55:message="Saving held";break;
         case IQ4_JPEG_FAILURE_PENDING55:message="Pending cleanup failed";break;
         case IQ4_JPEG_FAILURE_ARCHIVE55:message="Backup All active";break;
-        case IQ4_JPEG_FAILURE_8K_SOURCE55:message=source_failure(detail);break;
-        case IQ4_JPEG_FAILURE_8K_RESOURCE55:message="8K buffer unavailable";break;
-        case IQ4_JPEG_FAILURE_8K_RENDER55:message="8K render failed";break;
+        case IQ4_JPEG_FAILURE_8K_SOURCE55:message=mode==1||mode==2?source_failure(detail,mode):"JPEG source unsupported";break;
+        case IQ4_JPEG_FAILURE_8K_RESOURCE55:message=mode==2?"24MP buffer unavailable":mode==1?"8K buffer unavailable":"JPEG buffer unavailable";break;
+        case IQ4_JPEG_FAILURE_8K_RENDER55:message=mode==2?"24MP render failed":mode==1?"8K render failed":"JPEG render failed";break;
         default:message="JPEG failed";break;
         }
         return text(b,n,message);

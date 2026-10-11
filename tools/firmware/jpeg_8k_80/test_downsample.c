@@ -32,5 +32,38 @@ int main(void) {
     assert(!iq4_jpeg8k80_half_rgb_80(src,input,sw,sh,dst,n-1));
     assert(!iq4_jpeg8k80_half_rgb_80(src,input,sw,sh,src,n));
     free(src); free(dst); free(snapshot);
+    assert(iq4_jpeg8k80_fit4k_shape_80(5660,4245,&w,&h,&n));
+    assert(w==3840&&h==2880&&n==33177600);
+    assert(iq4_jpeg8k80_fit4k_shape_80(4245,5660,&w,&h,&n)&&w==2880&&h==3840);
+    assert(!iq4_jpeg8k80_fit4k_shape_80(3840,2880,&w,&h,&n));
+    assert(!iq4_jpeg8k80_fit4k_shape_80(7681,4245,&w,&h,&n));
+    assert(!iq4_jpeg8k80_fit4k_shape_80(5660,0,&w,&h,&n));
+    /* A one-column 5660-row ramp exercises exact output length, centre
+     * interpolation, source preservation and the final clamped edge. */
+    const uint32_t fh=5660;const size_t fb=(size_t)fh*3;
+    assert(iq4_jpeg8k80_fit4k_shape_80(1,fh,&w,&h,&n)&&w==1&&h==3840);
+    src=malloc(fb);snapshot=malloc(fb);dst=malloc(n+1);assert(src&&snapshot&&dst);
+    for(uint32_t y=0;y<fh;++y){src[y*3]=77;src[y*3+1]=(uint8_t)((uint64_t)y*255/(fh-1));src[y*3+2]=201;}
+    memcpy(snapshot,src,fb);dst[n]=0xa5;
+    assert(iq4_jpeg8k80_fit4k_rgb_80(src,fb,1,fh,dst,n));
+    for(uint32_t y=0;y<h;++y){
+        const double sy=(y+0.5)*fh/h-0.5;
+        const uint32_t y0=(uint32_t)sy,y1=y0+1<fh?y0+1:y0;
+        const double weight=sy-y0;
+        const int expected=(int)(src[y0*3+1]*(1-weight)+src[y1*3+1]*weight+0.5);
+        assert(dst[y*3]==77&&dst[y*3+2]==201);
+        assert(abs((int)dst[y*3+1]-expected)<=1);
+    }
+    assert(dst[1]==0&&dst[n-2]==255&&dst[n]==0xa5&&!memcmp(src,snapshot,fb));
+    assert(!iq4_jpeg8k80_fit4k_rgb_80(src,fb-1,1,fh,dst,n));
+    assert(!iq4_jpeg8k80_fit4k_rgb_80(src,fb,1,fh,dst,n-1));
+    assert(!iq4_jpeg8k80_fit4k_rgb_80(src,fb,1,fh,src,n));
+    /* Transpose the same ramp: horizontal and vertical interpolation must
+     * agree, while the 8K-specific half averaging tests above stay intact. */
+    unsigned char *horizontal=malloc(n+1);assert(horizontal);horizontal[n]=0x5a;
+    assert(iq4_jpeg8k80_fit4k_rgb_80(src,fb,fh,1,horizontal,n));
+    assert(!memcmp(horizontal,dst,n)&&horizontal[n]==0x5a);
+    free(horizontal);
+    free(src);free(snapshot);free(dst);
     return 0;
 }

@@ -10,6 +10,14 @@ extern "C" {
  * RAW/index/node identity must already belong to the current receipt. */
 uint32_t iq4_jpeg8k_begin_80(uintptr_t task, uintptr_t ifm,
                           uint32_t index, uintptr_t node);
+/* mode1 retains the 8K sixteen-ROI path. mode2 is an independent native
+ * small-scale full-frame request, nominal long edge5660 (~24MP on150MP).
+ * No mode silently falls back to a different image size or processing path. */
+uint32_t iq4_jpeg8k_begin_mode_80(uintptr_t task, uintptr_t ifm,
+                               uint32_t index, uintptr_t node,uint32_t mode);
+/* Latest admitted large-JPEG mode; retained after completion or source
+ * rejection. Initial0, 1=8K, 2=24MP; no getter modifies selection or jobs. */
+uint32_t iq4_jpeg8k_mode_80(void);
 /* Must run on the same owner after native 8e17c8 returns or throws.
  * Returns the recorded 8K failure, or the supplied native result.
  * A late writer may retain one bounded tile allocation until its exact
@@ -35,6 +43,7 @@ uint32_t iq4_jpeg8k_detail_80(void);
 struct Iq4Jpeg8kTiming80 {
     uint64_t serial,total_ns,render_ns,decode_ns,process_ns,assemble_ns,encode_ns,write_ns,cache_ns;
     uint32_t tiles,decode_calls,process_calls,active,valid,clock_error,result;
+    uint32_t mode;
 };
 int iq4_jpeg8k_timing_80(struct Iq4Jpeg8kTiming80 *out);
 uint64_t iq4_jpeg8k_clock_80(void);

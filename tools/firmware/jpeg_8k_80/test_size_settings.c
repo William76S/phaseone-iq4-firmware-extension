@@ -64,6 +64,16 @@ static void checksum(unsigned char b[20]){
 int main(void){
     const char *cfg="iq4-jpeg8k80.cfg",*bak="iq4-jpeg8k80.cfg.bak";
     unsigned char before[20],other[20];char p[300],q[300];
+    /* Literal pre-choice2 v1 records, independent of the current encoder. */
+    static const unsigned char legacy[2][20]={
+        {0x49,0x51,0x34,0x4a,0x38,0x4b,0x38,0x30,1,0,0,0,0,0,0,0,0xe9,0x2e,0xae,0xb8},
+        {0x49,0x51,0x34,0x4a,0x38,0x4b,0x38,0x30,1,0,0,0,1,0,0,0,0xd8,0xef,0x81,0x68}
+    };
+    for(unsigned old_choice=0;old_choice<2;++old_choice){
+        begin();write_leaf(cfg,legacy[old_choice]);load(IQ4_JPEG8K80_SETTINGS_OK,old_choice);
+        assert(save(2)==IQ4_JPEG8K80_SETTINGS_OK);load(IQ4_JPEG8K80_SETTINGS_OK,2);
+        unchanged_leaf(bak,legacy[old_choice]);finish();
+    }
     begin();load(IQ4_JPEG8K80_SETTINGS_ABSENT,0);
     assert(iq4_jpeg8k80_settings_load_80(NULL)==IQ4_JPEG8K80_SETTINGS_INVALID);
     assert(save(0)==IQ4_JPEG8K80_SETTINGS_OK);read_leaf(cfg,before);
@@ -71,15 +81,20 @@ int main(void){
     assert(save(1)==IQ4_JPEG8K80_SETTINGS_OK);load(IQ4_JPEG8K80_SETTINGS_OK,1);
     /* Reopen from persistent bytes, with no in-memory choice or backup replay. */
     unchanged_leaf(bak,before);read_leaf(cfg,other);
-    assert(save(2)==IQ4_JPEG8K80_SETTINGS_INVALID);unchanged_leaf(cfg,other);
-    assert(save(0)==IQ4_JPEG8K80_SETTINGS_OK);load(IQ4_JPEG8K80_SETTINGS_OK,0);unchanged_leaf(bak,other);finish();
+    /* New choice uses the same v1 record: existing 0/1 remain readable and
+     * the original 8K bytes become the exact backup, not a migrated record. */
+    assert(save(2)==IQ4_JPEG8K80_SETTINGS_OK);load(IQ4_JPEG8K80_SETTINGS_OK,2);
+    unchanged_leaf(bak,other);read_leaf(cfg,before);
+    assert(!memcmp(before,"IQ4J8K80",8)&&before[8]==1&&before[12]==2);
+    assert(save(3)==IQ4_JPEG8K80_SETTINGS_INVALID);unchanged_leaf(cfg,before);
+    assert(save(0)==IQ4_JPEG8K80_SETTINGS_OK);load(IQ4_JPEG8K80_SETTINGS_OK,0);unchanged_leaf(bak,before);finish();
 
     begin();assert(save(1)==IQ4_JPEG8K80_SETTINGS_OK);read_leaf(cfg,before);
     memcpy(other,before,20);other[0]^=1;write_leaf(cfg,other);
     load(IQ4_JPEG8K80_SETTINGS_INVALID,0);assert(save(0)==IQ4_JPEG8K80_SETTINGS_INVALID);unchanged_leaf(cfg,other);
     memcpy(other,before,20);other[8]=2;checksum(other);write_leaf(cfg,other);
     assert(save(0)==IQ4_JPEG8K80_SETTINGS_INVALID);unchanged_leaf(cfg,other);
-    memcpy(other,before,20);other[12]=2;checksum(other);write_leaf(cfg,other);
+    memcpy(other,before,20);other[12]=3;checksum(other);write_leaf(cfg,other);
     assert(save(0)==IQ4_JPEG8K80_SETTINGS_INVALID);unchanged_leaf(cfg,other);finish();
 
     begin();assert(save(0)==IQ4_JPEG8K80_SETTINGS_OK);read_leaf(cfg,before);
@@ -103,15 +118,15 @@ int main(void){
     fault(WRITE,1,EIO,0);assert(save(1)==IQ4_JPEG8K80_SETTINGS_IO);
     fault(0,0,0,0);unchanged_leaf(cfg,before);assert(!exists(bak));finish();
     begin();assert(save(0)==IQ4_JPEG8K80_SETTINGS_OK);read_leaf(cfg,before);
-    fault(RENAME,2,EIO,0);assert(save(1)==IQ4_JPEG8K80_SETTINGS_IO);
+    fault(RENAME,2,EIO,0);assert(save(2)==IQ4_JPEG8K80_SETTINGS_IO);
     fault(0,0,0,0);unchanged_leaf(cfg,before);unchanged_leaf(bak,before);finish();
 
     /* Rename succeeded but parent fsync failed: report uncertainty, preserve a
      * valid current record, then require identical retry to complete fsync. */
-    begin();fault(FSYNC,2,EIO,0);assert(save(1)==IQ4_JPEG8K80_SETTINGS_IO);
-    fault(0,0,0,0);load(IQ4_JPEG8K80_SETTINGS_OK,1);
-    fault(FSYNC,1,EIO,0);assert(save(1)==IQ4_JPEG8K80_SETTINGS_IO);
-    fault(0,0,0,0);assert(save(1)==IQ4_JPEG8K80_SETTINGS_OK);assert(!exists(bak));finish();
+    begin();fault(FSYNC,2,EIO,0);assert(save(2)==IQ4_JPEG8K80_SETTINGS_IO);
+    fault(0,0,0,0);load(IQ4_JPEG8K80_SETTINGS_OK,2);
+    fault(FSYNC,1,EIO,0);assert(save(2)==IQ4_JPEG8K80_SETTINGS_IO);
+    fault(0,0,0,0);assert(save(2)==IQ4_JPEG8K80_SETTINGS_OK);assert(!exists(bak));finish();
 
     begin();assert(save(1)==IQ4_JPEG8K80_SETTINGS_OK);
     fault(READ,1,EINTR,0);load(IQ4_JPEG8K80_SETTINGS_OK,1);
@@ -124,5 +139,5 @@ int main(void){
     begin();char collision[96];assert(snprintf(collision,sizeof collision,".iq4-jpeg8k80-%08x-%08x.tmp",(unsigned)getpid(),iq4_jpeg8k80_settings_test_sequence()+1)>0);
     memset(other,0x77,20);write_leaf(collision,other);assert(save(1)==IQ4_JPEG8K80_SETTINGS_OK);
     unchanged_leaf(collision,other);load(IQ4_JPEG8K80_SETTINGS_OK,1);finish();
-    puts("PASS JPEG 4K/8K settings: independent record, reboot load, checked backups, rejected unknown/links, finite I/O faults, post-rename retry and foreign temp preservation");return 0;
+    puts("PASS JPEG 4K/8K/24MP settings: compatible v1 0/1 records, choice2 reboot load and exact backups, rejected unknown/links, finite I/O faults, choice2 post-rename retry and foreign temp preservation");return 0;
 }

@@ -40,12 +40,19 @@ static Iq4NewRawTicket55 raw_ticket;
 static Iq4NewRawPolicy55 job_policy;
 static uintptr_t job_node;static uint32_t job_index;
 static uint64_t last_failure;
+static int own_job();
 static struct PendingScope55 {uintptr_t node;uint32_t index,active,applied;uint64_t tid;uintptr_t catalog;} pending_scope;
 static void failure(uint32_t stage,uint32_t detail){uint64_t empty=0;
- (void)__atomic_compare_exchange_n(&last_failure,&empty,((uint64_t)stage<<32)|detail,0,__ATOMIC_RELEASE,__ATOMIC_RELAXED);}
+ const uint32_t mode=stage>=IQ4_JPEG_FAILURE_8K_SOURCE55&&stage<=IQ4_JPEG_FAILURE_8K_RENDER55&&
+  job_policy.size<=2&&own_job()?job_policy.size:0;
+ (void)__atomic_compare_exchange_n(&last_failure,&empty,((uint64_t)mode<<56)|((uint64_t)stage<<32)|detail,0,__ATOMIC_RELEASE,__ATOMIC_RELAXED);}
+extern "C" int iq4_stock_jpeg_last_failure_mode_80(uint32_t*stage,uint32_t*detail,uint32_t*mode){
+ if(!stage||!detail||!mode||!__atomic_load_n(&bound,__ATOMIC_ACQUIRE))return 0;
+ const uint64_t value=__atomic_load_n(&last_failure,__ATOMIC_ACQUIRE);
+ *stage=(uint32_t)(value>>32)&0xffffffu;*detail=(uint32_t)value;*mode=(uint32_t)(value>>56);return 1;
+}
 extern "C" int iq4_stock_jpeg_last_failure_55(uint32_t*stage,uint32_t*detail){
- if(!stage||!detail||!__atomic_load_n(&bound,__ATOMIC_ACQUIRE))return 0;const uint64_t value=__atomic_load_n(&last_failure,__ATOMIC_ACQUIRE);
- *stage=(uint32_t)(value>>32);*detail=(uint32_t)value;return 1;
+ uint32_t mode;return iq4_stock_jpeg_last_failure_mode_80(stage,detail,&mode);
 }
 static struct DeleteScope55 {uintptr_t node;uint32_t index,active,applied;uint64_t tid;} deleting;
 static Iq4StoragePlan55 job_plan;
@@ -293,10 +300,10 @@ extern "C" int iq4_stock_jpeg_size_set_01(uint32_t v){return v==1&&set_native(bi
 extern "C" int iq4_stock_jpeg_extended_size_get_02(uint32_t*out){
  if(!out||!iq4_stock_jpeg_bound_01())return 0;uint32_t native;
  if(!iq4_stock_jpeg_size_get_01(&native)||native!=1)return 0;
- *out=__atomic_load_n(&size_choice,__ATOMIC_ACQUIRE);return *out<=1;
+ *out=__atomic_load_n(&size_choice,__ATOMIC_ACQUIRE);return *out<=2;
 }
 extern "C" int iq4_stock_jpeg_extended_size_set_02(uint32_t choice){
- if(choice>1||!iq4_stock_jpeg_bound_01()||!receipt_bound||
+ if(choice>2||!iq4_stock_jpeg_bound_01()||!receipt_bound||
     !capture_idle()||!iq4_new_raw_settings_enter_55())return 0;
  uint32_t zero=0;if(!__atomic_compare_exchange_n(&active,&zero,2,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){iq4_new_raw_settings_leave_55();return 0;}
  int ok=0;try{if(capture_idle()&&!iq4_new_raw_active_55()&&leases_clear()&&call(0x8e2590,binding.ifm)==0){
@@ -404,7 +411,7 @@ static int receipt_policy(void*ctx,Iq4NewRawPolicy55*out){
  const uint32_t mode=(uint32_t)call(0x495448,binding.viewmodel+0x1d8);
  const uint32_t format=__atomic_load_n(&format_choice,__ATOMIC_ACQUIRE);
  const uint32_t size=__atomic_load_n(&size_choice,__ATOMIC_ACQUIRE);
- if(mode>5||format>2||size>1)return 0;
+ if(mode>5||format>2||size>2)return 0;
  *out={format,size,mode,0,0,__atomic_load_n(&policy_generation,__ATOMIC_ACQUIRE)};return 1;
 }
 static int receipt_catalog(void*ctx,uintptr_t node,uint32_t index,const char*base,uint32_t raw_mask,int after_cleanup){
@@ -511,7 +518,7 @@ class Job {bool installed,returned;public:
   uintptr_t photo;char base[33]={};if(!catalog_photo(index,&photo,base))return false;job_node=photo;job_index=(uint32_t)index;
   const bool captured=iq4_new_raw_policy_55(photo,(uint32_t)index,&job_policy)==1;
   if(!captured&&!receipt_policy(&binding,&job_policy))return false;
-  const uint32_t format=job_policy.format;if(!format||job_policy.size>1)return false;
+  const uint32_t format=job_policy.format;if(!format||job_policy.size>2)return false;
   if(format==1&&!archive_allows_only()){failure(IQ4_JPEG_FAILURE_ARCHIVE55,2);return false;}
   const uint32_t sd_mode=job_policy.sd_mode;
   uint32_t present=0;for(unsigned i=0;i<2;++i){uintptr_t flag=call(0x41497c,binding.group[i]+0x468);if(flag>1)return false;present|=(uint32_t)flag<<i;}
@@ -557,8 +564,8 @@ static int job(uintptr_t pc,uintptr_t task,int index){
  Job scope;if(!scope.start(task,index,pc)){if(own_job()&&job_node&&!held)(void)failed_pending_retire();scope.finish();return 3;}
  bool rendering8k=false;
  try{int r;
-  if(job_policy.size==1){
-   r=pc==0x8e17c8?(int)iq4_jpeg8k_begin_80(task,binding.ifm,(uint32_t)index,job_node):IQ4_JPEG_FAILURE_8K_SOURCE55;
+  if(job_policy.size){
+   r=pc==0x8e17c8?(int)iq4_jpeg8k_begin_mode_80(task,binding.ifm,(uint32_t)index,job_node,job_policy.size):IQ4_JPEG_FAILURE_8K_SOURCE55;
    if(!r){rendering8k=true;r=(int)call(pc,task,(uintptr_t)index);
     r=(int)iq4_jpeg8k_end_80((uint32_t)r);rendering8k=false;}
    if(r>=IQ4_JPEG_FAILURE_8K_SOURCE55&&r<=IQ4_JPEG_FAILURE_8K_RENDER55)
@@ -592,7 +599,7 @@ static int own_job(){return active==1&&job_thread&&job_thread==iq4_native_curren
 class JpegTiming80 {
  uint32_t phase;uint64_t started;
 public:
- explicit JpegTiming80(uint32_t p):phase(p),started(job_policy.size==1&&own_job()?iq4_jpeg8k_clock_80():0){}
+ explicit JpegTiming80(uint32_t p):phase(p),started(job_policy.size&&own_job()?iq4_jpeg8k_clock_80():0){}
  ~JpegTiming80(){if(started){const uint64_t ended=iq4_jpeg8k_clock_80();
   if(ended>started)iq4_jpeg8k_timing_add_80(phase,ended-started);}}
 };
@@ -636,10 +643,12 @@ static void derived_prepare74(uintptr_t encoder,uintptr_t fn,const void*rgb,uint
   ~ReducedInput80(){free(data);}} reduced;
  try{Iq4DeDerived74 request={};uint32_t cw=w,ch=h;const void*input=rgb;
   if(w>3840||h>3840){size_t bytes=0;
-   if(!iq4_jpeg8k80_half_shape_80(w,h,&cw,&ch,&bytes))return;
+   const bool half=job_policy.size!=2;
+   if(!(half?iq4_jpeg8k80_half_shape_80(w,h,&cw,&ch,&bytes):
+              iq4_jpeg8k80_fit4k_shape_80(w,h,&cw,&ch,&bytes)))return;
    reduced.data=(uint8_t*)derived_allocate74(bytes);if(!reduced.data)return;
-   if(!iq4_jpeg8k80_half_rgb_80((const uint8_t*)rgb,(size_t)w*h*3,w,h,
-                               reduced.data,bytes))return;
+   if(!(half?iq4_jpeg8k80_half_rgb_80((const uint8_t*)rgb,(size_t)w*h*3,w,h,reduced.data,bytes):
+             iq4_jpeg8k80_fit4k_rgb_80((const uint8_t*)rgb,(size_t)w*h*3,w,h,reduced.data,bytes)))return;
    input=reduced.data;
   }
   const int requested=iq4_de_capture_rgb_worker_74(&derived74.capture,input,cw,ch,&request);
@@ -729,9 +738,10 @@ extern "C" int iq4_stock_jpeg_encode_write_01(uintptr_t task,const char*base,con
  if(!__atomic_load_n(&bound,__ATOMIC_ACQUIRE))return(int)call(0x8e1d70,task,(uintptr_t)base,(uintptr_t)rgb,w,h);
  if(own_job())job_rgb_seen=1;
  if(task!=binding.task||!base||!rgb||!w||!h||w>7680||h>7680||!write_guard())return 0;
- /* Never publish a smaller stock render under an 8K selection. The new
-  * renderer also proves complete tile coverage before supplying this view. */
- if(job_policy.size==1&&(w>h?w:h)!=7680){failure(IQ4_JPEG_FAILURE_8K_RENDER55,0);return 0;}
+ /* The frozen mode supplies its own native render. A stock 4K fallback or
+  * an 8K result relabelled as 24MP is never published under that selection. */
+ const uint32_t target=job_policy.size==1?7680u:job_policy.size==2?5660u:0u;
+ if(target&&(w>h?w:h)!=target){failure(IQ4_JPEG_FAILURE_8K_RENDER55,0);return 0;}
  if(derived74.ready){derived74.ready=0;
   try{derived74.active=iq4_de_capture_begin_worker_74(&derived74.capture)==1;}
   catch(...){__atomic_store_n(&derived_hold74,1,__ATOMIC_RELEASE);}

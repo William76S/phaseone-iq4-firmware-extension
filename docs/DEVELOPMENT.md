@@ -18,7 +18,7 @@ IQ4 后背运行 Linux。原厂 **User 应用**负责菜单、显示、拍摄协
 | --- | --- | --- |
 | 比例遮罩 | `tools/firmware/ratio_landscape_78/`、`tools/firmware/ratio_grid_77/`、`src/runtime/ratio_mask_settings.c` | 有效构图区域、LV 放大和配置保存；只修改显示。 |
 | Dual EXP | `src/display/dual_exposure.cpp` | 原厂曝光差配置、两次拍摄与融合、快门上限、按钮对齐；实际连接成员以构建清单为准。 |
-| JPEG 与存储 | `tools/firmware/capture_capacity_70/storage_runtime.cpp`、`tools/firmware/stock_storage_router_55/`、`tools/firmware/jpeg_only_retire_75/` | 原厂 4K 渲染、卡策略、成功发布后清理、普通拍摄身份。 |
+| JPEG 与存储 | `tools/firmware/jpeg_8k_80/`、`tools/firmware/capture_capacity_70/storage_runtime.cpp`、`tools/firmware/stock_storage_router_55/`、`tools/firmware/jpeg_only_retire_75/` | 4K 原厂渲染、8K 分块处理、24MP 小倍率分支、缓冲所有权、卡策略和成功发布后清理。 |
 | 格式与拍摄模式联动 | `tools/firmware/capture_mode_coupling_79/`、`tools/firmware/jpeg_replay_retry_79/` | 稳定读取最终输出、RAW模式入口、已有页面下改格式、回放占用渲染资源的重试。 |
 | 同名删除 | `tools/firmware/jpeg_pair_delete_61/` | RAW 与 JPEG 的文件名/目录身份、删除失败和卡所有权。 |
 | 叠加双重曝光 | `tools/firmware/double_exposure_74/`、`tools/firmware/double_exposure_capture_74/`、`tools/firmware/double_exposure_core_75/` | 两张一轮、第一张参考、第二张合成、原片保留和模式互斥。 |
@@ -35,7 +35,9 @@ IQ4 后背运行 Linux。原厂 **User 应用**负责菜单、显示、拍摄协
 
 历史 7.0 源码构建修订将旧 OpenH264 对象中的个人调试目录映射为相对路径。该版新旧 User 已核实仅扩展校验区域内 59 字节不同，macOS arm64 的三个独立源码目录重编译全部 166 个对象，逐对象、User 和 FWP 一致；记录保存在 `docs/verification_7.0/`。
 
-当前默认构建验证 `tools/repro/release.json` 的 7.0.2 基线，`recipes.json` 记录所有编译步骤和依赖。开发与默认构建分别使用全新输出目录，证据见 `docs/verification_7.0.2/`。当前版本尚未在独立源码克隆或 Linux 上验证，也未完成设备验收；7.0 的独立目录复现和 7.0.1 的回放修复证据作为历史保留。
+当前默认构建验证 `tools/repro/release.json` 的 **7.0.9** 基线，`recipes.json` 记录所有编译步骤和依赖。开发与默认构建在同一源码根下分别使用全新输出目录，170 个对象全部从源码编译，86 个 hooks、7 项构建检查通过；每个对象、User 和 FWP 逐字节一致，证据见 [7.0.9 验证记录](verification_7.0.9/README.md)。本版 23 组正式主机回归及 57 项构建工具测试通过，但尚未在独立源码克隆或 Linux 上复现，新增 24MP 也未完成设备验收；7.0 的独立目录复现和旧版回放结果作为历史保留。
+
+7.0.9 的 24MP 模式使用原厂倍率不大于 0.5 的独立处理分支，一次请求完整 RAW 区域；151MP 输入目标为 5660×4245。来源长边至少 11320 像素，完整 RAW 解码缓冲仍需保留。处理输出、完成通知尺寸、独立 RGB／灰度区域和来源租用必须一起检查；不能仅改菜单尺寸或复用 8K 的内存预算。原厂接口与完成通知检查见 [jpeg_24_native_81](../analysis/firmware/jpeg_24_native_81/README.md)，共享资源规则见 [RESOURCE_LIFECYCLES](RESOURCE_LIFECYCLES.md)。4K／8K 和卡路由保留，双重曝光合成继续输出 4K。
 
 7.0.2 的 JPEG 重试只接受原厂 4K 在进入 RGB 编码前返回的 7，且要求未发布、JPEG任务的原厂source/output租用已释放、拍摄/目录身份仍相同。原厂后台定时任务会重新发现保留的 pending 项；不要自行加线程、忙等或把所有错误当成可重试。RAW 删除仍由独立的成功发布收据决定。
 
@@ -73,7 +75,7 @@ IQ4 接 XF 的后背应用与机身 UI 是不同组件。本包可以描述它�
 
 运行 `python3 tests/run_current.py` 检查当前模块的主机回归；使用 Python 3.12+。结果保存在 `build/current-host-tests/RESULTS.json`，主机模拟端口不能当作设备验收。
 
-隐私清理已重写 Git 历史。已有克隆保存自有改动后重新克隆，不要把旧历史或旧个人路径合并回来。当前发布 7.0.2；7.0 和 7.0.1 的发布身份与验证记录作为历史保留。
+隐私清理已重写 Git 历史。已有克隆保存自有改动后重新克隆，不要把旧历史或旧个人路径合并回来。当前候选为 7.0.9；旧版本的发布身份、设备反馈与验证记录作为历史保留，不应重写为当前验收。
 
 ## 设备与发布
 

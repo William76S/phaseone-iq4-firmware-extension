@@ -1,52 +1,41 @@
 # IQ4 项目交接
 
-这个文件帮助新开发者或agent接续项目，不依赖原研究会话。先读[AGENT_START_HERE](docs/AGENT_START_HERE.md)，用 `python3 tools/repro/navigate.py --feature ID` 查看实际生效模块；按[接线指南](docs/ADDING_A_FEATURE.md)、[资源生命周期](docs/RESOURCE_LIFECYCLES.md)、[发布流程](docs/RELEASE_WORKFLOW.md)工作。
+新开发者从[接入指南](docs/AGENT_START_HERE.md)与[AGENTS](AGENTS.md)开始，用 `python3 tools/repro/navigate.py --feature jpeg` 查当前生产源、连接点和正式测试。仓库是自行编写扩展加精确原厂二进制，不含原厂完整源码；目录编号是研究阶段，不代表固件版本。
 
-## 当前交付和任务
+## 当前交付
 
-**7.0.8（2026-10-11）测量固件**，P1Linux/IQ **7.00.8**、System **9.00.8**，只替换Linux User。170对象/86 hooks，两次完整构建7项检查通过，逐对象/User/FWP一致；23组主机回归与57工具测试通过。FWP 14,326,692字节，SHA-256 `202f1fa3b424317ef3b7a319d2411062d4e86750592ff34733dd15f99279e124`；User 14,325,624字节，SHA-256 `9816687f395f13dfdecbc1a9179a3118d71133d0bd40c4fb82cec104a7f0b3f9`。见[本版说明](docs/RELEASE_7.0.8.md)、[安装恢复](deploy/iq4_7.0.8/README.md)、[验证](docs/verification_7.0.8/README.md)。两输出来自同一macOS源码根；未作独立克隆/Linux/设备证明。
+**7.0.9 · 2026-10-12**，P1Linux/IQ7.00.9，System9.00.9。新增约24MP原厂小倍率JPEG候选，保留4K和8K。170对象/86hooks的开发与默认完整构建逐对象/User/FWP相同，23主机组和57工具测试通过。精确hash见[release.json](tools/repro/release.json)、[安装说明](deploy/iq4_7.0.9/README.md)与[验证](docs/verification_7.0.9/README.md)。本轮未连相机、未推GitHub；尚无24MP硬件结果。
 
-用户报告7.0.7纠正8K错图，但需30–60秒，未独立取得新原图或设备hash。本版仅加计时，保留已经反馈正常的图像/存储逻辑。已收到**存储设置→JPEG尺寸→8K耗时**用户读数：总计43,936ms，渲染37,767ms，RAW处理25,992ms，渲染内未归属10,186ms，编码3,777ms，写卡259ms，16块。版本按交付上下文关联，未独立确认设备身份或本张文件。[原读数](docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json)
+## 新24MP分支
 
-RAW解码/缓存/处理计入渲染，解码是含等待的调用wall，不是CPU耗时或整张RAW重解压次数；总计不含初始拍摄，可能含附带DE合成，主测关闭合成保存。只读原件审查定位标量RGBA/RGB与mono拷贝、未计时RAW行回填；下一步先拆两处拷贝，保持原厂RAW像素算法和mono契约。没有新增性能固件或提速实测。[计时口径](docs/JPEG_8K_TIMING.md) · [性能审查](analysis/firmware/jpeg_7680_80/PERFORMANCE_REVIEW.md)
+- 枚举0=4K、1=8K、2=24MP；尺寸独立cfg v1布局不变，兼容旧0/1，新2持久保存。当前native JPEG enum继续1，扩展尺寸不传成未知原厂enum。
+- mode2从完整RAW请求≤0.5的原厂small-scale图。14204×10652→fp32 0.39847931265830994→5660×4245。一次ROI，不分16块，不生成8K后缩小；长边≥11320才准入，Sensor+拒绝。
+- 原厂public矩形按6*int(1/scale)-1扩边11，再由原厂矩阵得完整active ROI。consumer完成回写 int(fp32(output/scale)) =14204×10653，与原始10652不同；dequeue和completion分别严格匹配。失败/OOM也可能回写0，精确TID/代次/result property仍拦截到完整consumer结束，不能delegate提前唤醒。
+- 从初始化reader六getter计算decoded区，正常Settings+30=0无可选input-sized fmt13。准入采用 decoded+(outputW+128)*(outputH+128)*20+64MiB，与旧8K RAW-ROI32B公式分开；它是保守估算，graph border/真实峰值未知，原OOMhook和view实际范围最终判定保留。
+- 复用现存且准确持有的RAW/mono wrapper、包、blob/长度；私有请求清fileloader，producer独立loader仍正常close/unlock。文件单来源/历史IIQ不支持。源引用、三组独立RGB/mono资源持有到consumer结束，包括timeout/late；原厂像素算法/参数没有修改。
+- 原厂有界100MiB编码，worker验证24MP实际长边5660。所有必需JPEG关闭发布后才允许JPEG Only删除本次普通RAW；失败保RAW。XQD/SD路由和Black Ref分类保持。
+- 普通24MP另独立缩到4K供两张叠加，DE保存固定4K；8K旧half平均仍原样。三种尺寸容量分别观测。菜单JPEG耗时新增冻结来源尺寸，错误状态也冻结任务尺寸，改当前选择不会重命名旧错误。
 
-三新增原BL：963d28→9227b0解码、964860→919d58处理、963c40→966350缓存。编译AArch64桥验证96字节x8返回、18参/80B栈、处理第九栈参和缓存w1。16hooks、123原件窗口/15,836B、29请求/35来源/31工作区/33计时ABI与114资源检查通过；仅静态/主机，未运行设备原厂processor。计时getter使用独立锁和RAM快照；只匹配普通8K代次，4K/foreign任务不入计时；异常也收尾。
+[小倍率原件证据](analysis/firmware/jpeg_24_native_81/README.md)有61精确指令、15窗口/1704B与可重跑checker。[模块](tools/firmware/jpeg_8k_80/README.md)、[当前原生接口检查](docs/verification_7.0.9/NATIVE_24MP_CHECKS.json)、[源码闭包](docs/verification_7.0.9/SOURCE_LOCK.json)与正式host报告分别证明不同层级；替身未执行native RAW processor。
 
-## 沿用的8K设计与证据
+## 下一步实际验收
 
-7.0.6私人原始JPEG可严格解码但约79.86%为黑，像素布局与1600×1200旧缓存按大图stride读取高度吻合。原厂多级RAW处理另需两个6B/px中间图，旧2×2预算不足；内部void返回/外层成功会误用旧像素。静态失败机制已证实，设备该次OOM未捕获；详见[像素](analysis/firmware/jpeg_7680_80/PIXEL_CORRUPTION.md)、[工作区](analysis/firmware/jpeg_7680_80/WORKSPACE_FAILURE.md)。私人照片不进Git。
+用IIQ16EX、IIQ+JPEG、2400万像素、关闭DE合成保存，新拍一张；读实际JPEG尺寸/完整图像和JPEG状态，JPEG耗时来源应24MP、成功1块，记录总计/渲染/RAW处理/编码/写卡及关机。失败时读完整友好状态，不重复盲试。4K切回、8K保持、四旋转、连续保存、JPEG Only成功/失败保RAW、双卡、回放/重启、Black Ref需要回归。
 
-7.0.7改4×4共16偶数边界RAW ROI，按原厂scale=1局部处理，再全局取样/旋转拼成长边7680。32B/扩边像素+解码区+64MiB是保守预算，原OOM日志点91af0c继续原调用，仅当前消费代次标错/abort，失败视图清空。region按Y(+c)/X(+10)检查。原厂缓存按缺失行解码，不能只因16请求声称全RAW解压16次；缓存命中率未测。
+若实际原厂OOM，先保存当前状态与cleanup证据，确认上一个请求结束，再考虑分别受限的低倍率2×2请求；必须处理全局scaled origin与边界取整接缝，不能直接拼四个ceil尺寸。不能把实际分配失败隐藏为成功、把fallback16全倍率当新small-scale、或只抬容量常量。
 
-新拍缓存桥要求准确现存RAW/mono槽、完整包、blob与字节数，引用持有到对应consumer完成；只清零私有Request的文件loader，producer正常close/unlock。纯file-only和历史IIQ加载未支持，Sensor+不放大。4K、卡路由、JPEG Only失败保RAW、同名删除、冷扫描、模式门控、Ratio Mask、Dual EXP、叠加、录像和中文保留。DE合成固定4K，一轮不要切尺寸。超时不等于worker停止，迟到writer必须持有原引用到精确完成。7.0.7旧负对照与诊断测试保持原版本含义。
+## 历史结果与其含义
 
-## 接续顺序
+7.0.6原始8K文件能严格解码，但79.86%黑区，像素地址与旧1600×1200缓存相符。原厂void内存失败/外层成功解释已证，设备该次OOM未捕获。7.0.7改16块和精确OOM保护，用户报告画面正确。7.0.8用户抄录总计43936ms、RAW处理25992ms、16块，设备hash/新文件未独立取得。[原读数](docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json)
 
-1. 阅读 `AGENTS.md` 和 `docs/DEVELOPMENT.md`，了解原厂/扩展的边界和当前模块。
-2. 按 `BUILD.md` 准备Python 3.12+、匹配原厂包和工具链，运行 `tools/repro`；以当前清单和7.0.8最终核验记录为准；完整主机构建成功不能当作设备图像验收。7.0.5构建、7.0.4两输出目录以及7.0三源码目录复现是历史证据，不将旧结论当成本版成功。
-3. 复用当前生产源码和最小版本证据。目录名中的数字是研究阶段标识，不等于固件版本排序；使用当前构建清单判断生效模块。
-4. 对计划修改的功能补足必要主机检查，完成源码和包的身份记录。
-5. 如用户提供自有 IQ4 并授权操作，先备份所改文件与配置，确认恢复边界，再由唯一设备执行者进行实际测试。
+8K保留完整倍率16个偶数ROI与全局取样。native decoder按缺失行缓存工作，调用次数不代表整张解压次数；渲染父项含内层耗时，不能直接相加。新24MP将处理输出缩小并减少请求次数，收益要由新设备读数决定。早期50%/Sensor+/24MP实验仍撤回，本版重新接通的小倍率实现独立验证，不复用旧成功结论。
 
-## 下一步值得验证的内容
+## 开发与设备边界
 
-- 按[8K计时步骤](docs/JPEG_8K_TIMING.md)用IIQ16EX、新拍、IIQ+JPEG、8K质量100、关闭叠加保存合成，取得最后任务的总计/渲染/解码/缓存/处理/拼接/编码/写卡、16块及状态。父子时间不相加。实测后再改具体瓶颈，不推断16次完整RAW重解压。保持正确图像检查及4K、方向、连续拍摄、RAW/Black Ref、卡策略、关机回归。
+按[发布流程](docs/RELEASE_WORKFLOW.md)做新版本完整开发构建→冻结→默认复建→证据归集，不使用旧对象掩盖源缺失，不覆盖历史验收记录。原厂SHA、原字节、ABI、校准、RAW与Black Ref要求继续生效。正式主机清单是 tests/current_host_cases.json，额外目录内测试不自动算执行。
 
-- 本版中文/英文切换、三个 LV 页面标题和格式相关的剩余张数显示。
-- 拍后立即进入六宫格，退出回放后检查 IIQ+JPEG/JPEG Only 的实际文件；覆盖 XQD、SD 和双卡。
-- JPEG Only 下原厂帧平均/Dual EXP 的拒绝提示，以及先打开模式再改格式的门控；IIQ Only 下两张叠加与合成保存关闭。
-- 普通 RAW、Black Ref Create、JPEG Only 首张及写卡失败时保留 RAW。
-- XQD/SD 不同策略、满卡与移除、同名文件删除。
-- JPEG Only 与叠加合成 JPEG 在冷启动、卡慢就绪、双卡、换卡、首张拍摄和存储路由切换后的列表恢复，及列表缩略图、初始回放与放大回放。
-- 764p/480p 连续录像、开始停止、真实时间戳与文件关闭。
-- IQ4 接 XF 时的具体 UI 和实体快门入口；现有更新包不包含 XF 机身固件，不能宣称 XF 所有控制已验证。
+本包只替换IQ4 User；XF界面/所有实体快门、Capture One JPEG双文件链、LUT、硬件视频编码、1080p60、视频回放未完成。录像764p/480p H.264 MP4保留。实际JPEG与DE重启回放/卡失败/关机组合待本版验收；XQD慢Ready原因未知。
 
-## 不应重新引入的内容
+所有相机连接/控制/部署只由唯一执行者串行。对应原件和恢复不明的写入暂停，继续独立离线工作；正常启动回装不是User不启动时独立恢复证明。无校准/密钥/安全记录授权。Lock Basic原因未查实，用户冷启动保存设置已恢复，不归责用户、不宣称调试绝对无因果，不重新做PIN试验。
 
-50%、Sensor+、24MP旧JPEG实验已撤回；本版16块ROI的8K是独立候选，不恢复旧实验；1080p 内录曾受 CPU 编码吞吐限制，当前只开放 764p/480p。旧报告和原型不代表产品能力。Capture One 同时传输 IIQ+JPEG（包括无卡 JPEG）、LUT 和硬件视频编码仍没有完成实现；存储卡 IIQ+JPEG 不能作为联机 JPEG 已接通的证据。
-
-设备曾出现 Lock Basic 提示，之后经临时权限状态恢复，并由用户确认冷启动后保存设置成功。原因没有查实，不能归咎用户或宣称调试绝对无因果。公开文档不保留安全码、设备安全原件或私人信息；该事故不构成继续修改安全记录的授权。
-
-仓库历史曾因隐私清理重写，保留 7.0 历史发布和验证记录，并在此基础上维护后续修订。持有清理前历史的克隆应先保存自己的改动，再重新克隆，不要合并旧历史。
-
-研究方法与失败原因见 `docs/RESEARCH_HISTORY.md`。修改当前源码后应生成新证据，保持旧验证结果的版本含义。
+公开仓库不含原厂组件、SDK、设备备份、私人照片与绝对个人路径。保留第三方许可。源码导航、[研究取舍](docs/RESEARCH_HISTORY.md)与[资源生命周期](docs/RESOURCE_LIFECYCLES.md)支持没有聊天历史的agent继续开发。

@@ -58,7 +58,8 @@ int main(){
  for(unsigned fmt=0;fmt<3;++fmt){init();requested.format=fmt;requested.size=0;unsigned before=enqueues;capture(2);
   assert(enqueues==before+1&&de_submits==1&&de_policies==1&&policyAtEnqueue==1&&policyCalls==1&&de_expected==(fmt?1u:0u));cleanup();}
  init();requested.format=2;requested.size=1;capture(2);assert(de_policies==1&&de_expected&&policyCalls==1&&iq4_new_raw_active_55()==1);cleanup();
- init();requested.format=2;requested.size=2;capture(2);assert(de_policies==1&&!de_expected&&policyCalls==1&&!iq4_new_raw_active_55());cleanup();
+ init();requested.format=2;requested.size=2;capture(2);assert(de_policies==1&&de_expected&&policyCalls==1&&iq4_new_raw_active_55()==1);cleanup();
+ init();requested.format=2;requested.size=3;capture(2);assert(de_policies==1&&!de_expected&&policyCalls==1&&!iq4_new_raw_active_55());cleanup();
  init();requested.size=0;policyReturn=0;capture(2);assert(de_policies==1&&!de_expected&&policyCalls==1&&!iq4_new_raw_active_55());cleanup();
  init();requested.size=0;policyThrows=1;capture(2);assert(de_policies==1&&!de_expected&&policyCalls==1&&!iq4_new_raw_active_55());cleanup();
  init();requested.size=0;requested.generation=0;capture(2);assert(de_policies==1&&!de_expected&&policyCalls==1&&!iq4_new_raw_active_55());cleanup();
@@ -123,6 +124,22 @@ int main(){
   if(conflict==5)assert(enter());
   assert(!iq4_new_raw_retry_55(t)&&removes==before&&!access(currentPath.c_str(),F_OK));
   if(conflict==5)leave();assert(iq4_new_raw_end_55(t,0)==IQ4_NEW_RAW_KEPT55&&removes==before);cleanup();
+ }
+ // Native 24MP changes only the frozen render choice. JPEG-only still needs
+ // the exact successful RAW writes and the complete planned publication.
+ for(unsigned fmt:{1u,2u})for(unsigned outcome=0;outcome<3;++outcome){
+  init();requested.format=fmt;requested.size=2;capture(6);assert(store(2)&&store(4));
+  Iq4NewRawPolicy55 saved{};assert(iq4_new_raw_policy_55(uintptr_t(node.data()),3,&saved)==1&&saved.size==2);
+  Iq4NewRawPolicy55 wrong=saved;wrong.size=1;Iq4NewRawTicket55 refused{};
+  assert(!iq4_new_raw_acquire_55(uintptr_t(node.data()),3,&wrong,6,6,&refused)&&!refused.serial);
+  t=acquire(6,6);const unsigned before=removes;
+  assert(iq4_new_raw_publication_55(t,outcome==1?2:6));
+  assert(iq4_new_raw_end_55(t,outcome==2?0:1)==
+         (fmt==1&&outcome==0?IQ4_NEW_RAW_OK55:IQ4_NEW_RAW_KEPT55));
+  const bool deleted=fmt==1&&outcome==0;
+  assert(removes==before+(deleted?2u:0u));
+  assert((access((rootDir+"/xqd/CAPTURE.IIQ").c_str(),F_OK)!=0)==deleted);
+  assert((access((rootDir+"/sd/CAPTURE.IIQ").c_str(),F_OK)!=0)==deleted);cleanup();
  }
  std::printf("PASS %u focused groups; actual host inode/files, native objects/ABI/pixel/JPEG data are fixtures; camera not accessed\n",groups);
 }

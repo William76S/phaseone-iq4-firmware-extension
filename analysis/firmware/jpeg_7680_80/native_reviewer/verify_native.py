@@ -166,13 +166,64 @@ def main():
     for va, expected in request_words.items():
         if int.from_bytes(elf_bytes(data, va, 4), 'little') != expected:
             raise SystemExit('native request geometry proof mismatch: ' + hex(va))
+    selection = evidence['source_selection_contract']
+    if (selection['both_sources_can_coexist'] is not True or
+            selection['consumer_priority'] != ['file_loader', 'cached_raw_and_mono'] or
+            selection['producer_loader_cleanup_uses_request_field'] is not False or
+            selection['wrapper_present_implies_package_ready'] is not False or
+            selection['null_slot_retain_can_obtain_empty_pool_wrapper'] is not True or
+            selection['file_only_source_supported_by_cache_bridge'] is not False):
+        raise SystemExit('native source selection contract mismatch')
+    source_words = {
+        0x48D94C: 0xF9404400,  # native has-RAW check only reads node+88
+        0x48C540: 0x9410D820,  # acquire RAW wrapper independently of file flag
+        0x48C544: 0xF901C7E0,  # cached RAW local sp+388
+        0x48C574: 0x12000000,  # catalog RAW file bit
+        0x48C62C: 0x940D34D7,  # independently open the file loader
+        0x48C644: 0xF901C3E0,  # file loader local sp+380
+        0x48C8B0: 0xF90073E0,  # request+38 gets loader local
+        0x48C8B8: 0xF90077E0,  # request+40 gets RAW local
+        0x7B74EC: 0xF9421FE0,  # consumer reads request+38 first
+        0x7B74F4: 0x54001780,  # null loader selects cached branch
+        0x7B74FC: 0x39191FE0,  # non-null loader marks file-source branch
+        0x7B77F4: 0x54001120,  # file-source branch skips all cached input
+        0x7B7810: 0x94042B6C,  # consumer RAW retain on same node
+        0x7B781C: 0x97F3761E,  # RAW wrapper package getter
+        0x7B7834: 0x94042BC7,  # consumer mono retain on same node
+        0x7B784C: 0x97F37618,  # mono wrapper package getter
+        0x7B7854: 0xF94313E0,  # mono package must exist
+        0x7B7860: 0xF94317E0,  # RAW package must also exist
+        0x7B7868: 0x54000381,  # only both packages admit cached rendering
+        0x4950B8: 0xF9402000,  # mono getter is wrapper+40, no ready flag
+        0x7B7980: 0xF9400001,  # RAW package first qword is source blob
+        0x8C25E0: 0xF9404400,  # RAW retain passes current node+88 to pool
+        0x8C25F8: 0xF9004401,  # pool result is written back to node+88
+        0x8C2770: 0xF9404800,  # mono retain passes current node+90 to pool
+        0x8C2788: 0xF9004801,  # pool result is written back to node+90
+        0x6F07F4: 0x54000741,  # a null RAW slot enters pool acquisition
+        0x8C36E8: 0x54000741,  # a null mono slot enters pool acquisition
+        0x6F091C: 0xB9001801,  # RAW pool reference count increment
+        0x8C3810: 0xB9001801,  # mono pool reference count increment
+        0x48CB34: 0xF941C3E0,  # producer cleanup uses original sp+380
+        0x48CB48: 0x940D33E6,  # close original producer file loader
+        0x48CB54: 0x94000529,  # unlock that original loader's mutex
+        0x48CB60: 0xB904C801,  # restore producer current-file sentinel
+        0x7B82AC: 0x9404294D,  # native successful consumer mono release
+        0x7B82C0: 0x940428EA,  # native successful consumer RAW release
+    }
+    for va, expected in source_words.items():
+        if int.from_bytes(elf_bytes(data, va, 4), 'little') != expected:
+            raise SystemExit('native source selection proof mismatch: ' + hex(va))
     result = {'result': 'PASS', 'hooks': len(evidence['hooks']),
                       'abi_windows': len(evidence['abi_windows']),
                       'bytes': sum(x['bytes'] for x in evidence['abi_windows']),
                       'raw_package_is_decoded_view': False,
                       'reader_tags': len(source['reader_getters']),
                       'request_photo_id_is_catalog_index': False,
-                      'request_geometry_checks': len(request_words)}
+                      'request_geometry_checks': len(request_words),
+                      'source_selection_checks': len(source_words),
+                      'file_source_priority': True,
+                      'cache_bridge_supports_file_only': False}
     if args.linked_user:
         result['linked_pins_simulation'] = verify_linked(args, evidence, data)
     print(json.dumps(result))

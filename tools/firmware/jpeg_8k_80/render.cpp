@@ -58,7 +58,7 @@ struct Job {
     uint32_t failure,index,photo_id,w,h,ow,oh,orientation,x,y,tw,th;
     int32_t initial_rect[4];
     float source_angle;
-    uintptr_t task,ifm,manager,node,raw,mono,queue;
+    uintptr_t task,ifm,manager,node,raw,mono,raw_package,mono_package,queue;
     uint64_t owner,consumer,generation,consumed_generation;
     uint64_t covered;
     RGB output,tile,gray;
@@ -108,6 +108,20 @@ static void finish_cleanup(){try{cleanup();}catch(...){
 }}
 static uint32_t reject_source(uint32_t detail){
     failure(9,detail);finish_cleanup();return 9;
+}
+/* A pool slot is an owning wrapper, not proof of populated source data.
+ * 495094 / 4950ac are distinct, side-effect-free package getters. Native
+ * cached rendering needs both packages; RAW package[0] owns the RAW blob.
+ * Never use the unrelated decoded-view layout to interpret either package. */
+static int cached_source(){
+    if(!job.raw||!job.mono||!job.raw_package||!job.mono_package)return 0;
+    uintptr_t raw_slot,mono_slot,blob;uint32_t blob_bytes;
+    return read(job.node+0x88,&raw_slot)&&raw_slot==job.raw&&
+        read(job.node+0x90,&mono_slot)&&mono_slot==job.mono&&
+        call(0x495094,job.raw)==job.raw_package&&
+        call(0x4950ac,job.mono)==job.mono_package&&
+        read(job.raw_package,&blob)&&blob>=4096&&
+        read(job.raw_package+0x2d888,&blob_bytes)&&blob_bytes;
 }
 static int tile_shape(){
     return job.tile.format==0&&job.tile.width==job.tw&&job.tile.height==job.th&&
@@ -229,11 +243,12 @@ extern "C" uint32_t iq4_jpeg8k_begin_80(uintptr_t task,uintptr_t ifm,uint32_t in
         job.task=task;job.ifm=ifm;job.index=index;job.owner=tid();}
     if(!pins())return reject_source(IQ4_JPEG8K_DETAIL_INTERFACE80);
     if(!task||!ifm||!node||index>0x7fffffffu)return reject_source(IQ4_JPEG8K_DETAIL_IDENTITY80);
-    int32_t degrees;uintptr_t slot;
+    int32_t degrees;uintptr_t slot,mono_slot;
     if(!read(node+0x38,&job.w)||!read(node+0x3c,&job.h)||
        !read(node+0x70,&degrees)||!read(node+0x88,&slot))
         return reject_source(IQ4_JPEG8K_DETAIL_IDENTITY80);
-    if(!slot)return reject_source(IQ4_JPEG8K_DETAIL_CACHE80);
+    if(!slot||!read(node+0x90,&mono_slot)||!mono_slot)
+        return reject_source(IQ4_JPEG8K_DETAIL_CACHE80);
     if(!iq4_jpeg8k_shape_80(job.w,job.h,edge,&job.ow,&job.oh)||
        job.w>14204||job.h>14204||(job.w&1)||(job.h&1))
         return reject_source(IQ4_JPEG8K_DETAIL_SIZE80);
@@ -267,6 +282,11 @@ extern "C" uint32_t iq4_jpeg8k_begin_80(uintptr_t task,uintptr_t ifm,uint32_t in
         job.raw=call(0x8c25c0,node);
         if(job.raw!=slot)return reject_source(IQ4_JPEG8K_DETAIL_CACHE80);
         job.mono=call(0x8c2750,node);
+        if(job.mono!=mono_slot)return reject_source(IQ4_JPEG8K_DETAIL_CACHE80);
+        job.raw_package=call(0x495094,job.raw);
+        job.mono_package=call(0x4950ac,job.mono);
+        if(job.raw_package<4096||job.mono_package<4096||!cached_source())
+            return reject_source(IQ4_JPEG8K_DETAIL_CACHE80);
         /* 495094 returns a RAW package, not the temporary decoded view.
          * The actual reader is initialized by 960478 on the consumer; its
          * typed geometry is checked there, before native pixel processing. */
@@ -356,7 +376,14 @@ extern "C" void iq4_jpeg8k_submit_80(uintptr_t property,uintptr_t request){
        field<float>(r,0x24)!=job.source_angle||
        field<uint8_t>(r,0x70)||field<uint8_t>(r,0x71)){
         failure(9,IQ4_JPEG8K_DETAIL_REQUEST80);return;}
-    if(field<uintptr_t>(r,0x38)){failure(9,IQ4_JPEG8K_DETAIL_FILE_SOURCE80);return;}
+    if(!cached_source()){failure(9,IQ4_JPEG8K_DETAIL_CACHE80);return;}
+    /* Native producer may supply BOTH a file loader (+38) and RAW (+40).
+     * Consumer gives the loader priority. Select the fully populated, held
+     * cached RAW+mono path in this private copy only: a queued/late consumer
+     * must never borrow the producer's loader or card lifetime. Producer
+     * retains its independent sp+380 loader and performs normal close/unlock.
+     * Pure file-only requests are not converted to invented cache packages. */
+    put(r,0x38,(uintptr_t)0);
     /* Request is X,Y. 7b7dc0..7b7df4 swaps it into Settings Y,X,
      * whose derived rectangle is then transformed by 982498. */
     put(r,0x10,job.x);put(r,0x14,job.y);put(r,0x18,job.tw);put(r,0x1c,job.th);

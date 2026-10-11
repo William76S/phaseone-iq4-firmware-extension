@@ -57,9 +57,11 @@ stride 验证。真正临时解码视图的 stride 也通过 `0x922540` 供原�
 
 `0x495094` 只返回 RAW 池对象 `+0x40` 的数据包指针。
 原厂消费者从该数据包的 `+0x0` 取得 RAW blob，并读取大型元数据区和 style。
-`0x7baadc` 把它的以下字段接入渲染元数据：
+与此同时，`0x4950ac` 返回 mono 池对象 `+0x40` 的另一元数据包。
+`0x7baadc(thread, map, RAWpackage, monoPackage)` 从 **monoPackage** 的以下
+字段接入渲染元数据；不能把这些字段放到 RAWpackage 上读取：
 
-| 数据包字段 | 元数据 key | 原厂 reader getter |
+| mono 元数据包字段 | 元数据 key | 原厂 reader getter |
 | --- | --- | --- |
 | `+0x58`，完整宽度 | `0x108` | `0x943378` |
 | `+0x5c`，完整高度 | `0x109` | `0x9431f8` |
@@ -87,9 +89,13 @@ decodedBytes   = decodedStride * physicalHeight
 
 原厂 `0x48c394` 也支持两条不同的源路径：缓存 RAW 对应 request `+0x40`；
 文件 loader 对应 request `+0x38`。`0x48c65c..0x48c670` 只要求至少一条
-存在。`node+0x88` 非零只证明缓存源存在（`0x48d940`），并不等同于原厂
-是否能够渲染这张照片。扩展提前拒绝空 slot 会将范围限制为缓存路径；
-不能把这类拒绝解释成 RAW 本身不受支持。
+存在，两者可以同时非零；原 consumer 此时优先选择文件。`node+0x88` 非零
+只是 RAW wrapper 的存在判断（`0x48d940`），不证明对应的 RAW/mono 两包均
+已准备好。普通采集会先建立两只 wrapper，再填入 RAW blob 和 mono 元数据；
+最小新桥仅在 exact retained 双包缓存准备好时清零 private Request 的文件
+指针，保留原 producer 的 loader cleanup。真正 file-only 来源仍没有接通，
+不能把这类范围拒绝解释成 RAW 本身不受支持。完整原指令和所有权边界见
+[SOURCE_SELECTION.md](../SOURCE_SELECTION.md)。
 
 原生 `scale>0.5` 分支确实存在：先把 scale 暂改为 1 调用完整 RAW processor，
 再恢复 scale，建立缩放后的 RGBA 和 mono 视图并进行缩放。这是软件路径存在的

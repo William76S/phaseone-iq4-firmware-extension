@@ -13,4 +13,6 @@
 
 用户已确认7.0.24解决此前JPEG未拉正的问题，[反馈](docs/verification_7.0.24/DEVICE_USER_REPORT.json)保留其版本含义。4K／24MP生产尺寸保持，8K已撤回；过期的8K自动续跑已停用。当前功能与完整兼容性边界见README和KNOWN_ISSUES。
 
+外部机械快门持续待命已完成[第一轮只读研究](analysis/firmware/external_shutter_ready_94/README.md)：确认原厂电源／准备调度和同步等待结构，BlackControl由黑参考设置派生；完整持续armed、取消与实际同步采集尚未证明。本轮没有新增固件功能，7.0.25安装物不变。
+
 [版本说明](docs/RELEASE_7.0.25.md) · [验证](docs/verification_7.0.25/README.md) · [安装与恢复](deploy/iq4_7.0.25/README.md)

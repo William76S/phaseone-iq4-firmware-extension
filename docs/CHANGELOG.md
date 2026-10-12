@@ -1,8 +1,15 @@
 # 更新日志
 
+## 7.0.29 测试版 · 2026-10-13
+
+- Delay Capture由原关／1／2／3／4／8秒列表改为同页中央数值、左右箭头及Apply／应用；范围关（0秒）至30秒，1秒步进，长按重复，到边界停止。
+- 两个原生Delay Capture入口编辑同一TechCam参数。箭头只改草稿，Apply才提交，未应用就退出不写入；中英文界面保持原语言机制。
+- 复用原厂通知setter与RAM读回、倒计时和拍摄流程；XShutter独立1–60秒延迟不改。RAM读回不证明重启保存。
+- 降级到原预设列表前，先应用关／1／2／3／4／8秒之一。182对象双构建一致、118 hooks与1222原件窗口通过，43组主机和61项工具检查通过；本版尚未实机。[版本说明](RELEASE_7.0.29.md) · [操作指南](features/delay-capture.md)
+
 ## 7.0.28 测试版 · 2026-10-13
 
-- 接通普通新拍 JPEG 的原厂 IQP 联机路径：IIQ Only保持原厂传输，JPEG Only发送JPG，IIQ+JPEG分别发送两者；JPEG渲染／传输失败不回退为IIQ。真实Capture One收片尚未验收。
+- 接通普通新拍 JPEG 的原厂 IQP 联机路径：IIQ Only保持原厂传输，JPEG Only发送JPG，IIQ+JPEG分别发送两者；JPEG渲染／传输失败不回退为IIQ。交付时真实Capture One收片尚未验收；后续在Capture One16.7.7.19空命名模板下，一次4K IIQ+JPEG自动保存、入库和显示通过，原非空命名模板仍错误覆盖JPEG后缀。[实测记录](verification_7.0.28/TETHER_DEVICE_OBSERVATION.json)
 - 无卡时直接持有本次拍摄RAW缓存，生成4K／24MP，使用独立原厂编码器；与卡保存共用冻结设置并串行借用图像接口。保留本张透视设置，不修改RAW像素或Black Ref。
 - 存储设置→JPEG尺寸新增“联机传输”只读状态；协议确认只代表原厂传输队列接收，不代表Capture One写盘成功。
 - 普通新拍卡存／联机JPG增加标准Exif拍摄日期、实际尺寸及方向；旧文件不改写。桌面读卡器检查已确认19张真实JPG可识别，旧样本缺拍摄日期不等于不支持JPEG。

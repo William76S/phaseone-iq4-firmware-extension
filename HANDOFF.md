@@ -4,6 +4,12 @@
 
 ## 当前候选
 
+**7.0.29 · 2026-10-13 · Delay Capture数值编辑器。** 两次完整源码构建182对象、118 hooks、1222原件窗口，逐对象/User/FWP相同；43组正式主机与61项工具检查通过，本版没有设备访问或实机验收。入口仍为原厂两处Delay Capture，页面中央左右箭头、Off/1–30秒和同页Apply；退出不应用不写入。下一步用户安装确认显示、触屏/实体键、30秒、关闭、退出不保存与正常关机重启。
+
+用 `python3 tools/repro/navigate.py --feature delay-capture` 定位 `tools/firmware/delay_capture_98/`。两处原构造BL `0x4eeb50/0x4f3bec` 保留原leaf订阅，接管children/activation/value；后端绑定命名UInt原属性，使用原getter/setter，不改存储schema或定时器。Apply后RAM读回并不证明已持久化；原<=1000ms的RemoteCapture分支需要实际时序确认，不能写成完整定时实测。旧版回退先在新页应用0/1/2/3/4/8秒之一。原件证据见[Delay Native](analysis/firmware/delay_capture_98/BACKEND_NATIVE.md)，交付见[7.0.29](docs/RELEASE_7.0.29.md)。
+
+## 7.0.28联机结果（保留，不代表7.0.29重新实测）
+
 **7.0.28 · 2026-10-13 · 普通JPEG联机测试版。** 两次完整构建180对象／116 hooks逐对象及User/FWP相同，41组正式主机、61项工具检查通过。生产身份以[release.json](tools/repro/release.json)为准；构建阶段未连接相机，随后完成下述一次空命名模板4K IIQ+JPEG自动收片；其他组合未验收。先读[本版说明](docs/RELEASE_7.0.28.md)、[模块](tools/firmware/tether_jpeg_97/README.md)和[验证](docs/verification_7.0.28/README.md)。用`navigate.py --feature jpeg`或`--feature output-policy`定位，不另起一套卡文件路径。
 
 **7.0.28 联机实测后续（2026-10-13）：** 7.0.28 在 Capture One 16.7.7.19 的一次 **4K、IIQ+JPEG、空命名模板**实测已自动保存、入库并显示 IIQ 和 JPG，JPEG为3840×2880。此前使用 `Name and Camera Counter` 时，主机将有效JPEG强制命名为`.iiq`导致入库失败；这个非空模板问题仍存在。 主机日志保留传入`.JPG`及属性`0x012F00BE=JPG`；上层`CaptureManager`依据Phase One provider身份覆盖后缀，不是相机传错JPEG文件格式。见[后缀覆盖](analysis/firmware/jpeg_host_transfer/CAPTURE_ONE_EXTENSION_OVERRIDE.md)与[IQP格式信号边界](analysis/firmware/jpeg_host_transfer/IQP_FORMAT_SIGNAL_7_0_28.md)。没有为此改固件或重建；7.0.28的二进制/哈希保持。

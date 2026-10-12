@@ -532,6 +532,37 @@
         "Readout/Black Ref/writing and native preparation can create busy intervals. No guarantee for sync during these intervals or electrical equivalence to IQ3 Zero Latency.",
         "Thermal and direct quit retain immediate factory behavior."
       ]
+    },
+    {
+      "id": "delay-capture",
+      "title": "Delay Capture draft editor and native 30-second timer",
+      "scope": "production",
+      "summary": "Original camera Delay Capture leaves open one centered native arrow/value/Apply editor; Off or 1–30 seconds, commit only on Apply, original UInt property and capture timer retained.",
+      "sources": [
+        "tools/firmware/delay_capture_98/backend.cpp",
+        "tools/firmware/delay_capture_98/ui.cpp"
+      ],
+      "headers": [
+        "tools/firmware/delay_capture_98/backend.h",
+        "tools/firmware/delay_capture_98/ui.h",
+        "tools/firmware/delay_capture_98/backend_pins.h",
+        "tools/firmware/delay_capture_98/ui_pins.h"
+      ],
+      "tests": [
+        "tools/firmware/delay_capture_98/test_backend.cpp",
+        "tools/firmware/delay_capture_98/test_ui.cpp"
+      ],
+      "symbol_prefixes": [
+        "iq4_delay_"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py"
+      ],
+      "limitations": [
+        "Current firmware pending camera timing, touch/layout and cold-boot persistence acceptance.",
+        "Native TechCamDelayedCaptureDelayMs only; separate XShutter delay is unchanged.",
+        "Set Off or an original supported delay before downgrading to an older six-option editor."
+      ]
     }
   ]
 }

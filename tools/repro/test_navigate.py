@@ -29,7 +29,7 @@ class NavigationTests(unittest.TestCase):
 
     def test_list_and_feature_selectors(self):
         expected = {"jpeg", "ratio-mask", "dual-exp", "overlay", "video", "output-policy",
-                    "localization", "capacity", "manual-white-balance", "perspective-guide", "mechanical-standby", "build", "lut-host"}
+                    "localization", "capacity", "manual-white-balance", "perspective-guide", "mechanical-standby", "delay-capture", "build", "lut-host"}
         result = self.cli("--list", "--json")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual({f["id"] for f in json.loads(result.stdout)["features"]}, expected)

@@ -8,9 +8,9 @@
 
 一次新拍的IIQ/JPG已按各自类型自动保存、入库并显示；结果仅限空模板与4K IIQ+JPEG。JPEG Only、24MP联机、无卡和失败恢复尚未通过。没有更换固件，既有7.0.28构建身份不变。
 
-## Standby Mode：旧版超时，7.0.30修复待实机
+## Standby Mode：旧版超时，7.0.31修复待实机
 
-旧版用户报告等待10秒后CamIf: aborted capture，并退回Original；具体安装版本未提供。7.0.30修复历史LV门控、静默调度和完成回调，但尚不能声称该设备问题已验收解决。[定位](../analysis/firmware/low_latency_preparation_96/IQ4_ADMISSION_FIX_7030.md)
+7.0.30用户报告主页与LV快门仍会启动10秒等待，未触发则CamIf abort并退回Original。7.0.31屏蔽Always On下这些人为请求；直接机械同步未测。快速切回Original再启用须先等旧事务完成。[定位](../analysis/firmware/low_latency_preparation_96/IQ4_COMPATIBILITY_REVIEW_7031.md)
 
 Camera → Standby Mode 提供 Original／原版和 Always On／总是待命，每次开机默认 Original。Always On 面向非 XF、电子快门关闭的普通外接机械快门同步；LV、Dual EXP、Frame Averaging、特殊拍摄工具及未识别的原厂阶段不准入。菜单选择不证明后背已就绪；首次准备、真实同步信号及再次准备间隔均待测。[实现范围](../tools/firmware/low_latency_preparation_96/README.md)
 
@@ -48,7 +48,7 @@ Camera → Standby Mode 提供 Original／原版和 Always On／总是待命，�
 7.0.13设备反馈：手动WB父页已出现，但数字页为空；吸管仍提供Manual目标。7.0.14修复字体/触屏控件、隔离吸管目标，并让JPEG Only限制提示可短按返回。实际机内效果仍待本版验收。
 
 
-当前测试版为 **7.0.30**，P1Linux/IQ **7.00.30**、System **9.00.30**，2026-10-13。[当前证据](verification_7.0.30/README.md)仅静态、主机及双构建，Always On持续机械同步及关机未实机。Delay Capture显示、实际时序与保存仍待验收。原厂≤1000ms分支保持，不能以参数读回替代延迟测量。7.0.28一次空模板4K IIQ+JPEG自动收片通过、7.0.24拉正与7.0.9大尺寸JPEG成功均仍属各自历史反馈。
+当前测试版为 **7.0.31**，P1Linux/IQ **7.00.31**、System **9.00.31**，2026-10-13。[当前证据](verification_7.0.31/README.md)仅静态、主机及双构建，Always On持续机械同步及关机未实机。Delay Capture显示、实际时序与保存仍待验收。原厂≤1000ms分支保持，不能以参数读回替代延迟测量。7.0.28一次空模板4K IIQ+JPEG自动收片通过、7.0.24拉正与7.0.9大尺寸JPEG成功均仍属各自历史反馈。
 
 ## 手动白平衡
 
@@ -104,7 +104,7 @@ Camera → Standby Mode 提供 Original／原版和 Always On／总是待命，�
 
 ## 构建与恢复
 
-本版两次完整构建包含182对象、119 hooks；完整主机回归、默认复建及工具检查的实际状态见[7.0.30验证](verification_7.0.30/README.md)。[release.json](../tools/repro/release.json)和[安装物哈希](../deploy/iq4_7.0.30/SHA256SUMS)绑定冻结产物。同一源码根的两次构建不代表独立克隆、Linux或设备验收，仍不证明白平衡存储或所有图像组合。构建原厂输入见[BUILD](../BUILD.md)。
+本版两次完整构建包含182对象、119 hooks；完整主机回归、默认复建及工具检查的实际状态见[7.0.31验证](verification_7.0.31/README.md)。[release.json](../tools/repro/release.json)和[安装物哈希](../deploy/iq4_7.0.31/SHA256SUMS)绑定冻结产物。同一源码根的两次构建不代表独立克隆、Linux或设备验收，仍不证明白平衡存储或所有图像组合。构建原厂输入见[BUILD](../BUILD.md)。
 
 正常启动后用原厂菜单回装，和修改后应用无法启动时独立恢复，是两种能力。本版回装未实机验证，底层升级标记的完整原始擦除块与独立失败恢复证据仍有缺口。构建和打包成功不能解除这一限制；不含大图试验的 7.0.2 基线及其正常回装路线见[安装与恢复](../deploy/iq4_7.0.2/README.md)。
 

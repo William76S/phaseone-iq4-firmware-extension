@@ -4,11 +4,13 @@
 #include <stdio.h>
 namespace {
 alignas(8) unsigned char lv[0xb00],manager[0x800],control[0x300],button[0x100],group[0x6000],ready[0xd8],busy[0xd8],sequence[0xd8],tool[0xd8],xt[0x900],self[0x900];
+unsigned standby_mode;
 uintptr_t current_lv,current_manager;int allowed_pins=1,is_current=1,admission=1,requests,last_source,ui_reads;
 template<class T> void put(void *p,size_t o,T v) {memcpy((char*)p+o,&v,sizeof v);}
 void binit(void *p,unsigned v) {put<uintptr_t>(p,0,0x9f18e0);put<uint8_t>(p,0xc0,v);}
 void reset() {
  memset(lv,0,sizeof lv);memset(manager,0,sizeof manager);memset(control,0,sizeof control);memset(button,0,sizeof button);memset(group,0,sizeof group);memset(self,0,sizeof self);memset(xt,0,sizeof xt);
+ standby_mode=0;standby_button=standby_property=native_button=native_property=0;
  current_lv=(uintptr_t)lv;current_manager=(uintptr_t)manager;allowed_pins=is_current=admission=1;requests=last_source=ui_reads=0;
  put<uintptr_t>(lv,0,0xb9a9d8);put<uintptr_t>(lv,0xb0,(uintptr_t)manager);put<uintptr_t>(manager,0,0xb8f358);put<uintptr_t>(lv,0xaa0,(uintptr_t)control);
  put<uintptr_t>(control,0,0xbadbb0);put<uintptr_t>(control,0x98,(uintptr_t)button);put<uintptr_t>(button,0,0xba6ef8);put<uintptr_t>(group,0,0xbd5758);
@@ -18,6 +20,13 @@ void reset() {
  iq4_f4_shutter_ui_cleanup_62(lv);
 }
 int edge(unsigned e,uintptr_t p=(uintptr_t)group+0xe0,uintptr_t btn=(uintptr_t)button,uintptr_t setter=0x4149b0) {return iq4_f4_touch_edge_62(p,e,btn,setter);}
+}
+extern "C" unsigned iq4_standby_mode_96(void) {return standby_mode;}
+extern "C" int iq4_native_self_read_01(void *,uintptr_t p,void *out,size_t n) {
+ struct Area{unsigned char *p;size_t n;};
+ const Area areas[]={{lv,sizeof lv},{manager,sizeof manager},{control,sizeof control},{button,sizeof button},{group,sizeof group},{ready,sizeof ready},{self,sizeof self},{xt,sizeof xt}};
+ for(const auto &a:areas)if(p>=(uintptr_t)a.p&&p<=UINTPTR_MAX-n&&p+n<=(uintptr_t)a.p+a.n){memcpy(out,(const void*)p,n);return 1;}
+ return 0;
 }
 extern "C" void *iq4_f4_current_lv_on_ui_62(void) {++ui_reads;return(void*)current_lv;}
 extern "C" void *iq4_f4_current_manager_on_ui_62(void) {++ui_reads;return(void*)current_manager;}
@@ -44,5 +53,37 @@ int main() {
   * condition remains false for admission, yet exact human edges stay paired. */
  for(unsigned n=0;n<6;++n){reset();switch(n){case 0:is_current=0;break;case 1:put<uint8_t>(group,0x1520+0xc0,0);break;case 2:put<uint8_t>(control,0x2a0,1);break;case 3:put<uint8_t>(ready,0xc0,0);break;case 4:put<uint8_t>(busy,0xc0,1);break;case 5:put<uint8_t>(sequence,0xc0,1);break;}
  assert(iq4_f4_shutter_admissible_on_ui_62()==0);admission=0;assert(edge(1)==0&&requests==1);assert(edge(0)==0);++cases;}
+ /* Main technical-camera capture uses the same native BoolButton binding,
+  * with no current LV widget. Standby consumes both human edges only. */
+ reset();current_lv=0;standby_mode=1;admission=0;
+ assert(edge(1)==1&&edge(0)==1&&requests==0);++cases;
+ /* LV touch/physical-key dispatch shares these two native virtual edges. */
+ reset();standby_mode=1;assert(edge(1)==1&&edge(1)==1&&edge(0)==1&&requests==0);++cases;
+ /* Never emit an unmatched release after swallowing the matching press. */
+ reset();standby_mode=1;assert(edge(1)==1);standby_mode=0;admission=0;
+ assert(edge(0)==1&&edge(1)==0&&edge(0)==0&&requests==1);++cases;
+ /* Original's existing capture still receives its release after enabling. */
+ reset();admission=0;assert(edge(1)==0&&requests==1);standby_mode=1;
+ assert(edge(0)==0&&requests==1);assert(edge(1)==1&&edge(0)==1&&requests==1);++cases;
+ /* A page transition can omit release; the next Original press still works. */
+ reset();current_lv=0;standby_mode=1;assert(edge(1)==1);standby_mode=0;
+ assert(edge(1)==0&&edge(0)==0);++cases;
+ /* Missing Original release cannot leave a permanent standby bypass. */
+ reset();current_lv=0;assert(edge(1)==0);standby_mode=1;
+ assert(edge(1)==1&&edge(0)==1&&requests==0);++cases;
+ /* Unrelated bool controls, bad identities or foreign groups keep native
+  * behavior and cannot be mistaken for the mechanical-sync path. */
+ for(unsigned n=0;n<5;++n){reset();current_lv=0;standby_mode=1;uintptr_t p=(uintptr_t)group+0xe0,btn=(uintptr_t)button;
+ switch(n){case 0:put<uintptr_t>(group,0,0xbc4218);break;case 1:put<uintptr_t>(button,0,0xba70a0);break;case 2:p=(uintptr_t)ready;put<uintptr_t>(button,0x90,p);break;case 3:allowed_pins=0;break;case 4:btn=0xdead0000;break;}
+ assert(edge(1,p,btn)==0&&requests==0);++cases;}
+ /* Standby wins over armed video; returning Original restores video, and
+  * a video-owned release is still consumed if standby changed meanwhile. */
+ reset();standby_mode=1;assert(edge(1)==1&&edge(0)==1&&requests==0);
+ standby_mode=0;assert(edge(1)==1&&requests==1);standby_mode=1;assert(edge(0)==1&&requests==1);++cases;
+ /* XT body capture-button event is software forwarding, never PC-sync. */
+ reset();standby_mode=1;assert(iq4_f4_xt_forward_62((uintptr_t)group+0xe0,1,(uintptr_t)self)==1&&requests==0&&ui_reads==0);
+ standby_mode=0;admission=0;assert(iq4_f4_xt_forward_62((uintptr_t)group+0xe0,1,(uintptr_t)self)==0&&requests==1&&ui_reads==0);++cases;
+ /* Zero releases not paired to a consumed press preserve original cleanup. */
+ reset();standby_mode=1;assert(edge(0)==0&&requests==0);++cases;
  printf("%u focused shutter cases passed; native getters/controller admission are boundary fixtures\n",cases);
 }

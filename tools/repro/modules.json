@@ -507,7 +507,8 @@
         "tools/firmware/low_latency_preparation_96/wrappers.S",
         "tools/firmware/low_latency_preparation_96/ui.cpp",
         "tools/firmware/jpeg_only_retire_75/receipt.cpp",
-        "tools/firmware/capture_mode_coupling_79/runtime.cpp"
+        "tools/firmware/capture_mode_coupling_79/runtime.cpp",
+        "tools/firmware/f4_shutter_control_64/shutter.cpp"
       ],
       "headers": [
         "tools/firmware/low_latency_preparation_96/runtime.h",
@@ -518,7 +519,8 @@
         "tools/firmware/low_latency_preparation_96/test_runtime.cpp",
         "tools/firmware/low_latency_preparation_96/test_shutdown.cpp",
         "tools/firmware/low_latency_preparation_96/test_ui.cpp",
-        "tools/firmware/low_latency_preparation_96/test_shutdown_wrappers.py"
+        "tools/firmware/low_latency_preparation_96/test_shutdown_wrappers.py",
+        "tools/firmware/f4_shutter_control_64/test_shutter.cpp"
       ],
       "symbol_prefixes": [
         "iq4_standby_"
@@ -530,7 +532,8 @@
         "Test firmware, no current camera acceptance. Default Original each boot; RAM-only setting.",
         "Technical-camera type 3, electronic shutter off, native ordinary [1,9] plan only. No XF, LV, FA, Dual EXP, tool/production or unsupported native plan.",
         "Readout/Black Ref/writing and native preparation can create busy intervals. No guarantee for sync during these intervals or electrical equivalence to IQ3 Zero Latency.",
-        "Thermal and direct quit retain immediate factory behavior."
+        "Thermal and direct quit retain immediate factory behavior.",
+        "Always On consumes recognized back/XT human capture buttons; IQP host capture commands remain native and mixed remote triggering is not validated."
       ]
     },
     {

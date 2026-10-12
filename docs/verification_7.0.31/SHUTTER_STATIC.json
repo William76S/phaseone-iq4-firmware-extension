@@ -1,0 +1,72 @@
+{
+  "schema": "iq4.standby.human-input-native.v1",
+  "validation": "offline_only",
+  "hardware_tested": false,
+  "stock": {
+    "path": "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+    "sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb"
+  },
+  "pins": {
+    "path": "tools/firmware/f4_shutter_control_64/pins.h",
+    "sha256": "3a1fcdfb58ce7402ee657be15b038c167fde8c9e7f02d99160107d35d290b018",
+    "windows": 69,
+    "stock_matches": 69,
+    "previous_linked_matches": 69,
+    "previous_linked_path": "build/repro7.00.30/linked/P1Linux_RatioMask_JPEG_7.00.30.bin",
+    "previous_linked_sha256": "cc36c1cceae6706d7032a783d0deb32dab0f23a4ed0358edb3cdc8099bb3fc5c",
+    "new_windows": [
+      {
+        "va": "0x53fdac",
+        "size": 84,
+        "stock_match": true,
+        "previous_linked_match": true,
+        "bytes_hex": "e0db40f906800391e0d340f907c00d91e0d740f900a00391e1d340f921600a91e3db40f902cf8ad26200028bff830039f40f00f9e20b00f9e10700f9e00300f9e30315aa4215805241158052e00313aae5b50094"
+      },
+      {
+        "va": "0x542db0",
+        "size": 92,
+        "stock_match": true,
+        "previous_linked_match": true,
+        "bytes_hex": "e0e340f906800391e03f40f9009440f907c00d91e0df40f900a00391e13f40f9219440f921600a91e3e340f902cf8ad26200028bff830039f40f00f9e20b00f9e10700f9e00300f9e30315aa4215805241158052e00313aae2a90094"
+      },
+      {
+        "va": "0x561f28",
+        "size": 88,
+        "stock_match": true,
+        "previous_linked_match": true,
+        "bytes_hex": "e08340f906800391e18340f9004885d22700008be07f40f900a00391e17b40f921600a91e38340f902cf8ad26200028bff830039f40f00f9e20b00f9e10700f9e00300f9e30315aa4215805241158052e00313aa852d0094"
+      },
+      {
+        "va": "0x565e40",
+        "size": 88,
+        "stock_match": true,
+        "previous_linked_match": true,
+        "bytes_hex": "e08b40f906800391e08340f907c00d91e08740f900a00391e18340f921600a91e38b40f902cf8ad26200028bff830039f40f00f9e20b00f9e10700f9e00300f9e30315aa4215805241158052e00313aac01d0094e04f40f9"
+      }
+    ]
+  },
+  "hooks_unchanged": {
+    "down": "0x54ac10",
+    "up": "0x54ac98",
+    "xt_button_forward": "0x8f8d30"
+  },
+  "production_sources": [
+    {
+      "path": "tools/firmware/f4_shutter_control_64/shutter.cpp",
+      "sha256": "52fcc5bda2ecb35297fb823da50d143365b53daacd591d3e379882c8763d8646"
+    },
+    {
+      "path": "tools/firmware/f4_shutter_control_64/pins.h",
+      "sha256": "3a1fcdfb58ce7402ee657be15b038c167fde8c9e7f02d99160107d35d290b018"
+    }
+  ],
+  "host_test": {
+    "path": "tools/firmware/f4_shutter_control_64/test_shutter.cpp",
+    "cases_passed": 41
+  },
+  "limitations": [
+    "Silver rear-key mapping to the shared BoolButton callbacks is not independently closed in this audit.",
+    "IQP host Capture commands are not filtered.",
+    "No hardware test or mechanical-sync test is implied."
+  ]
+}

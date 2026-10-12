@@ -111,6 +111,9 @@ extern "C" unsigned iq4_standby_mode_96(){return get(&mode);}
 extern "C" void iq4_standby_set_mode_96(unsigned wanted){
     if(wanted>1||get(&halt)||!pins())return;
     if(wanted==get(&mode))return;
+    /* An old canceled native transaction must finish before a new selection
+     * is accepted. Otherwise its abort cleanup can clear the newer mode. */
+    if(wanted&&(get(&transaction)||get(&body_cm)))return;
     if(wanted)put(&touched,1u);
     __atomic_add_fetch(&epoch,1u,__ATOMIC_ACQ_REL);put(&mode,wanted);
 }
@@ -122,10 +125,11 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
         /* Consume no native observer here: non-NULL returns to the original
          * dispatcher, including Done and the RemoteCapture=false it enqueues. */
         const unsigned phase=get(&transaction);
-        const bool may_request=get(&mode)==1&&!get(&halt)&&(phase==0||phase==3)&&environment(i)&&idle(i);
+        const bool may_request=!get(&halt)&&((get(&mode)==1&&phase==0)||phase==3)&&environment(i)&&idle(i);
         /* Periodic native events can prevent a 500-ms quiet interval forever.
          * Probe briefly only for an otherwise-ready request; NULL below still
-         * requires fresh environment, idle, receipt and generation checks. */
+         * requires fresh environment, idle, receipt and generation checks.
+         * Completed canceled work also drains while Original is selected. */
         void *event=(void*)call(0x71384c,i,may_request?1:500);
         if(event){
             const uintptr_t cm=word(i+0x670);

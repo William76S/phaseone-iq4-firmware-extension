@@ -1,4 +1,5 @@
 #include "shutter.h"
+#include "../native_runtime_01/self_read.h"
 #include <stddef.h>
 #include <string.h>
 
@@ -7,6 +8,7 @@
 namespace {
 template<class T> T get(uintptr_t p,size_t o=0) {T v;memcpy(&v,(const void*)(p+o),sizeof v);return v;}
 static bool pointer(uintptr_t p) {return p>=4096 && !(p&7);}
+extern "C" unsigned iq4_standby_mode_96(void);
 extern "C" void *iq4_f4_current_lv_on_ui_62(void);
 extern "C" void *iq4_f4_current_manager_on_ui_62(void);
 #ifdef IQ4_F4_SHUTTER_HOST62
@@ -59,6 +61,20 @@ static bool identity(LvIdentity *out) {
 /* UI-owned paired edge. A consumed press never emits a factory release even
  * if mode is disabled or another dialog opens before the finger is lifted. */
 static uintptr_t consumed_lv,consumed_button,consumed_property;
+/* These are UI-edge identities only, never retained/dereferenced objects.
+ * The same native BoolButton serves the main technical-camera pages and LV.
+ * Validate its bound RemoteCapture without depending on the current LV page. */
+static uintptr_t standby_button,standby_property,native_button,native_property;
+static uintptr_t safe_word(uintptr_t p) {
+    uintptr_t v=0;
+    return pointer(p)&&p<=UINTPTR_MAX-sizeof(v)&&
+        iq4_native_self_read_01(nullptr,p,&v,sizeof v)==1?v:0;
+}
+static bool remote_button(uintptr_t property,uintptr_t button) {
+    return pins()&&safe_word(button)==0xba6ef8&&
+        safe_word(button+0x90)==property&&safe_word(property)==0x9f18e0&&
+        property>=0x1000+0xe0&&safe_word(property-0xe0)==0xbd5758;
+}
 }
 
 extern "C" int iq4_f4_shutter_admissible_on_ui_62(void) {
@@ -90,15 +106,38 @@ extern "C" int iq4_f4_touch_edge_62(uintptr_t property,uint32_t edge,uintptr_t b
             if(!edge)consumed_lv=consumed_button=consumed_property=0;
             return 1;
         }
+        const bool standby=iq4_standby_mode_96()==1;
+        if(standby_button==button&&standby_property==property&&standby_button) {
+            if(!edge){standby_button=standby_property=0;return 1;}
+            if(standby)return 1;
+            /* A new press after Original is restored must work immediately. */
+            standby_button=standby_property=0;
+        }
+        if(native_button==button&&native_property==property&&native_button) {
+            native_button=native_property=0;
+            /* Preserve the release of an earlier native press. A fresh down
+             * must re-evaluate mode, including after a page lost its up. */
+            if(!edge)return 0;
+        }
         if(!edge)return 0;
+        const bool human_capture=remote_button(property,button);
+        if(standby&&human_capture) {
+            standby_button=button;standby_property=property;return 1;
+        }
         LvIdentity id{};
-        if(!identity(&id)||id.button!=button||id.property!=property)return 0;
+        if(!identity(&id)||id.button!=button||id.property!=property) {
+            if(human_capture){native_button=button;native_property=property;}
+            return 0;
+        }
         /* Exact LV human-button identity determines ownership; the controller
          * separately decides whether native readiness permits enqueue/start.
          * While video mode is armed, a Hold or temporary readiness refusal
          * must consume this press instead of falling through to still capture.
          * Its UI dispatch rechecks all original admission guards. */
-        if(iq4_f4_shutter_request_62(1)!=1)return 0;
+        if(iq4_f4_shutter_request_62(1)!=1) {
+            if(human_capture){native_button=button;native_property=property;}
+            return 0;
+        }
         consumed_lv=id.lv;consumed_button=button;consumed_property=property;return 1;
     } catch(...) {return 0;}
 }
@@ -112,6 +151,9 @@ extern "C" int iq4_f4_xt_forward_62(uintptr_t property,uint32_t edge,uintptr_t s
            !value(xt+0x7e8,1)||!value(get<uintptr_t>(self,0x388),0))return 0;
         /* Root's atomic admission snapshot is the only UI-derived data read
          * by this physical-thread request. Root queues and wakes the UI. */
+        /* This site forwards XtCaptureButton; mechanical PC-sync and native
+         * standby RemoteCapture writes do not pass through this UI adapter. */
+        if(iq4_standby_mode_96()==1)return 1;
         return iq4_f4_shutter_request_62(2)==1?1:0;
     } catch(...) {return 0;}
 }

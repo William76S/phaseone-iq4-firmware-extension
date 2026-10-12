@@ -1,8 +1,20 @@
-# IQ4 项目交接
+# 当前交接
+
+## 当前候选
+
+**7.0.31 · 2026-10-13**：Always On仍选中时，技术相机主页与LV的虚拟快门不再发起原厂拍摄请求；原有XT实体按钮的软件转发也受同一限制。按下与抬起分别跟踪，模式切换或漏掉抬起后不会使下一次按键绕过保护。切回Original后恢复正常手动拍摄。 快速从Original重新开启时，先等旧原厂请求清理完成；尚未结束时不接受新启用，菜单不显示成功勾选。完成的旧请求即使处于Original也使用短空队列探测清理，避免旧收尾覆盖新选择。
+
+两次完整源码构建各182对象，逐对象/User/FWP一致；119 hooks、1230原件窗口通过。44组正式主机回归（含41项快门边沿用例）及61项工具检查通过。本版未连接或操作相机，实机验收待完成。 FWP SHA `aa041b72107298ce258f445e096aca6aa884d5e5fb99eab53c877375fc0c1721`。[安装与测试](docs/RELEASE_7.0.31.md)。
+
+输入接线复用`f4_shutter_control_64`与既有54ac10/54ac98、8f8d30，新增4个原厂绑定pins，没有新hook。参考[入口证据](tools/firmware/f4_shutter_control_64/STANDBY_INPUT_7031.md)。快速再启用拒绝非零transaction/body；mode0 phase3短probe回收，UI不强清事务。机械sync、自己的RemoteCapture和IQP路径不拦截；不称银色背键完整覆盖。新版机械持续同步待测，不要把误触屏蔽当硬件验收。
+
+[兼容审查](analysis/firmware/low_latency_preparation_96/IQ4_COMPATIBILITY_REVIEW_7031.md)记录未改变的manager繁忙队列重试边界；不要因时间过去就强清phase1或强制关机。本轮无设备会话。
+
+## 交接阅读顺序
 
 新开发者从[接入指南](docs/AGENT_START_HERE.md)与[AGENTS](AGENTS.md)开始，用 `python3 tools/repro/navigate.py --feature jpeg` 查当前生产源、连接点和正式测试。仓库是自行编写扩展加精确原厂二进制，不含原厂完整源码；目录编号是研究阶段，不代表固件版本。
 
-## 当前候选
+## 7.0.30准入修复（历史）
 
 **7.0.30 · 2026-10-13 · Always On准入修复。** 182对象两次完整源码构建逐对象/User/FWP一致，119 hooks和1226原件窗口通过，43组正式主机及61项工具检查通过。未访问相机，本版实机验收待完成。 FWP SHA `bd6a22884b67a0eba57d7d7b1b8b65b24e9b85943b70ea4a33bebbc04e696ac8`。
 

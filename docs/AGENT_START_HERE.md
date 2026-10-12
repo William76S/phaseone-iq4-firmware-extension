@@ -17,7 +17,7 @@
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
 
-当前版本 **7.0.26**，P1Linux/IQ7.00.26、System9.00.26、日期2026-10-12。本版移除DE强制缩4K，24MP普通RGB直接进入有界合成；先读[本版说明](RELEASE_7.0.26.md)、[资源生命周期](RESOURCE_LIFECYCLES.md)及[验证](verification_7.0.26/README.md)。7.0.25的原厂Dual EXP范围修正保持。本版尚未实机；7.0.24用户已确认JPEG拉正工作，见[历史反馈](verification_7.0.24/DEVICE_USER_REPORT.json)。仍须冻结本张捕获角度，不混用后来LV读数。生产入口按导航与recipes核对。
+当前版本身份以`tools/repro/release.json`和[STATUS](../STATUS.md)为准。当前待测重点是Always On用户快门防误触与实际机械同步，先读[7.0.31说明](RELEASE_7.0.31.md)和[模块](../tools/firmware/low_latency_preparation_96/README.md)。JPEG、白平衡和其他历史验收不得从构建通过推断为本版设备验证。
 
 先读[手动白平衡合同](features/manual-white-balance.md)：原Custom3枚举7显示Manual／手动，当前WB图标显示K。LV已有WB入口与IQ Settings各持有独立原厂菜单树，共用草稿／后端。色温2500–10000 K、步进10／50／100 K；色调−30至+30、步进0.1／0.5／1，按原厂内部−1000位移尺度映射，不承诺其他软件刻度等价。加减和长按不写设置，Apply经原厂SettingsHandlers队列执行，待设置事务完成并核对当前WB及Custom3的RAM读回。正在应用、已应用和失败要区分；已应用没有存储确认或重启持久化证明。写入前必须成功创建不可覆盖的私有原值快照。单色、未知或表不可用显示不可用，保留原厂WB控件。实现为 `tools/firmware/manual_white_balance_84/`，实际生产连接须用recipes、spec与本版链接收据交叉核对。
 

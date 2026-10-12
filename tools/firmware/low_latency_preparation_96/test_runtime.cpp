@@ -9,7 +9,7 @@
 
 struct Memory {uintptr_t p;size_t n;};
 static std::vector<Memory> memory;
-struct Response {unsigned timeout;uintptr_t result;bool off;};
+struct Response {unsigned timeout;uintptr_t result;bool off;bool reenable=false;};
 static std::vector<Response> queue_replies,snapshot_replies;
 static size_t queue_index,snapshot_index;
 static uintptr_t iface,cm,settings,production,lv,db,tool,sequence,dual,flush_observer,virtual_observer;
@@ -29,6 +29,7 @@ extern "C" int standby96_host_pins(){return good_pins;}
 static uintptr_t reply(std::vector<Response>& replies,size_t& index,unsigned timeout){
     assert(index<replies.size());const Response r=replies[index++];assert(r.timeout==timeout);
     if(r.off)iq4_standby_set_mode_96(0);
+    if(r.reenable){iq4_standby_set_mode_96(1);assert(mode==0);}
     return r.result;
 }
 extern "C" uintptr_t standby96_host_call(uintptr_t f,uintptr_t a,uintptr_t b,uintptr_t c,uintptr_t d,uintptr_t e) {
@@ -156,7 +157,7 @@ int main(){
         assert(mode==0&&transaction==0&&remote_starts==1);
     }
     reset();ordinary_frame();done_event();iq4_standby_set_mode_96(0);
-    queue_replies={{500,0,false},{500,0x30002000,false}};queue_index=0;
+    queue_replies={{1,0,false},{500,0x30002000,false}};queue_index=0;
     assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)0x30002000&&remote_starts==1&&mode==0);
     for(unsigned at=0;at<2;++at){
         reset();enable_and_request();run_capture=true;body_result=0;
@@ -178,6 +179,31 @@ int main(){
     reset();enable_and_request();throw_plan=true;bool threw=false;
     try{iq4_standby_capture_plan_96((void*)cm);}catch(const std::runtime_error&){threw=true;}
     assert(threw&&mode==0&&transaction==3);
+    /* Off cannot be immediately replaced by a new generation while the old
+     * native request/body is still draining. After completion the interface
+     * retires it even amid periodic notifications, then On becomes available. */
+    reset();enable_and_request();iq4_standby_set_mode_96(0);
+    generation=epoch;iq4_standby_set_mode_96(1);
+    assert(mode==0&&epoch==generation&&transaction==1);
+    iq4_standby_capture_plan_96((void*)cm);
+    assert(mode==0&&transaction==3);
+    completed_idle();generation=epoch;iq4_standby_set_mode_96(1);
+    assert(mode==0&&epoch==generation);
+    periodic_queue=true;
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)0x50001000);
+    assert(transaction==0&&mode==0&&remote_starts==1&&queue_clock==100);
+    iq4_standby_set_mode_96(1);assert(mode==1);
+    for(unsigned at=0;at<2;++at){
+        reset();enable_and_request();run_capture=true;
+        snapshot_replies=at==0?std::vector<Response>{{100,0,true,true}}:
+            std::vector<Response>{{100,virtual_observer,false},{100,0,true,true}};
+        iq4_standby_capture_plan_96((void*)cm);
+        assert(mode==0&&transaction==3&&body_cm==0&&body_canceled);
+        completed_idle();queue_replies={{1,0,false},{500,0x30002500,false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)0x30002500);
+        assert(transaction==0&&remote_starts==1);
+        iq4_standby_set_mode_96(1);assert(mode==1);
+    }
     /* Native LV stop leaves the resume-history byte set, despite all current
      * LV request/running DTOs being off. It must not prevent the first request
      * or revive that old LV at the owned Done boundary. */

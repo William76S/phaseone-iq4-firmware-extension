@@ -1,6 +1,6 @@
 # Ordinary JPEG tether transfer over native IQP
 
-This module adds a fresh-capture JPEG path to the factory IQP storage worker. It is included in **7.0.28 test firmware**, with static and host verification but no real camera-to-Capture-One acceptance. Card storage, card-reader import, camera-USB enumeration of historical files, and fresh IQP transfer are distinct paths.
+This module adds a fresh-capture JPEG path to the factory IQP storage worker. It is included in **7.0.28 test firmware**. One real 4K IIQ+JPEG capture passed automatic naming, import and JPEG preview in Capture One 16.7.7.19 after clearing Next Capture Naming Format. Normal nonempty naming templates still force the JPEG suffix to `.iiq` and fail import; the temporary empty-template workaround uses `EmptyName` as its basename. See the [host naming analysis](../../../analysis/firmware/jpeg_host_transfer/CAPTURE_ONE_EXTENSION_OVERRIDE.md) and [limited device observation](../../../docs/verification_7.0.28/TETHER_DEVICE_OBSERVATION.json). Card storage, card-reader import, camera-USB enumeration of historical files, and fresh IQP transfer are distinct paths.
 
 ## Routing and capture identity
 

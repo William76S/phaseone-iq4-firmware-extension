@@ -555,7 +555,7 @@
     "ordinary_JPEG_tether": {
       "implementation": "linked_test_firmware",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "partial_4K_IIQ_plus_JPEG_byte_delivery_host_import_blocked",
+      "current_release_hardware_acceptance": "one_4K_IIQ_plus_JPEG_empty_template_save_import_display_pass",
       "release": "7.0.28",
       "scope": "Fresh positively classified ordinary capture only; native IQP storage worker owns the node",
       "formats": {
@@ -574,7 +574,7 @@
       "success_boundary": "Matching native transfer receipt, not Capture One disk-save confirmation",
       "missing_policy": "Hold transfer, no ordinary RAW fallback",
       "record": "tools/firmware/tether_jpeg_97/README.md",
-      "device_observation": {
+      "initial_device_observation": {
         "date": "2026-10-13",
         "format": "IIQ+JPEG",
         "RAW": "normal",
@@ -589,6 +589,33 @@
         "separate_JPG_copy_preview": "confirmed_in_Capture_One",
         "original_preserved": true,
         "new_capture_with_empty_naming_template": "not_tested",
+        "record": "docs/verification_7.0.28/TETHER_DEVICE_OBSERVATION.json"
+      },
+      "device_observation": {
+        "date": "2026-10-13",
+        "format": "IIQ+JPEG",
+        "size": "4K",
+        "host": "Capture One 16.7.7.19",
+        "host_naming_template": "empty",
+        "RAW_bytes": 119652878,
+        "JPEG_bytes": 1736923,
+        "JPEG_dimensions": [
+          3840,
+          2880
+        ],
+        "native_extensions_preserved": true,
+        "automatic_collection_insertion": true,
+        "JPEG_preview_confirmed": true,
+        "user_report": "Captured with no error",
+        "scope": "One new capture only; default naming template remains incompatible",
+        "unverified": [
+          "JPEG Only",
+          "24MP tether",
+          "No-card",
+          "Multiple consecutive pairs",
+          "Disconnect/reconnect",
+          "Black Ref and shutdown combinations"
+        ],
         "record": "docs/verification_7.0.28/TETHER_DEVICE_OBSERVATION.json"
       }
     },
@@ -640,7 +667,7 @@
     "ordinary_fresh_JPEG": "Implemented test firmware: cache-backed 4K/24MP, frozen JPEG Only or IIQ+JPEG policy, no card required for source",
     "shared_settings": "One immutable capture-enqueue policy snapshot serves card and tether; missing/invalid snapshot holds ordinary transfer instead of RAW fallback",
     "native_ACK": "Transfer queue receipt only, not proof of Capture One decode, save or display",
-    "hardware_acceptance": "partial_4K_byte_delivery_verified_Capture_One_naming_blocks_automatic_import",
+    "hardware_acceptance": "one_4K_IIQ_plus_JPEG_capture_automatic_save_import_display_passed_with_empty_host_naming_template",
     "standalone_DE_composite_tether": "not_implemented",
     "historical_card_JPEG_USB_enumeration": "not_implemented",
     "card_and_tether_success": "Independent destinations and receipts; transfer ACK does not authorize card RAW retirement",
@@ -649,9 +676,9 @@
     "host_naming_issue": {
       "application": "Capture One 16.7.7.19",
       "observed": "Valid JPEG delivered with .JPG and 0x012F00BE=JPG, host Phase One naming overrides suffix to .iiq; automatic catalog insertion fails",
-      "workaround_candidate": "Clear current-session Next Capture Naming Format; UI sample EmptyName; fresh capture pending",
+      "workaround_candidate": "Empty Next Capture Naming Format passed one real 4K IIQ+JPEG capture; base name EmptyName; default Name and Camera Counter still forces iiq on JPEG",
       "restore": "Name and Camera Counter",
-      "record": "analysis/firmware/jpeg_host_transfer/CAPTURE_ONE_EXTENSION_OVERRIDE.md"
+      "record": "docs/verification_7.0.28/TETHER_DEVICE_OBSERVATION.json"
     }
   },
   "development_entry": {
@@ -663,20 +690,20 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "partial_device_JPEG_transfer_verified_host_naming_blocked",
+    "status": "one_4K_IIQ_plus_JPEG_empty_template_device_pass_remaining_combinations_pending",
     "host_groups": 41,
     "tool_tests": 61,
     "production_objects": 180,
     "production_hooks": 116,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "hardware_observation": "7.0.28 IIQ+JPEG: normal RAW plus valid 1744167-byte 3840x2880 JPEG arrived. Capture One16.7.7.19 renamed JPEG to .iiq and automatic insertion failed; a separate .JPG copy previews correctly. Empty naming-template candidate configured through UI, fresh capture not yet tested. Standby7.0.27 remains device-pending.",
+    "hardware_observation": "One 7.0.28 4K IIQ+JPEG capture with empty Capture One 16.7.7.19 naming template automatically saved IIQ/JPG, added both thumbnails, and displayed JPEG; user reported no error. RAW 119652878 bytes; JPEG 1736923 bytes/3840x2880. Name and Camera Counter still causes JPEG .iiq override. Other combinations and standby remain pending.",
     "diagnostic_tests": 0,
     "historical_diagnostic_tests": {
       "release": "7.0.7",
       "count": 7
     },
-    "user_reported_device_success": false,
+    "user_reported_device_success": true,
     "previous_release_user_reported_device_success": false,
     "previous_user_device_measurement_record": "docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json",
     "historical_7_0_10_static_instruction_counts": {
@@ -720,7 +747,7 @@
     "image_failure_user_report": "docs/verification_7.0.24/PREVIOUS_DEVICE_REPORT.json",
     "user_reported_perspective_success": false,
     "current_device_user_report": "docs/verification_7.0.28/TETHER_DEVICE_OBSERVATION.json",
-    "hardware_success_claimed_note": "Partial byte-delivery and separate-copy preview confirmed, not automatic JPEG tether acceptance or full camera regression.",
+    "hardware_success_claimed_note": "Only one 4K IIQ+JPEG empty-template automatic save/import/display passed; overall hardware_acceptance remains false.",
     "historical_user_perspective_success": "docs/verification_7.0.24/DEVICE_USER_REPORT.json",
     "dual_native_limits": "docs/verification_7.0.25/NATIVE_DUAL_LIMITS.json",
     "dual_native_capture_preservation": "docs/verification_7.0.25/NATIVE_CAPTURE_PRESERVATION.json",
@@ -946,10 +973,13 @@
     "UI_sample": "EmptyName",
     "applied_in_current_test_session": true,
     "static_basis": "No-token naming branch can append each image actual extension instead of Phase One preference override",
-    "fresh_capture_verified": false,
-    "automatic_import_fixed": false,
+    "fresh_capture_verified": true,
+    "automatic_import_fixed": true,
     "restore": "Name and Camera Counter",
     "firmware_changed_or_rebuilt": false,
-    "record": "analysis/firmware/jpeg_host_transfer/CAPTURE_ONE_EXTENSION_OVERRIDE.md"
+    "record": "docs/verification_7.0.28/TETHER_DEVICE_OBSERVATION.json",
+    "verification_scope": "One 4K IIQ+JPEG capture only; both files automatically saved and inserted, JPEG display confirmed",
+    "default_nonempty_template_fixed": false,
+    "name_cost": "EmptyName base instead of the original tokens"
   }
 }

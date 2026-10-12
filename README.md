@@ -2,7 +2,7 @@
 
 本项目为 Phase One IQ4 数码后背增加外接机械快门待命模式、手动白平衡、构图遮罩、JPEG 保存、原厂 Dual EXP 曝光差调节、两张叠加和机内录像，复用后背原厂菜单、Live View 与存储服务。
 
-**当前测试版：7.0.28 · 2026-10-13**，P1Linux/IQ **7.00.28**、System **9.00.28**。新增普通拍摄的 JPEG 联机传输：按保存格式发送 IIQ、JPEG 或两者，JPEG 尺寸为 4K／24MP；无卡时直接使用本次拍摄缓存。新增 JPG 拍摄日期及只读联机状态。静态、主机和两次完整构建已通过。IIQ+JPEG实测RAW正常、4K JPEG有效抵达电脑，但Capture One 16.7.7.19将其改名为`.iiq`，自动入库失败；另存`.JPG`副本已正常预览，主机命名兼容仍待解决。[本版说明](docs/RELEASE_7.0.28.md)与[验证记录](docs/verification_7.0.28/README.md)。
+**当前测试版：7.0.28 · 2026-10-13**，P1Linux/IQ **7.00.28**、System **9.00.28**。新增普通拍摄的 JPEG 联机传输：按保存格式发送 IIQ、JPEG 或两者，JPEG 尺寸为 4K／24MP；无卡时直接使用本次拍摄缓存。新增 JPG 拍摄日期及只读联机状态。静态、主机和两次完整构建已通过。Capture One 16.7.7.19清空命名模板后，一次4K IIQ+JPEG已自动保存、入库并显示；原非空命名模板仍会错误覆盖JPEG后缀，其他联机组合尚未验收。[本版说明](docs/RELEASE_7.0.28.md)与[验证记录](docs/verification_7.0.28/README.md)。
 
 [English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.0.28.md) · [安装与恢复](deploy/iq4_7.0.28/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [手动白平衡](docs/features/manual-white-balance.md) · [JPEG使用与限制](docs/features/jpeg-8k.md) · [耗时测量](docs/JPEG_8K_TIMING.md)
 
@@ -20,7 +20,7 @@
 | 吸管数值读取 | 白平衡设置→选择时：当前值获取；显示上一次取样的近似色温、色调和来源。自动保存关闭也可读取；换预设或Manual不改该记录，重启清空。 |
 | Ratio Mask／比例遮罩 | LV右侧图标短按开关、蓝点表示开启；长按选比例和透明度。XPan65:24、16:9、3:2、1:1、横向5:4、横向7:6、21:9、17:6；辅助线适配遮罩，设置保存，支持放大。仅改变显示。 |
 | JPEG | 存储设置→JPEG尺寸选4K或2400万像素；质量100。XQD可选仅IIQ／仅JPEG／IIQ+JPEG，SD主存储、归档、溢出策略联动。同名RAW/JPEG配对删除，独立JPEG与合成图加入回放。 |
-| JPEG 联机（测试） | 普通新拍照片按 IIQ Only／JPEG Only／IIQ+JPEG 走原厂 IQP 通道；4K／24MP，支持不依赖存储卡的渲染。存储设置→JPEG尺寸→联机传输显示状态；4K实测字节有效，Capture One后缀覆盖导致自动入库失败；临时命名候选待新拍验证。[接口与边界](tools/firmware/tether_jpeg_97/README.md) |
+| JPEG 联机（测试） | 普通新拍照片按 IIQ Only／JPEG Only／IIQ+JPEG 走原厂 IQP 通道；4K／24MP，支持不依赖存储卡的渲染。存储设置→JPEG尺寸→联机传输显示状态；空命名模板下一次4K IIQ+JPEG自动入库和显示通过；原非空模板仍有后缀问题，其他组合待测。[接口与边界](tools/firmware/tether_jpeg_97/README.md) |
 | Dual EXP | 原厂Dual Exposure页面的加减控制曝光差，最大+5EV，保留原厂两帧采集与融合；初始帧保留原厂范围，长帧不再套扩展的1秒上限。仅JPEG输出时提示改用IIQ/IIQ+JPEG。 |
 | 两张叠加 | 第一张作为LV参考，第二张结束一轮；可按JPEG尺寸保存4K或24MP合成JPEG，原片按存储格式保留，遮罩优先。IIQ Only可参考叠加，合成保存强制关闭。 |
 | 录像 | LV右侧图标开启录像模式，快门开始/停止、录制显示红框。默认XQD，H.264/MP4、764p或480p，无音轨；帧率取决于实际吞吐。 |
@@ -36,9 +36,9 @@
 
 JPEG Only仍经过正常RAW成像流程；全部必需JPEG成功关闭并发布后，才清理准确属于这次普通拍摄的临时RAW。失败保留RAW，Black Ref与校准文件不进入删除或叠加路径。拍后立即回放的已知原厂4K渲染忙情形由后台重试，大尺寸任意错误不盲目重试。
 
-**Capture One 16.7.7.19 已知问题：** 7.0.28 的 IIQ+JPEG 实测已收到正常 RAW 和有效的 3840×2880 JPEG（1,744,167 字节）。Capture One 16.7.7.19 上层把 JPEG 强制命名为 `.iiq`，导致自动入库错误；原文件保留，另存的 `.JPG` 副本已在 Capture One 正常预览。固件渲染和字节传输部分成功，自动 JPEG 收片尚未通过。 [定位证据](analysis/firmware/jpeg_host_transfer/CAPTURE_ONE_EXTENSION_OVERRIDE.md)
+**Capture One 16.7.7.19 已知问题：** 7.0.28 在 Capture One 16.7.7.19 的一次 **4K、IIQ+JPEG、空命名模板**实测已自动保存、入库并显示 IIQ 和 JPG，JPEG为3840×2880。此前使用 `Name and Camera Counter` 时，主机将有效JPEG强制命名为`.iiq`导致入库失败；这个非空模板问题仍存在。 [定位证据](analysis/firmware/jpeg_host_transfer/CAPTURE_ONE_EXTENSION_OVERRIDE.md)
 
-临时主机兼容候选：在 Capture One 当前会话的 Next Capture Naming 中清空 Format，Sample 显示 `EmptyName`。静态分析显示空模板可避开 Phase One 专属 `.iiq` 后缀覆盖，并采用每张照片实际后缀；当前会话已通过界面设置，但尚未新拍验证。代价是基础命名变为 `EmptyName`；恢复时选择 `Name and Camera Counter`。这不是已验收的自动收片修复，不需要更换或重建固件。
+已通过一次实拍的临时主机兼容设置：在 Capture One 当前会话的 Next Capture Naming 中清空 Format，Sample 显示 `EmptyName`。新照片实际生成 `EmptyName.IIQ` 和 `EmptyName.JPG`，两张缩略图自动入库，JPG可显示；用户反馈未报错。代价是基础命名变为 `EmptyName`。恢复原命名可选 `Name and Camera Counter`，但该设置下JPEG后缀覆盖问题仍未修复。未更换或重建固件；连续拍摄、JPEG Only、24MP、无卡及断线恢复尚未验收。
 
 联机传输与卡保存共用拍摄入队时冻结的格式、尺寸和透视设置；IIQ Only 保持原厂传输，JPEG Only 失败不改发 IIQ，IIQ+JPEG 分别确认两个文件。没有有效设置快照时暂停该照片的联机传输，不擅自改用 RAW。卡保存仍独立遵循原有发布与临时 RAW 清理条件。联机确认只证明原厂传输队列接收，不证明 Capture One 已解码、写入磁盘或显示；无卡未传出的照片可能只有 RAM 副本。
 
@@ -69,7 +69,7 @@ JPEG Only仍经过正常RAW成像流程；全部必需JPEG成功关闭并发布�
 
 本版[验证目录](docs/verification_7.0.28/README.md)记录静态、主机与完整源码构建的实际结果；对象数、hooks、User/FWP大小和哈希以[release.json](tools/repro/release.json)及对应收据为准。手动白平衡检查分别覆盖转换、Custom3后端、私有快照和两个原厂UI入口，保留冷扫描真实目录负对照、中英文提示及既有功能回归。主机替身没有执行原厂RAW像素算法或相机白平衡处理，不能证明相机图像、速度、Black Ref或重启持久化。macOS同一源码根两次输出也不代表Linux或独立克隆复现。
 
-下一步先验证空命名模板下IIQ+JPEG能否自动正确命名、入库和显示，再验收4K JPEG Only、24MP、无卡及断线重连；分别检查协议状态、电脑目录文件和实际可打开的图像。7.0.27 新增的待命模式仍未实机：待命菜单、首张与连续机械同步、再次准备间隔、切回 Original、原厂 Black Ref、正常关机及温度／耗电；两个白平衡入口与K图标、中英文数值控件、Apply后的LV变化、4K/24MP JPEG、新拍IIQ的拍摄白平衡读回、自动／预设／手动互切及正常关机重启保存。仍需已有 JPEG Only与合成JPEG重启回放、中英文模式提示、24MP画质与方向、连续保存、同条件耗时、4K计时匹配、JPEG Only成功/失败保RAW、双卡、Black Ref及正常关机。全尺寸JPEG、LUT、独立DE合成图联机发送、历史单独JPG的相机USB枚举、1080p60内录、硬件编码和视频回放未完成；XF所有实体快门未验收，XQD慢Ready原因未查实。[已知边界](docs/KNOWN_ISSUES.md)
+下一步验证空命名模板下连续IIQ+JPEG，再验收4K JPEG Only、24MP、无卡及断线重连；分别检查协议状态、电脑目录文件和实际可打开的图像。7.0.27 新增的待命模式仍未实机：待命菜单、首张与连续机械同步、再次准备间隔、切回 Original、原厂 Black Ref、正常关机及温度／耗电；两个白平衡入口与K图标、中英文数值控件、Apply后的LV变化、4K/24MP JPEG、新拍IIQ的拍摄白平衡读回、自动／预设／手动互切及正常关机重启保存。仍需已有 JPEG Only与合成JPEG重启回放、中英文模式提示、24MP画质与方向、连续保存、同条件耗时、4K计时匹配、JPEG Only成功/失败保RAW、双卡、Black Ref及正常关机。全尺寸JPEG、LUT、独立DE合成图联机发送、历史单独JPG的相机USB枚举、1080p60内录、硬件编码和视频回放未完成；XF所有实体快门未验收，XQD慢Ready原因未查实。[已知边界](docs/KNOWN_ISSUES.md)
 
 ## 继续开发与许可
 

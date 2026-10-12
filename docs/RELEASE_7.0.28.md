@@ -12,22 +12,22 @@
 | JPEG Only | 渲染并发送 JPG；渲染或传输失败不退回发送 IIQ。 |
 | IIQ+JPEG | 渲染 JPG 后依次发送 IIQ、JPG；同一目标重试时不重复发送已确认的 IIQ。 |
 
-“存储设置 → JPEG 尺寸”新增只读“联机传输”状态。**“电脑已接收”只表示收到原厂协议确认，不证明 Capture One 已完成解码、保存或显示。** 此版本尚未通过真实相机与 Capture One 的联机验收。
+“存储设置 → JPEG 尺寸”新增只读“联机传输”状态。**“电脑已接收”只表示收到原厂协议确认，不证明 Capture One 已完成解码、保存或显示。** 本版已有一次空命名模板4K IIQ+JPEG自动保存／入库／显示的实际证据，但其他组合仍未验收。
 
 普通新拍 JPG 增加标准 Exif 拍摄日期、方向和实际尺寸。此前在 Capture One 的读卡器导入窗口检查的 19 张真实 JPG 均可识别；部分旧 JPG 缺少拍摄日期，按日期排序时可能不在预期位置。新固件不改写旧照片；文件类型筛选可用于定位 JPG。
 
-## 实测进展与主机兼容候选
+## 实测进展与临时主机兼容设置
 
-7.0.28 的 IIQ+JPEG 实测已收到正常 RAW 和有效的 3840×2880 JPEG（1,744,167 字节）。Capture One 16.7.7.19 上层把 JPEG 强制命名为 `.iiq`，导致自动入库错误；原文件保留，另存的 `.JPG` 副本已在 Capture One 正常预览。固件渲染和字节传输部分成功，自动 JPEG 收片尚未通过。 原厂接收日志仍保留`.JPG`及`0x012F00BE=JPG`，已定位到Capture One上层的Phase One provider后缀覆盖；不是JPEG内容被编码成RAW。[定位证据](../analysis/firmware/jpeg_host_transfer/CAPTURE_ONE_EXTENSION_OVERRIDE.md)
+7.0.28 在 Capture One 16.7.7.19 的一次 **4K、IIQ+JPEG、空命名模板**实测已自动保存、入库并显示 IIQ 和 JPG，JPEG为3840×2880。此前使用 `Name and Camera Counter` 时，主机将有效JPEG强制命名为`.iiq`导致入库失败；这个非空模板问题仍存在。 原厂接收日志仍保留`.JPG`及`0x012F00BE=JPG`，已定位到Capture One上层的Phase One provider后缀覆盖；不是JPEG内容被编码成RAW。[定位证据](../analysis/firmware/jpeg_host_transfer/CAPTURE_ONE_EXTENSION_OVERRIDE.md)
 
-临时主机兼容候选：在 Capture One 当前会话的 Next Capture Naming 中清空 Format，Sample 显示 `EmptyName`。静态分析显示空模板可避开 Phase One 专属 `.iiq` 后缀覆盖，并采用每张照片实际后缀；当前会话已通过界面设置，但尚未新拍验证。代价是基础命名变为 `EmptyName`；恢复时选择 `Name and Camera Counter`。这不是已验收的自动收片修复，不需要更换或重建固件。
+已通过一次实拍的临时主机兼容设置：在 Capture One 当前会话的 Next Capture Naming 中清空 Format，Sample 显示 `EmptyName`。新照片实际生成 `EmptyName.IIQ` 和 `EmptyName.JPG`，两张缩略图自动入库，JPG可显示；用户反馈未报错。代价是基础命名变为 `EmptyName`。恢复原命名可选 `Name and Camera Counter`，但该设置下JPEG后缀覆盖问题仍未修复。未更换或重建固件；连续拍摄、JPEG Only、24MP、无卡及断线恢复尚未验收。
 
 ## 后续测试
 
 先使用有存储卡的配置，保留照片备份，在稳定供电下沿用现有卡载更新流程安装[安装包](../deploy/iq4_7.0.28/README.md)。完整原厂基线仍为 XFSystem 8.02.0；没有移植到 8.03.3。
 
-1. 先验证上述空命名模板候选：4K、IIQ+JPEG新拍一张，检查IIQ和JPG是否自动采用各自后缀、入库并显示；副本预览不能代替这一步。
-2. 候选通过后再试JPEG Only，检查电脑只收到对应JPG且可打开；IIQ Only应保持原厂传输。恢复命名选择Name and Camera Counter。
+1. 保持空命名模板，继续验证4K、IIQ+JPEG连续拍摄时，两文件各自正确命名、入库并显示；已完成的一次结果不代表连续稳定性。
+2. 再试JPEG Only，检查电脑只收到对应JPG且可打开；IIQ Only应保持原厂传输。恢复命名选择Name and Camera Counter。
 3. 前两项通过后再试 24MP；最后再试无卡 JPEG Only。无卡测试失败时，尚未传出的照片可能仅在 RAM 中，不能把重启当作保照片的恢复方法。
 4. 如未收到照片，记录“联机传输”状态和电脑目录实际文件。不要连续重复拍摄堆积未保存照片。协议确认、文件存在、图像可打开是三个独立结果。
 

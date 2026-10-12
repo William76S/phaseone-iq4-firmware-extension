@@ -106,15 +106,15 @@ when the tokens object is nil (`101328e4c..101328ef4`) or the formatted result
 lacks a three-character suffix (`101328d98..101328e04`). A separate read-only
 trace, below, establishes that an **empty Format field** uses the second path.
 The parent task subsequently saved that UI configuration and observed the
-`EmptyName` sample. Capture/import acceptance with this setting is still pending;
-no agent triggered a capture. A literal `.JPG` naming pattern for every capture
+`EmptyName` sample. One subsequent user-triggered 4K IIQ+JPEG capture passed
+automatic naming, import and JPEG preview; no agent triggered a capture.
+A literal `.JPG` naming pattern for every capture
 would also misname RAW and is not an established mixed-format solution.
 
 No firmware-controlled image-type or format signal bypassing the inspected
-override has been found. A correct solution needs a proven host naming/import
-path that honors each image's actual extension, or a different supported host
-workflow. Any such solution still requires import/display testing separately
-from transport acknowledgment.
+override has been found. The empty-format host configuration below subsequently
+passed one real 4K IIQ+JPEG capture including import/display. This does not make
+the original nonempty naming configuration compatible.
 
 ## Temporary host workaround: empty naming format
 
@@ -126,11 +126,14 @@ in the inspected installation. The Name field need not be cleared because the
 empty format no longer consumes its Name token.
 
 Static control flow predicts `EmptyName.IIQ` for RAW and `EmptyName.JPG` for
-JPEG, with normal filename-conflict handling on later captures. It does not
-prove successful catalog import/display, matching pair suffixes when one
-format's sequence has gaps, or every capture/composition mode. The parent task
-confirmed only that the UI accepted and saved the empty format; the user has
-been asked to make the acceptance capture.
+JPEG, with normal filename-conflict handling on later captures. On 2026-10-13,
+the user made one new 4K IIQ+JPEG capture and reported no error. The investigator
+confirmed both correctly named files, two new Capture One thumbnails, and the
+selected JPEG preview. The JPEG is 3840×2880 and 1,736,923 bytes; it was not
+manually copied or renamed for this test. File hashes and the limited acceptance
+scope are in [the device observation](../../../docs/verification_7.0.28/TETHER_DEVICE_OBSERVATION.json).
+Repeated-pair suffix alignment, JPEG Only, 24MP, no-card, reconnect and other
+capture/composition modes remain unverified.
 
 To restore the previous behavior, select the original **Name and Camera
 Counter** format preset in that same dialog. The existing Name value was

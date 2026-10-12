@@ -4,7 +4,7 @@
 
 从 [docs/AGENT_START_HERE.md](docs/AGENT_START_HERE.md) 的最短阅读顺序开始：产品与要求、当前状态/限制、构建、交接和计划修改的模块。不需要先遍历所有旧目录。用户当前明确要求优先于旧研究记录。当前产品范围是 README 中列出的功能；早期四功能计划和撤回的实验不是待自动部署的需求。
 
-用 `python3 tools/repro/navigate.py --list` / `--feature ID --json` 查当前 recipes、hooks、测试和能力边界。`modules.json` 只记录阅读入口，不代替构建清单。主机 LUT 原型未进入固件。7.0.28 已接入普通新拍 4K／24MP JPEG 的原厂 IQP 联机测试路径，含无卡和 IIQ+JPEG；真实 Capture One 文件保存尚未验收，协议 ACK 只表示传输队列接收。独立 DE 合成图联机发送与历史卡 JPG 的相机 USB 枚举未接入。
+用 `python3 tools/repro/navigate.py --list` / `--feature ID --json` 查当前 recipes、hooks、测试和能力边界。`modules.json` 只记录阅读入口，不代替构建清单。主机 LUT 原型未进入固件。7.0.28 已接入普通新拍 4K／24MP JPEG 的原厂 IQP 联机测试路径，含无卡和 IIQ+JPEG；Capture One 16.7.7.19空命名模板下一次4K IIQ+JPEG自动保存／入库／显示已通过；原非空模板仍错误覆盖JPEG后缀，JPEG Only／24MP／无卡／连续拍摄未验收。协议ACK本身仍只表示传输队列接收，具体观测见[7.0.28记录](docs/verification_7.0.28/TETHER_DEVICE_OBSERVATION.json)。独立 DE 合成图联机发送与历史卡 JPG 的相机 USB 枚举未接入。
 
 新接口按 [ADDING_A_FEATURE.md](docs/ADDING_A_FEATURE.md) 的实际范例接线，涉及图像、卡或 worker 时读 [RESOURCE_LIFECYCLES.md](docs/RESOURCE_LIFECYCLES.md)。提交前应能说明用户行为、实际生效对象、原厂证据、资源取得/释放、失败恢复和验证层级。
 

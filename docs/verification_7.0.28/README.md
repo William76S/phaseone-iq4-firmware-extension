@@ -13,10 +13,10 @@
 
 [匿名设备观测记录](TETHER_DEVICE_OBSERVATION.json)。
 
-7.0.28 的 IIQ+JPEG 实测已收到正常 RAW 和有效的 3840×2880 JPEG（1,744,167 字节）。Capture One 16.7.7.19 上层把 JPEG 强制命名为 `.iiq`，导致自动入库错误；原文件保留，另存的 `.JPG` 副本已在 Capture One 正常预览。固件渲染和字节传输部分成功，自动 JPEG 收片尚未通过。 JPEG的SOI/EOI、实际尺寸及字节数已检查；副本预览仅验证这份图像内容可被Capture One显示。当前普通命名模板下自动JPEG入库失败，不能将本版标为完整联机验收成功。
+7.0.28 在 Capture One 16.7.7.19 的一次 **4K、IIQ+JPEG、空命名模板**实测已自动保存、入库并显示 IIQ 和 JPG，JPEG为3840×2880。此前使用 `Name and Camera Counter` 时，主机将有效JPEG强制命名为`.iiq`导致入库失败；这个非空模板问题仍存在。 第一次失败样本与另存副本保留。空模板后新拍RAW为119,652,878字节，JPG为1,736,923字节、3840×2880；文件头尾、实际扩展名、两张新缩略图及选中JPG显示均已确认。这个结果只验收一次指定配置，不能将本版标为完整联机验收成功。
 
-临时主机兼容候选：在 Capture One 当前会话的 Next Capture Naming 中清空 Format，Sample 显示 `EmptyName`。静态分析显示空模板可避开 Phase One 专属 `.iiq` 后缀覆盖，并采用每张照片实际后缀；当前会话已通过界面设置，但尚未新拍验证。代价是基础命名变为 `EmptyName`；恢复时选择 `Name and Camera Counter`。这不是已验收的自动收片修复，不需要更换或重建固件。
+已通过一次实拍的临时主机兼容设置：在 Capture One 当前会话的 Next Capture Naming 中清空 Format，Sample 显示 `EmptyName`。新照片实际生成 `EmptyName.IIQ` 和 `EmptyName.JPG`，两张缩略图自动入库，JPG可显示；用户反馈未报错。代价是基础命名变为 `EmptyName`。恢复原命名可选 `Name and Camera Counter`，但该设置下JPEG后缀覆盖问题仍未修复。未更换或重建固件；连续拍摄、JPEG Only、24MP、无卡及断线恢复尚未验收。
 
-待验收：空模板下自动正确命名／入库／预览、Capture One 自动接收并打开4K/24MP JPG、JPEG Only 不接收 IIQ、IIQ+JPEG 两文件保存、无卡输出、断连/重连、拒收、重试和有未保存照片时关机。独立 DE 合成文件不进入自动联机推送；通过相机 USB 导入历史单独 JPG 尚未接通。
+待验收：空模板下连续自动收片、24MP联机、JPEG Only不接收IIQ、无卡输出、断连/重连、拒收、重试和有未保存照片时关机。独立 DE 合成文件不进入自动联机推送；通过相机 USB 导入历史单独 JPG 尚未接通。
 
 [安装与恢复](../../deploy/iq4_7.0.28/README.md) · [版本说明](../RELEASE_7.0.28.md)

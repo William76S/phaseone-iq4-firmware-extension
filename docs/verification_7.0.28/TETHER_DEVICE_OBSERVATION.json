@@ -20,7 +20,10 @@
     "raw_file_bytes": 119842318,
     "jpeg_received": true,
     "jpeg_file_bytes": 1744167,
-    "jpeg_dimensions": [3840, 2880],
+    "jpeg_dimensions": [
+      3840,
+      2880
+    ],
     "jpeg_sha256": "9e08e53716a89660803da995b34193b1e92995c7c6bdf7bd0006a650f54b8a3b",
     "camera_filename_extension": "JPG",
     "received_image_property_0x012f00be": "JPG",
@@ -43,14 +46,46 @@
     "name_field_changed": false,
     "existing_files_renamed": false,
     "static_expected_behavior": "EmptyName bypasses forced Phase One token extension; the later path appends each image's actual extension and applies native unique-name handling.",
-    "new_capture_test": "Requested from user; pending.",
+    "new_capture_test": "User captured once and reported no error. Investigator confirmed actual IIQ/JPG files, both new thumbnails, and selected JPEG preview in Capture One.",
     "restore": "Next Capture Naming > ... > Presets > Name and Camera Counter > OK. The existing Name field remains intact."
+  },
+  "empty_template_retest": {
+    "date": "2026-10-13",
+    "captures": 1,
+    "output_policy": "IIQ+JPEG",
+    "jpeg_size": "4K",
+    "user_reported_capture_error": false,
+    "raw_filename": "EmptyName.IIQ",
+    "raw_bytes": 119652878,
+    "raw_sha256": "b907723defe467a7c0522bfd65ab2ab5443e3e14606a12ef2b05e11242318ba3",
+    "jpeg_filename": "EmptyName.JPG",
+    "jpeg_bytes": 1736923,
+    "jpeg_sha256": "652a76f222cba5695a796aa7132da46121fb5ce4ac0278f06dc254a4052424bd",
+    "jpeg_dimensions": [
+      3840,
+      2880
+    ],
+    "jpeg_soi_eoi_valid": true,
+    "both_files_automatically_named_with_correct_extensions": true,
+    "both_new_capture_one_thumbnails_observed": true,
+    "jpeg_selected_preview_observed": true,
+    "manual_photo_copy_or_rename_for_this_retest": false,
+    "new_firmware_required": false,
+    "scope": "One user-triggered 4K IIQ+JPEG capture with empty naming template in Capture One 16.7.7.19. Not a claim of all formats, repeated-pair naming or reconnect acceptance."
   },
   "assessment": {
     "transport_bytes_and_4k_jpeg": "Observed on actual received files.",
     "default_capture_one_workflow": "Fails at host extension override and collection insertion.",
-    "end_to_end_acceptance": false,
-    "still_unverified": ["Empty-template new capture", "JPEG Only", "24MP", "No-card", "Disconnect/reconnect", "Multiple consecutive pairs", "Black Ref and shutdown combinations"]
+    "end_to_end_acceptance": true,
+    "still_unverified": [
+      "JPEG Only",
+      "24MP",
+      "No-card",
+      "Disconnect/reconnect",
+      "Multiple consecutive pairs",
+      "Black Ref and shutdown combinations"
+    ],
+    "end_to_end_acceptance_scope": "One 4K IIQ+JPEG capture with empty host naming template only; default nonempty template remains incompatible."
   },
   "privacy": "No photograph, camera identifier, session name, private basename, absolute photo path or full host log included."
 }

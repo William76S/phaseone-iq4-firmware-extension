@@ -8,7 +8,9 @@
 extern "C" {
 #endif
 
-#define IQ4_DOUBLE_MIX_MAX_EDGE_74 3840u
+#define IQ4_DOUBLE_MIX_MAX_EDGE_74 5660u
+#define IQ4_DOUBLE_MIX_MAX_PIXELS_74 (5660u * 4245u)
+#define IQ4_DOUBLE_MIX_MAX_BYTES_74 ((size_t)IQ4_DOUBLE_MIX_MAX_PIXELS_74 * 3u)
 #define IQ4_DOUBLE_MIX_DEFAULT_OPACITY_74 50u
 
 struct Iq4DoubleRgb24Input74 {
@@ -28,7 +30,7 @@ struct Iq4DoubleRgb24Output74 {
 };
 
 /* All three images are interleaved R,G,B bytes in sRGB and must have equal
- * nonzero dimensions, each edge <=3840. No crop, resize, rotation, allocation,
+ * nonzero dimensions, each edge <=5660 and area <=5660*4245. No crop, resize, rotation, allocation,
  * retained pointer, target pixel-packing assumption, or external import.
  *
  * first_opacity_percent is the cached FIRST shot's weight (0..100):
@@ -49,7 +51,7 @@ struct Iq4DoubleRgb24Output74 {
  * their lifetime and memory access rights remain the caller's responsibility.
  *
  * Returns 1 on success, 0 on invalid input. Rejection writes no pixel bytes.
- * Caller must establish the same source framing/orientation and genuine 4K
+ * Caller must establish the same source framing/orientation and genuine 4K/24MP
  * source provenance before using this as a JPEG compositor: this function
  * accepts dimensions, and cannot tell a thumbnail from a full-detail image.
  */

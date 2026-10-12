@@ -383,8 +383,7 @@
       ]
     ],
     "c_sources": [
-      "tools/firmware/stock_storage_router_55/plan.c",
-      "tools/firmware/jpeg_8k_80/downsample.c"
+      "tools/firmware/stock_storage_router_55/plan.c"
     ]
   },
   {
@@ -495,12 +494,15 @@
     ]
   },
   {
-    "name": "jpeg_24mp_composite_downsample",
-    "cxx": false,
+    "name": "de_core_24mp",
+    "cxx": true,
     "defines": [],
     "sources": [
-      "tools/firmware/jpeg_8k_80/downsample.c",
-      "tools/firmware/jpeg_8k_80/test_downsample.c"
+      "tools/firmware/double_exposure_core_75/test_24mp.cpp",
+      "tools/firmware/double_exposure_74/retention.cpp"
+    ],
+    "c_sources": [
+      "tools/firmware/double_exposure_mix_74/mix.c"
     ]
   },
   {

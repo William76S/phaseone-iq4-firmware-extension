@@ -16,7 +16,7 @@ import promote
 
 
 class Fixture:
-    def __init__(self, root, *, checker_only_pin=False):
+    def __init__(self, root, *, checker_only_pin=False, second_id=1):
         self.root = Path(root).resolve()
         self.build = self.root / 'build/repro7.00.3'
         self.package = self.root / 'deploy/rebuilt7.00.3'
@@ -42,7 +42,7 @@ class Fixture:
                                      original_object=dict(path='history/module.o', bytes=123, sha256='a' * 64),
                                      clean_object=dict(path='old/module.o', bytes=1, sha256='b' * 64),
                                      sources=[old_source], dependencies=[old_source, old_pin]),
-                                dict(id=1, kind='openh264_compile',
+                                dict(id=second_id, kind='openh264_compile',
                                      original_object=dict(path='history/vendor.o', bytes=124, sha256='c' * 64),
                                      sources=[vendor], dependencies=[vendor])],
                             project_source_header_closure=[old_source, old_pin],
@@ -63,7 +63,7 @@ class Fixture:
         for name, value in zip(promote.MANIFESTS, (self.recipes, self.spec, self.release)):
             self.write(name, value)
         objects = []
-        for identifier, kind in ((0, 'project_compile'), (1, 'openh264_compile')):
+        for identifier, kind in ((0, 'project_compile'), (second_id, 'openh264_compile')):
             path = f'build/repro7.00.3/objects/{identifier}/module.o'
             self.file(path, b'compiled fixture object ' + str(identifier).encode())
             objects.append(dict(id=identifier, kind=kind, object=self.identity(path),
@@ -195,6 +195,20 @@ class PromotionTests(unittest.TestCase):
         self.assertEqual(release['FWP_bytes'], self.fixture.fwp['bytes'])
         self.assertEqual(release['unchanged_metadata'], 'preserve this')
         self.assertFalse(release['hardware_acceptance'])
+
+    def test_retired_id_gap_preserves_role_and_output_mapping(self):
+        f = Fixture(self.temporary.name, second_id=7)
+        promote.promote(**f.arguments, apply=True)
+        rows = f.read(promote.MANIFESTS[0])['objects']
+        self.assertEqual([r['id'] for r in rows], [0, 7])
+        self.assertEqual(rows[1]['clean_object'], f.compiled['objects'][1]['object'])
+        self.assertEqual(rows[1]['original_object'], f.recipes['objects'][1]['original_object'])
+
+    def test_compiled_id_not_registered_is_rejected(self):
+        f = self.fixture
+        f.compiled['objects'][1]['id'] = 7
+        f.write('build/repro7.00.3/COMPILE.json', f.compiled)
+        self.rejected()
 
     def test_stale_manifest_rejected(self):
         release = self.fixture.read(promote.MANIFESTS[2])

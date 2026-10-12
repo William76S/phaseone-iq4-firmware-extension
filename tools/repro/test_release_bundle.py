@@ -26,7 +26,8 @@ def zip_bytes(entries):
 
 
 class Fixture:
-    def __init__(self, root):
+    def __init__(self, root, ids=(0, 1)):
+        self.ids = ids
         self.root = root
         for name in ('tools/repro/build.py', 'tools/repro/source_closure.py', 'tools/repro/bootstrap.py',
                      'tests/run_current.py', 'src/example.c', 'tests/example.c', 'src/example.h'):
@@ -37,7 +38,7 @@ class Fixture:
                        'c_sources': [], 'runs': [[], ['failure-fixture']]}]
         write_json(root / 'tests/current_host_cases.json', self.cases)
         write_json(root / 'tools/repro/recipes.json', {'object_count': 2, 'objects': [
-            {'id': i, 'kind': 'project_compile'} for i in range(2)],
+            {'id': i, 'kind': 'project_compile'} for i in self.ids],
             'project_source_header_closure': [self.row('src/example.c'), self.row('src/example.h')],
             'original_pin_header_closure': [self.row('src/example.h')]})
         write_json(root / 'tools/repro/production_spec.json', {'fixture': True})
@@ -84,7 +85,7 @@ class Fixture:
         linked.mkdir(parents=True)
         package.mkdir(parents=True)
         objects = []
-        for i in range(2):
+        for i in self.ids:
             p = directory / 'objects' / str(i) / 'unit.o'
             p.parent.mkdir(parents=True)
             p.write_bytes(b'object-fixture-' + bytes([i]))
@@ -163,6 +164,17 @@ class BundleTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_retired_object_id_gap_is_valid(self):
+        with tempfile.TemporaryDirectory(prefix='iq4-host-gap-') as d:
+            f = Fixture(Path(d).resolve(), ids=(0, 7))
+            self.assertIsNotNone(f.plan())
+
+    def test_unregistered_compiled_id_rejected(self):
+        self.f.edit(self.f.dev / 'COMPILE.json',
+                    lambda o: o['objects'][1].update(id=7))
+        with self.assertRaises(ValueError):
+            self.f.plan()
 
     def test_dry_run_leaves_no_publication_or_staging(self):
         before = sorted(str(p.relative_to(self.root)) for p in self.root.rglob('*'))

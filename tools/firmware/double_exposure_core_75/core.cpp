@@ -7,7 +7,10 @@
 
 /* Fixed identity slots bound to the NEW ordinary observer. Catalog indices
  * alone are never admission tokens. No factory buffer survives a callback. */
-enum { PAIRS=4, PREVIEW_LIMIT=921600, FULL_LIMIT=67108864 };
+/* One native 24MP RGB copy across ALL pairs (or two native 4K copies).
+ * The second image is borrowed; blend in place in the first owned copy. */
+enum { PAIRS=4, PREVIEW_LIMIT=921600 };
+static constexpr size_t FULL_LIMIT=IQ4_DOUBLE_MIX_MAX_BYTES_74;
 enum { E_BUSY=1,E_CAPACITY=2,E_IDENTITY=3,E_PREVIEW=4,E_STORAGE=5,
        E_SOURCE=6,E_ALLOC=7,E_MIX=8,E_WRITE=9,E_UNKNOWN=10,E_CONFIG=11,
        E_KEEP_UNAVAILABLE=12,E_VIDEO=13 };
@@ -301,12 +304,13 @@ extern "C" int iq4_de_capture_begin_worker_74(const Iq4DeCapture74*c){
 }
 extern "C" int iq4_de_capture_rgb_worker_74(const Iq4DeCapture74*c,const void *rgb,
                                            uint32_t w,uint32_t h,Iq4DeDerived74*out){
-    if(out)*out={};if(!out||!rgb||!w||!h||w>3840||h>3840||uint64_t(w)*h*3>FULL_LIMIT||!worker_take())return 0;
+    if(out)*out={};if(!out||!rgb||!w||!h||w>IQ4_DOUBLE_MIX_MAX_EDGE_74||
+       h>IQ4_DOUBLE_MIX_MAX_EDGE_74||uint64_t(w)*h*3>FULL_LIMIT||!worker_take())return 0;
     unsigned role;Pair*p=find_capture(c,&role);
     if(!p||!p->save||p->cancelled||p->epoch!=state.epoch||p->shot[role].ended||p->full_lease){release();return 0;}
     const size_t bytes=size_t(w)*h*3;
     if(!role){
-        if(p->full||state.full_bytes+bytes>FULL_LIMIT){state.error=E_CAPACITY;release();return 0;}
+        if(p->full||state.full_bytes>FULL_LIMIT-bytes){state.error=E_CAPACITY;release();return 0;}
         p->full_lease=1;p->full_bytes=bytes;state.full_bytes+=bytes;
         const uint32_t epoch=p->epoch;release();
         uint8_t *owned=(uint8_t*)alloc74(bytes);if(owned)memcpy(owned,rgb,bytes);

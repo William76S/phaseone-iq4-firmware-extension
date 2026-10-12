@@ -11,7 +11,8 @@ static int span_74(const uint8_t *pixels, size_t capacity, size_t stride,
     size_t row, bytes;
     uintptr_t address;
     if (!pixels || !width || !height || width > IQ4_DOUBLE_MIX_MAX_EDGE_74 ||
-        height > IQ4_DOUBLE_MIX_MAX_EDGE_74)
+        height > IQ4_DOUBLE_MIX_MAX_EDGE_74 ||
+        (uint64_t)width * height > IQ4_DOUBLE_MIX_MAX_PIXELS_74)
         return 0;
     row = (size_t)width * 3u;
     if (stride < row || (size_t)(height - 1u) > (SIZE_MAX - row) / stride)

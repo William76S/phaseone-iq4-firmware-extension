@@ -4,6 +4,8 @@
 
 ## 当前候选
 
+**7.0.26 · 2026-10-12**：DE合成跟随4K/24MP。`capture_capacity_70/storage_runtime.cpp`直接传入当前原厂RGB，移除`jpeg_8k_80/downsample`生产对象；`double_exposure_core_75`与`double_exposure_mix_74`支持5660×4245，所有pair共享72,080,100字节首图预算。次图只借用，在首图自有副本中合成，普通图与RAW保持。34组主机、61工具检查和173对象/101hooks双构建通过，尚未实机；先读[本版](docs/RELEASE_7.0.26.md)与[资源规则](docs/RESOURCE_LIFECYCLES.md)。发布工具现按登记ID集合核对对象，允许删除模块留下空缺，保留原角色和逐对象哈希检查。下一步让用户确认24MP DE实际保存尺寸、回放、连续配对和关机；不需要重开8K研究或连接相机。
+
 新增 [8.03.3 基线调查](analysis/firmware/baseline_803_95/README.md)：生产仍基于 8.02.0，不把 8.03.3 作为可替换输入。实际新包只有 IQ4 User 和 XShutter Code 内容变化，IQ4 18 个非 User 组件及整个 XF FWR 相同。旧原件窗口 42/1045 在新 User 原 VA 相同；这不是函数语义映射。尚未移植或实机测试，不能把7.0.25覆盖新版User称为保留8.03.3修复。
 
 **7.0.25 · 2026-10-12**：修正Dual EXP将长曝光负tick夹成0及base×ratio≤1秒的错误限制。初始帧保留原厂readout/shutter边界；长帧允许超过1秒，+5EV=32倍，继续原厂量化和采集。普通秒数查询域为−156..166，Bulb端点仅查询时归一至普通长端点，不写原厂长配置；32倍乘积在该域内。34正式主机组、57工具测试及双构建通过；本版未实机。先读[修正依据](analysis/firmware/dual_exposure_limits_93/README.md)、[版本说明](docs/RELEASE_7.0.25.md)。原厂表0.8×32→约25秒、1×32→30秒，不能把目标物理乘积当作最终显示档位。

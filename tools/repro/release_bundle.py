@@ -175,11 +175,14 @@ def read_build(root, directory, package, release, mode):
     require(compile_record.get('all_compiled_from_source') is True and
             compile_record.get('camera_accessed') is False, 'Objects are not a host source build')
     compiled = compile_record.get('objects', [])
-    require(len(compiled) == count and sorted(x.get('id') for x in compiled) == list(range(count)),
-            'Object ids/count are incomplete or duplicated')
     objects = {}
     recipes = load(root / 'tools/repro/recipes.json')
     require(recipes.get('object_count') == count and len(recipes['objects']) == count, 'Manifest object count mismatch')
+    ids = [x.get('id') for x in compiled]
+    recipe_ids = [r.get('id') for r in recipes['objects']]
+    require(len(ids) == count and all(type(i) is int and i >= 0 for i in ids + recipe_ids) and
+            len(set(ids)) == len(set(recipe_ids)) == count and set(ids) == set(recipe_ids),
+            'Object ids/count are incomplete or duplicated')
     recipe_roles = {r['id']: r for r in recipes['objects']}
     for item in compiled:
         role = recipe_roles[item['id']]

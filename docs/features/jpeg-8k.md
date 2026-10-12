@@ -1,6 +1,6 @@
 # 4K / 24MP JPEG
 
-**当前开发候选7.0.11**，P1Linux/IQ7.00.11、System9.00.11，日期2026-10-12。菜单、普通保存和容量仍只保留4K与24MP，质量100；历史文件名`jpeg-8k.md`不表示8K仍可选择。本版修冷启动JPEG回放补扫目录参数及模式限制提示布局，保留7.0.10的24MP优化和普通4K耗时。最终身份查[release.json](../../tools/repro/release.json)及[本版证据](../verification_7.0.11/README.md)；两次完整源码构建和25组主机检查通过，**尚无7.0.11冷启动回放或完整设备验收**。
+当前版本7.0.26，P1Linux/IQ7.00.26、System9.00.26，日期2026-10-12。普通JPEG与DE合成均支持4K/24MP，质量100；历史文件名`jpeg-8k.md`不表示8K仍可选择。[本版证据](../verification_7.0.26/README.md)记录主机与双构建结果，尚未实机验收。
 
 ## 选择尺寸
 
@@ -23,7 +23,7 @@ XQD/SD的JPEG Only、IIQ+JPEG及备份策略决定是否生成和保存位置；
 - 本版24MP采用有界NEON复制每四字节像素的byte1/2/3，mono按有效行复制。无旋转结果等完整consumer结束后交换独立RGB描述符，省去最终复制；旋转仍使用有界方向转换。原厂4Kpacker、RAW解码、校准、Black Ref、native processing和质量100保持。
 - 来源、内存、渲染或结果验证失败时保留RAW，不以小图冒充24MP成功。超时不代表consumer已停，资源保持到精确完整完成，未知状态不提前释放。
 - 24MP使用原厂JPEG编码与100MiB有界目标区，满缓冲失败清理，不发布部分JPEG。JPEG Only只有所有必需JPEG成功关闭并发布才清理准确属于本次普通拍摄的临时RAW；Black Ref、校准、未知身份及保存失败排除。
-- 普通JPEG按所选尺寸保存，`DExxxxxx.JPG`合成固定4K；24MP另用独立缩小副本，不改普通图或RAW。Capture One JPEG联机接收、无卡输出及机内JPEG LUT未接通。
+- 普通JPEG按所选尺寸保存，`DExxxxxx.JPG`合成跟随4K/24MP，直接混合同尺寸RGB；不缩小后放大、不改普通图或RAW。Capture One JPEG联机接收、无卡输出及机内JPEG LUT未接通。
 
 状态页“就绪”表示后端可工作，不能替代实际文件检查。[完整限制](../KNOWN_ISSUES.md)和[资源规则](../RESOURCE_LIFECYCLES.md)说明失败与持有边界。
 

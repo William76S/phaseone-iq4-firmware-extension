@@ -2,28 +2,28 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.0.25",
-    "revision": "dual-es-gain-limit",
-    "app_version": "7.00.25",
-    "system_version": "9.00.25",
+    "project_version": "7.0.26",
+    "revision": "de-composite-size",
+    "app_version": "7.00.26",
+    "system_version": "9.00.26",
     "date": "2026-10-12",
-    "User_bytes": 14511848,
-    "User_sha256": "83afb0be647e6b80fa05e54edeb5a48708a80ac4f3999da919e668e74ae515f1",
-    "FWP_bytes": 14512923,
-    "FWP_sha256": "4983ca6acdf24ff74171493e3ff0f62c0952c1206c6cf4a493d9a345aa834230",
-    "compiled_objects": 174,
+    "User_bytes": 14511504,
+    "User_sha256": "a13f4dc703550551208b8a487d630c3ef4ccb8adf044c962aafa7dee543f7c7c",
+    "FWP_bytes": 14512579,
+    "FWP_sha256": "6479eb7d0f819f6f3d541e232c60295c1c72257ccb98ab3166efe722c343c57b",
+    "compiled_objects": 173,
     "hardware_acceptance": false
   },
   "source_build": {
     "level": "host_verified",
-    "objects": 174,
+    "objects": 173,
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.0.23/SOURCE_BUILD.json",
+    "record": "docs/verification_7.0.26/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Development and default complete builds passed in two fresh macOS arm64 outputs; all 174 objects/User/FWP match; no independent clone/Linux/device acceptance claim",
+    "validation_status": "Two complete macOS arm64 builds, same source root, 173 objects/User/FWP identical; no camera, independent clone or Linux acceptance",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
     "hooks": 101,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
@@ -81,7 +81,15 @@
     "two_shot_overlay_composite_and_replay": {
       "implementation": "linked",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending"
+      "current_release_hardware_acceptance": "pending7.0.26",
+      "jpeg_size": "Follows admitted ordinary 4K / 24MP",
+      "example_24MP_dimensions": [
+        5660,
+        4245
+      ],
+      "first_RGB_global_budget_bytes": 72080100,
+      "upscaled_4K": false,
+      "record": "docs/verification_7.0.26/README.md"
     },
     "H264_MP4_764p_480p": {
       "implementation": "linked",
@@ -172,7 +180,7 @@
       "preflight": "decoded reader bytes + (outputW+128)*(outputH+128)*20 +64MiB; conservative estimate, actual native OOM hook/view checks remain",
       "completion_contract": "Native success extent int(fp32(output/scale))14204x10653; queued ROI14204x10652. Failed/invalid exact consumer result cannot bypass delayed lifetime fence.",
       "failure": "No size fallback; allrequiredJPEGsclose/publish before exactordinaryRAWretirement; failedorlateconsumer preservesboundedresources",
-      "DE": "Separate owned5660-bound fit-to4K output; ordinary24MP pixels remainunchanged; composite fixed4K",
+      "DE": "Same-sized RGB pairs feed the compositor directly; genuine24MP5660x4245; no fit-to4K or upscale; ordinary input pixels unchanged",
       "limits": [
         "Source long>=11320; Sensor+ rejected",
         "Historical file-only/IIQ reload not implemented",
@@ -553,14 +561,14 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "dual_gain_frame_cap_removed_host_verified_device_pending",
+    "status": "DE_composite_24MP_host_verified_device_pending",
     "host_groups": 34,
-    "tool_tests": 57,
-    "production_objects": 174,
+    "tool_tests": 61,
+    "production_objects": 173,
     "production_hooks": 101,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "hardware_observation": "No7.0.25 device result; user reported JPEG straightening success belongs to7.0.24.",
+    "hardware_observation": "No7.0.26 device test. Prior JPEG straightening success belongs to7.0.24.",
     "diagnostic_tests": 0,
     "historical_diagnostic_tests": {
       "release": "7.0.7",
@@ -605,15 +613,16 @@
     "actual_linked_manual_WB_runtime_windows": 134,
     "native_UI_emulation": "docs/verification_7.0.14/NATIVE_UI_EMULATION.json",
     "left_shortcut_native_emulation": "docs/verification_7.0.24/NATIVE_LEFT_SHORTCUT.json",
-    "tool_tests_note": "57 tool tests rerun for7.0.25",
+    "tool_tests_note": "61 tool tests rerun for7.0.26",
     "capture_metadata_native_emulation": "docs/verification_7.0.24/NATIVE_CAPTURE_METADATA.json",
     "image_failure_user_report": "docs/verification_7.0.24/PREVIOUS_DEVICE_REPORT.json",
     "user_reported_perspective_success": false,
     "current_device_user_report": null,
-    "hardware_success_claimed_note": "No7.0.25 camera test or full hardware acceptance.",
+    "hardware_success_claimed_note": "No7.0.26 camera test or hardware acceptance.",
     "historical_user_perspective_success": "docs/verification_7.0.24/DEVICE_USER_REPORT.json",
     "dual_native_limits": "docs/verification_7.0.25/NATIVE_DUAL_LIMITS.json",
-    "dual_native_capture_preservation": "docs/verification_7.0.25/NATIVE_CAPTURE_PRESERVATION.json"
+    "dual_native_capture_preservation": "docs/verification_7.0.25/NATIVE_CAPTURE_PRESERVATION.json",
+    "de_size_negative_control": "docs/verification_7.0.26/DE_NEGATIVE_CONTROL.json"
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {

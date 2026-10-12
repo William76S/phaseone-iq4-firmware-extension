@@ -29,8 +29,7 @@
         "tools/firmware/jpeg_pair_delete_61/pair.cpp",
         "tools/firmware/jpeg_pair_delete_61/wrappers.S",
         "tools/firmware/jpeg_8k_80/render.cpp",
-        "tools/firmware/jpeg_8k_80/size_settings.c",
-        "tools/firmware/jpeg_8k_80/downsample.c"
+        "tools/firmware/jpeg_8k_80/size_settings.c"
       ],
       "headers": [
         "tools/firmware/stock_storage_router_55/plan.h",
@@ -39,7 +38,6 @@
         "tools/firmware/jpeg_8k_80/render.h",
         "tools/firmware/jpeg_8k_80/geometry.h",
         "tools/firmware/jpeg_8k_80/size_settings.h",
-        "tools/firmware/jpeg_8k_80/downsample.h",
         "tools/firmware/jpeg_8k_80/render_pins.h",
         "tools/firmware/jpeg_24_opt_82/pack.h"
       ],
@@ -78,7 +76,7 @@
         "7.0.10 optimized24MP is not hardware accepted. Prior7.0.9 user reports24MP success/9781ms. Native24MP requires source long edge>=11320; Sensor+ and historical file-loader refused. Capture One JPEG transport remains unimplemented.",
         "Cold replay recovery scans the current native photo directory, with bounded candidates and batches; large libraries and busy cards may be delayed.",
         "Host mocks do not establish actual card, cold-start, Black Ref or RAW dynamic-range acceptance.",
-        "Composite two-photo JPEG remains 4K. Complete a pair without switching JPEG size; source/render failures preserve RAW."
+        "Composite two-photo JPEG follows the selected 4K/24MP size. Complete a pair without switching JPEG size; source/render failures preserve RAW."
       ]
     },
     {
@@ -146,7 +144,7 @@
       "id": "overlay",
       "title": "Two-photo Live View overlay and composite JPEG",
       "scope": "production",
-      "summary": "Own the first-photo reference, finish the pair after the second photo and optionally publish a 4K composite JPEG for replay.",
+      "summary": "Own the first-photo reference, finish the pair after the second photo and optionally publish a size-matched 4K or 24MP composite JPEG for replay.",
       "sources": [
         "tools/firmware/double_exposure_core_75/core.cpp",
         "tools/firmware/double_exposure_74/config.c",
@@ -172,7 +170,8 @@
         "tools/firmware/double_exposure_core_75/test_draw_contention.cpp",
         "tools/firmware/double_exposure_gallery_78/test_gallery.cpp",
         "tools/firmware/double_exposure_74/test_config.c",
-        "tools/firmware/double_exposure_capture_74/test_native.cpp"
+        "tools/firmware/double_exposure_capture_74/test_native.cpp",
+        "tools/firmware/double_exposure_core_75/test_24mp.cpp"
       ],
       "symbol_prefixes": [
         "iq4_de_",

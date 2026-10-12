@@ -64,7 +64,7 @@ extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void*out,size_t n){++se
  for(auto r:ranges)if(p>=r.a&&n<=r.n&&p-r.a<=r.n-n){memcpy(out,(void*)p,n);return 1;}return 0;
 }
 extern "C" uint64_t iq4_native_current_tid_01(void){return 77;}
-extern "C" void*iq4_de_test_allocate_74(size_t n){assert(n==104857600u||(native24_case()&&n==33177600u));return is("allocation_fail")?nullptr:malloc(n);}
+extern "C" void*iq4_de_test_allocate_74(size_t n){assert(n==104857600u);return is("allocation_fail")?nullptr:malloc(n);}
 extern "C" int iq4_stock_jpeg_probe_mount_01(const char*,int(*guard)(void)){return guard();}
 extern "C" int iq4_stock_jpeg_publish_01(const char*root,const char*name,const void*p,uint32_t n,int(*guard)(void)){
  assert(!strcmp(root,"/run/media/xqdcard/")||!strcmp(root,"/run/media/sdcard/"));assert(n==24&&guard()==1);
@@ -153,7 +153,7 @@ extern "C" int iq4_new_raw_publication_55(Iq4NewRawTicket55 t,uint32_t mask){ass
 extern "C" int iq4_new_raw_end_55(Iq4NewRawTicket55 t,int ok){assert(t.serial==8+cycle&&cleanup_done&&receipt_state==2);ended_ok=(unsigned)ok;++receipt_retired;receipt_active=receipt_state=0;return ok&&format_saved.mode==1?IQ4_NEW_RAW_OK55:IQ4_NEW_RAW_KEPT55;}
 extern "C" int iq4_de_capture_begin_worker_74(const Iq4DeCapture74*c){++begin_calls;assert(c&&c->node==node&&c->index==1&&c->ticket==8+cycle&&c->format==format_saved.mode&&c->generation==1&&!strcmp(c->base,"IMG0001"));current_capture=*c;if(is("begin_throw"))throw std::runtime_error("begin fixture");return !is("inactive")&&!timing_case();}
 extern "C" int iq4_de_capture_rgb_worker_74(const Iq4DeCapture74*c,const void*rgb,uint32_t w,uint32_t h,Iq4DeDerived74*out){++rgb_calls;assert(!memcmp(c,&current_capture,sizeof*c)&&!cleanup_done);
- if(native24_case()){assert(w==3840&&h==2880&&rgb!=rgb24&&rgb!=extra24);
+ if(native24_case()){assert(w==5660&&h==4245&&rgb==rgb24&&rgb!=extra24);
   const uint8_t *p=(const uint8_t*)rgb;assert(p[0]==7&&p[(size_t)w*h*3-1]==7);}
  else assert(rgb==source_rgb&&w==8&&h==6);
  if(is("rgb_throw"))throw std::runtime_error("RGB fixture");if(is("first_reference"))return 0;
@@ -211,8 +211,8 @@ extern "C" uintptr_t iq4_stock_jpeg_test_call(uintptr_t pc,uintptr_t a,uintptr_t
  if(pc==0x525034){assert(a==group[1]+0xdc8||a==group[0]+0xdc8);return 1024*1024*1024;}
  if(pc==0x48f4f0){assert(a==catalog+0x100&&b==1);return map_entry;}
  if(pc==0x98d8a8){assert(a==encoder&&b&&e==100&&g==104857600);const bool extra=f!=task+0x1f8;
-  assert(c==(native24_case()?(extra?3840u:5660u):timing_case()?3840u:8u)&&
-         d==(native24_case()?(extra?2880u:4245u):timing_case()?2880u:6u));
+  assert(c==(native24_case()?5660u:timing_case()?3840u:8u)&&
+         d==(native24_case()?4245u:timing_case()?2880u:6u));
   if(extra){assert(b==(uintptr_t)(native24_case()?extra24:extra_rgb));++derived_encodes;timing_now+=700;if(is("derived_encode_fail"))return 0;if(is("derived_encode_throw"))throw std::runtime_error("extra codec fixture");}
   else{if(pc_case()&&!is("pitch_zero"))assert(b!=ordinary_pixels());else assert(b==ordinary_pixels());++ordinary_encodes;timing_now+=100;
    if(is("timing_4k_encode_throw"))throw std::runtime_error("ordinary codec fixture");
@@ -267,7 +267,7 @@ static void setup(){
  if(is("native24_only")||is("native24_only_write_fail")||is("native24_source_only"))format_saved.mode=1;
  if(native24_case()&&!source24_case()&&!is("native24_thumbnail")&&!is("native24_size_set")){
   rgb24=(uint8_t*)alloc((size_t)5660*4245*3);memset(rgb24,7,(size_t)5660*4245*3);
-  extra24=(uint8_t*)alloc((size_t)3840*2880*3);
+  extra24=(uint8_t*)alloc((size_t)5660*4245*3);
  }
  if(pc_case()){
   format_saved.mode=1;

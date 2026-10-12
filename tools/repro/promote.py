@@ -201,17 +201,20 @@ def prepare_promotion(*, root=ROOT, development_build, package, project_version,
              compile_receipt.get('camera_accessed') is False, 'Objects were not all compiled from source')
     compiled = _unique(compile_receipt.get('objects'), 'id', 'compiled objects')
     count = len(recipe_rows)
-    _require(set(compiled) == set(recipe_rows) == set(range(count)) and
+    _require(set(compiled) == set(recipe_rows) and
+             all(type(k) is int and k >= 0 for k in recipe_rows) and
              type(recipes.get('object_count')) is int and type(result.get('compiled_objects')) is int and
              recipes.get('object_count') == result.get('compiled_objects') == count,
              'Compiled object IDs/count do not match recipes')
     objects = []
-    for key in range(count):
+    objects_by_id = {}
+    for key in sorted(recipe_rows):
         item = compiled[key]
         _require(item.get('kind') == recipe_rows[key].get('kind'), 'Compiled object kind differs')
         obj = _check_row(root, item.get('object'), within=build / 'objects' / str(key))
         _require(Path(obj['path']).suffix == '.o', 'Expected a compiled object file')
         objects.append(obj)
+        objects_by_id[key] = obj
     _require(len({obj['path'] for obj in objects}) == count, 'Compiled object paths are duplicated')
     user = _check_row(root, result.get('User'), within=build / 'linked')
     fwp = _check_row(root, result.get('FWP'), within=package)
@@ -282,7 +285,7 @@ def prepare_promotion(*, root=ROOT, development_build, package, project_version,
 
     new_recipes = copy.deepcopy(recipes)
     for recipe in new_recipes['objects']:
-        recipe['clean_object'] = objects[recipe['id']]
+        recipe['clean_object'] = objects_by_id[recipe['id']]
         for key in ('sources', 'dependencies'):
             for item in recipe.get(key, []):
                 if not item['path'].startswith('${ROOT}/'):

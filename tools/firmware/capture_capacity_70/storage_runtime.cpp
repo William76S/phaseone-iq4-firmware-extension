@@ -23,7 +23,7 @@
 #include <string.h>
 #include "capacity.h"
 #include "../jpeg_8k_80/size_settings.h"
-#include "../jpeg_8k_80/downsample.h"
+#include "../double_exposure_mix_74/mix.h"
 #include "../jpeg_8k_80/render.h"
 #include <stdlib.h>
 #include "../perspective_90/capture.h"
@@ -630,7 +630,8 @@ static int derived_guard74(){
 }
 static int derived_request_valid74(const Iq4DeDerived74&d,const void*original,
  uint32_t original_w,uint32_t original_h,uint32_t w,uint32_t h){
- if(!d.rgb||d.rgb==original||!w||!h||w>4096||h>4096||d.width!=w||d.height!=h||
+ if(!d.rgb||d.rgb==original||!w||!h||w>IQ4_DOUBLE_MIX_MAX_EDGE_74||h>IQ4_DOUBLE_MIX_MAX_EDGE_74||
+    (uint64_t)w*h>IQ4_DOUBLE_MIX_MAX_PIXELS_74||d.width!=w||d.height!=h||
     d.stride!=w*3||d.bytes!=(size_t)d.stride*h||d.base[0]!='D'||d.base[1]!='E'||d.base[8])return 0;
  for(unsigned n=2;n<8;++n)if(!((d.base[n]>='0'&&d.base[n]<='9')||
     (d.base[n]>='A'&&d.base[n]<='Z')))return 0;
@@ -643,26 +644,21 @@ static int derived_request_valid74(const Iq4DeDerived74&d,const void*original,
 }
 static void derived_prepare74(uintptr_t encoder,uintptr_t fn,const void*rgb,uint32_t w,uint32_t h){
  if(!derived74.active||derived74.observed)return;derived74.observed=1;
- /* Composite output remains 4K. A temporary reduced RGB input is copied
-  * or mixed by the existing core before this scope releases it. It cannot
-  * replace or modify the ordinary 24MP encode input, RAW pixels or metadata. */
- struct ReducedInput80 {uint8_t*data;ReducedInput80():data(nullptr){}
-  ~ReducedInput80(){free(data);}} reduced;
- try{Iq4DeDerived74 request={};uint32_t cw=w,ch=h;const void*input=rgb;
-  if(w>3840||h>3840){size_t bytes=0;
-   if(job_policy.size!=2||!iq4_jpeg8k80_fit4k_shape_80(w,h,&cw,&ch,&bytes))return;
-   reduced.data=(uint8_t*)derived_allocate74(bytes);if(!reduced.data)return;
-   if(!iq4_jpeg8k80_fit4k_rgb_80((const uint8_t*)rgb,(size_t)w*h*3,w,h,reduced.data,bytes))return;
-   input=reduced.data;
-  }
-  const int requested=iq4_de_capture_rgb_worker_74(&derived74.capture,input,cw,ch,&request);
+ /* Use the same native 4K/24MP RGB dimensions as the admitted ordinary job.
+  * No thumbnail/downscale/upscale. The core owns the first copy, borrows the
+  * second only for this call and returns its independent in-place result. */
+ try{Iq4DeDerived74 request={};
+  if(!w||!h||w>IQ4_DOUBLE_MIX_MAX_EDGE_74||h>IQ4_DOUBLE_MIX_MAX_EDGE_74||
+     (uint64_t)w*h>IQ4_DOUBLE_MIX_MAX_PIXELS_74||
+     (job_policy.size==2?(w>h?w:h)!=5660u:(w>3840u||h>3840u)))return;
+  const int requested=iq4_de_capture_rgb_worker_74(&derived74.capture,rgb,w,h,&request);
   if(requested!=1)return;derived74.outcome.requested=1;
   if(__atomic_load_n(&derived_hold74,__ATOMIC_ACQUIRE)){derived74.outcome.unknown=1;return;}
-  if(request.rgb==input||!derived_request_valid74(request,rgb,w,h,cw,ch)||!derived_guard74())return;
+  if(!derived_request_valid74(request,rgb,w,h,w,h)||!derived_guard74())return;
   /* The exact native encoder accepts a caller output/capacity. Keep the
    * ordinary task+1f8 JPEG intact while encoding one optional second output. */
   derived74.jpeg=(uint8_t*)derived_allocate74(104857600u);if(!derived74.jpeg)return;
-  const int count=(int)call(fn,encoder,(uintptr_t)request.rgb,cw,ch,100,
+  const int count=(int)call(fn,encoder,(uintptr_t)request.rgb,w,h,100,
                             (uintptr_t)derived74.jpeg,104857600u);
   if(count<4||count>104857600||derived74.jpeg[0]!=0xff||derived74.jpeg[1]!=0xd8||
      derived74.jpeg[count-2]!=0xff||derived74.jpeg[count-1]!=0xd9)return;

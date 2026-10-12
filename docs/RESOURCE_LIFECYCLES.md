@@ -1,6 +1,6 @@
 # 图像、任务与存储资源的生命周期
 
-本页面向要修改 JPEG、两张叠加或录像的新开发者。它描述 **7.0.10当前源码**中的资源所有权和完成顺序，帮助判断一个指针能保存多久、失败后能否重试、什么时候可以释放或删除。它不是原厂完整架构图，也不是相机运行或恢复验收。
+本页面向要修改 JPEG、两张叠加或录像的新开发者。它描述 **7.0.26当前源码**中的资源所有权和完成顺序，帮助判断一个指针能保存多久、失败后能否重试、什么时候可以释放或删除。它不是原厂完整架构图，也不是相机运行或恢复验收。
 
 先用 [开发指南](DEVELOPMENT.md) 找到功能，再用 [recipes.json](../tools/repro/recipes.json) 确认实际编译成员。目录编号和函数后缀沿用研究阶段标识；不能据此推断旧目录里的同名实现仍生效。例如当前 H.264 实现是 `f4_video_clean_77/encoder.cpp`，虽然其接口仍名为 `iq4_h264_*_67`。
 
@@ -110,7 +110,7 @@ flowchart LR
     A[第一张普通拍摄] --> B[复制小预览；第一张 ready 后显示]
     B --> C[第二张普通拍摄]
     C --> D[第二张 ready；关闭本轮 LV 参考]
-    A -->|允许保存且有匹配 JPEG 收据| E[复制第一张 4K RGB]
+    A -->|允许保存且有匹配 JPEG 收据| E[复制第一张所选4K/24MP RGB]
     C -->|同尺寸、身份和首张成功成立| F[第二张 RGB 与首张副本混合]
     E --> F
     F --> G[借出合成 RGB给同步 JPEG 编码]
@@ -121,10 +121,10 @@ flowchart LR
 | --- | --- | --- |
 | 原厂小预览 RGB | 仅在原厂预览回调中借用 | 回调结束前复制；不把原指针存进 `Pair`。 |
 | `Pair.preview` | 核心分配的首张参考副本，最大单次输入 921,600 字节 | 第二张 ready、取消或禁用后；复制尚在进行时由 `preview_lease` 阻止释放。 |
-| `Pair.full` | 核心分配的首张 4K RGB；所有 pair 总预算 64 MiB | 正常结束或取消后，且 `full_lease` 已归还。 |
+| `Pair.full` | 核心分配的首张4K/24MP RGB；所有pair总预算72,080,100字节 | 正常结束或取消后，且 `full_lease` 已归还。 |
 | 合成 RGB 输出指针 | 仍属于 `Pair.full`，同步借给 JPEG 编码 | `iq4_de_capture_end_worker_74` 归还 `full_lease`；不能在编码中途 free。 |
 
-核心最多四个 `Pair`，每个带 epoch、照片编号、node/index、ticket、generation、格式和 JPEG mask。普通JPEG选择24MP时，保存叠加仍使用独立缩小到4K的副本；不会将普通JPEG像素原地改成叠加输入，也不把DE合成输出升到所选大尺寸。首张 4K 已成功结束后，第二张才允许混合；手动 All 导出、单独回放或只靠目录索引不允许加入两张配对。
+核心最多四个 `Pair`，每个带 epoch、照片编号、node/index、ticket、generation、格式和 JPEG mask。7.0.26起，普通JPEG选择24MP时直接复制首张5660×4245 RGB，第二张借用同尺寸RGB，在首张自有副本内混合。不会修改两张普通JPEG输入，不额外渲染RAW，也不缩到4K再放大。全局预算可容纳一张24MP或两张4K副本，不随四个pair槽翻倍；小预览与100MiB编码输出另有上限。首张普通JPEG工作成功结束后，第二张才允许混合；手动 All 导出、单独回放或只靠目录索引不允许加入两张配对。
 
 核心在复制／混合／同步编码前设置 lease 并放开自己的状态锁，完成后重新领取锁核对取消与 epoch。取消时仍有借用就先标记，不直接释放借出内存。UI 参考绘制在受控访问中读取 `Pair.preview`；访问者不得再次调用核心或原厂服务。新 UI callback 不能在此加入文件 I/O、等待 worker 或原厂渲染调用。
 
@@ -207,7 +207,7 @@ Black Ref、校准、未知拍摄类型和取消节点不得进入普通 JPEG On
 
 ## 改动时需要哪些证明
 
-先运行 [当前主机入口](../tests/run_current.py)，用 [current_host_cases.json](../tests/current_host_cases.json) 找到 JPEG worker、receipt、叠加争用、格式门控、Black Ref 和图库场景。当前25组正式主机清单及[7.0.10生成结果](verification_7.0.10/CURRENT_HOST_TESTS.json)包含24MP打包/工作/失败、4K只读计时、旧配置只读归一和后续保存场景，只证明本版所列源码与替身端口；7.0.2的[18组历史结果](verification_7.0.2/CURRENT_HOST_TESTS.json)不代替当前检查。录像模块还保留 `f4_video_clean_77/test_session.c`、`test_control.c`、`test_worker.cpp` 等专门用例，不能据当前入口的通过数量推断它们全部运行；改录像时应检查并补入需要的用例。
+先运行 [当前主机入口](../tests/run_current.py)，用 [current_host_cases.json](../tests/current_host_cases.json) 找到 JPEG worker、receipt、叠加争用、格式门控、Black Ref 和图库场景。当前34组正式主机清单及[7.0.26生成结果](verification_7.0.26/CURRENT_HOST_TESTS.json)包含24MP打包/工作/失败、4K只读计时、旧配置只读归一和后续保存场景，只证明本版所列源码与替身端口；7.0.2的[18组历史结果](verification_7.0.2/CURRENT_HOST_TESTS.json)不代替当前检查。录像模块还保留 `f4_video_clean_77/test_session.c`、`test_control.c`、`test_worker.cpp` 等专门用例，不能据当前入口的通过数量推断它们全部运行；改录像时应检查并补入需要的用例。
 
 每个新增资源都应能回答五件事：谁创建、谁借用、谁归还、失败后是谁持有、哪个证据允许重试或释放。测试至少区分卡忙与卡失效、编码前忙与部分发布、buffer复制与原指针借用、普通照片与Black Ref、正常停止与清理未知；精确版本的设备测试仍是独立阶段。
 

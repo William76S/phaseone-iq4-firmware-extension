@@ -2,9 +2,9 @@
 
 Source-built extensions add manual white balance, composition masks, JPEG card storage, native Dual EXP adjustment, two-shot overlay/compositing and internal H.264/MP4 recording. This repository does not contain the proprietary camera source. Extensions link into the exact User binary from XFSystem 8.02.0 / P1Linux 6.03.21; the package replaces User only.
 
-**Current version: 7.0.25 · 2026-10-12**, P1Linux/IQ 7.00.25 / System 9.00.25. Fixes an incorrect one-second cap on the Dual EXP gain frame. The base keeps native shutter/readout bounds; the long frame uses the selected ratio, native quantizer and protection. Host checks and two complete builds pass; this version has not been camera-tested. JPEG straightening was [confirmed by the user in 7.0.24](verification_7.0.24/DEVICE_USER_REPORT.json).
+**Current version: 7.0.26 · 2026-10-12**, P1Linux/IQ 7.00.26 / System 9.00.26. DE composite JPEGs now follow JPEG Size: 4K or genuine 24MP (5660×4245). Host checks and two complete builds pass; this version has not been camera-tested. The native Dual EXP gain-frame fix from 7.0.25 remains. JPEG straightening was [confirmed by the user in 7.0.24](verification_7.0.24/DEVICE_USER_REPORT.json).
 
-[Release](RELEASE_7.0.25.md) · [Installation and recovery](../deploy/iq4_7.0.25/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Manual WB guide](features/manual-white-balance.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
+[Release](RELEASE_7.0.26.md) · [Installation and recovery](../deploy/iq4_7.0.26/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Manual WB guide](features/manual-white-balance.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
 
 ## Features
 
@@ -16,7 +16,7 @@ Source-built extensions add manual white balance, composition masks, JPEG card s
 - Ratio Mask: LV toolbar toggle and blue enabled dot; long press for ratio/opacity. Includes landscape 17:6. Saved settings, zoom and adapted guides; display only.
 - JPEG: 4K / 24MP, quality 100; XQD IIQ Only / JPEG Only / IIQ+JPEG and native SD primary/archive/overflow coupling. Paired deletion and standalone JPEG replay registration.
 - Dual EXP: up to +5EV through the original two-capture/fusion path. Base shutter/readout bounds remain; the gain frame no longer has the extension’s incorrect one-second cap. Effective JPEG Only requests an IIQ-containing output.
-- Two-shot overlay: first shot becomes a reference, second ends a pair; optional **4K** composite JPEG, originals follow ordinary output. RAW Only forces composite saving off.
+- Two-shot overlay: first shot becomes a reference, second ends a pair; optional **4K / 24MP** composite JPEG matching JPEG Size, originals follow ordinary output. RAW Only forces composite saving off.
 - Video: LV toolbar arms video, shutter starts/stops, red recording border. XQD default, H.264/MP4, 764p/480p, no audio or camera movie playback.
 - Chinese/English menus, titles, status and remaining-photo estimates with separate 4K/24MP observations.
 
@@ -44,7 +44,7 @@ Native completion rewrites its ROI extent to 14204×10653, differing from input 
 
 The 7.0.10 optimizations apply to 24MP only: bounded NEON packing copies bytes 1/2/3 from each four-byte pixel, mono copies valid rows, and a nonrotated result exchanges independent pixel descriptors after the full consumer fence to avoid a final RGB copy. Rotated images keep bounded orientation conversion. Factory 4K packing, RAW decoding, calibration, Black Ref, native processing and JPEG quality remain unchanged.
 
-JPEG Only retires the exact ordinary RAW only after every required JPEG closes and publishes. Failure, Black Ref, calibration and unknown identity are excluded. DE composites remain 4K and use an independent reduced copy. Device image quality, dynamic range, Black Ref and speed need current-version tests.
+JPEG Only retires the exact ordinary RAW only after every required JPEG closes and publishes. Failure, Black Ref, calibration and unknown identity are excluded. DE composites follow 4K/24MP selection, blending same-sized RGB into an independent first-image copy. Device image quality, dynamic range, Black Ref and speed need current-version tests.
 
 A fully validated legacy v1 configuration value 1 loads as 4K without rewriting the record. A later successful save of 4K or 24MP uses the existing atomic save and backup procedure. 8K is retired from the current menu, ordinary production routing and capacity accounting; historical source and frozen evidence remain available.
 

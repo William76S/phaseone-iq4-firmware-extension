@@ -2,7 +2,7 @@
 
 本模块的当前生产入口仅提供 **4K和24MP**。4K保持既有原厂渲染、像素打包与保存；24MP用一次完整RAW ROI接原厂≤0.5小倍率处理，再交给原厂JPEG编码与卡发布。`jpeg_8k_80`是历史源码目录名，不表示8K仍可选择。
 
-**当前开发候选7.0.10（2026-10-12）**，P1Linux/IQ **7.00.10**、System **9.00.10**。两次完整源码构建各170对象/88 hooks、7检查通过，逐对象/User/FWP一致；25正式主机组与57工具测试通过，精确结果及hash查[release.json](../../repro/release.json)和本版生成证据。本轮agent未连接相机，7.0.10没有实机速度或完整持久验收。原厂应用是精确绑定的二进制输入，本仓库不含其完整源码。
+当前构建身份见[release.json](../../repro/release.json)。7.0.26两次完整构建各173对象、101 hooks，34组主机与61项工具检查通过；未实机验证。原厂应用是精确绑定的二进制输入，本仓库不含其完整源码。
 
 7.0.9交付后用户报告24MP能跑：总计9781ms、渲染6467、解码934、缓存216、RAW处理3843、拼接1058、编码2091、写卡156。[原读数](../../../docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json)按当时页面顺序映射，块数、设备hash和原图未独立确认；这是旧版反馈，不是本版提速证据。
 
@@ -43,7 +43,7 @@ decoded容量由初始化reader六getter计算；Settings+30保持0，不新增�
 
 XQD/SD输出、归档与溢出策略决定卡目标。JPEG Only必须等所有必需JPEG成功关闭并发布，才删除准确属于本次普通拍摄的临时RAW；失败、Black Ref、校准与未知身份不授权删除。Capture One的JPEG下载/通知和无卡联机输出未接通。
 
-`DExxxxxx.JPG`两张叠加合成固定4K。普通24MP保留独立RGB，另缩小副本供叠加；不修改普通图或RAW，一轮两张之间不切尺寸。容量只按4K/24MP分别观测，DE仍单独保守预留。
+`DExxxxxx.JPG`两张叠加合成跟随4K/24MP选择。直接复制第一张同尺寸RGB并借用第二张RGB合成，无中间缩4K或放大。全局最多持有72,080,100字节的首张全尺寸副本；小预览另有上限。尺寸不匹配或分配失败不生成合成图，普通图按原策略保留；一轮两张之间不切尺寸。容量仍按4K/24MP分别观测，并为DE保守预留。
 
 ## 4K/24MP耗时
 
@@ -65,11 +65,11 @@ XQD/SD输出、归档与溢出策略决定卡目标。JPEG Only必须等所有�
 | [存储运行期](../capture_capacity_70/storage_runtime.cpp) | 每张照片尺寸策略、原厂job/24MP请求、编码发布和4K计时绑定。 |
 | [RAW收据](../jpeg_only_retire_75/receipt.cpp) | 准确普通拍摄身份与成功发布后JPEG Only清理。 |
 | [容量估算](../capture_capacity_70/runtime.cpp) | 两个有效尺寸的JPEG观测和保守预留。 |
-| [downsample.h](downsample.h)、[downsample.c](downsample.c) | 24MP独立缩到4K供两张叠加。 |
+| [DE核心](../double_exposure_core_75/core.cpp)、[混合器](../double_exposure_mix_74/mix.c) | 按普通JPEG尺寸合成；旧downsample.c/h不再编入生产。 |
 
 原厂绑定 **P1Linux6.03.21**，User SHA-256 `9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb`。地址、布局与ABI不可用于其他版本、XF或其他相机。接线按[新增功能](../../../docs/ADDING_A_FEATURE.md)登记pins、recipes、连接与测试，并按[发布流程](../../../docs/RELEASE_WORKFLOW.md)冻结本版产物。
 
-正式主机入口 `python3 tests/run_current.py`；当前25组清单覆盖当前生产入口，包括24MPpacking字节/边界、原厂4K任务计时匹配、配置归一及后续保存、旋转、完成/timeout、失败保RAW。主机替身不执行原厂像素算法，不运行相机UBIFS/菜单或证明设备内存峰值。原厂JPEG静态检查18连接点/131窗口/16732字节、低倍率61指令、packing69项和资源114项通过；[链接报告](../../../docs/verification_7.0.10/PACKING_LINKED.json)确认两处实际packing调用及NEON，三计时桥ABI见[报告](../../../docs/verification_7.0.10/PROFILE_ABI.json)。本版构建成功与设备验收分别记录。
+正式主机入口 `python3 tests/run_current.py`；当前34组清单覆盖当前生产入口，包括24MPpacking字节/边界、原厂4K任务计时匹配、配置归一及后续保存、旋转、完成/timeout、失败保RAW。主机替身不执行原厂像素算法，不运行相机UBIFS/菜单或证明设备内存峰值。7.0.10历史原厂JPEG静态检查18连接点/131窗口/16732字节、低倍率61指令、packing69项和资源114项通过；[链接报告](../../../docs/verification_7.0.10/PACKING_LINKED.json)确认两处实际packing调用及NEON，三计时桥ABI见[报告](../../../docs/verification_7.0.10/PROFILE_ABI.json)。本版构建成功与设备验收分别记录。
 
 ## 历史证据
 

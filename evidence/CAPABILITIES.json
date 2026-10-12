@@ -508,14 +508,25 @@
     },
     "external_shutter_continuous_ready_research": {
       "implementation": "not_connected",
-      "evidence_level": "static first-pass research only",
-      "record": "analysis/firmware/external_shutter_ready_94/README.md",
+      "evidence_level": "static plus 42 limited original-instruction host cases; no device test",
+      "record": "analysis/firmware/low_latency_preparation_96/README.md",
       "factory_power_and_ready_backend": "identified; not equivalent to continuous sync admission",
       "zero_latency_current_menu": false,
       "BlackControl_override_allowed": false,
-      "capture_sync_and_exit_contract": "unproven",
+      "capture_sync_and_exit_contract": "native external preparation and capture-FSM cleanup located; ordinary transaction ownership, rearm ordering and complete exit/lifetime unproven",
       "camera_accessed": false,
-      "current_firmware_changed": false
+      "current_firmware_changed": false,
+      "menu_contract": {
+        "location": "Main Menu > Camera > Standby Mode",
+        "choices": {
+          "Original": "原版",
+          "Always On": "总是待命"
+        },
+        "default": "Original",
+        "implemented": false
+      },
+      "IQ3_zero_lifecycle": "native Ready prepares; exposure/readout completion rearms; separate from timeout",
+      "prior_sync_event_correction": "stage8 SyncEvent is PrepareForBlack acknowledgement, not mechanical sync wait"
     }
   },
   "unimplemented": [

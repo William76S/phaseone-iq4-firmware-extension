@@ -4,6 +4,8 @@
 
 ## 当前候选
 
+**当前独立工作：外部机械快门持续待命。** 用户使用官方10-pin→PC同步线，已确认ES关闭、先点虚拟快门后释放机械快门可保存。入口必须为主菜单→相机→待命模式：Original／原版、Always On／总是待命，默认原版；后者要求一次开启、连续等待同步、拍完自动准备，不能做成单次按钮。先读[当前调查](analysis/firmware/low_latency_preparation_96/README.md)及其IQ3/IQ4原件证据。42个主机原指令用例通过，未接生产源码/构建/设备。特别注意旧阶段8 SyncEvent是BlackRef准备ACK；真正候选为7856b8设置触发后的788f58 DoneFlushing等待。外部flag不足以区分普通与特殊采集；原厂CmAbort/DbAbort在空闲/启动时可为真。不得全局取消超时、固定BlackControl或盲目反复RemoteCapture。接下来补齐普通事务归属、事件队列完成后再准入、关机/热保护/对象退出前取消；然后实现双语两选项测试版，不重跑已闭合的IQ3字段调查。
+
 **7.0.26 · 2026-10-12**：DE合成跟随4K/24MP。`capture_capacity_70/storage_runtime.cpp`直接传入当前原厂RGB，移除`jpeg_8k_80/downsample`生产对象；`double_exposure_core_75`与`double_exposure_mix_74`支持5660×4245，所有pair共享72,080,100字节首图预算。次图只借用，在首图自有副本中合成，普通图与RAW保持。34组主机、61工具检查和173对象/101hooks双构建通过，尚未实机；先读[本版](docs/RELEASE_7.0.26.md)与[资源规则](docs/RESOURCE_LIFECYCLES.md)。发布工具现按登记ID集合核对对象，允许删除模块留下空缺，保留原角色和逐对象哈希检查。下一步让用户确认24MP DE实际保存尺寸、回放、连续配对和关机；不需要重开8K研究或连接相机。
 
 新增 [8.03.3 基线调查](analysis/firmware/baseline_803_95/README.md)：生产仍基于 8.02.0，不把 8.03.3 作为可替换输入。实际新包只有 IQ4 User 和 XShutter Code 内容变化，IQ4 18 个非 User 组件及整个 XF FWR 相同。旧原件窗口 42/1045 在新 User 原 VA 相同；这不是函数语义映射。尚未移植或实机测试，不能把7.0.25覆盖新版User称为保留8.03.3修复。

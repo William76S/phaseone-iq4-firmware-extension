@@ -1,0 +1,582 @@
+{
+  "schema": "iq4_external_shutter_preparation_native_audit_v1",
+  "level": "static plus limited host emulation of original instructions",
+  "camera_accessed": false,
+  "firmware_modified": false,
+  "hardware_acceptance": false,
+  "stock_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "script_sha256": "4be29f55616bdbfc2f645bfac482a46435cd1633acc8aaad9befc945e2399303",
+  "corrupted_input_rejected": true,
+  "unicorn_version": "2.1.4",
+  "capstone_version": "5.0.3",
+  "windows": {
+    "sensor_power_prepare_release": {
+      "start_va": "0x79c748",
+      "end_va_exclusive": "0x79cb08",
+      "sha256": "85536c3047cb8e68eeec54348460d181ce5845d965d7a3d26d987465c10b4db9"
+    },
+    "capture_stage_plan": {
+      "start_va": "0x7941f8",
+      "end_va_exclusive": "0x7942b0",
+      "sha256": "b7280f195355d15d6ac8a8fcf9e54a710315582f918e003d5e79b5d3c9b09d6b"
+    },
+    "stage8_prepare_for_black_then_sync": {
+      "start_va": "0x79c5f4",
+      "end_va_exclusive": "0x79c6fc",
+      "sha256": "b2b44cd077b8c5356e7c089a147bca024844ecbc5b8c74f5712c8287a604d0da"
+    },
+    "black_prepare_observer_constructor": {
+      "start_va": "0x8f5ab8",
+      "end_va_exclusive": "0x8f5aec",
+      "sha256": "1eea38e837a95e395a0ec492cdca4c285a3b1ca9cedcd4293f236e4b16b8be54"
+    },
+    "black_prepare_handler": {
+      "start_va": "0x8f95e0",
+      "end_va_exclusive": "0x8f9854",
+      "sha256": "a24a0d5d8f814567516860c077ef7d1492a4595cc554dc51a7058b4b50e51328"
+    },
+    "technical_camera_classification": {
+      "start_va": "0x8f9a0c",
+      "end_va_exclusive": "0x8f9a30",
+      "sha256": "31648d46b7fddc68a1ddf6cbcfee2aa10d67645ed2664eee3e00b167e2c5517a"
+    },
+    "mechanical_external_classification": {
+      "start_va": "0x8f9b58",
+      "end_va_exclusive": "0x8f9bc4",
+      "sha256": "a7c992d796753e6e1b8ac6504932b8619cdd97185297e4b2dda73a5ef718f3b0"
+    },
+    "ready_and_virtual_gate": {
+      "start_va": "0x788e1c",
+      "end_va_exclusive": "0x788ecc",
+      "sha256": "4692ea7b56f0254f47011bc191bcff81d71524163dbf1ed4372ff3345a8754b3"
+    },
+    "original_trigger_program": {
+      "start_va": "0x7856b8",
+      "end_va_exclusive": "0x785840",
+      "sha256": "eab8b293970eda5b18db7427b8cbedada56c960141909d25b6fb5b100f8ea97c"
+    },
+    "flush_timeout_and_failed_capture": {
+      "start_va": "0x788f00",
+      "end_va_exclusive": "0x788fdc",
+      "sha256": "a3dff6685610fe6b4bedfe7cd964f02a8ebd1e39a4a5c96021912ad17c5aeab3"
+    },
+    "external_exposure_readback": {
+      "start_va": "0x79a26c",
+      "end_va_exclusive": "0x79a298",
+      "sha256": "0cd915d39ad1b216a2e0470d6fe1b3a2d0e2ab04a6aedc5759b1439de80d9577"
+    },
+    "exposure_register_read": {
+      "start_va": "0x785888",
+      "end_va_exclusive": "0x7858a4",
+      "sha256": "138e27aa8fe70f8060f82b7df7e4974443fbeb380f52aab713484d951bd46b29"
+    },
+    "snapshot_wait": {
+      "start_va": "0x713a18",
+      "end_va_exclusive": "0x713bb0",
+      "sha256": "d4637e2f6d441c8c822de1f5124d09ac6b2a0c913de01288f321f478ab216121"
+    },
+    "snapshot_delivery": {
+      "start_va": "0x713c6c",
+      "end_va_exclusive": "0x713d40",
+      "sha256": "cbda9486e79ee617538ffc4b070abca05b04b3ffae62c23c1db6bd4292de17c5"
+    },
+    "snapshot_wait_predicate": {
+      "start_va": "0x7139ac",
+      "end_va_exclusive": "0x7139d0",
+      "sha256": "f5cc3d38f787b272f6a3525a1884fedb7a6abe88fe88508cbff420adb5542273"
+    },
+    "snapshot_wrapper_getter": {
+      "start_va": "0x6bebc8",
+      "end_va_exclusive": "0x6bebe0",
+      "sha256": "8518c4d010a350cac6da3d043cf4dd8e8bb6ba6b034da1376e6ffc6da1e7f9aa"
+    },
+    "camera_menu_selector_binding": {
+      "start_va": "0x4f023c",
+      "end_va_exclusive": "0x4f02fc",
+      "sha256": "276d927f947ce2b8d36ae6bd970dc620d6ae269d702c0aaf5a2270e8630c0f65"
+    },
+    "camera_interface_wait_dispatch": {
+      "start_va": "0x8f6658",
+      "end_va_exclusive": "0x8f6684",
+      "sha256": "42b3a66dbfd30cfa2ece88c7f61b7b5d8948bc5074d4cb82fa372e1bdf91ab2a"
+    },
+    "remote_capture_tech_camera_route": {
+      "start_va": "0x8f7d68",
+      "end_va_exclusive": "0x8f7e5c",
+      "sha256": "b66486f34860482a006a165074215ccb3c046e1aadb4d843d6eeb6645443d69b"
+    },
+    "abort_consumer": {
+      "start_va": "0x8f9f70",
+      "end_va_exclusive": "0x8fa1ac",
+      "sha256": "64d173d8e29e64678ce497d540137e6ed625f12004a86513d3a3dcc9060bb279"
+    }
+  },
+  "native_register_descriptors": {
+    "CAPTURE_ONE_SHOT_TRIGGER": {
+      "id": "0x1f",
+      "descriptor_va": "0xf5f598",
+      "string_va": "0xd7f238"
+    },
+    "CAPTURE_CMD_FLUSH_EN": {
+      "id": "0x21",
+      "descriptor_va": "0xf5f438",
+      "string_va": "0xd7f0f8"
+    },
+    "CAPTURE_HOST_READY": {
+      "id": "0x20",
+      "descriptor_va": "0xf5f558",
+      "string_va": "0xd7f200"
+    }
+  },
+  "trigger_program": {
+    "external_cases": [
+      {
+        "mode": 0,
+        "delay": 0,
+        "integration": 0
+      },
+      {
+        "mode": 0,
+        "delay": 0,
+        "integration": 100000
+      },
+      {
+        "mode": 0,
+        "delay": 0,
+        "integration": 32000000
+      },
+      {
+        "mode": 0,
+        "delay": 1000,
+        "integration": 0
+      },
+      {
+        "mode": 0,
+        "delay": 1000,
+        "integration": 100000
+      },
+      {
+        "mode": 0,
+        "delay": 1000,
+        "integration": 32000000
+      },
+      {
+        "mode": 0,
+        "delay": 1048575,
+        "integration": 0
+      },
+      {
+        "mode": 0,
+        "delay": 1048575,
+        "integration": 100000
+      },
+      {
+        "mode": 0,
+        "delay": 1048575,
+        "integration": 32000000
+      },
+      {
+        "mode": 1,
+        "delay": 0,
+        "integration": 0
+      },
+      {
+        "mode": 1,
+        "delay": 0,
+        "integration": 100000
+      },
+      {
+        "mode": 1,
+        "delay": 0,
+        "integration": 32000000
+      },
+      {
+        "mode": 1,
+        "delay": 1000,
+        "integration": 0
+      },
+      {
+        "mode": 1,
+        "delay": 1000,
+        "integration": 100000
+      },
+      {
+        "mode": 1,
+        "delay": 1000,
+        "integration": 32000000
+      },
+      {
+        "mode": 1,
+        "delay": 1048575,
+        "integration": 0
+      },
+      {
+        "mode": 1,
+        "delay": 1048575,
+        "integration": 100000
+      },
+      {
+        "mode": 1,
+        "delay": 1048575,
+        "integration": 32000000
+      }
+    ],
+    "external_writes": [
+      [
+        30,
+        0
+      ],
+      [
+        35,
+        0
+      ],
+      [
+        34,
+        0
+      ],
+      [
+        33,
+        0
+      ],
+      [
+        32,
+        0
+      ],
+      [
+        28,
+        0
+      ],
+      [
+        31,
+        1
+      ]
+    ],
+    "non_external_negative_controls": [
+      {
+        "mode": 0,
+        "integration": 0,
+        "writes": [
+          [
+            30,
+            0
+          ],
+          [
+            472,
+            0
+          ],
+          [
+            35,
+            1
+          ],
+          [
+            32,
+            0
+          ],
+          [
+            33,
+            1
+          ],
+          [
+            28,
+            1
+          ]
+        ]
+      },
+      {
+        "mode": 0,
+        "integration": 100000,
+        "writes": [
+          [
+            30,
+            0
+          ],
+          [
+            472,
+            0
+          ],
+          [
+            32,
+            1
+          ],
+          [
+            33,
+            1
+          ],
+          [
+            28,
+            1
+          ]
+        ]
+      },
+      {
+        "mode": 1,
+        "integration": 0,
+        "writes": [
+          [
+            30,
+            0
+          ],
+          [
+            35,
+            1
+          ],
+          [
+            32,
+            0
+          ],
+          [
+            473,
+            1000
+          ],
+          [
+            472,
+            1
+          ],
+          [
+            28,
+            1
+          ]
+        ]
+      },
+      {
+        "mode": 1,
+        "integration": 100000,
+        "writes": [
+          [
+            30,
+            0
+          ],
+          [
+            35,
+            1
+          ],
+          [
+            32,
+            0
+          ],
+          [
+            473,
+            1000
+          ],
+          [
+            472,
+            1
+          ],
+          [
+            32,
+            1
+          ],
+          [
+            28,
+            1
+          ]
+        ]
+      }
+    ],
+    "instructions": 1076,
+    "limitation": "Register writes are intercepted; no electrical timing or sensor behavior modeled"
+  },
+  "event_delivery": {
+    "cases": [
+      {
+        "event": "different",
+        "wait_predicate": false,
+        "calls": [
+          "enqueue-other-event",
+          "notify-condition-variable"
+        ]
+      },
+      {
+        "event": "awaited",
+        "wait_predicate": true,
+        "calls": [
+          "notify-condition-variable"
+        ]
+      }
+    ],
+    "instructions": 128,
+    "limitation": "No actual threading, timeout, exception, forced-stop or thermal path executed"
+  },
+  "snapshot_poll_contract": {
+    "cases": [
+      {
+        "case": "timeout",
+        "completed": false,
+        "target_cleared": true,
+        "consumed": 0
+      },
+      {
+        "case": "second_timeout_same_snapshot",
+        "completed": false,
+        "target_cleared": true,
+        "consumed": 0
+      },
+      {
+        "case": "completion_between_polls",
+        "completed": true,
+        "target_cleared": true,
+        "consumed": 1
+      },
+      {
+        "case": "completion_during_wait",
+        "completed": true,
+        "target_cleared": true,
+        "consumed": 1
+      },
+      {
+        "case": "no_duplicate_completion",
+        "completed": false,
+        "target_cleared": true,
+        "consumed": 0
+      }
+    ],
+    "instructions": 353,
+    "limitation": "OS timing and snapshot counter service are explicit stubs; no real thread race or hardware simulated"
+  },
+  "stage_plan_and_timeouts": {
+    "plans": [
+      {
+        "classification": 0,
+        "stages": [
+          1,
+          9,
+          0,
+          0
+        ]
+      },
+      {
+        "classification": 4,
+        "stages": [
+          6,
+          9,
+          0,
+          0
+        ]
+      },
+      {
+        "classification": 5,
+        "stages": [
+          8,
+          3,
+          9,
+          0
+        ]
+      }
+    ],
+    "waits": [
+      {
+        "extended": false,
+        "field_434": 0,
+        "timeout_ms": 1000
+      },
+      {
+        "extended": false,
+        "field_434": 1,
+        "timeout_ms": 2000
+      },
+      {
+        "extended": false,
+        "field_434": 2,
+        "timeout_ms": 1000
+      },
+      {
+        "extended": true,
+        "field_434": 0,
+        "timeout_ms": 10000
+      },
+      {
+        "extended": true,
+        "field_434": 1,
+        "timeout_ms": 11000
+      },
+      {
+        "extended": true,
+        "field_434": 2,
+        "timeout_ms": 10000
+      }
+    ],
+    "instructions": 138
+  },
+  "external_classification": {
+    "cases": [
+      {
+        "field_493": 0,
+        "electronic_shutter": false,
+        "field_494_external": true
+      },
+      {
+        "field_493": 0,
+        "electronic_shutter": true,
+        "field_494_external": false
+      },
+      {
+        "field_493": 1,
+        "electronic_shutter": false,
+        "field_494_external": false
+      },
+      {
+        "field_493": 1,
+        "electronic_shutter": true,
+        "field_494_external": false
+      }
+    ],
+    "instructions": 94
+  },
+  "IQ3_reference": {
+    "main_code_version": "9.10.45",
+    "bytes": 4729164,
+    "sha256": "a9cf3f87858e5a3754c4da39d4e2c623114d4163981ae054124ae09336d3a327",
+    "architecture": "ARM32; not IQ4 AArch64",
+    "registers": [
+      {
+        "file_offset": "0x476658",
+        "id": "0x1a7",
+        "name": "OnCCD"
+      },
+      {
+        "file_offset": "0x4766b8",
+        "id": "0x1ae",
+        "name": "OneShotTrigger"
+      }
+    ],
+    "windows": {
+      "prepare": {
+        "start_va": "0x901d86e0",
+        "end_va_exclusive": "0x901d88c8",
+        "sha256": "b95ffa484e651dfc7f959fa1d45a41a481c28467f556d94a631f7d1771acb683"
+      },
+      "unprepare": {
+        "start_va": "0x901d88c8",
+        "end_va_exclusive": "0x901d8948",
+        "sha256": "98aec2bed32b9d2f7b625d44152d9a9260bba7d2a049198713da01e96bcbf220"
+      },
+      "prepare_exposure": {
+        "start_va": "0x901d8948",
+        "end_va_exclusive": "0x901d8a70",
+        "sha256": "26ecc0d17b5955eafeb2ed3df7e4349b4985fcdfd11375d6a5355885d5d40c51"
+      }
+    },
+    "executed": false,
+    "addresses_portable_to_IQ4": false
+  },
+  "result": "PASS; not continuous-armed or recovery proof",
+  "IQ3_package": {
+    "name": "CameraSystem4.02.7.fwp",
+    "bytes": 63070979,
+    "sha256": "97e76e1c42877e9a8cff51d3a53f4b5293ec40ff9d0d5d3c7fa165e441a12c44",
+    "components": [
+      {
+        "member": "IQB5.10.1.FWR",
+        "bytes": 5771887,
+        "sha256": "e7e32a555609f49f58105f1f4a3dddd99ccd9e46ed021a5d60692f2a44984c04",
+        "MainCode_sha256": "a9cf3f87858e5a3754c4da39d4e2c623114d4163981ae054124ae09336d3a327"
+      },
+      {
+        "member": "IQC3.06.1.FWR",
+        "bytes": 5676218,
+        "sha256": "929a9251e2adedc5d49d0589114ae52f19f76119909d23c8f8a880c19885315c",
+        "MainCode_sha256": "a9cf3f87858e5a3754c4da39d4e2c623114d4163981ae054124ae09336d3a327"
+      }
+    ]
+  }
+}

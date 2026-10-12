@@ -13,7 +13,7 @@
 
 保留7.0.25的Dual EXP长帧1秒上限修正；用户确认JPEG拉正成功属于7.0.24。普通4K/24MP渲染保持，8K已撤回且旧自动续跑已停用。功能边界见README及KNOWN_ISSUES。
 
-外部机械快门持续待命已完成[第一轮只读研究](analysis/firmware/external_shutter_ready_94/README.md)：确认原厂电源／准备调度和同步等待结构，BlackControl由黑参考设置派生；完整持续armed、取消与实际同步采集尚未证明。本轮没有新增固件功能，该调查未增加固件功能。
+外部机械快门持续待命已接续[IQ3/IQ4原厂调查](analysis/firmware/low_latency_preparation_96/README.md)。用户确认先按虚拟快门后释放机械快门可正常保存；目标入口固定为“主菜单→相机→待命模式”，Original／原版与Always On／总是待命，默认原版。IQ3的准备、触发和读出后重准备已静态定位；IQ4完成42个有边界原指令仿真用例，并确认原厂取消清理会复位拍摄FSM。阶段8 SyncEvent现确认为黑参考准备应答，修正旧解释。普通拍摄归属、队列中的完成/重准备顺序及退出生命周期尚待闭合；没有新增生产开关、安装物或设备验收。
 
 已完成 [XFSystem 8.03.3 离线组件比较](analysis/firmware/baseline_803_95/README.md)：IQ4 的 19 个组件中仅 User 变化，其他 18 个及整个 XF FWR 与 8.02.0 字节相同；XShutter Code 从 1.01.6 更新为 1.02.1。新 User 为 6.04.4，动态依赖一致，但旧 1045 个地址窗口仅 42 个相同。当前扩展是完整 User 替换，覆盖安装会丢失新版 User 改动，混合 XShutter／配置组合未验收。该调查没有移植或访问相机，生产基线仍为 8.02.0。
 

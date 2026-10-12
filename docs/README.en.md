@@ -8,6 +8,8 @@ Source-built extensions add manual white balance, composition masks, JPEG card s
 
 ## Features
 
+**Factory 8.03.3 compatibility:** Offline comparison found all 18 non-User IQ4 components and the entire XF package byte-identical to the 8.02.0 baseline. User and XShutter Code changed. Installing the existing extension replaces the newer User; it does not preserve its changes. This mixed configuration has not been camera-tested. Builds still require the exact 8.02.0 input; a 6.04.4 User port needs new interface/address verification. [Evidence and scope](../analysis/firmware/baseline_803_95/README.md)
+
 - Perspective Correction test: left LV building icon, tap to enable, hold to set focal length including105mm. Corrects new4K/24MP ordinary JPEGs after capture; LV remains an unwarped guide. Same-aspect cropping reduces field of view. RAM-only settings reset at boot; unknown pose/source or processing failure retains RAW.
 
 - Manual WB: existing left-side LV WB entry or IQ Settings → White Balance → Manual. Temperature 2500–10000 K in selectable 10 / 50 / 100 K steps; Tint −30 to +30 in selectable steps of 0.1 / 0.5 / 1. Edit a draft, then press Apply. The original Custom3 selection is labelled Manual, and its current-WB icon shows K. Requires a color sensor with a valid native conversion table.

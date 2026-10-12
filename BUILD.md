@@ -47,6 +47,8 @@ python3 tools/repro/build.py --jobs 4
 
 原件不会提交到 Git。使用者应从官方渠道取得原件，交给准备工具校验和提取。任何下载失败、哈希不符、原指令不符或源构建缺项都应让工具报错，不得跳过检查或悄悄换成已编译对象。
 
+XFSystem 8.03.3 的新 User 为 P1Linux 6.04.4，不能替代上述构建输入。实际包内 IQ4 的其他 18 个组件及 XF 固件字节相同，但 User 地址已变化，XShutter Code 也已更新；现有扩展覆盖安装不保留新版 User 改动。新基线移植和混合安装尚未验收，不能只修改哈希准入。[实际比较与复现](analysis/firmware/baseline_803_95/README.md)
+
 ### 当前7.0.25功能与边界
 
 透视校正通过LV左侧建筑图标开启，长按设置焦距；普通新拍4K/24MP JPEG按拍摄时俯仰拉正，不校正滚转。RAW、Black Ref和DE合成图保持原路径。当前限150MP正常横向、零移轴，开关和焦距仅当前开机有效；[功能与接口](tools/firmware/perspective_90/README.md)。比例遮罩保留17:6、透明度、开关记忆、缩放及辅助线；配置ID8追加，既有ID含义不变。[安装与恢复](deploy/iq4_7.0.25/README.md)

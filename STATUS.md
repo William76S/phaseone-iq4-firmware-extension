@@ -15,4 +15,6 @@
 
 外部机械快门持续待命已完成[第一轮只读研究](analysis/firmware/external_shutter_ready_94/README.md)：确认原厂电源／准备调度和同步等待结构，BlackControl由黑参考设置派生；完整持续armed、取消与实际同步采集尚未证明。本轮没有新增固件功能，7.0.25安装物不变。
 
+已完成 [XFSystem 8.03.3 离线组件比较](analysis/firmware/baseline_803_95/README.md)：IQ4 的 19 个组件中仅 User 变化，其他 18 个及整个 XF FWR 与 8.02.0 字节相同；XShutter Code 从 1.01.6 更新为 1.02.1。新 User 为 6.04.4，动态依赖一致，但旧 1045 个地址窗口仅 42 个相同。现有 7.0.25 是完整 User 替换，覆盖安装会丢失新版 User 改动，混合 XShutter／配置组合未验收。本轮没有移植、构建新固件或访问相机，生产基线仍为 8.02.0。
+
 [版本说明](docs/RELEASE_7.0.25.md) · [验证](docs/verification_7.0.25/README.md) · [安装与恢复](deploy/iq4_7.0.25/README.md)

@@ -1,4 +1,7 @@
 #include "ui_pins.h"
+#include "runtime.h"
+#include "../standby_trace_99/trace.h"
+#include <stdio.h>
 #include "../localization_70/localization.h"
 #include "../f4_native_menu_03/native_calls.h"
 #include "../f4_native_source_02/native_calls.h"
@@ -14,6 +17,8 @@ extern "C" void iq4_standby_camera_append_96(void*,void*);
 
 namespace {
 static void *parent_bound,*mode_menu,*mode_items[2];
+static void *diagnostic_menu,*diagnostic_items[12];
+static uintptr_t diagnostic_table[24],diagnostic_item_table[22];
 static uintptr_t queue,manager,menu_table[24],item_table[22];
 static unsigned building,held;
 static const char *const modes[2]={"Original","Always On"};
@@ -108,6 +113,60 @@ static uint32_t activate(void *p) {
     iq4_standby_set_mode_96(wanted);
     return iq4_standby_mode_96()==wanted?1:0;
 }
+static unsigned diagnostic_index(void *p) {
+    for(unsigned i=0;i<12;++i)if(p&&p==diagnostic_items[i])return i;
+    return 12;
+}
+static char *diagnostic_name(void*,char *b,int32_t n) {return copy(b,n,"Sync Diagnostics");}
+static char *empty_value(void*,char *b,int32_t n) {return copy(b,n,"");}
+static char *diagnostic_item_name(void *p,char *b,int32_t n) {
+    static const char *const names[]={"Capture Phase","Admission","Request / Arm",
+        "Request to Arm","Arm to Sync","RAW / Done","Sensor Sync Start",
+        "Sensor Sync End","Connector Sync","Flush Events","Native Arm Call","Observation Losses"};
+    const unsigned i=diagnostic_index(p);return copy(b,n,i<12?names[i]:"");
+}
+static char *diagnostic_item_value(void *p,char *b,int32_t n) {
+    const unsigned i=diagnostic_index(p);char value[64];
+    iq4_standby_diagnostics96 d{};
+    if(i>=12||!iq4_standby_diagnostics_96(&d))return copy(b,n,"Unavailable");
+    if(i==0) {
+        static const char *const stages[]={"Idle","Request Sent","Native Capture","Finishing"};
+        return copy(b,n,d.halt?"Stopping":d.phase<4?stages[d.phase]:"Unavailable");
+    }
+    if(i==1) {
+        static const char *const reasons[]={"No Block Observed","Read Unavailable","Version Mismatch",
+            "Camera Mode","Electronic Shutter","RAW Mode","Production Mode","Capture Tool",
+            "Live View Active","Delay Capture","Capture Blocked","Sequence Active",
+            "Dual EXP Active","Not Ready","Busy","Capture Aborted","Request Pending"};
+        return copy(b,n,d.reject_reason<17?reasons[d.reject_reason]:"Unavailable");
+    }
+    if(i==2)snprintf(value,sizeof value,"%llu / %llu",(unsigned long long)d.request_count,(unsigned long long)d.arm_count);
+    else if(i==3||i==4) {
+        if(!(d.timing_valid&(i==3?8u:16u)))return copy(b,n,"Not Measured");
+        const uint64_t us=(i==3?d.request_to_arm_ns:d.arm_to_flush_ns)/1000;
+        snprintf(value,sizeof value,"%llu.%03llu ms",(unsigned long long)(us/1000),(unsigned long long)(us%1000));
+    } else if(i==5)snprintf(value,sizeof value,"%llu / %llu",(unsigned long long)d.raw_queued_count,(unsigned long long)d.done_count);
+    else if(i<11) {
+        if(!iq4_standby_trace_available_99())return copy(b,n,"Unavailable");
+        static const unsigned kinds[]={IQ4_TRACE99_XTRIG_START,IQ4_TRACE99_XTRIG_END,IQ4_TRACE99_MULTI_XTRIG,IQ4_TRACE99_DONE_FLUSHING,IQ4_TRACE99_ARM_CALL};
+        Iq4StandbyTrace99 t{};
+        if(!iq4_standby_trace_snapshot_99(kinds[i-6],&t))return copy(b,n,"Busy");
+        // These counts are software notifications, not a sensor-ready promise.
+        if(t.last_ns&&!t.clock_error)snprintf(value,sizeof value,"%llu / %llu ms",(unsigned long long)t.count,(unsigned long long)(t.last_ns/1000000));
+        else snprintf(value,sizeof value,"%llu / --",(unsigned long long)t.count);
+    } else {
+        if(!iq4_standby_trace_available_99())return copy(b,n,"Unavailable");
+        uint64_t drops=d.reserved,errors=0;
+        for(unsigned k=0;k<IQ4_TRACE99_KIND_COUNT;++k) {
+            Iq4StandbyTrace99 t{};if(!iq4_standby_trace_snapshot_99(k,&t))return copy(b,n,"Busy");
+            drops+=t.dropped;errors+=t.clock_error;
+        }
+        snprintf(value,sizeof value,"%llu / %llu",(unsigned long long)drops,(unsigned long long)errors);
+    }
+    return copy(b,n,value);
+}
+static uint32_t diagnostic_enabled(void *p) {return !held&&diagnostic_index(p)<12&&on_ui();}
+static uint32_t diagnostic_activate(void*) {return 0;}
 static bool construct(void **out,size_t bytes,uintptr_t ctor,uintptr_t *table) {
     if(!iq4_f4_menu_new_03(bytes,out)||!*out||!iq4_f4_menu_ctor_03(ctor,*out))return false;
     put(*out,0,(uintptr_t)&table[2]);return true;
@@ -116,6 +175,8 @@ static void add(void *parent,void *original) {
     if(parent_bound||held||building||iq4_extensions_installation_stage_02()!=100||
        !pins()||!camera_tree(parent,original)||!capture_ui())return;
     building=1;
+    // Validate immutable observer code outside the sync interrupt thread.
+    (void)iq4_standby_trace_prepare_99();
     for(unsigned i=0;i<24;++i)if(!word(0xb8f9a8+8*i,menu_table+i))goto fail;
     for(unsigned i=0;i<22;++i)if(!word(0xb90738+8*i,item_table+i))goto fail;
     menu_table[5]=(uintptr_t)menu_name;menu_table[6]=(uintptr_t)menu_value;
@@ -125,6 +186,18 @@ static void add(void *parent,void *original) {
     iq4_l10n_title_bind_70(mode_menu,IQ4_L10N_STANDBY96);
     for(unsigned i=0;i<2;++i)if(!construct(mode_items+i,0x38,0x4e9d30,item_table)||
         !iq4_f4_menu_append_03(mode_menu,mode_items[i]))goto fail;
+    memcpy(diagnostic_table,menu_table,sizeof menu_table);
+    memcpy(diagnostic_item_table,item_table,sizeof item_table);
+    diagnostic_table[5]=(uintptr_t)diagnostic_name;diagnostic_table[6]=(uintptr_t)empty_value;
+    diagnostic_item_table[5]=(uintptr_t)diagnostic_item_name;
+    diagnostic_item_table[6]=(uintptr_t)diagnostic_item_value;
+    diagnostic_item_table[12]=(uintptr_t)diagnostic_activate;
+    diagnostic_item_table[14]=(uintptr_t)diagnostic_enabled;
+    if(!construct(&diagnostic_menu,0x118,0x4e5744,diagnostic_table))goto fail;
+    iq4_l10n_title_bind_70(diagnostic_menu,IQ4_L10N_STANDBY_TRACE99);
+    for(unsigned i=0;i<12;++i)if(!construct(diagnostic_items+i,0x38,0x4e9d30,diagnostic_item_table)||
+        !iq4_f4_menu_append_03(diagnostic_menu,diagnostic_items[i]))goto fail;
+    if(!iq4_f4_menu_append_03(mode_menu,diagnostic_menu))goto fail;
     if(!iq4_f4_menu_append_03(parent,mode_menu)||present(parent,mode_menu)!=1)goto fail;
     parent_bound=parent;building=0;return;
 fail:

@@ -209,9 +209,10 @@ extern "C" void iq4_new_raw_enqueue_55(void*pool,void*node,void*cm){uint64_t cre
   try{iq4_de_capture_invalidated_native_74(uintptr_t(node));}catch(...){}
   if(created&&enter()){if(auto*e=bySerial(created))releaseEntry(*e);leave();}else if(created)__atomic_add_fetch(&epoch,1,__ATOMIC_RELEASE);throw;}
  if(queued!=1)try{iq4_tether_invalidate_97(uintptr_t(node));}catch(...){}
- /* A successful native handoff, not file/JPEG completion. The consumer may
+ /* A successful native handoff, not file/JPEG completion. This independent
+  * observer must not depend on the card receipt try-lock. The consumer may
   * already have recycled the node: use only identity frozen before enqueue. */
- try{if(de_admitted&&queued==1)iq4_standby_raw_queued_96(uintptr_t(cm),de_number);}catch(...){}
+ try{if(ordinary&&queued==1)iq4_standby_raw_queued_96(uintptr_t(cm),admitted_id.number);}catch(...){}
 }
 extern "C" void iq4_new_raw_node_event_55(void*node){
  try{iq4_tether_invalidate_97(uintptr_t(node));}catch(...){}

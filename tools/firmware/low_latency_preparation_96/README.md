@@ -4,7 +4,7 @@ This module adds **Main → Camera → Standby Mode** to the native technical-ca
 
 Always On requests an ordinary native capture so the back can prepare and wait for an external mechanical shutter sync. It sustains that owned wait and requests the next capture after the previous photograph reaches native RAW queue success and Done cleanup. The request, sensor preparation, hardware trigger program, exposure/readout, required Black Ref and RAW processing continue through the original IQ4 routines.
 
-The source includes the 7.0.30 admission/completion repair and 7.0.31 input/re-enable protection. Static analysis and host fixtures do not establish device operation, measured shutter latency, sustained sensor stability, heat or battery behavior. See the current build and acceptance records for the actual delivery status.
+The source includes the 7.0.30 admission/completion repair, 7.0.31 input/re-enable protection, and 7.0.32 RAW receipt repair and read-only diagnostics. Static analysis and host fixtures do not establish device operation, measured shutter latency, sustained sensor stability, heat or battery behavior. See the current build and acceptance records for the actual delivery status.
 
 ## Operation and admission
 
@@ -24,6 +24,14 @@ Re-arm requires all of the following for the owned transaction:
 - The selected mode and live configuration still permit another request.
 
 The RAW receipt proves successful handoff to native processing, not successful card writes or JPEG publication. Existing RAW/JPEG/DE ownership, policy, exceptions and file handling are unchanged by this additional observer. The notification stores a capture identity, never a retained RAW node or pixel pointer.
+
+In 7.0.32, ordinary capture identity is frozen independently of the card receipt try-lock. Previously, contention could suppress the standby notification even after native RAW enqueue succeeded, preventing the next preparation. The callback now follows a native enqueue result of exactly 1 without requiring that card lock. This repairs the notification path; it does not bypass Done, idle or admission checks.
+
+## Read-only sync diagnostics
+
+**Main → Camera → Standby Mode → Sync Diagnostics** displays the owned phase, first admission/idle rejection, request/arm/RAW/Done counters and native sync notifications. Opening it does not trigger a capture. `Request to Arm` measures software request to native arm call; `Arm to Sync` measures that call to the matching DoneFlushing observer return. Neither is an electrical edge measurement or a sensor-ready guarantee. Native event rows also report software observations.
+
+Snapshots and record updates make a single nonblocking attempt. `Observation Losses` reports dropped records / clock errors; counters may be lower bounds. A missed lifecycle record invalidates current timings until the next successfully recorded request. `Not Measured`, `Busy` and `Unavailable` must not be interpreted as successful preparation. Admission `No Block Observed` alone also does not prove hardware readiness.
 
 ## Human input and mode changes
 
@@ -45,10 +53,11 @@ The queue-empty observation is not an atomic exclusion of all other native event
 
 ## Source and native evidence
 
-- `runtime.cpp`, `runtime.h`: mode, owned capture phases, waits, re-arm and cancellation.
+- `runtime.cpp`, `runtime.h`: mode, owned capture phases, waits, re-arm, cancellation and nonblocking diagnostic snapshots.
 - `wrappers.S`: preserved native calling context at the specific wait/arm/control boundaries.
 - `ui.cpp`, `ui_pins.h`, `test_ui.cpp`: native menu insertion, backend selection and layout/ownership checks.
 - `../jpeg_only_retire_75/receipt.cpp`: additive `iq4_standby_raw_queued_96(cm, number)` after successful native ordinary RAW enqueue; its host stub and regression are in `test_receipt.cpp` beside it.
+- `../standby_trace_99`: software observations of native sync/flush notifications and external arm calls, including unowned native calls.
 - [Ordinary stage, field and ABI evidence](../../../analysis/firmware/low_latency_preparation_96/IQ4_ORDINARY_STAGE_REVIEW.md).
 - [Native interface lifecycle and queue review](../../../analysis/firmware/low_latency_preparation_96/IQ4_REARM_REVIEW.md).
 - [Positive RAW handoff receipt and byte-window hashes](../../../analysis/firmware/low_latency_preparation_96/IQ4_RAW_SUCCESS_RECEIPT.md).
@@ -72,12 +81,14 @@ Build through the current source build driver after the module's recipes and gen
 python3 tools/repro/build.py --jobs 4
 ```
 
-The focused RAW receipt case has passed 78 host groups. Added coverage verifies queue false/invalid results, native exceptions, observer exceptions, frozen identity after node recycling, RAW-only admission and nonordinary rejection. The full suite and complete build must bind the final source identities; this focused result does not stand in for them.
+Host fixtures cover receipt-lock contention, queue rejection, exceptions, frozen identity after node recycling, RAW-only admission and nonordinary rejection. Diagnostic fixtures cover first rejection, actual observer counts, missing timing records, contention and concurrent shutdown polling. The full suite and complete build must bind the final source identities; host success does not establish device acceptance.
 
-Device acceptance, when separately authorized and performed by the single device operator, should record the exact firmware hash and cover:
+For the 7.0.32 friend test, record the exact installed version/package hash and results:
 
-1. Cold boot defaults to Original; both menu languages select the backend's actual mode. Original still captures normally.
-2. An admitted external mechanical setup reaches the first prepared wait, remains there beyond the stock timeout, captures one actual sync, completes any native Black Ref and becomes prepared for the next real sync. Measure first-shot and repeated-shot timing and the re-arm gap.
-3. Select Original before sync, during exposure/readout and during Black Ref. Confirm native cleanup and no extra photograph or automatic re-arm. Repeat rapid Original/Always On changes without overlapping transactions.
-4. Enter or request Live View, Frame Averaging, Dual EXP, capture tools, delayed release and unsupported Black Ref modes. Confirm no wait extension or automatic capture in those paths. A native failure, rejected RAW enqueue or unmatched Done must not grant re-arm.
-5. Exercise missing/full/removed cards, existing JPEG modes, ordinary and required Black Ref captures, power off, thermal shutdown and restart. Confirm existing image ownership/storage behavior and native safety cleanup; record what was actually tested without inferring untested hardware outcomes.
+1. Connect an external mechanical shutter and matching sync cable. Use non-XF technical-camera mode, ES off, LV off, ordinary RAW mode, no active tools/Frame Averaging/Dual EXP, and Delay Capture applied Off. Retain native Black Ref settings and use a card with free space.
+2. Select Always On and record the diagnostic phase, Admission and Request / Arm. If blocked or stalled, record that result rather than assuming the selected mode proves preparation.
+3. After Request / Arm advances, wait more than 30 seconds, then release only the external mechanical shutter. Do not press the back's virtual shutter. Check the complete photograph, RAW / Done counts and any error.
+4. Let readout, saving and required Black Ref finish. Wait for the next Request / Arm before releasing the shutter again; check the second photograph. Do not treat the busy interval as an accepted sync window.
+5. Select Original and check normal manual operation. Shut down normally, restart and confirm the Original default. Do not mix Capture One/IQP remote capture into this mechanical-sync test.
+
+The user currently lacks a lens/mechanical shutter. The local read-only Capture One identification was 7.00.31, not 7.0.32 acceptance. This version does not implement continuously updating LV with full-RAW external capture, and does not guarantee uninterrupted all-day readiness. Storage failures, thermal/battery behavior and wider mode combinations remain separate device tests. Follow the repository's existing installation/backup limits; normal-menu rollback while the application runs is not proof of recovery when it cannot start. See the [7.0.32 handoff](../../../docs/RELEASE_7.0.32.md).

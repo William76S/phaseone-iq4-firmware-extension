@@ -11,6 +11,7 @@
 #include <stdexcept>
 #include <thread>
 #include <vector>
+#include <atomic>
 
 namespace {
 struct Block {uintptr_t address;size_t size;};
@@ -37,6 +38,9 @@ static void reset(){
     blocks.clear();
     mode=halt=dispatch_state=touched=transaction=power_request=power_deferred=signal_deferred=0;
     epoch=1;requested_cm=requested_interface=body_cm=0;
+    diagnostic_lock=0;diagnostic={};
+    diagnostic_dropped=diagnostic_lifecycle_loss=diagnostic_rejection_loss=0;
+    diagnostic_timing_generation=diagnostic_rejection_generation=0;
     failed_read=manager_event=0;
     wait_timeout=wait_calls=power_calls=hardware_calls=ack_calls=other_calls=last_request=last_ack=resume_calls=0;
     check_ack_order=power_returned=throw_callback=callback_entered=callback_release=false;
@@ -79,6 +83,8 @@ static void accepted_defer(unsigned request,unsigned active_bits=1){
 }
 
 extern "C" int standby96_host_pins(void){return 1;}
+extern "C" uint64_t iq4_standby_trace_clock_99(void){return 100;}
+extern "C" void iq4_standby_trace_arm_99(unsigned){assert(!"shutdown must not arm");}
 extern "C" int iq4_native_self_read_01(void *,uintptr_t p,void *out,size_t n){
     if(p==failed_read)return 0;
     for(const auto &b:blocks)if(p>=b.address&&p+n>=p&&p+n<=b.address+b.size){
@@ -224,6 +230,28 @@ int main(){
     auto only_throwing_resume=active_resume(&resume_threw);accepted_defer(1,4);
     finish_resume(only_throwing_resume);assert(resume_threw&&get(&dispatch_state)==2);
     assert(!iq4_standby_manager_wait_96(manager,0)&&power_calls==1&&hardware_calls==1);
+
+    // UI polling during real overlapping CM/interface callbacks and close
+    // does not join either native owner or affect shutdown admission.
+    reset();iq4_standby_set_mode_96(1);
+    auto observed_cm=active_callback();auto observed_interface=active_resume();
+    std::atomic<bool> finish_polling{false};std::atomic<unsigned> snapshots{0};
+    std::thread poller([&]{
+        while(!finish_polling.load()){
+            iq4_standby_diagnostics96 d{};assert(iq4_standby_diagnostics_96(&d)==1);
+            assert(d.version==1&&d.size==sizeof d&&d.mode<=1&&d.phase==0);
+            assert(!d.request_count&&!d.arm_count&&!d.flush_count&&!d.raw_queued_count&&!d.done_count);
+            ++snapshots;
+        }
+    });
+    while(!snapshots.load()){}
+    accepted_defer(2,5);finish_callback(observed_cm);
+    assert(get(&dispatch_state)==6&&!iq4_standby_manager_wait_96(manager,0)&&!power_calls);
+    finish_resume(observed_interface);
+    assert(!iq4_standby_manager_wait_96(manager,0)&&power_calls==1&&hardware_calls==1);
+    finish_polling=true;poller.join();
+    iq4_standby_diagnostics96 final_snapshot{};assert(iq4_standby_diagnostics_96(&final_snapshot)==1);
+    assert(final_snapshot.halt==1&&final_snapshot.mode==0&&get(&dispatch_state)==2);
 
     reset();
     puts("standby shutdown CM/interface overlap, startup race, unwind, nonblocking defer, signal ack/read failure, Original and thermal cases pass");

@@ -1,18 +1,18 @@
 # 当前交接
 
-## 当前候选
+## 当前测试包
 
-**7.0.31 · 2026-10-13**：Always On仍选中时，技术相机主页与LV的虚拟快门不再发起原厂拍摄请求；原有XT实体按钮的软件转发也受同一限制。按下与抬起分别跟踪，模式切换或漏掉抬起后不会使下一次按键绕过保护。切回Original后恢复正常手动拍摄。 快速从Original重新开启时，先等旧原厂请求清理完成；尚未结束时不接受新启用，菜单不显示成功勾选。完成的旧请求即使处于Original也使用短空队列探测清理，避免旧收尾覆盖新选择。
+**7.0.32 · 2026-10-13**：修复普通RAW成功入队后因写卡收据锁竞争而丢失待命成功通知；新增相机→待命模式→同步诊断。生产源分别位于`jpeg_only_retire_75/receipt.cpp`、`low_latency_preparation_96/`和`standby_trace_99/`。
 
-两次完整源码构建各182对象，逐对象/User/FWP一致；119 hooks、1230原件窗口通过。44组正式主机回归（含41项快门边沿用例）及61项工具检查通过。本版未连接或操作相机，实机验收待完成。 FWP SHA `aa041b72107298ce258f445e096aca6aa884d5e5fb99eab53c877375fc0c1721`。[安装与测试](docs/RELEASE_7.0.31.md)。
+45组主机、61项工具检查、6项AArch64包装器ABI检查通过；两次完整构建184对象/User/FWP一致，121 hooks、1242原件窗口通过。FWP SHA `840ef796ec5a01d393f8c26e5c7256a1f3fbc3b5e7fb8935377a6a5603efd69f`。[安装与测试](docs/RELEASE_7.0.32.md)。
 
-输入接线复用`f4_shutter_control_64`与既有54ac10/54ac98、8f8d30，新增4个原厂绑定pins，没有新hook。参考[入口证据](tools/firmware/f4_shutter_control_64/STANDBY_INPUT_7031.md)。快速再启用拒绝非零transaction/body；mode0 phase3短probe回收，UI不强清事务。机械sync、自己的RemoteCapture和IQP路径不拦截；不称银色背键完整覆盖。新版机械持续同步待测，不要把误触屏蔽当硬件验收。
+用户没有机械镜头／快门，计划让朋友测试；不要继续要求他释放不存在的快门。本轮Mac Capture One只读识别7.00.31，未由本执行者写设置、拍摄或安装7.0.32。这不是待命硬件验收。
 
-[兼容审查](analysis/firmware/low_latency_preparation_96/IQ4_COMPATIBILITY_REVIEW_7031.md)记录未改变的manager繁忙队列重试边界；不要因时间过去就强清phase1或强制关机。本轮无设备会话。
+## 下一步与边界
 
-## 最新离线研究：实时 LV 与单线机械同步
+先验证非XF、ES关、LV关的持续同步等待和成功拍摄后的自动再准备。`Sync Diagnostics`记录原厂软件通知，Connector Sync计数包含发布值0/1，不等于上升沿数；Arm to Sync取匹配DoneFlushing观察点，不是硬件Ready时延。观察争用不等待，缺失时不拼接可信时间；调试时同时看Observation Losses。所有原厂调用仍委托执行。
 
-用户要求研究真实更新的LV与持续机械待命能否共存，结果见[可行性与证据缺口](analysis/firmware/low_latency_preparation_96/LV_STANDBY_FEASIBILITY.md)及其三个原件报告。IQ3进入LV撤销Zero准备；IQ4原厂捕获从LV先停流/复位再进入普通拍摄计划。MultiConn有到RemoteCapture的软件外部触发入口，但不要把它当作当前机械曝光可完整采集的证明。下一步须闭合用户PC线输入映射与时序；不得直接放宽LV gate或写并发寄存器。原件窗口/哈希属于静态证据，没有新实机结果。本轮仅研究资料更新，7.0.31生产与安装物不变。
+持续更新的LV与当前机械曝光完整RAW采集仍未接通。IQ3原厂LV拍摄也先停止LV；IQ4同样共享捕获状态机。勿仅删除LV gate、伪造Done或把延后下一次曝光当成功。新[输入路由核对](analysis/firmware/low_latency_preparation_96/IQ4_TRIGGER_TABLE_FINDINGS.md)区分IQ4与iXM表；后者的LEMO/ARM就绪寄存器不能套用。根本时序需要朋友的机械同步数据，不能用主机模拟替代。
 
 ## 交接阅读顺序
 

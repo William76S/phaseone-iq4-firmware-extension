@@ -2,6 +2,8 @@
 #include "../native_runtime_01/self_read.h"
 #include <stddef.h>
 #include <string.h>
+extern "C" uint64_t iq4_standby_trace_clock_99(void);
+extern "C" void iq4_standby_trace_arm_99(unsigned owned);
 
 /* Native event owners retain every DTO/snapshot. No camera pointer is retained
  * by the UI, and the capture thread never follows a borrowed UI/interface. */
@@ -16,6 +18,67 @@ static unsigned body_epoch,body_waited,body_canceled;
 static unsigned power_request, power_deferred, signal_deferred;
 template<class T> static T get(const T *p){return __atomic_load_n(p,__ATOMIC_ACQUIRE);}
 template<class T> static void put(T *p,T v){__atomic_store_n(p,v,__ATOMIC_RELEASE);}
+/* Every producer and reader makes one attempt only. Diagnostics must never
+ * wait for another native/UI owner. No native getter, clock or callback runs
+ * while copying POD; missing lifecycle records invalidate the timing group. */
+static unsigned diagnostic_lock;
+static unsigned diagnostic_dropped,diagnostic_lifecycle_loss,diagnostic_rejection_loss;
+static unsigned diagnostic_timing_generation,diagnostic_rejection_generation;
+static iq4_standby_diagnostics96 diagnostic;
+struct DiagnosticGuard {
+    bool acquired;
+    DiagnosticGuard():acquired(!__atomic_exchange_n(&diagnostic_lock,1u,__ATOMIC_ACQUIRE)){}
+    explicit operator bool()const{return acquired;}
+    ~DiagnosticGuard(){if(acquired)put(&diagnostic_lock,0u);}
+};
+static void diagnostic_lost(bool lifecycle){
+    __atomic_add_fetch(lifecycle?&diagnostic_lifecycle_loss:&diagnostic_rejection_loss,1u,__ATOMIC_RELEASE);
+    __atomic_add_fetch(&diagnostic_dropped,1u,__ATOMIC_RELAXED);
+}
+static bool reject(unsigned reason,unsigned field,bool observe=true){
+    if(observe){
+        DiagnosticGuard lock;
+        if(!lock){diagnostic_lost(false);return false;}
+        diagnostic.reject_reason=reason;diagnostic.reject_field=field;
+        diagnostic_rejection_generation=get(&diagnostic_rejection_loss);
+    }
+    return false;
+}
+static bool require(bool accepted,unsigned reason,unsigned field,bool observe=true){
+    return accepted||reject(reason,field,observe);
+}
+static void diagnostic_request(){
+    const uint64_t now=iq4_standby_trace_clock_99();DiagnosticGuard lock;
+    if(!lock){diagnostic_lost(true);return;}
+    diagnostic_timing_generation=get(&diagnostic_lifecycle_loss);
+    ++diagnostic.request_count;diagnostic.request_ns=now;
+    diagnostic.arm_ns=diagnostic.flush_ns=diagnostic.request_to_arm_ns=diagnostic.arm_to_flush_ns=0;
+    diagnostic.timing_valid=now?1u:0u;
+}
+static void diagnostic_arm(){
+    const uint64_t now=iq4_standby_trace_clock_99();DiagnosticGuard lock;
+    if(!lock){diagnostic_lost(true);return;}
+    ++diagnostic.arm_count;diagnostic.arm_ns=now;
+    diagnostic.flush_ns=diagnostic.request_to_arm_ns=diagnostic.arm_to_flush_ns=0;
+    diagnostic.timing_valid=(diagnostic.timing_valid&1u)|(now?2u:0u);
+    if(now&&(diagnostic.timing_valid&1u)&&now>=diagnostic.request_ns){
+        diagnostic.request_to_arm_ns=now-diagnostic.request_ns;diagnostic.timing_valid|=8u;
+    }
+}
+static void diagnostic_flush(){
+    const uint64_t now=iq4_standby_trace_clock_99();DiagnosticGuard lock;
+    if(!lock){diagnostic_lost(true);return;}
+    ++diagnostic.flush_count;diagnostic.flush_ns=now;diagnostic.arm_to_flush_ns=0;
+    diagnostic.timing_valid=(diagnostic.timing_valid&~20u)|(now?4u:0u);
+    if(now&&(diagnostic.timing_valid&2u)&&now>=diagnostic.arm_ns){
+        diagnostic.arm_to_flush_ns=now-diagnostic.arm_ns;diagnostic.timing_valid|=16u;
+    }
+}
+static void diagnostic_count(uint64_t *counter){
+    DiagnosticGuard lock;
+    if(!lock){diagnostic_lost(true);return;}
+    ++*counter;
+}
 #ifdef IQ4_STANDBY_HOST96
 extern "C" uintptr_t standby96_host_call(uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t);
 extern "C" int standby96_host_pins(void);
@@ -50,38 +113,79 @@ static int boolean(uintptr_t p){
     const uintptr_t v=call(0x41497c,p);return v<=1?(int)v:-1;
 }
 static void setbool(uintptr_t p,bool v){call(0x4149b0,p,v);}
+static bool require_bool(uintptr_t p,int wanted,unsigned reason,unsigned field,bool observe){
+    const int value=boolean(p);
+    return require(value==wanted,value<0?IQ4_STANDBY_REJECT_INVALID96:reason,field,observe);
+}
+static bool require_number(uintptr_t p,uint32_t maximum,unsigned reason,unsigned field,bool observe){
+    uint32_t value=~0u;const bool valid=read(p,&value,sizeof value);
+    return require(value<=maximum,valid?reason:IQ4_STANDBY_REJECT_INVALID96,field,observe);
+}
+static bool require_zero_byte(uintptr_t p,unsigned reason,unsigned field,bool observe=true){
+    unsigned char value=255;const bool valid=read(p,&value,sizeof value);
+    return require(value==0,valid?reason:IQ4_STANDBY_REJECT_INVALID96,field,observe);
+}
+static bool ordinary_sensor(uintptr_t settings,bool observe){
+    uint32_t value=~0u;const bool valid=read(settings+0xf08,&value,sizeof value);
+    const unsigned reason=!valid?IQ4_STANDBY_REJECT_INVALID96:
+        value==3?IQ4_STANDBY_REJECT_DUAL96:IQ4_STANDBY_REJECT_RAW_MODE96;
+    return require(value==0,reason,IQ4_STANDBY_FIELD_SENSOR_MODE96,observe);
+}
 static bool live(unsigned generation){return get(&mode)==1&&!get(&halt)&&get(&epoch)==generation;}
 static void cancel(){put(&mode,0u);__atomic_add_fetch(&epoch,1u,__ATOMIC_ACQ_REL);}
 /* Only native ordinary sensor mode and production-disabled configuration.
  * All checks are repeated at native plan entry, before extending any wait. */
-static bool ordinary_config(uintptr_t settings,uintptr_t production){
-    return settings>=4096&&production>=4096&&
-        number(settings+0xf08)==0&&number(settings+0x3798)==0&&
-        boolean(production+0xe0)==0&&number(production+0x13a8)==0&&
-        number(production+0x1488)==0;
+static bool ordinary_config(uintptr_t settings,uintptr_t production,bool observe=false){
+    return require(settings>=4096,IQ4_STANDBY_REJECT_INVALID96,IQ4_STANDBY_FIELD_SETTINGS96,observe)&&
+        require(production>=4096,IQ4_STANDBY_REJECT_INVALID96,IQ4_STANDBY_FIELD_PRODUCTION96,observe)&&
+        ordinary_sensor(settings,observe)&&
+        require_number(settings+0x3798,0,IQ4_STANDBY_REJECT_TOOLS96,IQ4_STANDBY_FIELD_FRAME_AVERAGING_MODE96,observe)&&
+        require_bool(production+0xe0,0,IQ4_STANDBY_REJECT_PRODUCTION96,IQ4_STANDBY_FIELD_PRODUCTION_ACTIVE96,observe)&&
+        require_number(production+0x13a8,0,IQ4_STANDBY_REJECT_PRODUCTION96,IQ4_STANDBY_FIELD_PRODUCTION_FRAME_AVERAGE96,observe)&&
+        require_number(production+0x1488,0,IQ4_STANDBY_REJECT_PRODUCTION96,IQ4_STANDBY_FIELD_PRODUCTION_COMPARE_IMAGE96,observe);
 }
-static bool live_view_off(uintptr_t i,uintptr_t cm){
+static bool live_view_off(uintptr_t i,uintptr_t cm,bool observe=false){
     const uintptr_t lv=word(i+0x618);
-    return object(lv,0xbd5758)&&boolean(lv+0x11c0)==0&&
-        boolean(lv+0x1520)==0&&boolean(lv+0x15f8)==0&&boolean(lv+0x16d0)==0&&
-        boolean(cm+0x488)==0&&boolean(cm+0x560)==0&&boolean(cm+0x710)==0&&
-        byte(cm+0x8113)==0;
+    return require(object(lv,0xbd5758),IQ4_STANDBY_REJECT_INVALID96,IQ4_STANDBY_FIELD_LV_GROUP96,observe)&&
+        require_bool(lv+0x11c0,0,IQ4_STANDBY_REJECT_LV96,IQ4_STANDBY_FIELD_DO_LIVE_VIEW96,observe)&&
+        require_bool(lv+0x1520,0,IQ4_STANDBY_REJECT_LV96,IQ4_STANDBY_FIELD_LV_ACTIVE96,observe)&&
+        require_bool(lv+0x15f8,0,IQ4_STANDBY_REJECT_LV96,IQ4_STANDBY_FIELD_CAMERA_LV_REQUEST96,observe)&&
+        require_bool(lv+0x16d0,0,IQ4_STANDBY_REJECT_LV96,IQ4_STANDBY_FIELD_LV_FULLY_OPEN96,observe)&&
+        require_bool(cm+0x488,0,IQ4_STANDBY_REJECT_LV96,IQ4_STANDBY_FIELD_CM_LV96,observe)&&
+        require_bool(cm+0x560,0,IQ4_STANDBY_REJECT_LV96,IQ4_STANDBY_FIELD_CM_PAUSE96,observe)&&
+        require_bool(cm+0x710,0,IQ4_STANDBY_REJECT_LV96,IQ4_STANDBY_FIELD_CM_RUNNING96,observe)&&
+        require_zero_byte(cm+0x8113,IQ4_STANDBY_REJECT_LV96,IQ4_STANDBY_FIELD_CM_LV_PENDING96,observe);
 }
 static bool environment(uintptr_t i){
     const uintptr_t cm=word(i+0x670),s=word(i+0x608),p=word(i+0x600),xt=word(i+0x648);
     const uintptr_t camera=word(i+0x398),db=word(i+0x3a8),tool=word(i+0x388);
-    return object(i,0xdc2400)&&object(cm,0xd73008)&&camera==s+0x748&&
-        call(0x495448,camera)==3&&boolean(s+0x670)==0&&
-        ordinary_config(s,p)&&boolean(tool)==0&&
-        live_view_off(i,cm)&&number(s+0x28c0)<=1000&&
-        boolean(db+0xa30)==0&&byte(i+0x698)==0&&byte(i+0x6ac)==0&&
-        xt>=4096&&byte(xt+0xe18)==0&&word(i+0x3e0)>=0xe0+4096&&
-        boolean(word(i+0x3e0))==0&&boolean(word(i+0x3e0)-0xe0+8)==0;
+    const bool accepted=require(object(i,0xdc2400),IQ4_STANDBY_REJECT_INVALID96,IQ4_STANDBY_FIELD_INTERFACE96)&&
+        require(object(cm,0xd73008),IQ4_STANDBY_REJECT_INVALID96,IQ4_STANDBY_FIELD_CM96)&&
+        require(camera==s+0x748,IQ4_STANDBY_REJECT_INVALID96,IQ4_STANDBY_FIELD_CAMERA96)&&
+        require(call(0x495448,camera)==3,IQ4_STANDBY_REJECT_CAMERA_TYPE96,IQ4_STANDBY_FIELD_CAMERA96)&&
+        require_bool(s+0x670,0,IQ4_STANDBY_REJECT_ES96,IQ4_STANDBY_FIELD_ES96,true)&&
+        ordinary_config(s,p,true)&&require_bool(tool,0,IQ4_STANDBY_REJECT_TOOLS96,IQ4_STANDBY_FIELD_TOOL96,true)&&
+        live_view_off(i,cm,true)&&require_number(s+0x28c0,1000,IQ4_STANDBY_REJECT_DELAY96,IQ4_STANDBY_FIELD_DELAY96,true)&&
+        require_bool(db+0xa30,0,IQ4_STANDBY_REJECT_DB_BLOCKED96,IQ4_STANDBY_FIELD_DB_BLOCKED96,true)&&
+        require_zero_byte(i+0x698,IQ4_STANDBY_REJECT_SEQUENCE96,IQ4_STANDBY_FIELD_SEQUENCE_FIRST96)&&
+        require_zero_byte(i+0x6ac,IQ4_STANDBY_REJECT_SEQUENCE96,IQ4_STANDBY_FIELD_SEQUENCE_SECOND96)&&
+        require(xt>=4096,IQ4_STANDBY_REJECT_INVALID96,IQ4_STANDBY_FIELD_XT_GROUP96)&&
+        require_zero_byte(xt+0xe18,IQ4_STANDBY_REJECT_SEQUENCE96,IQ4_STANDBY_FIELD_XT_SEQUENCE96)&&
+        require(word(i+0x3e0)>=0xe0+4096,IQ4_STANDBY_REJECT_INVALID96,IQ4_STANDBY_FIELD_FRAME_AVERAGING_GROUP96)&&
+        require_bool(word(i+0x3e0),0,IQ4_STANDBY_REJECT_TOOLS96,IQ4_STANDBY_FIELD_FRAME_AVERAGING_PROGRESS96,true)&&
+        require_bool(word(i+0x3e0)-0xe0+8,0,IQ4_STANDBY_REJECT_TOOLS96,IQ4_STANDBY_FIELD_FRAME_AVERAGING_ACTIVE96,true);
+    if(accepted)reject(IQ4_STANDBY_REJECT_NONE96,IQ4_STANDBY_FIELD_NONE96);
+    return accepted;
 }
 static bool idle(uintptr_t i){
     const uintptr_t cm=word(i+0x670),db=word(i+0x3a8),lv=word(i+0x618);
-    return byte(i+0x390)==0&&boolean(cm+0x7e8)==1&&
-        boolean(cm+0x8c0)==0&&boolean(db)==0&&boolean(lv+0xe0)==0;
+    const bool accepted=require_zero_byte(i+0x390,IQ4_STANDBY_REJECT_BUSY96,IQ4_STANDBY_FIELD_INTERFACE_BUSY96)&&
+        require_bool(cm+0x7e8,1,IQ4_STANDBY_REJECT_UNREADY96,IQ4_STANDBY_FIELD_CM_READY96,true)&&
+        require_bool(cm+0x8c0,0,IQ4_STANDBY_REJECT_REMOTE_PENDING96,IQ4_STANDBY_FIELD_CM_START96,true)&&
+        require_bool(db,0,IQ4_STANDBY_REJECT_REMOTE_PENDING96,IQ4_STANDBY_FIELD_DB_DO_CAPTURE96,true)&&
+        require_bool(lv+0xe0,0,IQ4_STANDBY_REJECT_REMOTE_PENDING96,IQ4_STANDBY_FIELD_REMOTE_CAPTURE96,true);
+    if(accepted)reject(IQ4_STANDBY_REJECT_NONE96,IQ4_STANDBY_FIELD_NONE96);
+    return accepted;
 }
 static bool ordinary_plan(uintptr_t cm){
     uint32_t plan[4];const uint32_t wanted[4]={1,9,0,0};
@@ -108,8 +212,26 @@ static void dispatch_leave(unsigned bit){__atomic_fetch_and(&dispatch_state,~bit
 }
 
 extern "C" unsigned iq4_standby_mode_96(){return get(&mode);}
+extern "C" int iq4_standby_diagnostics_96(iq4_standby_diagnostics96 *out){
+    if(!out)return 0;
+    {
+        DiagnosticGuard lock;if(!lock)return 0;
+        *out=diagnostic;out->reserved=get(&diagnostic_dropped);
+        if(diagnostic_timing_generation!=get(&diagnostic_lifecycle_loss)){
+            out->timing_valid=0;out->request_ns=out->arm_ns=out->flush_ns=0;
+            out->request_to_arm_ns=out->arm_to_flush_ns=0;
+        }
+        if(diagnostic_rejection_generation!=get(&diagnostic_rejection_loss)){
+            out->reject_reason=IQ4_STANDBY_REJECT_INVALID96;out->reject_field=IQ4_STANDBY_FIELD_NONE96;
+        }
+    }
+    out->size=sizeof *out;out->version=1;
+    out->mode=get(&mode);out->phase=get(&transaction);out->halt=get(&halt);out->epoch=get(&epoch);
+    return 1;
+}
 extern "C" void iq4_standby_set_mode_96(unsigned wanted){
-    if(wanted>1||get(&halt)||!pins())return;
+    if(wanted>1||get(&halt))return;
+    if(!pins()){reject(IQ4_STANDBY_REJECT_PINS96,IQ4_STANDBY_FIELD_NONE96);return;}
     if(wanted==get(&mode))return;
     /* An old canceled native transaction must finish before a new selection
      * is accepted. Otherwise its abort cleanup can clear the newer mode. */
@@ -120,7 +242,14 @@ extern "C" void iq4_standby_set_mode_96(unsigned wanted){
 
 extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
     const uintptr_t i=(uintptr_t)owner;
-    if(!pins()||!object(i,0xdc2400))return (void*)call(0x71384c,i,timeout);
+    if(!pins()){
+        reject(IQ4_STANDBY_REJECT_PINS96,IQ4_STANDBY_FIELD_NONE96);
+        return (void*)call(0x71384c,i,timeout);
+    }
+    if(!object(i,0xdc2400)){
+        reject(IQ4_STANDBY_REJECT_INVALID96,IQ4_STANDBY_FIELD_INTERFACE96);
+        return (void*)call(0x71384c,i,timeout);
+    }
     for(;;){
         /* Consume no native observer here: non-NULL returns to the original
          * dispatcher, including Done and the RemoteCapture=false it enqueues. */
@@ -134,8 +263,10 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
         if(event){
             const uintptr_t cm=word(i+0x670);
             if(get(&transaction)==3&&get(&requested_cm)==cm&&
-               (uintptr_t)event==word(i+0x728)&&boolean(cm+0xa70)==1)
+               (uintptr_t)event==word(i+0x728)&&boolean(cm+0xa70)==1){
                 put(&done_epoch,get(&requested_epoch));
+                diagnostic_count(&diagnostic.done_count);
+            }
             if((uintptr_t)event==word(i+0x790)&&get(&mode))cancel();
             if(get(&mode)&&get(&transaction)&&!environment(i))cancel();
             return event;
@@ -159,6 +290,7 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
         put(&requested_cm,word(i+0x670));put(&requested_interface,i);put(&requested_epoch,generation);
         put(&transaction,1u);
         if(!live(generation)){put(&transaction,0u);continue;}
+        diagnostic_request();
         setbool(word(i+0x618)+0xe0,true);
     }
 }
@@ -168,8 +300,10 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
  * this callback stores no image node and never touches its pixels or RAW. */
 extern "C" void iq4_standby_raw_queued_96(uintptr_t cm,uint32_t){
     const unsigned phase=get(&transaction);
-    if((phase==2||phase==3)&&get(&requested_cm)==cm)
+    if((phase==2||phase==3)&&get(&requested_cm)==cm){
         put(&queued_epoch,get(&requested_epoch));
+        diagnostic_count(&diagnostic.raw_queued_count);
+    }
 }
 
 extern "C" void iq4_standby_capture_plan_96(void *owner){
@@ -209,11 +343,11 @@ extern "C" void *iq4_standby_snapshot_wait_96(void *thread,unsigned timeout,void
         if(canceled(cm)){
             /* A real already-arrived sync wins an Off race. No fabricated
              * completion: drain only this exact native observer once. */
-            if(flush){void *r=(void*)call(0x713a18,cm,1,o);if(r==observer){body_waited=1;return r;}}
+            if(flush){void *r=(void*)call(0x713a18,cm,1,o);if(r==observer){body_waited=1;diagnostic_flush();return r;}}
             abort_owned(cm);return nullptr;
         }
         void *result=(void*)call(0x713a18,cm,100,o);
-        if(result==observer){if(flush)body_waited=1;return result;}
+        if(result==observer){if(flush){body_waited=1;diagnostic_flush();}return result;}
         if(canceled(cm)){abort_owned(cm);return nullptr;}
         if(result){cancel();return result;}
     }
@@ -221,9 +355,12 @@ extern "C" void *iq4_standby_snapshot_wait_96(void *thread,unsigned timeout,void
 
 extern "C" void iq4_standby_arm_96(void *pl,unsigned manual,uint64_t exposure,uint64_t delay,unsigned external){
     const uintptr_t cm=get(&body_cm);
-    if(external&&cm&&call(0x710b0c)==cm&&word(cm+0x20a8)==(uintptr_t)pl&&canceled(cm)){
+    const bool owned=external&&cm&&call(0x710b0c)==cm&&word(cm+0x20a8)==(uintptr_t)pl;
+    if(owned&&canceled(cm)){
         abort_owned(cm);return;
     }
+    if(owned)diagnostic_arm();
+    if(external)iq4_standby_trace_arm_99(owned?1u:0u);
     call(0x7856b8,(uintptr_t)pl,manual,exposure,delay,external);
 }
 

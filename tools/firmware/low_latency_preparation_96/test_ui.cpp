@@ -12,6 +12,12 @@ static std::vector<Block> blocks;
 static void *host_queue,*host_manager;
 static unsigned stock_appends,extension_appends,allocations,fail_allocation,stage=100;
 static unsigned backend_mode,backend_writes;
+static iq4_standby_diagnostics96 diagnostic_sample;
+static Iq4StandbyTrace99 trace_samples[IQ4_TRACE99_KIND_COUNT];
+extern "C" int iq4_standby_trace_prepare_99(){return 1;}
+extern "C" int iq4_standby_trace_available_99(){return 1;}
+extern "C" int iq4_standby_diagnostics_96(iq4_standby_diagnostics96 *out){*out=diagnostic_sample;return 1;}
+extern "C" int iq4_standby_trace_snapshot_99(unsigned k,Iq4StandbyTrace99 *out){if(k>=IQ4_TRACE99_KIND_COUNT)return 0;*out=trace_samples[k];return 1;}
 static bool bad_pin,bad_branch,no_thread,throw_original,reject_mode;
 static void *make(size_t n) {void *p=calloc(1,n);assert(p);blocks.push_back({(uintptr_t)p,n});return p;}
 static void memory(void *p,size_t o,uintptr_t v) {memcpy((char*)p+o,&v,8);}
@@ -67,7 +73,8 @@ extern "C" unsigned iq4_standby_mode_96(void) {return backend_mode;}
 extern "C" void iq4_standby_set_mode_96(unsigned m) {++backend_writes;if(!reject_mode)backend_mode=m;}
 static void reset() {
     for(const auto &b:blocks)free((void*)b.address);blocks.clear();
-    parent_bound=mode_menu=nullptr;mode_items[0]=mode_items[1]=nullptr;
+    parent_bound=mode_menu=diagnostic_menu=nullptr;mode_items[0]=mode_items[1]=nullptr;
+    memset(diagnostic_items,0,sizeof diagnostic_items);diagnostic_sample={};memset(trace_samples,0,sizeof trace_samples);
     queue=manager=building=held=0;
     stock_appends=extension_appends=allocations=fail_allocation=backend_mode=backend_writes=0;
     stage=100;bad_pin=bad_branch=no_thread=throw_original=reject_mode=false;
@@ -89,7 +96,7 @@ static char *detail(void *p,char *out) {
 static uint32_t select(void *p) {return ((uint32_t(*)(void*))((uintptr_t*)value(p))[10])(p);}
 int main() {
     reset();void *p=parent(),*o=original();iq4_standby_camera_append_96(p,o);
-    assert(stock_appends==1&&extension_appends==3&&present(p,o)==1&&present(p,mode_menu)==1);
+    assert(stock_appends==1&&extension_appends==16&&present(p,o)==1&&present(p,mode_menu)==1);
     assert(parent_bound==p&&value32(mode_menu,0x14)==1267&&backend_mode==0&&backend_writes==0);
     char b[64];assert(!strcmp(name(mode_menu,b),"Standby Mode"));
     assert(!strcmp(detail(mode_menu,b),"Original"));
@@ -98,14 +105,27 @@ int main() {
     assert(select(mode_items[1])==1&&backend_mode==1&&backend_writes==1);
     assert(!strcmp(detail(mode_menu,b),"Always On")&&!strcmp(detail(mode_items[1],b),"Selected"));
     assert(select(mode_items[0])==1&&backend_mode==0);
+    assert(present(mode_menu,diagnostic_menu)==1&&value32(diagnostic_menu,0x14)==IQ4_L10N_STANDBY_TRACE99);
+    assert(!strcmp(name(diagnostic_menu,b),"Sync Diagnostics"));
+    assert(!strcmp(detail(diagnostic_items[3],b),"Not Measured"));
+    diagnostic_sample.phase=2;diagnostic_sample.reject_reason=IQ4_STANDBY_REJECT_LV96;
+    diagnostic_sample.timing_valid=8;diagnostic_sample.request_to_arm_ns=123456789;
+    assert(!strcmp(detail(diagnostic_items[0],b),"Native Capture"));
+    assert(!strcmp(detail(diagnostic_items[1],b),"Live View Active"));
+    assert(!strcmp(detail(diagnostic_items[3],b),"123.456 ms"));
+    trace_samples[IQ4_TRACE99_XTRIG_START].count=3;
+    assert(!strcmp(detail(diagnostic_items[6],b),"3 / --"));
+    unsigned unchanged=backend_writes;
+    for(auto item:diagnostic_items)assert(select(item)==0);
+    assert(backend_writes==unchanged);
     reject_mode=true;assert(select(mode_items[1])==0&&backend_mode==0);
     assert(!strcmp(detail(mode_items[0],b),"Selected"));
     no_thread=true;unsigned writes=backend_writes;assert(select(mode_items[1])==0&&backend_writes==writes);no_thread=false;
-    iq4_standby_camera_append_96(p,o);assert(stock_appends==2&&extension_appends==3);
-    void *another=parent();iq4_standby_camera_append_96(another,original());assert(extension_appends==3&&parent_bound==p);
+    iq4_standby_camera_append_96(p,o);assert(stock_appends==2&&extension_appends==16);
+    void *another=parent();iq4_standby_camera_append_96(another,original());assert(extension_appends==16&&parent_bound==p);
     throw_original=true;bool threw=false;
     try {iq4_standby_camera_append_96(p,o);}catch(const std::runtime_error&){threw=true;}
-    assert(threw&&extension_appends==3);
+    assert(threw&&extension_appends==16);
     for(unsigned failure=0;failure<7;++failure) {
         reset();p=parent();o=original();
         switch(failure) {
@@ -123,7 +143,7 @@ int main() {
         iq4_standby_camera_append_96(p,o);
         assert(stock_appends==1&&extension_appends==0&&!parent_bound&&!backend_writes);
     }
-    for(unsigned failure=1;failure<=3;++failure) {
+    for(unsigned failure=1;failure<=16;++failure) {
         reset();p=parent();o=original();fail_allocation=failure;
         iq4_standby_camera_append_96(p,o);
         assert(held&&!building&&!parent_bound&&present(p,mode_menu)==0&&present(p,o)==1);

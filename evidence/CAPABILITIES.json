@@ -2,30 +2,30 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.0.31",
-    "revision": "standby-shutter-guard",
-    "app_version": "7.00.31",
-    "system_version": "9.00.31",
+    "project_version": "7.0.32",
+    "revision": "standby-sync-test",
+    "app_version": "7.00.32",
+    "system_version": "9.00.32",
     "date": "2026-10-13",
-    "User_bytes": 14642984,
-    "User_sha256": "67f6f6beef4da42667d65d2a2ec6ca2c29ccb7463121c69261def03b7418b4ee",
-    "FWP_bytes": 14644059,
-    "FWP_sha256": "aa041b72107298ce258f445e096aca6aa884d5e5fb99eab53c877375fc0c1721",
-    "compiled_objects": 182,
+    "User_bytes": 14651416,
+    "User_sha256": "171ec29275005a9e159ec8c060e714f813d37f6c7242b3301b9d24af2939088f",
+    "FWP_bytes": 14652491,
+    "FWP_sha256": "840ef796ec5a01d393f8c26e5c7256a1f3fbc3b5e7fb8935377a6a5603efd69f",
+    "compiled_objects": 184,
     "hardware_acceptance": false
   },
   "source_build": {
     "level": "host_verified",
-    "objects": 182,
+    "objects": 184,
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.0.31/SOURCE_BUILD.json",
+    "record": "docs/verification_7.0.32/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two complete macOS arm64 builds, same source root, 182 objects/User/FWP identical; no camera, independent clone or Linux acceptance",
+    "validation_status": "Two complete macOS arm64 builds, same source root, 184 objects/User/FWP identical; no current-release device, independent clone or Linux acceptance",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
-    "hooks": 119,
+    "hooks": 121,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
     "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
   },
@@ -531,7 +531,7 @@
     "mechanical_standby": {
       "implementation": "linked test firmware",
       "static_and_host": "verified within documented fixtures",
-      "current_release_hardware_acceptance": "pending; no camera used",
+      "current_release_hardware_acceptance": "pending; only previous 7.00.31 read through Capture One, no mechanical lens/shutter available",
       "entry": "Main > Camera > Standby Mode",
       "options": [
         "Original",
@@ -549,7 +549,7 @@
         "Not a measured IQ3 Zero Latency equivalent; busy gaps remain",
         "No actual card/sensor/thermal/continuous sync acceptance"
       ],
-      "record": "docs/verification_7.0.31/README.md",
+      "record": "docs/verification_7.0.32/README.md",
       "source": "tools/firmware/low_latency_preparation_96/README.md",
       "admission_repair": "Current LV state replaces stale resume-history gate; otherwise-ready phase0/3 uses short queue probe and repeats admission after timeout",
       "native_done_resume": "Owned completed capture on matching interface thread with LV still off skips historical LV restore; no native history byte modification; others delegate",
@@ -564,11 +564,26 @@
       },
       "concurrent_live_view_research": {
         "date": "2026-10-13",
-        "evidence_level": "original binary static review; no new device test or production change",
+        "evidence_level": "original binary review plus linked observation points; no actual concurrent LV/RAW capture or electrical timing test",
         "record": "analysis/firmware/low_latency_preparation_96/LV_STANDBY_FEASIBILITY.md",
         "findings": "IQ3 Zero unprepares on entering LV; IQ4 software capture stops LV and reconfigures the shared capture FSM before external arm. MultiConn has an external-input-to-RemoteCapture route, which alone does not establish same-exposure synchronization.",
         "unproven": "PC cable input mapping, advance notification or edge latching, transition timing, and complete RAW exposure while LV was updating until shutter release",
-        "implemented": false
+        "implemented": false,
+        "trigger_table_record": "analysis/firmware/low_latency_preparation_96/IQ4_TRIGGER_TABLE_FINDINGS.md"
+      },
+      "raw_enqueue_ack": "A successful ordinary native enqueue acknowledges standby independently of the card-receipt try-lock. Frozen pre-enqueue identity, native return 1 only; Black Ref/nonordinary/failed queues excluded.",
+      "diagnostics": {
+        "entry": "Main > Camera > Standby Mode > Sync Diagnostics",
+        "read_only": true,
+        "languages": [
+          "en",
+          "zh"
+        ],
+        "source": "tools/firmware/standby_trace_99/",
+        "records": "Owned request/arm/flush/RAW/Done; native PL DoneFlushing/XTrigStart/XTrigEnd and MultiConn bool publications; all external native arm calls",
+        "timing": "monotonic software observation only; not electrical edge, hardware Ready or end-to-end shutter latency",
+        "failure": "No-wait observation; dropped/clock errors exposed; missing lifecycle observation invalidates the timing; original native call still delivered",
+        "scope": "MultiConn publications include values 0 and 1; native events may also belong to non-owned captures"
       }
     },
     "ordinary_JPEG_tether": {
@@ -697,7 +712,7 @@
     "manual_WB": "Only native WB properties/as-shot metadata path; shared pixel/calibration/compression functions retained; hardware results pending"
   },
   "camera_accessed_during_repository_cleanup": false,
-  "camera_accessed_during_this_revision": false,
+  "camera_accessed_during_this_revision": true,
   "tethering_boundary": {
     "native_IIQ_path": "Preserved for IIQ Only and original non-ordinary/maintenance types",
     "ordinary_fresh_JPEG": "Implemented test firmware: cache-backed 4K/24MP, frozen JPEG Only or IIQ+JPEG policy, no card required for source",
@@ -727,19 +742,20 @@
   },
   "current_validation": {
     "status": "static_host_reproduced_device_pending",
-    "host_groups": 44,
+    "host_groups": 45,
     "tool_tests": 61,
-    "production_objects": 182,
-    "production_hooks": 119,
+    "production_objects": 184,
+    "production_hooks": 121,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
     "static_instruction_counts": {
-      "linked_pin_windows": 1230,
+      "linked_pin_windows": 1242,
       "delay_UI_windows": 42,
       "delay_backend_runtime_windows": 5
     },
-    "record": "docs/verification_7.0.31/README.md",
-    "prior_tether_device_record": "docs/verification_7.0.28/TETHER_DEVICE_OBSERVATION.json"
+    "record": "docs/verification_7.0.32/README.md",
+    "prior_tether_device_record": "docs/verification_7.0.28/TETHER_DEVICE_OBSERVATION.json",
+    "native_wrapper_ABI_cases": 6
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {
@@ -950,7 +966,7 @@
     "camera_accessed": false
   },
   "camera_accessed_during_build_phase": false,
-  "camera_access_during_this_revision_note": "7.0.30 built offline; previous standby failure recorded without asserting installed version or actual path. 7.0.28 tether result remains historical.",
+  "camera_access_during_this_revision_note": "Read-only Capture One accessibility inspection of connected 7.00.31: ready, LV off, zero unsaved images, Black Ref Create. No setting changes, captures, SDK sessions or 7.0.32 installation by this executor. User confirms no mechanical lens/shutter; candidate intended for later friend testing.",
   "host_naming_compatibility_candidate": {
     "date": "2026-10-13",
     "application": "Capture One 16.7.7.19",

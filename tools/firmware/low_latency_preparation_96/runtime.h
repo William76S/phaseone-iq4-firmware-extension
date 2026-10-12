@@ -19,6 +19,56 @@ unsigned iq4_standby_power_gate_96(void);
 void iq4_standby_emergency_96(void);
 void *iq4_standby_manager_wait_96(void *,unsigned);
 void iq4_standby_signal_ack_96(void *,unsigned,uintptr_t);
+enum iq4_standby_reject96 {
+    IQ4_STANDBY_REJECT_NONE96=0, IQ4_STANDBY_REJECT_INVALID96=1,
+    IQ4_STANDBY_REJECT_PINS96=2, IQ4_STANDBY_REJECT_CAMERA_TYPE96=3,
+    IQ4_STANDBY_REJECT_ES96=4, IQ4_STANDBY_REJECT_RAW_MODE96=5,
+    IQ4_STANDBY_REJECT_PRODUCTION96=6, IQ4_STANDBY_REJECT_TOOLS96=7,
+    IQ4_STANDBY_REJECT_LV96=8, IQ4_STANDBY_REJECT_DELAY96=9,
+    IQ4_STANDBY_REJECT_DB_BLOCKED96=10, IQ4_STANDBY_REJECT_SEQUENCE96=11,
+    IQ4_STANDBY_REJECT_DUAL96=12, IQ4_STANDBY_REJECT_UNREADY96=13,
+    IQ4_STANDBY_REJECT_BUSY96=14, IQ4_STANDBY_REJECT_ABORT96=15,
+    IQ4_STANDBY_REJECT_REMOTE_PENDING96=16
+};
+enum iq4_standby_field96 {
+    IQ4_STANDBY_FIELD_NONE96=0, IQ4_STANDBY_FIELD_INTERFACE96,
+    IQ4_STANDBY_FIELD_CM96, IQ4_STANDBY_FIELD_CAMERA96,
+    IQ4_STANDBY_FIELD_ES96, IQ4_STANDBY_FIELD_SETTINGS96,
+    IQ4_STANDBY_FIELD_PRODUCTION96, IQ4_STANDBY_FIELD_SENSOR_MODE96,
+    IQ4_STANDBY_FIELD_FRAME_AVERAGING_MODE96, IQ4_STANDBY_FIELD_PRODUCTION_ACTIVE96,
+    IQ4_STANDBY_FIELD_PRODUCTION_FRAME_AVERAGE96, IQ4_STANDBY_FIELD_PRODUCTION_COMPARE_IMAGE96,
+    IQ4_STANDBY_FIELD_TOOL96, IQ4_STANDBY_FIELD_LV_GROUP96,
+    IQ4_STANDBY_FIELD_DO_LIVE_VIEW96, IQ4_STANDBY_FIELD_LV_ACTIVE96,
+    IQ4_STANDBY_FIELD_CAMERA_LV_REQUEST96, IQ4_STANDBY_FIELD_LV_FULLY_OPEN96,
+    IQ4_STANDBY_FIELD_CM_LV96, IQ4_STANDBY_FIELD_CM_PAUSE96,
+    IQ4_STANDBY_FIELD_CM_RUNNING96, IQ4_STANDBY_FIELD_CM_LV_PENDING96,
+    IQ4_STANDBY_FIELD_DELAY96, IQ4_STANDBY_FIELD_DB_BLOCKED96,
+    IQ4_STANDBY_FIELD_SEQUENCE_FIRST96, IQ4_STANDBY_FIELD_SEQUENCE_SECOND96,
+    IQ4_STANDBY_FIELD_XT_GROUP96, IQ4_STANDBY_FIELD_XT_SEQUENCE96,
+    IQ4_STANDBY_FIELD_FRAME_AVERAGING_GROUP96, IQ4_STANDBY_FIELD_FRAME_AVERAGING_PROGRESS96,
+    IQ4_STANDBY_FIELD_FRAME_AVERAGING_ACTIVE96, IQ4_STANDBY_FIELD_INTERFACE_BUSY96,
+    IQ4_STANDBY_FIELD_CM_READY96, IQ4_STANDBY_FIELD_CM_START96,
+    IQ4_STANDBY_FIELD_DB_DO_CAPTURE96, IQ4_STANDBY_FIELD_REMOTE_CAPTURE96
+};
+/* Counts include owned standby transactions only and persist across Off/On.
+ * Times describe software request/arm calls and the real flush observer,
+ * never sensor readiness or the electrical sync edge. timing_valid bits:
+ * 1=request, 2=arm, 4=flush, 8=request_to_arm, 16=arm_to_flush.
+ * Zero clock readings/unordered timestamps leave the corresponding bit clear.
+ * reserved is the cumulative number of dropped producer records (contention).
+ * Counters can therefore be lower bounds. Any missing lifecycle record clears
+ * all published timing until the next successfully recorded request. A missing
+ * rejection update publishes INVALID/NONE until the next successful update.
+ * Rejection is the first failed check in the latest admission/idle evaluation;
+ * mode/phase/epoch/halt are current atomic samples, not a hardware state. */
+typedef struct iq4_standby_diagnostics96 {
+    uint32_t size,version,mode,phase,reject_reason,reject_field,halt,epoch;
+    uint32_t timing_valid,reserved;
+    uint64_t request_count,arm_count,flush_count,raw_queued_count,done_count;
+    uint64_t request_ns,arm_ns,flush_ns,request_to_arm_ns,arm_to_flush_ns;
+} iq4_standby_diagnostics96;
+/* One nonblocking attempt. Returns 0 for NULL or busy, leaving output untouched. */
+int iq4_standby_diagnostics_96(iq4_standby_diagnostics96 *out);
 #ifdef __cplusplus
 }
 #endif

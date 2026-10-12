@@ -1,0 +1,26 @@
+{
+  "evidence_level": "host tests and instruction emulation only",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "tool_tests": {
+    "count": 61,
+    "passed": true,
+    "command": "python3 -m unittest discover -s tools/repro -p 'test_*.py'"
+  },
+  "wrapper_ABI": {
+    "cases": 6,
+    "passed": true,
+    "command": "build/native-audit-env/bin/python tools/firmware/standby_trace_99/test_wrappers.py",
+    "script": {
+      "path": "tools/firmware/standby_trace_99/test_wrappers.py",
+      "bytes": 2617,
+      "sha256": "b87a8988b3d6fbbbd5d9dc54563c5463cec02f29ab75a2dcfa76101b8b9bc916"
+    },
+    "source": {
+      "path": "tools/firmware/standby_trace_99/wrappers.S",
+      "bytes": 946,
+      "sha256": "793e4383d94ba6f58b57bff39d5d2eaf5761962f19b7b617fb09953bda488abc"
+    },
+    "boundary": "original native callbacks simulated; no electrical timing or device execution"
+  }
+}

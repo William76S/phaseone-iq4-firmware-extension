@@ -1,0 +1,128 @@
+{
+  "source_frozen": true,
+  "objects": [
+    {
+      "source": "tools/firmware/standby_trace_99/trace.cpp",
+      "seed_object": "build/standby_trace99.o",
+      "argv_template": [
+        "${ZIG}",
+        "c++",
+        "-target",
+        "aarch64-linux-gnu.2.28",
+        "-std=c++17",
+        "-O2",
+        "-g0",
+        "-DIQ4_JPEG_API_VERSION=82",
+        "-ffp-contract=off",
+        "-fno-strict-aliasing",
+        "-ffreestanding",
+        "-fno-stack-protector",
+        "-mno-outline-atomics",
+        "-funwind-tables",
+        "-fno-asynchronous-unwind-tables",
+        "-fno-omit-frame-pointer",
+        "-fno-optimize-sibling-calls",
+        "-ffunction-sections",
+        "-fdata-sections",
+        "-fPIC",
+        "-fexceptions",
+        "-fno-rtti",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-MMD",
+        "-MF",
+        "${OUT}/deps/174.d",
+        "-c",
+        "${ROOT}/tools/firmware/standby_trace_99/trace.cpp",
+        "-o",
+        "${OBJECT}"
+      ],
+      "dependencies": [
+        "tools/firmware/standby_trace_99/trace.cpp",
+        "tools/firmware/standby_trace_99/trace.h",
+        "tools/firmware/standby_trace_99/pins.h",
+        "tools/firmware/native_runtime_01/self_read.h"
+      ]
+    },
+    {
+      "source": "tools/firmware/standby_trace_99/wrappers.S",
+      "seed_object": "build/standby_trace99_wrappers.o",
+      "argv_template": [
+        "${ZIG}",
+        "cc",
+        "-target",
+        "aarch64-linux-gnu.2.28",
+        "-O2",
+        "-g0",
+        "-DIQ4_JPEG_API_VERSION=82",
+        "-ffp-contract=off",
+        "-fno-strict-aliasing",
+        "-ffreestanding",
+        "-fno-stack-protector",
+        "-mno-outline-atomics",
+        "-funwind-tables",
+        "-fno-asynchronous-unwind-tables",
+        "-fno-omit-frame-pointer",
+        "-fno-optimize-sibling-calls",
+        "-ffunction-sections",
+        "-fdata-sections",
+        "-fPIC",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-MMD",
+        "-MF",
+        "${OUT}/deps/175.d",
+        "-c",
+        "${ROOT}/tools/firmware/standby_trace_99/wrappers.S",
+        "-o",
+        "${OBJECT}"
+      ],
+      "dependencies": [
+        "tools/firmware/standby_trace_99/wrappers.S"
+      ]
+    }
+  ],
+  "BL_hooks": [
+    {
+      "va": 7903456,
+      "original_hex": "8616fe97",
+      "symbol": "iq4_standby_trace_pl_wrapper_99",
+      "native_target": 7402232
+    },
+    {
+      "va": 7909576,
+      "original_hex": "3a26f297",
+      "symbol": "iq4_standby_trace_igloo_wrapper_99",
+      "native_target": 4278704
+    }
+  ],
+  "host_case": {
+    "name": "standby_trace",
+    "cxx": true,
+    "defines": [],
+    "sources": [
+      "tools/firmware/standby_trace_99/test_trace.cpp"
+    ]
+  },
+  "ABI_test": {
+    "python": "build/native-audit-env/bin/python",
+    "script": "tools/firmware/standby_trace_99/test_wrappers.py"
+  },
+  "notes": [
+    "Clone runtime96/wrappers96 recipe flags, assign fresh object IDs/dependency paths.",
+    "No native aliases needed; same two fixed native calls as original sites.",
+    "Regenerate module pins after any new shared hooks, then verify final linked windows.",
+    "UI/main thread must call iq4_standby_trace_prepare_99 before observation; available_99 remains false on verification failure. IRQ callbacks never perform initial pin verification.",
+    "Counters describe native notification attempts, not electrical edges or completed image capture. A zero clock or unavailable snapshot must display unknown latency."
+  ],
+  "consumer_dependencies": [
+    {
+      "source": "tools/firmware/low_latency_preparation_96/runtime.cpp",
+      "dependency": "tools/firmware/standby_trace_99/trace.h",
+      "call": "iq4_standby_trace_arm_99(owned)",
+      "placement": "After existing cancellation guard and immediately before native external arm, including non-owned calls; no additional hook."
+    }
+  ]
+}

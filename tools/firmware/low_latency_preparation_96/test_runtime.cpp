@@ -6,6 +6,8 @@
 #include <stdlib.h>
 #include <vector>
 #include <stdexcept>
+#include <thread>
+#include <atomic>
 
 struct Memory {uintptr_t p;size_t n;};
 static std::vector<Memory> memory;
@@ -18,6 +20,10 @@ static unsigned camera_type,remote_starts,plan_calls,body_calls,body_result,arm_
 static bool good_pins,run_capture,queue_photo,throw_plan,off_after_arm;
 static bool periodic_queue;
 static unsigned queue_clock,producer_next,producer_events;
+static uint64_t diagnostic_clock;
+static unsigned trace_arms,trace_owned_arms;
+extern "C" uint64_t iq4_standby_trace_clock_99(void){return __atomic_add_fetch(&diagnostic_clock,100u,__ATOMIC_RELAXED);}
+extern "C" void iq4_standby_trace_arm_99(unsigned owned){assert(owned<=1);++trace_arms;trace_owned_arms+=owned;}
 static uintptr_t make(size_t n) {void *p=calloc(1,n);assert(p);memory.push_back({(uintptr_t)p,n});return (uintptr_t)p;}
 template<class T>static void write(uintptr_t p,T value){memcpy((void*)p,&value,sizeof value);}
 static void bool_object(uintptr_t p,bool value){write<uintptr_t>(p,0x9f18e0);write<unsigned char>(p+0xc0,value);}
@@ -78,6 +84,10 @@ static void reset(){
     queue_index=snapshot_index=0;mode=halt=dispatch_state=touched=transaction=0;epoch=1;
     requested_cm=requested_interface=body_cm=0;requested_epoch=queued_epoch=done_epoch=body_epoch=body_waited=body_canceled=0;
     checked=power_request=power_deferred=signal_deferred=0;
+    diagnostic_lock=0;diagnostic={};diagnostic_clock=0;
+    trace_arms=trace_owned_arms=0;
+    diagnostic_dropped=diagnostic_lifecycle_loss=diagnostic_rejection_loss=0;
+    diagnostic_timing_generation=diagnostic_rejection_generation=0;
     camera_type=3;remote_starts=plan_calls=body_calls=body_result=arm_calls=bool_writes=resume_calls=0;
     good_pins=true;run_capture=queue_photo=throw_plan=off_after_arm=false;
     periodic_queue=false;queue_clock=producer_events=0;producer_next=100;
@@ -125,7 +135,91 @@ static void ordinary_frame(bool queued=true){
     assert(body_waited==1&&!body_canceled); // Native result1 must preserve Black Ref.
     completed_idle();
 }
+static iq4_standby_diagnostics96 diagnostics(){
+    iq4_standby_diagnostics96 result{};assert(iq4_standby_diagnostics_96(&result)==1);
+    assert(result.version==1&&result.size==sizeof result);
+    return result;
+}
+static void rejection_diagnostics(){
+    struct Rejection {unsigned reason,field;};
+    const Rejection expected[]={
+        {IQ4_STANDBY_REJECT_ES96,IQ4_STANDBY_FIELD_ES96},
+        {IQ4_STANDBY_REJECT_RAW_MODE96,IQ4_STANDBY_FIELD_SENSOR_MODE96},
+        {IQ4_STANDBY_REJECT_DUAL96,IQ4_STANDBY_FIELD_SENSOR_MODE96},
+        {IQ4_STANDBY_REJECT_TOOLS96,IQ4_STANDBY_FIELD_FRAME_AVERAGING_MODE96},
+        {IQ4_STANDBY_REJECT_PRODUCTION96,IQ4_STANDBY_FIELD_PRODUCTION_ACTIVE96},
+        {IQ4_STANDBY_REJECT_PRODUCTION96,IQ4_STANDBY_FIELD_PRODUCTION_FRAME_AVERAGE96},
+        {IQ4_STANDBY_REJECT_PRODUCTION96,IQ4_STANDBY_FIELD_PRODUCTION_COMPARE_IMAGE96},
+        {IQ4_STANDBY_REJECT_TOOLS96,IQ4_STANDBY_FIELD_TOOL96},
+        {IQ4_STANDBY_REJECT_DELAY96,IQ4_STANDBY_FIELD_DELAY96},
+        {IQ4_STANDBY_REJECT_DB_BLOCKED96,IQ4_STANDBY_FIELD_DB_BLOCKED96},
+        {IQ4_STANDBY_REJECT_SEQUENCE96,IQ4_STANDBY_FIELD_SEQUENCE_FIRST96},
+        {IQ4_STANDBY_REJECT_SEQUENCE96,IQ4_STANDBY_FIELD_SEQUENCE_SECOND96},
+        {IQ4_STANDBY_REJECT_SEQUENCE96,IQ4_STANDBY_FIELD_XT_SEQUENCE96},
+        {IQ4_STANDBY_REJECT_TOOLS96,IQ4_STANDBY_FIELD_FRAME_AVERAGING_PROGRESS96},
+        {IQ4_STANDBY_REJECT_TOOLS96,IQ4_STANDBY_FIELD_FRAME_AVERAGING_ACTIVE96},
+        {IQ4_STANDBY_REJECT_INVALID96,IQ4_STANDBY_FIELD_ES96},
+        {IQ4_STANDBY_REJECT_INVALID96,IQ4_STANDBY_FIELD_LV_GROUP96},
+        {IQ4_STANDBY_REJECT_CAMERA_TYPE96,IQ4_STANDBY_FIELD_CAMERA96}
+    };
+    for(unsigned n=0;n<sizeof expected/sizeof *expected;++n){
+        reset();iq4_standby_set_mode_96(1);
+        switch(n){
+        case 0:write<unsigned char>(settings+0x670+0xc0,1);break;
+        case 1:write<uint32_t>(settings+0xf08,1);break;
+        case 2:write<uint32_t>(settings+0xf08,3);break;
+        case 3:write<uint32_t>(settings+0x3798,1);break;
+        case 4:write<unsigned char>(production+0xe0+0xc0,1);break;
+        case 5:write<uint32_t>(production+0x13a8,1);break;
+        case 6:write<uint32_t>(production+0x1488,1);break;
+        case 7:write<unsigned char>(tool+0xc0,1);break;
+        case 8:write<uint32_t>(settings+0x28c0,1001);break;
+        case 9:write<unsigned char>(db+0xa30+0xc0,1);break;
+        case 10:write<unsigned char>(iface+0x698,1);break;
+        case 11:write<unsigned char>(iface+0x6ac,1);break;
+        case 12:write<unsigned char>(sequence+0xe18,1);break;
+        case 13:write<unsigned char>(dual+0xe0+0xc0,1);break;
+        case 14:write<unsigned char>(dual+8+0xc0,1);break;
+        case 15:write<uintptr_t>(settings+0x670,0);break;
+        case 16:write<uintptr_t>(lv,0);break;
+        case 17:camera_type=1;break;
+        }
+        queue_replies={{500,0x30003000,false}};
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)0x30003000);
+        const auto d=diagnostics();assert(d.reject_reason==expected[n].reason&&d.reject_field==expected[n].field);
+        assert(!d.request_count&&!d.arm_count&&!d.flush_count&&!d.raw_queued_count&&!d.done_count);
+        assert(d.mode==1&&d.phase==0&&!remote_starts&&!bool_writes);
+    }
+    const unsigned lv_fields[]={IQ4_STANDBY_FIELD_DO_LIVE_VIEW96,IQ4_STANDBY_FIELD_LV_ACTIVE96,
+        IQ4_STANDBY_FIELD_CAMERA_LV_REQUEST96,IQ4_STANDBY_FIELD_LV_FULLY_OPEN96,IQ4_STANDBY_FIELD_CM_LV96,
+        IQ4_STANDBY_FIELD_CM_PAUSE96,IQ4_STANDBY_FIELD_CM_RUNNING96,IQ4_STANDBY_FIELD_CM_LV_PENDING96};
+    for(unsigned n=0;n<8;++n){
+        reset();const uintptr_t fields[]={lv+0x11c0+0xc0,lv+0x1520+0xc0,lv+0x15f8+0xc0,lv+0x16d0+0xc0,
+            cm+0x488+0xc0,cm+0x560+0xc0,cm+0x710+0xc0,cm+0x8113};
+        write<unsigned char>(fields[n],1);assert(!environment(iface));
+        const auto d=diagnostics();assert(d.reject_reason==IQ4_STANDBY_REJECT_LV96&&d.reject_field==lv_fields[n]);
+    }
+    const Rejection idle_expected[]={
+        {IQ4_STANDBY_REJECT_BUSY96,IQ4_STANDBY_FIELD_INTERFACE_BUSY96},
+        {IQ4_STANDBY_REJECT_UNREADY96,IQ4_STANDBY_FIELD_CM_READY96},
+        {IQ4_STANDBY_REJECT_REMOTE_PENDING96,IQ4_STANDBY_FIELD_CM_START96},
+        {IQ4_STANDBY_REJECT_REMOTE_PENDING96,IQ4_STANDBY_FIELD_DB_DO_CAPTURE96},
+        {IQ4_STANDBY_REJECT_REMOTE_PENDING96,IQ4_STANDBY_FIELD_REMOTE_CAPTURE96}
+    };
+    for(unsigned n=0;n<5;++n){
+        reset();const uintptr_t fields[]={iface+0x390,cm+0x7e8+0xc0,cm+0x8c0+0xc0,db+0xc0,lv+0xe0+0xc0};
+        write<unsigned char>(fields[n],n==1?0:1);assert(environment(iface)&&!idle(iface));
+        const auto d=diagnostics();assert(d.reject_reason==idle_expected[n].reason&&d.reject_field==idle_expected[n].field);
+    }
+    reset();write<unsigned char>(settings+0x670+0xc0,1);write<unsigned char>(lv+0x11c0+0xc0,1);
+    assert(!environment(iface));assert(diagnostics().reject_reason==IQ4_STANDBY_REJECT_ES96);
+    write<unsigned char>(settings+0x670+0xc0,0);assert(!environment(iface));
+    assert(diagnostics().reject_reason==IQ4_STANDBY_REJECT_LV96);
+    write<unsigned char>(lv+0x11c0+0xc0,0);assert(environment(iface)&&idle(iface));
+    assert(diagnostics().reject_reason==IQ4_STANDBY_REJECT_NONE96);
+}
 int main(){
+    assert(iq4_standby_diagnostics_96(nullptr)==0);rejection_diagnostics();
     reset();good_pins=false;iq4_standby_set_mode_96(1);assert(mode==0);
     queue_replies={{700,0x12345678,false}};assert(iq4_standby_interface_wait_96((void*)iface,700)==(void*)0x12345678);
     reset();iq4_standby_set_mode_96(2);assert(mode==0);iq4_standby_set_mode_96(1);unsigned generation=epoch;
@@ -133,6 +227,9 @@ int main(){
     reset();snapshot_replies={{2000,flush_observer,false}};
     assert(iq4_standby_snapshot_wait_96((void*)cm,2000,(void*)flush_observer,(void*)(cm+0xb48),1,(void*)(cm+0x2278),1)==(void*)flush_observer);
     assert(snapshot_index==1&&!body_waited); // Unowned external branch unchanged.
+    assert(diagnostics().flush_count==0);
+    iq4_standby_arm_96((void*)word(cm+0x20a8),0,1000,0,1);
+    assert(arm_calls==1&&trace_arms==1&&!trace_owned_arms&&!diagnostics().arm_count);
     body_result=1;assert(iq4_standby_capture_body_96((void*)cm,8)==1&&body_calls==1&&body_cm==0);
     iq4_standby_capture_plan_96((void*)cm);assert(plan_calls==1&&transaction==0);
     for(unsigned failure=0;failure<5;++failure){
@@ -147,9 +244,15 @@ int main(){
         assert(remote_starts==0&&transaction==0);
     }
     reset();ordinary_frame();done_event();assert(done_epoch==requested_epoch&&queued_epoch==requested_epoch);
+    auto d=diagnostics();
+    assert(d.mode==1&&d.phase==3&&d.epoch==epoch&&d.request_count==1&&d.arm_count==1&&d.flush_count==1&&d.raw_queued_count==1&&d.done_count==1);
+    assert(d.timing_valid==31&&d.request_ns==100&&d.arm_ns==200&&d.flush_ns==300&&d.request_to_arm_ns==100&&d.arm_to_flush_ns==100);
+    assert(trace_arms==1&&trace_owned_arms==1);
     queue_replies={{1,0x20001000,false},{1,0,false},{500,0x20002000,false}};queue_index=0;
     assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)0x20001000&&remote_starts==1);
     assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)0x20002000&&remote_starts==2&&transaction==1);
+    d=diagnostics();assert(d.request_count==2&&d.arm_count==1&&d.timing_valid==1&&d.request_ns==400&&!d.arm_ns&&!d.flush_ns);
+    assert(!d.request_to_arm_ns&&!d.arm_to_flush_ns);
     for(unsigned missing=0;missing<2;++missing){
         reset();ordinary_frame(missing!=0);if(missing==0)done_event();
         queue_replies={{1,0,false},{500,0x30001000,false}};queue_index=0;
@@ -166,6 +269,8 @@ int main(){
         iq4_standby_capture_plan_96((void*)cm);
         assert(mode==0&&body_canceled&&boolean(cm+0xb48)==1&&transaction==3&&body_cm==0);
         assert(arm_calls==at);
+        assert(trace_arms==at&&trace_owned_arms==at);
+        d=diagnostics();assert(d.request_count==1&&d.arm_count==at&&!d.flush_count&&!d.raw_queued_count&&!d.done_count);
     }
     reset();enable_and_request();run_capture=true;
     /* Switch Original just after native arm; an already queued physical
@@ -173,6 +278,7 @@ int main(){
     off_after_arm=true;snapshot_replies={{100,virtual_observer,false},{1,flush_observer,false}};
     iq4_standby_capture_plan_96((void*)cm);
     assert(mode==0&&snapshot_index==2&&arm_calls==1&&body_waited==1&&!body_canceled&&body_cm==0);
+    d=diagnostics();assert(d.arm_count==1&&d.flush_count==1&&d.timing_valid==31);
     reset();enable_and_request();write<uint32_t>(cm+0x2718,8);
     iq4_standby_capture_plan_96((void*)cm);
     assert(mode==0&&plan_calls==1&&transaction==3&&boolean(cm+0xb48)==1);
@@ -264,5 +370,46 @@ int main(){
     snapshot_replies.push_back({100,flush_observer,false});
     iq4_standby_capture_plan_96((void*)cm);
     assert(snapshot_index==152&&mode==1&&body_waited&&!body_canceled&&arm_calls==1);
+    d=diagnostics();assert(d.flush_count==1&&d.arm_count==1); // Timeouts never manufacture receipt counts.
+
+    // The copy is coherent while independent native owners update counters.
+    // No native getter/clock or firmware writes are issued by the snapshot API.
+    reset();requested_cm=cm;transaction=2;const unsigned writes_before=bool_writes;
+    std::atomic<bool> started{false},finished{false};
+    std::thread producer([&]{started=true;for(unsigned n=0;n<10000;++n)iq4_standby_raw_queued_96(cm,n);finished=true;});
+    while(!started.load()){} uint64_t previous=0;
+    do{if(iq4_standby_diagnostics_96(&d)){assert(d.raw_queued_count>=previous&&d.raw_queued_count<=10000);previous=d.raw_queued_count;}}while(!finished.load());
+    producer.join();d=diagnostics();assert(d.raw_queued_count+d.reserved==10000&&bool_writes==writes_before);
+    const uint64_t observed=d.raw_queued_count;
+    iq4_standby_raw_queued_96(cm+8,1);assert(diagnostics().raw_queued_count==observed);
+    // Missing or nonmonotonic clock readings cannot produce a duration.
+    reset();diagnostic_request();diagnostic_clock=UINT64_MAX-99;diagnostic_arm();
+    d=diagnostics();assert(d.timing_valid==1&&!d.arm_ns&&!d.request_to_arm_ns);
+    diagnostic_clock=0;diagnostic_arm();diagnostic_clock=UINT64_MAX-49;diagnostic_flush();
+    d=diagnostics();assert((d.timing_valid&4u)&&!(d.timing_valid&16u)&&!d.arm_to_flush_ns);
+    // Contention never spins, fabricates a counter, or combines a missed new
+    // request/arm with timestamps from the preceding successful transaction.
+    for(unsigned lost=0;lost<5;++lost){
+        reset();diagnostic_request();diagnostic_arm();diagnostic_flush();
+        d=diagnostics();assert(d.timing_valid==31);
+        put(&diagnostic_lock,1u);
+        const auto untouched=d;assert(iq4_standby_diagnostics_96(&d)==0&&!memcmp(&d,&untouched,sizeof d));
+        if(lost==0)diagnostic_request();
+        if(lost==1)diagnostic_arm();
+        if(lost==2)diagnostic_flush();
+        if(lost==3)diagnostic_count(&diagnostic.raw_queued_count);
+        if(lost==4)diagnostic_count(&diagnostic.done_count);
+        put(&diagnostic_lock,0u);
+        d=diagnostics();assert(d.reserved==1&&!d.timing_valid&&!d.request_ns&&!d.arm_ns&&!d.flush_ns);
+        diagnostic_arm();diagnostic_flush();d=diagnostics();
+        assert(!d.timing_valid&&!d.request_to_arm_ns&&!d.arm_to_flush_ns);
+        diagnostic_request();diagnostic_arm();diagnostic_flush();d=diagnostics();
+        assert(d.reserved==1&&d.timing_valid==31&&d.request_to_arm_ns==100&&d.arm_to_flush_ns==100);
+    }
+    reset();diagnostic_request();diagnostic_arm();diagnostic_flush();
+    put(&diagnostic_lock,1u);write<unsigned char>(settings+0x670+0xc0,1);
+    assert(!environment(iface));put(&diagnostic_lock,0u);d=diagnostics();
+    assert(d.reserved==1&&d.reject_reason==IQ4_STANDBY_REJECT_INVALID96&&d.reject_field==IQ4_STANDBY_FIELD_NONE96&&d.timing_valid==31);
+    assert(!environment(iface));d=diagnostics();assert(d.reject_reason==IQ4_STANDBY_REJECT_ES96);
     reset();puts("standby native delegation, LV history, short queue probes, prolonged waits, receipts, rearm and cancellation pass");
 }

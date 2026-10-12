@@ -2,9 +2,9 @@
 
 Source-built extensions add external mechanical shutter standby, manual white balance, composition masks, JPEG card storage, native Dual EXP adjustment, two-shot overlay/compositing and internal H.264/MP4 recording. This repository does not contain the proprietary camera source. Extensions link into the exact User binary from XFSystem 8.02.0 / P1Linux 6.03.21; the package replaces User only.
 
-**Current test version: 7.0.31 · 2026-10-13**, P1Linux/IQ 7.00.31 / System 9.00.31. Always On consumes recognized main-page/LV virtual-shutter input and the existing XT capture-button forwarder. Returning to Original restores manual capture; matched releases remain safe across mode changes. Re-enabling waits for canceled native work to retire. Two complete 182-object builds match; 44 host groups and 61 tool tests pass. Camera acceptance is pending. [Details and test procedure](RELEASE_7.0.31.md).
+**Current test version: 7.0.32 · 2026-10-13**, P1Linux/IQ 7.00.32 / System 9.00.32. Fixes a missed standby acknowledgement when ordinary RAW enqueue succeeds while the card-receipt lock is busy. Adds read-only, bilingual Sync Diagnostics. Two complete 184-object builds match; 45 host groups and 61 tool tests pass. Mechanical synchronization is still untested. Standby requires LV off; concurrent fresh LV and complete mechanical exposure are not implemented. [Test scope and procedure](RELEASE_7.0.32.md).
 
-[Release](RELEASE_7.0.31.md) · [Installation and recovery](../deploy/iq4_7.0.31/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Manual WB guide](features/manual-white-balance.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
+[Release](RELEASE_7.0.32.md) · [Installation and recovery](../deploy/iq4_7.0.32/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Manual WB guide](features/manual-white-balance.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
 
 ## Features
 

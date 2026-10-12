@@ -5,6 +5,8 @@
 #include <cstdlib>
 #include <vector>
 #include <string>
+#include <atomic>
+#include <thread>
 #include <pthread.h>
 extern "C" void iq4_new_raw_enqueue_thunk_55(){}
 static std::vector<unsigned char> cm(0x8200),pool(0x400),node(0x200),meta(0x60),payload(0x2500),production(0x1500),raw(0x60),xqd(0x600),sd(0x600),fsx(0x220),fss(0x220);
@@ -14,6 +16,7 @@ static unsigned enqueues=0,events=0,removes=0,groups=0,backupEnqueues=0;static i
 static unsigned de_submits=0,de_invalidations=0,de_at_enqueue=0;static uint32_t de_number=0;static bool queueThrows=false;
 static unsigned queueResult=1,standbyReceipts=0;static uint32_t standbyNumber=0;
 static bool queueReturned=false,queueRecycles=false,standbyThrows=false;
+static bool expectReceiptLockBusy=false;
 static unsigned de_policies=0,de_expected=0,policyCalls=0,policyAtEnqueue=0,tether_admits=0,tether_blocked=0;
 static int policyReturn=1;static bool policyCallbackThrows=false;
 extern "C" void iq4_tether_admit_97(uintptr_t n,uintptr_t r,uintptr_t m,
@@ -35,7 +38,8 @@ extern "C" void iq4_de_capture_policy_native_74(uintptr_t n,uint32_t number,unsi
 }
 extern "C" void iq4_standby_raw_queued_96(uintptr_t owner,uint32_t number){
  assert(owner==uintptr_t(cm.data())&&queueReturned&&queueResult==1);
- assert(enter());leave(); /* Observer runs outside the receipt lock. */
+ // This callback owns no receipt lock; another worker may still hold it.
+ if(expectReceiptLockBusy)assert(!enter());else{assert(enter());leave();}
  ++standbyReceipts;standbyNumber=number;if(standbyThrows)throw 96;
 }
 static Iq4NewRawPolicy55 requested{1,0,4,0,0,1};static std::string rootDir,currentPath;static int nativeFd=-1;static void*currentFs=nullptr;static unsigned char fakeFile[24];static int catalog(void*,uintptr_t p,uint32_t i,const char*b,uint32_t flags,int after){if(after&&lockAfterCatalog){lockAfterCatalog=0;assert(enter());}return !identityMismatch&&p==uintptr_t(node.data())&&i==3&&!std::strcmp(b,"CAPTURE")&&(nativeflags&flags)==flags&&(!after||!leaseBusy);}
@@ -136,6 +140,31 @@ static void standby_receipt_tests(){
   assert(enqueues==before+1&&queueReturned&&!standbyReceipts&&!de_submits&&de_invalidations==1&&!iq4_new_raw_active_55());cleanup();
  }
 }
+static void standby_contention_tests(){
+ // A real competing owner holds the card receipt lock through native queue
+ // completion. Only ordinary successful pushes report standby admission;
+ // DE/card admission keeps its existing nonblocking behavior.
+ for(unsigned outcome=0;outcome<5;++outcome){
+  init();put(cm,0x2330,uint32_t(42));put(payload,0xb8,uint32_t(42));
+  if(outcome==0){requested.format=0;queueRecycles=true;}
+  if(outcome==1)queueResult=0;
+  if(outcome==2)queueResult=2;
+  if(outcome==3)queueThrows=true;
+  if(outcome==4){put(cm,0x26fc,uint32_t(5));put(payload,0x484,uint32_t(5));}
+  std::atomic<unsigned> state{0};expectReceiptLockBusy=true;
+  std::thread holder([&]{assert(enter());state.store(1);while(state.load()==1)std::this_thread::yield();leave();});
+  while(!state.load())std::this_thread::yield();
+  const unsigned before=enqueues;bool threw=false;
+  try{capture(2);}catch(int e){assert(e==74);threw=true;}
+  assert(!enter()); // The observer did not release the competing owner's lock.
+  state.store(2);holder.join();expectReceiptLockBusy=false;
+  assert(enqueues==before+1&&threw==(outcome==3)&&queueReturned==(outcome!=3));
+  assert(standbyReceipts==(outcome==0?1u:0u));
+  if(outcome==0)assert(standbyNumber==42); // Native consumer already recycled it.
+  assert(!de_submits&&!de_policies&&!de_at_enqueue&&!policyAtEnqueue);
+  assert(de_invalidations==(outcome==3?2u:1u)&&!iq4_new_raw_active_55());cleanup();
+ }
+}
 static void capture_date_tests(){
  for(unsigned format:{1u,2u})for(unsigned bad:{0u,1u,2u}){
   init();requested.format=format;const uint32_t stamp=951827696;
@@ -151,14 +180,14 @@ static void capture_date_tests(){
   assert(iq4_new_raw_end_55(t,0)==IQ4_NEW_RAW_KEPT55&&!access(currentPath.c_str(),F_OK));cleanup();
  }
 }
-int main(){capture_date_tests();standby_receipt_tests();perspective_tests();
+int main(){capture_date_tests();standby_receipt_tests();standby_contention_tests();perspective_tests();
  // The card retirement mutex may be held by its worker when an ordinary
  // capture is queued. It must not suppress the independent tether policy.
  for(unsigned fmt:{1u,2u}){
   init();requested.format=fmt;const unsigned sent=tether_admits,before=enqueues;
-  assert(enter());capture(2);leave();
+  expectReceiptLockBusy=true;assert(enter());capture(2);leave();expectReceiptLockBusy=false;
   assert(tether_admits==sent+1&&enqueues==before+1&&policyCalls==1);
-  assert(!iq4_new_raw_active_55()&&!de_submits);cleanup();
+  assert(standbyReceipts==1&&!iq4_new_raw_active_55()&&!de_submits);cleanup();
  }
 
  // Positively ordinary photographs with unavailable/throwing policy remain

@@ -10,6 +10,10 @@
 
 [兼容审查](analysis/firmware/low_latency_preparation_96/IQ4_COMPATIBILITY_REVIEW_7031.md)记录未改变的manager繁忙队列重试边界；不要因时间过去就强清phase1或强制关机。本轮无设备会话。
 
+## 最新离线研究：实时 LV 与单线机械同步
+
+用户要求研究真实更新的LV与持续机械待命能否共存，结果见[可行性与证据缺口](analysis/firmware/low_latency_preparation_96/LV_STANDBY_FEASIBILITY.md)及其三个原件报告。IQ3进入LV撤销Zero准备；IQ4原厂捕获从LV先停流/复位再进入普通拍摄计划。MultiConn有到RemoteCapture的软件外部触发入口，但不要把它当作当前机械曝光可完整采集的证明。下一步须闭合用户PC线输入映射与时序；不得直接放宽LV gate或写并发寄存器。原件窗口/哈希属于静态证据，没有新实机结果。本轮仅研究资料更新，7.0.31生产与安装物不变。
+
 ## 交接阅读顺序
 
 新开发者从[接入指南](docs/AGENT_START_HERE.md)与[AGENTS](AGENTS.md)开始，用 `python3 tools/repro/navigate.py --feature jpeg` 查当前生产源、连接点和正式测试。仓库是自行编写扩展加精确原厂二进制，不含原厂完整源码；目录编号是研究阶段，不代表固件版本。

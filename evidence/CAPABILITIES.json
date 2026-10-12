@@ -555,7 +555,15 @@
       "native_done_resume": "Owned completed capture on matching interface thread with LV still off skips historical LV restore; no native history byte modification; others delegate",
       "previous_device_report": "7.0.30: virtual shutter in main/LV still starts 10s wait, then abort/Original without sync. Direct mechanical triggering not yet tested.",
       "human_input": "Recognized main/LV virtual shutter and XT button forwarding consumed while Always On; exact paired edges retained. Full silver-back-key mapping unverified; IQP host capture unchanged.",
-      "reenable": "Reject until prior native transaction/body retires; phase3 in Original gets short empty-queue probe without issuing capture."
+      "reenable": "Reject until prior native transaction/body retires; phase3 in Original gets short empty-queue probe without issuing capture.",
+      "concurrent_live_view_research": {
+        "date": "2026-10-13",
+        "evidence_level": "original binary static review; no new device test or production change",
+        "record": "analysis/firmware/low_latency_preparation_96/LV_STANDBY_FEASIBILITY.md",
+        "findings": "IQ3 Zero unprepares on entering LV; IQ4 software capture stops LV and reconfigures the shared capture FSM before external arm. MultiConn has an external-input-to-RemoteCapture route, which alone does not establish same-exposure synchronization.",
+        "unproven": "PC cable input mapping, advance notification or edge latching, transition timing, and complete RAW exposure while LV was updating until shutter release",
+        "implemented": false
+      }
     },
     "ordinary_JPEG_tether": {
       "implementation": "linked_test_firmware",

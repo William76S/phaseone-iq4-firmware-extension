@@ -1,5 +1,13 @@
 # 当前限制与待验收项
 
+## Capture One 16.7.7.19：JPEG后缀被改成IIQ
+
+7.0.28 的 IIQ+JPEG 实测已收到正常 RAW 和有效的 3840×2880 JPEG（1,744,167 字节）。Capture One 16.7.7.19 上层把 JPEG 强制命名为 `.iiq`，导致自动入库错误；原文件保留，另存的 `.JPG` 副本已在 Capture One 正常预览。固件渲染和字节传输部分成功，自动 JPEG 收片尚未通过。 接收日志仍保留`.JPG`及正确的`JPG`扩展名属性。静态分析已定位CaptureManager的Phase One provider后缀覆盖；修改相机Exif、相机型号或重发文件不能修复这个已定位的命名决定。[证据](../analysis/firmware/jpeg_host_transfer/CAPTURE_ONE_EXTENSION_OVERRIDE.md)
+
+临时主机兼容候选：在 Capture One 当前会话的 Next Capture Naming 中清空 Format，Sample 显示 `EmptyName`。静态分析显示空模板可避开 Phase One 专属 `.iiq` 后缀覆盖，并采用每张照片实际后缀；当前会话已通过界面设置，但尚未新拍验证。代价是基础命名变为 `EmptyName`；恢复时选择 `Name and Camera Counter`。这不是已验收的自动收片修复，不需要更换或重建固件。
+
+真正的成功标准是新拍后IIQ/JPG按各自类型自动保存、入库并显示。当前只确认4K字节传输和另存副本预览；JPEG Only、24MP联机、无卡和失败恢复尚未通过。没有更换固件，既有7.0.28构建身份不变。
+
 ## Standby Mode：7.0.27测试版尚未实机
 
 Camera → Standby Mode 提供 Original／原版和 Always On／总是待命，每次开机默认 Original。Always On 面向非 XF、电子快门关闭的普通外接机械快门同步；LV、Dual EXP、Frame Averaging、特殊拍摄工具及未识别的原厂阶段不准入。菜单选择不证明后背已就绪；首次准备、真实同步信号及再次准备间隔均待测。[实现范围](../tools/firmware/low_latency_preparation_96/README.md)
@@ -38,7 +46,7 @@ Camera → Standby Mode 提供 Original／原版和 Always On／总是待命，�
 7.0.13设备反馈：手动WB父页已出现，但数字页为空；吸管仍提供Manual目标。7.0.14修复字体/触屏控件、隔离吸管目标，并让JPEG Only限制提示可短按返回。实际机内效果仍待本版验收。
 
 
-当前测试版为 **7.0.27**，P1Linux/IQ **7.00.27**、System **9.00.27**，2026-10-12。待命模式的静态、主机和源码构建进展见[当前证据](verification_7.0.27/README.md)；本版没有设备验收。下面的旧版观察保留各自版本，不代表当前所有功能已重新实测。7.0.24用户确认JPEG拉正成功；7.0.9用户报告24MP跑通及9.781秒也保留为历史反馈。
+当前测试版为 **7.0.28**，P1Linux/IQ **7.00.28**、System **9.00.28**，2026-10-13。构建及联机部分实测见[当前证据](verification_7.0.28/README.md)；没有完成自动JPEG联机验收，7.0.27待命模式仍未实机。下面的旧版观察保留各自版本，不代表当前所有功能已重新实测。7.0.24用户确认JPEG拉正成功；7.0.9用户报告24MP跑通及9.781秒也保留为历史反馈。
 
 ## 手动白平衡
 
@@ -60,7 +68,7 @@ Camera → Standby Mode 提供 Original／原版和 Always On／总是待命，�
 - `DExxxxxx.JPG` 自定义叠加合成从7.0.26起跟随4K/24MP，使用两张同尺寸RGB，不改普通图或RAW。一轮两张之间应先结束或退出再切 JPEG 尺寸，setter 没有自动重置 DE pair 的契约。IIQ Only 可显示叠加参考，但强制关闭合成 JPEG 保存；切回 JPEG/Both 后需自行开启保存。
 - JPEG Only 下原厂 Frame Averaging 和 Dual EXP 的入口提示改用 IIQ/IIQ+JPEG；已打开 RAW 模式页面时不能直接切为 JPEG Only。Black Ref 保留原厂路径。门控覆盖已定位的机内页面及实际开始事件，未声称覆盖未知 SDK 或维修通道；未知/无卡状态不被当作有效 JPEG Only。
 - 尺寸配置保存成功才更新实际选择。缺配置或读取失败默认 4K，陌生记录拒绝覆盖，保存失败不假勾选。真实 UBIFS、冷启动和故障恢复仍待验证。经完整校验的旧v1尺寸值1只读归一为4K，启动不重写，后续成功保存0/2才原子写入并备份。剩余张数是估算，4K/24MP各自记录本次开机最大JPEG样本；无对应样本时使用保守预算，并为临时 RAW 及合成预留空间，原厂拍摄准入继续生效。
-- Capture One 的 IIQ+JPEG 联机接收（含无卡 JPEG）和机内 JPEG LUT 尚未实现。现有输出设置控制卡保存，JPEG 未接通主机下载/确认链。
+- 普通4K／24MP JPEG已接入原厂IQP发送，IIQ+JPEG实测RAW与4K JPEG字节抵达；Capture One强制后缀导致自动入库失败，见上文。JPEG Only、24MP联机、无卡仍待验收。独立DE合成图联机发送、历史单独JPG的相机USB枚举和机内JPEG LUT尚未实现。
 - 用户曾反馈空 XQD 卡仍较久才 Ready，原因未查实，本版未宣称修复。
 
 ## 回放
@@ -94,7 +102,7 @@ Camera → Standby Mode 提供 Original／原版和 Always On／总是待命，�
 
 ## 构建与恢复
 
-本版开发构建包含176对象、114 hooks；完整主机回归、默认复建及工具检查的实际状态见[7.0.27验证](verification_7.0.27/README.md)。[release.json](../tools/repro/release.json)和[安装物哈希](../deploy/iq4_7.0.27/SHA256SUMS)绑定冻结产物。同一源码根的两次构建不代表独立克隆、Linux或设备验收，仍不证明白平衡存储或所有图像组合。构建原厂输入见[BUILD](../BUILD.md)。
+本版两次完整构建包含180对象、116 hooks；完整主机回归、默认复建及工具检查的实际状态见[7.0.28验证](verification_7.0.28/README.md)。[release.json](../tools/repro/release.json)和[安装物哈希](../deploy/iq4_7.0.28/SHA256SUMS)绑定冻结产物。同一源码根的两次构建不代表独立克隆、Linux或设备验收，仍不证明白平衡存储或所有图像组合。构建原厂输入见[BUILD](../BUILD.md)。
 
 正常启动后用原厂菜单回装，和修改后应用无法启动时独立恢复，是两种能力。本版回装未实机验证，底层升级标记的完整原始擦除块与独立失败恢复证据仍有缺口。构建和打包成功不能解除这一限制；不含大图试验的 7.0.2 基线及其正常回装路线见[安装与恢复](../deploy/iq4_7.0.2/README.md)。
 

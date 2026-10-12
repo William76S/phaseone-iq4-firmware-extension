@@ -4,7 +4,11 @@
 
 ## 当前候选
 
-**7.0.28 · 2026-10-13 · 普通JPEG联机测试版。** 两次完整构建180对象／116 hooks逐对象及User/FWP相同，41组正式主机、61项工具检查通过。生产身份以[release.json](tools/repro/release.json)为准；没有连接相机或实机验收。先读[本版说明](docs/RELEASE_7.0.28.md)、[模块](tools/firmware/tether_jpeg_97/README.md)和[验证](docs/verification_7.0.28/README.md)。用`navigate.py --feature jpeg`或`--feature output-policy`定位，不另起一套卡文件路径。
+**7.0.28 · 2026-10-13 · 普通JPEG联机测试版。** 两次完整构建180对象／116 hooks逐对象及User/FWP相同，41组正式主机、61项工具检查通过。生产身份以[release.json](tools/repro/release.json)为准；构建阶段未连接相机，随后取得下述部分实测结果，未完成自动JPEG收片验收。先读[本版说明](docs/RELEASE_7.0.28.md)、[模块](tools/firmware/tether_jpeg_97/README.md)和[验证](docs/verification_7.0.28/README.md)。用`navigate.py --feature jpeg`或`--feature output-policy`定位，不另起一套卡文件路径。
+
+**7.0.28 联机实测后续（2026-10-13）：** 7.0.28 的 IIQ+JPEG 实测已收到正常 RAW 和有效的 3840×2880 JPEG（1,744,167 字节）。Capture One 16.7.7.19 上层把 JPEG 强制命名为 `.iiq`，导致自动入库错误；原文件保留，另存的 `.JPG` 副本已在 Capture One 正常预览。固件渲染和字节传输部分成功，自动 JPEG 收片尚未通过。 主机日志保留传入`.JPG`及属性`0x012F00BE=JPG`；上层`CaptureManager`依据Phase One provider身份覆盖后缀，不是相机传错JPEG文件格式。见[后缀覆盖](analysis/firmware/jpeg_host_transfer/CAPTURE_ONE_EXTENSION_OVERRIDE.md)与[IQP格式信号边界](analysis/firmware/jpeg_host_transfer/IQP_FORMAT_SIGNAL_7_0_28.md)。没有为此改固件或重建；7.0.28的二进制/哈希保持。
+
+临时主机兼容候选：在 Capture One 当前会话的 Next Capture Naming 中清空 Format，Sample 显示 `EmptyName`。静态分析显示空模板可避开 Phase One 专属 `.iiq` 后缀覆盖，并采用每张照片实际后缀；当前会话已通过界面设置，但尚未新拍验证。代价是基础命名变为 `EmptyName`；恢复时选择 `Name and Camera Counter`。这不是已验收的自动收片修复，不需要更换或重建固件。 下一步等待用户新拍检查RAW/JPEG各自扩展名、自动入库、预览；不得把副本预览成功或静态空模板分支当成自动联机成功。不再重复更改相机文件名、Exif或猜测IQP格式枚举来绕过同一个主机覆盖。
 
 普通拍摄入队时，在既有`jpeg_only_retire_75/receipt.cpp`冻结同一份格式／尺寸策略供卡和联机使用，同时复制准确node、RAW、metadata、capture number、拍摄日期及透视设置。IQP store worker持有node期间，`tether_jpeg_97/render.cpp`通过原厂IFM独占锁和缓存RAW私有请求渲染4K／24MP，独立codec及有界JPEG内存；不借用卡task的encoder，不要求卡路径。卡渲染和联机渲染在同一IFM串行，已增加争用时保留卡待办的回归。
 
@@ -12,7 +16,7 @@
 
 `jpeg_metadata_97`对普通新拍卡存及联机JPG补Exif日期、方向与真实尺寸，时间来自本张metadata，不能用导出时钟或猜时区。已有Exif不覆盖，源entropy不改；DE合成已有缩略图契约保持。Storage Setup→JPEG Size→Tether Transfer是只读状态，ACK只到原厂传输队列，不证明Capture One保存文件。桌面读卡器UI已检查19张真实JPEG都能显示，旧样本缺拍摄日期；这与相机USB枚举历史JPG、IQP新拍传输是不同入口。
 
-下一步只在唯一设备执行者进行真实测试：先有卡4K JPEG Only、Both、IIQ Only，再24MP、无卡、断线／拒收、连续拍摄和关机；分别记录协议ACK、电脑实际文件、可解码图像。未传出的无卡照片可能只有RAM，不能重启当作保照片的恢复。独立DE合成图联机发送与历史单独JPG相机USB枚举未接入。不要把本版主机结果写成相机验收。
+后续仍只由唯一设备执行者串行测试：先完成上述主机命名候选的新拍验证，再有卡4K JPEG Only、Both、IIQ Only，以及24MP、无卡、断线／拒收、连续拍摄和关机；分别记录协议ACK、电脑实际文件、可解码图像。未传出的无卡照片可能只有RAM，不能重启当作保照片的恢复。独立DE合成图联机发送与历史单独JPG相机USB枚举未接入。不要把本版主机结果写成相机验收。
 
 ## 保留的待命模式与历史结果
 

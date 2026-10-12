@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "observed_date": "2026-10-13",
+  "firmware": {
+    "reported_test_build": "7.0.28",
+    "candidate_fwp_sha256": "4a93e8c65b35918457c606b144b3b859a2a5665d790905ceaabba6b7c5f38bb9",
+    "installed_bytes_independently_read_back": false
+  },
+  "host": {
+    "application": "Capture One",
+    "version": "16.7.7.19",
+    "platform": "macOS arm64"
+  },
+  "test": {
+    "trigger": "User operated the camera; investigator read received files and host logs.",
+    "output_policy": "IIQ+JPEG",
+    "jpeg_size": "4K",
+    "naming_template": "Name and Camera Counter",
+    "raw_received": true,
+    "raw_file_bytes": 119842318,
+    "jpeg_received": true,
+    "jpeg_file_bytes": 1744167,
+    "jpeg_dimensions": [3840, 2880],
+    "jpeg_sha256": "9e08e53716a89660803da995b34193b1e92995c7c6bdf7bd0006a650f54b8a3b",
+    "camera_filename_extension": "JPG",
+    "received_image_property_0x012f00be": "JPG",
+    "final_host_filename_extension": "iiq",
+    "automatic_jpeg_collection_insertion": false,
+    "error": "Could not insert capture into collection"
+  },
+  "recovery": {
+    "action": "Created a separate byte-identical .JPG copy of the misnamed JPEG using exclusive creation.",
+    "original_raw_preserved": true,
+    "original_misnamed_jpeg_preserved": true,
+    "copy_hash_equal": true,
+    "capture_one_thumbnail_and_preview_observed": true,
+    "scope": "Recovery of one received file, not automatic future capture acceptance."
+  },
+  "temporary_host_workaround": {
+    "action": "Cleared Next Capture Naming Format through the Capture One dialog and confirmed OK.",
+    "ui_sample_after_change": "EmptyName",
+    "prior_preset": "Name and Camera Counter",
+    "name_field_changed": false,
+    "existing_files_renamed": false,
+    "static_expected_behavior": "EmptyName bypasses forced Phase One token extension; the later path appends each image's actual extension and applies native unique-name handling.",
+    "new_capture_test": "Requested from user; pending.",
+    "restore": "Next Capture Naming > ... > Presets > Name and Camera Counter > OK. The existing Name field remains intact."
+  },
+  "assessment": {
+    "transport_bytes_and_4k_jpeg": "Observed on actual received files.",
+    "default_capture_one_workflow": "Fails at host extension override and collection insertion.",
+    "end_to_end_acceptance": false,
+    "still_unverified": ["Empty-template new capture", "JPEG Only", "24MP", "No-card", "Disconnect/reconnect", "Multiple consecutive pairs", "Black Ref and shutdown combinations"]
+  },
+  "privacy": "No photograph, camera identifier, session name, private basename, absolute photo path or full host log included."
+}

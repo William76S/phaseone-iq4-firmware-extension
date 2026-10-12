@@ -555,7 +555,7 @@
     "ordinary_JPEG_tether": {
       "implementation": "linked_test_firmware",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "not_tested",
+      "current_release_hardware_acceptance": "partial_4K_IIQ_plus_JPEG_byte_delivery_host_import_blocked",
       "release": "7.0.28",
       "scope": "Fresh positively classified ordinary capture only; native IQP storage worker owns the node",
       "formats": {
@@ -573,7 +573,24 @@
       "menu": "Storage Setup / JPEG Size / Tether Transfer (read-only, Chinese and English)",
       "success_boundary": "Matching native transfer receipt, not Capture One disk-save confirmation",
       "missing_policy": "Hold transfer, no ordinary RAW fallback",
-      "record": "tools/firmware/tether_jpeg_97/README.md"
+      "record": "tools/firmware/tether_jpeg_97/README.md",
+      "device_observation": {
+        "date": "2026-10-13",
+        "format": "IIQ+JPEG",
+        "RAW": "normal",
+        "JPEG_bytes": 1744167,
+        "JPEG_dimensions": [
+          3840,
+          2880
+        ],
+        "JPEG_valid": true,
+        "received_extension_property": "0x012F00BE=JPG",
+        "automatic_import": "failed_due_to_host_forced_iiq_suffix",
+        "separate_JPG_copy_preview": "confirmed_in_Capture_One",
+        "original_preserved": true,
+        "new_capture_with_empty_naming_template": "not_tested",
+        "record": "docs/verification_7.0.28/TETHER_DEVICE_OBSERVATION.json"
+      }
     },
     "ordinary_JPEG_Exif_capture_dates": {
       "implementation": "linked_test_firmware",
@@ -617,18 +634,25 @@
     "manual_WB": "Only native WB properties/as-shot metadata path; shared pixel/calibration/compression functions retained; hardware results pending"
   },
   "camera_accessed_during_repository_cleanup": false,
-  "camera_accessed_during_this_revision": false,
+  "camera_accessed_during_this_revision": true,
   "tethering_boundary": {
     "native_IIQ_path": "Preserved for IIQ Only and original non-ordinary/maintenance types",
     "ordinary_fresh_JPEG": "Implemented test firmware: cache-backed 4K/24MP, frozen JPEG Only or IIQ+JPEG policy, no card required for source",
     "shared_settings": "One immutable capture-enqueue policy snapshot serves card and tether; missing/invalid snapshot holds ordinary transfer instead of RAW fallback",
     "native_ACK": "Transfer queue receipt only, not proof of Capture One decode, save or display",
-    "hardware_acceptance": "not_tested",
+    "hardware_acceptance": "partial_4K_byte_delivery_verified_Capture_One_naming_blocks_automatic_import",
     "standalone_DE_composite_tether": "not_implemented",
     "historical_card_JPEG_USB_enumeration": "not_implemented",
     "card_and_tether_success": "Independent destinations and receipts; transfer ACK does not authorize card RAW retirement",
     "no_card_failure": "Native unsaved ownership retained; may have only RAM copy, so restart is not a photo-preserving recovery",
-    "record": "tools/firmware/tether_jpeg_97/README.md"
+    "record": "tools/firmware/tether_jpeg_97/README.md",
+    "host_naming_issue": {
+      "application": "Capture One 16.7.7.19",
+      "observed": "Valid JPEG delivered with .JPG and 0x012F00BE=JPG, host Phase One naming overrides suffix to .iiq; automatic catalog insertion fails",
+      "workaround_candidate": "Clear current-session Next Capture Naming Format; UI sample EmptyName; fresh capture pending",
+      "restore": "Name and Camera Counter",
+      "record": "analysis/firmware/jpeg_host_transfer/CAPTURE_ONE_EXTENSION_OVERRIDE.md"
+    }
   },
   "development_entry": {
     "guide": "docs/AGENT_START_HERE.md",
@@ -639,14 +663,14 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "ordinary_JPEG_tether_host_verified_device_pending",
+    "status": "partial_device_JPEG_transfer_verified_host_naming_blocked",
     "host_groups": 41,
     "tool_tests": 61,
     "production_objects": 180,
     "production_hooks": 116,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "hardware_observation": "No 7.0.28 device test. Capture One card-reader UI showed 19 real JPEG files with JPEG format filter; this does not verify IQP transfer or camera USB enumeration. Standby 7.0.27 remains device-pending; prior JPEG straightening success belongs to 7.0.24.",
+    "hardware_observation": "7.0.28 IIQ+JPEG: normal RAW plus valid 1744167-byte 3840x2880 JPEG arrived. Capture One16.7.7.19 renamed JPEG to .iiq and automatic insertion failed; a separate .JPG copy previews correctly. Empty naming-template candidate configured through UI, fresh capture not yet tested. Standby7.0.27 remains device-pending.",
     "diagnostic_tests": 0,
     "historical_diagnostic_tests": {
       "release": "7.0.7",
@@ -695,13 +719,14 @@
     "capture_metadata_native_emulation": "docs/verification_7.0.24/NATIVE_CAPTURE_METADATA.json",
     "image_failure_user_report": "docs/verification_7.0.24/PREVIOUS_DEVICE_REPORT.json",
     "user_reported_perspective_success": false,
-    "current_device_user_report": null,
-    "hardware_success_claimed_note": "No 7.0.28 camera test or hardware acceptance.",
+    "current_device_user_report": "docs/verification_7.0.28/TETHER_DEVICE_OBSERVATION.json",
+    "hardware_success_claimed_note": "Partial byte-delivery and separate-copy preview confirmed, not automatic JPEG tether acceptance or full camera regression.",
     "historical_user_perspective_success": "docs/verification_7.0.24/DEVICE_USER_REPORT.json",
     "dual_native_limits": "docs/verification_7.0.25/NATIVE_DUAL_LIMITS.json",
     "dual_native_capture_preservation": "docs/verification_7.0.25/NATIVE_CAPTURE_PRESERVATION.json",
     "de_size_negative_control": "docs/verification_7.0.26/DE_NEGATIVE_CONTROL.json",
-    "standby_bridge_abi": "docs/verification_7.0.27/STANDBY_BRIDGE_ABI.json"
+    "standby_bridge_abi": "docs/verification_7.0.27/STANDBY_BRIDGE_ABI.json",
+    "current_device_partial_success": true
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {
@@ -910,5 +935,21 @@
       "Historical standalone JPEG enumeration through camera USB"
     ],
     "camera_accessed": false
+  },
+  "camera_accessed_during_build_phase": false,
+  "camera_access_during_this_revision_note": "Later real user capture was observed through received files/logs and host UI; this field does not claim agent SDK control or automatic flashing. Frozen build phase had no camera access.",
+  "host_naming_compatibility_candidate": {
+    "date": "2026-10-13",
+    "application": "Capture One 16.7.7.19",
+    "setting": "Next Capture Naming / Format",
+    "candidate": "empty template",
+    "UI_sample": "EmptyName",
+    "applied_in_current_test_session": true,
+    "static_basis": "No-token naming branch can append each image actual extension instead of Phase One preference override",
+    "fresh_capture_verified": false,
+    "automatic_import_fixed": false,
+    "restore": "Name and Camera Counter",
+    "firmware_changed_or_rebuilt": false,
+    "record": "analysis/firmware/jpeg_host_transfer/CAPTURE_ONE_EXTENSION_OVERRIDE.md"
   }
 }

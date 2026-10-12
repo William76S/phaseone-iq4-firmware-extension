@@ -556,6 +556,12 @@
       "previous_device_report": "7.0.30: virtual shutter in main/LV still starts 10s wait, then abort/Original without sync. Direct mechanical triggering not yet tested.",
       "human_input": "Recognized main/LV virtual shutter and XT button forwarding consumed while Always On; exact paired edges retained. Full silver-back-key mapping unverified; IQP host capture unchanged.",
       "reenable": "Reject until prior native transaction/body retires; phase3 in Original gets short empty-queue probe without issuing capture.",
+      "rear_pc_socket_capture_input": {
+        "implemented": false,
+        "evidence_level": "bounded original User static review; no electrical test",
+        "record": "analysis/firmware/low_latency_preparation_96/PC_PORT_INPUT_REVIEW.md",
+        "finding": "Native flash-output controls and separate MultiConn inputs identified; no established rear PC external-level sensing, input interrupt or direction-switch contract. Electrical topology remains unknown."
+      },
       "concurrent_live_view_research": {
         "date": "2026-10-13",
         "evidence_level": "original binary static review; no new device test or production change",

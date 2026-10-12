@@ -20,6 +20,8 @@ Always On仍选中时，技术相机主页与LV的虚拟快门不再发起原厂
 
 离线确认：IQ3 Zero Latency进入LV时也撤销准备；IQ4从LV拍摄先停预览、复位capture FSM，再进入拍摄计划。另找到MultiConn外部输入经ExternalTriggerMux到RemoteCapture的原厂路由，但用户PC同步线的具体电气映射、LV下提前准备及当前曝光是否能完整接收仍未证明。不能仅删除LV门控。详见[调查与下一步证据要求](analysis/firmware/low_latency_preparation_96/LV_STANDBY_FEASIBILITY.md)。本轮没有相机访问、生产修改或新安装物；7.0.31仍要求退出LV后待命。
 
+另查后背独立PC闪光口：原厂存在明确的flash输出控制和独立MultiConn输入，但未找到该PC口的外部电平检测、输入中断或方向切换契约。能否纯固件改作快门输入尚未证明，不能把输出寄存器回读当作外部输入。[PC接口调查](analysis/firmware/low_latency_preparation_96/PC_PORT_INPUT_REVIEW.md)
+
 ## 保留的7.0.28联机结果与其他边界
 
 新增普通新拍 JPEG 联机路径：保存格式为 IIQ Only 时保持原厂 IIQ；JPEG Only 发送所选 4K／24MP JPG；IIQ+JPEG 分别发送 IIQ 和 JPG。卡与联机共用拍摄入队时的设置快照；无卡渲染直接持有本张 RAW 缓存，不伪造卡来源。卡保存、黑参考和 RAW 像素处理沿用既有实现。设置快照不可用时暂停该照片的联机发送，JPEG 失败不退回发送 IIQ。

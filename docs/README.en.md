@@ -2,9 +2,9 @@
 
 Source-built extensions add manual white balance, composition masks, JPEG card storage, native Dual EXP adjustment, two-shot overlay/compositing and internal H.264/MP4 recording. This repository does not contain the proprietary camera source. Extensions link into the exact User binary from XFSystem 8.02.0 / P1Linux 6.03.21; the package replaces User only.
 
-**Current version: 7.0.24 · 2026-10-12**, P1Linux/IQ 7.00.24 / System 9.00.24. The user confirms that JPEG straightening now works in this version. The [device feedback](verification_7.0.24/DEVICE_USER_REPORT.json) is recorded separately from host checks; the on-card JPEG and device package hash have not been independently inspected. This build also distinguishes the actual capture angle and zero-angle passthrough from a corrected save. Correction is pitch-only; RAW and roll remain unchanged.
+**Current version: 7.0.25 · 2026-10-12**, P1Linux/IQ 7.00.25 / System 9.00.25. Fixes an incorrect one-second cap on the Dual EXP gain frame. The base keeps native shutter/readout bounds; the long frame uses the selected ratio, native quantizer and protection. Host checks and two complete builds pass; this version has not been camera-tested. JPEG straightening was [confirmed by the user in 7.0.24](verification_7.0.24/DEVICE_USER_REPORT.json).
 
-[Release](RELEASE_7.0.24.md) · [Installation and recovery](../deploy/iq4_7.0.24/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Manual WB guide](features/manual-white-balance.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
+[Release](RELEASE_7.0.25.md) · [Installation and recovery](../deploy/iq4_7.0.25/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Manual WB guide](features/manual-white-balance.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
 
 ## Features
 
@@ -13,7 +13,7 @@ Source-built extensions add manual white balance, composition masks, JPEG card s
 - Manual WB: existing left-side LV WB entry or IQ Settings → White Balance → Manual. Temperature 2500–10000 K in selectable 10 / 50 / 100 K steps; Tint −30 to +30 in selectable steps of 0.1 / 0.5 / 1. Edit a draft, then press Apply. The original Custom3 selection is labelled Manual, and its current-WB icon shows K. Requires a color sensor with a valid native conversion table.
 - Ratio Mask: LV toolbar toggle and blue enabled dot; long press for ratio/opacity. Includes landscape 17:6. Saved settings, zoom and adapted guides; display only.
 - JPEG: 4K / 24MP, quality 100; XQD IIQ Only / JPEG Only / IIQ+JPEG and native SD primary/archive/overflow coupling. Paired deletion and standalone JPEG replay registration.
-- Dual EXP: up to +5EV through the original two-capture/fusion path and shutter limits. Effective JPEG Only requests an IIQ-containing output.
+- Dual EXP: up to +5EV through the original two-capture/fusion path. Base shutter/readout bounds remain; the gain frame no longer has the extension’s incorrect one-second cap. Effective JPEG Only requests an IIQ-containing output.
 - Two-shot overlay: first shot becomes a reference, second ends a pair; optional **4K** composite JPEG, originals follow ordinary output. RAW Only forces composite saving off.
 - Video: LV toolbar arms video, shutter starts/stops, red recording border. XQD default, H.264/MP4, 764p/480p, no audio or camera movie playback.
 - Chinese/English menus, titles, status and remaining-photo estimates with separate 4K/24MP observations.

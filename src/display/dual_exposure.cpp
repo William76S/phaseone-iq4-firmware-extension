@@ -6,7 +6,7 @@
 
 /* Exact P1Linux 6.03.21 native adapter. A factory UiDataObjectStepperControl
  * owns the arrow buttons and original EXP label. The numeric adapter selects
- * Ratio, physical-time bounds constrain the original short setter, and the
+ * Ratio, each frame retains its native physical-time bounds, and the
  * original quantizer formats long shutter time. EXP labels the requested EV;
  * factory notifications, readout, sequence and capture paths remain in use. */
 namespace {
@@ -25,6 +25,11 @@ static constexpr int32_t max_ratio_ticks = 4 * ratio_count;
  * (the same native 1/16000-second fast endpoint) for all seconds queries. */
 static constexpr int32_t factory_max_tick = 169;
 static constexpr int32_t factory_seconds_max_tick = 166;
+/* Last ordinary long-time table endpoint. Native long bounds may also contain
+ * Bulb sentinels. Limit only the helper query to this ordinary domain; the
+ * native long configuration is not changed. Every supported base<=1s and
+ * Ratio<=32 product is far inside its 7200s lookup endpoint. */
+static constexpr int32_t factory_seconds_min_tick = -156;
 template<class T> T load(uintptr_t p) { T v; memcpy(&v, (const void *)p, sizeof v); return v; }
 template<class T> void store(uintptr_t p, T v) { memcpy((void *)p, &v, sizeof v); }
 static bool pointer(uintptr_t p) { return p >= 4096 && !(p & 7); }
@@ -161,23 +166,24 @@ static void align_glyphs(uintptr_t stepper,uintptr_t font,uint32_t height) {
 /* Native ticks index a rounded/interpolated shutter table, rather than exact
  * powers of two. Start at the nominal third-stop offset, then tighten using
  * the actual factory seconds * Ratio. Keep the factory two-tick stepping,
- * readout minimum, maximum and any stricter native long limit. */
+ * readout minimum, maximum and any stricter native long limit. The one-second
+ * lookup origin belongs to the base frame; negative long ticks are valid. */
 static bool range_for(uintptr_t d,unsigned n,int32_t native_min,int32_t native_max,int32_t &lo,int32_t &hi) {
     uintptr_t long_config = load<uintptr_t>(d+0x3e0);
     if (!n || n > ratio_count || !pointer(long_config) || native_min > native_max) return false;
     int32_t long_min = bound(long_config,0xf8);
     int32_t long_max = bound(long_config,0x100);
-    if (long_min < 0) long_min = 0;
     if (long_min > long_max || long_max > INT32_MAX-max_ratio_ticks || long_min > INT32_MAX-max_ratio_ticks) return false;
+    int32_t long_query_min = long_min < factory_seconds_min_tick ? factory_seconds_min_tick : long_min;
     if (native_min < 0 || native_max > factory_max_tick || long_max > factory_max_tick) return false;
-    lo = long_min + (int32_t)(4*n);
+    lo = long_query_min + (int32_t)(4*n);
     if (lo < native_min) lo = native_min;
     hi = long_max + (int32_t)(4*n);
     if (hi > native_max) hi = native_max;
     if (hi > factory_seconds_max_tick) hi = factory_seconds_max_tick;
-    if (long_min > factory_seconds_max_tick || lo > hi) return false;
+    if (long_query_min > factory_seconds_max_tick || long_max < factory_seconds_min_tick || lo > hi) return false;
     int32_t long_query_max = long_max > factory_seconds_max_tick ? factory_seconds_max_tick : long_max;
-    float maximum_seconds = shutter_seconds(long_min);
+    float maximum_seconds = shutter_seconds(long_query_min);
     float minimum_seconds = shutter_seconds(long_query_max);
     if (!(maximum_seconds > 0) || !(minimum_seconds > 0)) return false;
     while (lo <= hi && shutter_seconds(lo)*ratios[n-1] > maximum_seconds) lo += 2;
@@ -271,7 +277,7 @@ extern "C" int32_t iq4_dual_clamp_base_04(uintptr_t d,uintptr_t property,int32_t
     unsigned n = third(ratio_get(g.property));
     if (!n) return value;
     int32_t lo = load<int32_t>(d+0x418),hi = load<int32_t>(d+0x41c);
-    if (lo < 0 || hi > factory_seconds_max_tick || lo > hi || shutter_seconds(lo)*ratios[n-1] > 1.0f) return value;
+    if (lo < 0 || hi > factory_seconds_max_tick || lo > hi) return value;
     if (value < lo) value = lo;
     if (value > hi) value = hi;
     return value;

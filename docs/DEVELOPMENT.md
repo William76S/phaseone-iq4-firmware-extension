@@ -37,7 +37,7 @@ IQ4 后背运行 Linux。原厂 **User 应用**负责菜单、显示、拍摄协
 
 历史 7.0 源码构建修订将旧 OpenH264 对象中的个人调试目录映射为相对路径。该版新旧 User 已核实仅扩展校验区域内 59 字节不同，macOS arm64 的三个独立源码目录重编译全部 166 个对象，逐对象、User 和 FWP 一致；记录保存在 `docs/verification_7.0/`。
 
-当前版本 **7.0.24**，P1Linux/IQ7.00.24、System9.00.24，2026-10-12。34组正式主机检查通过；两次全新输出的完整构建各174对象、101 hooks、1045个原件窗口，逐对象/User/FWP一致，见[构建](verification_7.0.24/SOURCE_BUILD.json)与[主机检查](verification_7.0.24/CURRENT_HOST_TESTS.json)。这是同一macOS源码根的复建，不代表独立克隆或Linux验证。用户已确认JPEG拉正工作，[实机反馈](verification_7.0.24/DEVICE_USER_REPORT.json)与主机结果分别记录；其他功能组合未由此自动获得验收。
+当前版本 **7.0.25**，P1Linux/IQ7.00.25、System9.00.25，2026-10-12。Dual EXP初始帧服从原厂readout边界，长帧允许超过1秒并使用原厂量化；修正依据见[研究](../analysis/firmware/dual_exposure_limits_93/README.md)。34组正式主机、57项工具检查通过；双构建各174对象、101 hooks，逐对象/User/FWP一致，见[构建](verification_7.0.25/SOURCE_BUILD.json)与[检查](verification_7.0.25/CURRENT_HOST_TESTS.json)。本版未实机，7.0.24用户JPEG拉正成功仍记为历史反馈。同一源码根双构建不是独立克隆或Linux验证。
 
 冷启动补扫的原厂文件枚举合同是目录而非通配符路径：FindFirst先stat/opendir，不能传`目录/*.*`。扩展负责候选扩展名筛选。检查不能再用默许通配符的替身；应在真实目录或严格目录替身上验证旧调用失败、当前调用成功。补扫仍在原厂JPEG线程空闲时运行，卡忙/目录未就绪保留重试，只扫描当前照片目录。搜索句柄不存在时即使FindFirst返回非零也保留重试；只比较有效目录字符串及终止NUL，不依赖其后内存。实现由`double_exposure_gallery_78/gallery.cpp`接入`stock_jpeg_gallery_55/cold_scan.inc`，原厂与负对照依据见[jpeg_cold_scan_83](../analysis/firmware/jpeg_cold_scan_83/README.md)。中英文模式限制提示复用原厂800×480逻辑canvas，重新定位既有panel／label／128×128确认目标，显式换行并隐藏空错误编号；不重复attach、不改变RAW模式准入和原关闭事件。
 
@@ -81,7 +81,7 @@ IQ4 接 XF 的后背应用与机身 UI 是不同组件。本包可以描述它�
 
 运行 `python3 tests/run_current.py` 检查当前模块的主机回归；使用 Python 3.12+。结果保存在 `build/current-host-tests/RESULTS.json`，主机模拟端口不能当作设备验收。
 
-隐私清理已重写 Git 历史。已有克隆保存自有改动后重新克隆，不要把旧历史或旧个人路径合并回来。当前版本为7.0.24；旧版本的发布身份、设备反馈与验证记录作为历史保留，不应重写为当前验收。
+隐私清理已重写 Git 历史。已有克隆保存自有改动后重新克隆，不要把旧历史或旧个人路径合并回来。当前版本为7.0.25；旧版本的发布身份、设备反馈与验证记录作为历史保留，不应重写为当前验收。
 
 ## 设备与发布
 

@@ -24,7 +24,7 @@ extern "C" int32_t dual_test_bound(uintptr_t p,unsigned offset) { assert(p==CFG+
 extern "C" bool dual_test_sequence_busy(uintptr_t p) { assert(p==R); return busy_sequence; }
 extern "C" void dual_test_update(uintptr_t d) { assert(d==D); ++updates; }
 extern "C" int32_t dual_test_quantize(float seconds) { ++quantizes; last_seconds=seconds; return 123; }
-extern "C" float dual_test_seconds(int32_t tick) { assert(tick>=0 && tick<=factory_seconds_max_tick); return factory_seconds[tick]; }
+extern "C" float dual_test_seconds(int32_t tick) { assert(tick>=factory_seconds_min_tick && tick<=factory_seconds_max_tick); return tick<0?factory_long_seconds[tick-factory_seconds_min_tick]:factory_seconds[tick]; }
 static void native_range(uintptr_t p,int32_t lo,int32_t hi) { assert(p==CFG+0x118); last_min=lo; last_max=hi; ++range_sets; }
 extern "C" void dual_test_bounds(uintptr_t d) {
     assert(d==D); store<int32_t>(D+0x418,native_min); store<int32_t>(D+0x41c,native_max);
@@ -115,7 +115,7 @@ int main(int argc,char **argv) {
     setup();construct();assert(third(dual_test_ratio_get(S+0x1080))==9);++cases; // Factory +3EV default is retained.
     for(unsigned n=10;n<=ratio_count;++n) { assert(native_increment(1));assert(third(dual_test_ratio_get(S+0x1080))==n);++cases; }
     assert(!native_increment(1));++cases;
-    for(unsigned n=ratio_count-1;n>=1;--n) { assert(native_increment(-1));assert(third(dual_test_ratio_get(S+0x1080))==n);assert(last_min>=(int)(4*n) && factory_seconds[last_min]*ratios[n-1]<=1);++cases; }
+    for(unsigned n=ratio_count-1;n>=1;--n) { assert(native_increment(-1));assert(third(dual_test_ratio_get(S+0x1080))==n);assert(last_min==native_min && factory_seconds[last_min]*ratios[n-1]<=factory_long_seconds[-108-factory_seconds_min_tick]);++cases; }
     assert(!native_increment(-1));++cases;
     for(unsigned n=2;n<=ratio_count;++n) { assert(native_increment(1));assert(third(dual_test_ratio_get(S+0x1080))==n);++cases; }
     assert(!native_increment(1));assert(sets==34 && updates==34);++cases;
@@ -126,16 +126,34 @@ int main(int argc,char **argv) {
     }
     setup();fail_pins=1; iq4_dual_label_ctor_03(L,350,70,0x1230,4,0x4560,0,1,1);iq4_dual_attach_03(0x7890,L,20,D);assert(attached==L && label_width==350 && !proxy.stepper);++cases;
     /* Rounded native shutter table values, not idealized powers of two, must
-     * satisfy the real short*ratio <= 1s cap. The native quantizer receives
+     * retain the native base bound and allow the gain frame to exceed1s.
+     * The native quantizer receives
      * that physical product unchanged and decides the displayed long tick. */
     for(unsigned n=1;n<=ratio_count;++n) for(int32_t base : {4,42,60,104,168}) {
         setup();construct();store<float>(S+0x1140,ratios[n-1]);store<int32_t>(S+0x1a8,base);dual_test_bounds(D);
         int32_t actual=dual_test_u32_get(S+0xe8);float physical=factory_seconds[actual]*ratios[n-1];int32_t result=iq4_dual_long_tick_02(D,actual,physical,ratios[n-1]);
-        assert(result==123 && quantizes==1 && last_seconds==physical && physical<=1);assert(actual>=native_min && actual<=factory_seconds_max_tick);++cases;
+        assert(result==123 && quantizes==1 && last_seconds==physical && physical<=factory_long_seconds[-108-factory_seconds_min_tick]);assert(actual>=native_min && actual<=factory_seconds_max_tick);++cases;
     }
     setup();construct();native_min=48;native_max=120;long_min=12;long_max=92;store<float>(S+0x1140,ratios[8]);dual_test_bounds(D);assert(last_min>=48 && last_max==120 && factory_seconds[last_min]*8<=factory_seconds[12]);++cases;
     setup();construct();long_min=4;store<float>(S+0x1140,ratios[14]);store<int32_t>(S+0x1a8,4);dual_test_bounds(D);assert(last_min==64 && last_max==factory_seconds_max_tick && dual_test_u32_get(S+0xe8)==64);assert(factory_seconds[64]*32<=factory_seconds[4]);++cases; // Stricter native ~0.8s long limit wins even at +5EV.
-    setup();construct();store<float>(S+0x1140,32);dual_test_bounds(D);assert(last_min==62 && last_max==factory_seconds_max_tick);assert(iq4_dual_clamp_base_04(D,S+0xe8,42,0x40c8b4)==62);assert(iq4_dual_clamp_base_04(D,S+0xe8,factory_max_tick+2,0x40c8b4)==factory_seconds_max_tick);assert(iq4_dual_clamp_base_04(D,S+0xe8,42,0x40c8b8)==42);assert(iq4_dual_display_ev_04(D,3.833333)==5.0);++cases;
+    setup();construct();store<float>(S+0x1140,32);dual_test_bounds(D);assert(last_min==native_min && last_max==factory_seconds_max_tick);assert(iq4_dual_clamp_base_04(D,S+0xe8,42,0x40c8b4)==42);assert(iq4_dual_clamp_base_04(D,S+0xe8,factory_max_tick+2,0x40c8b4)==factory_seconds_max_tick);assert(iq4_dual_clamp_base_04(D,S+0xe8,42,0x40c8b8)==42);assert(iq4_dual_display_ev_04(D,3.833333)==5.0);++cases;
+    /* Regression: changing +3 to +5EV must not shorten a valid0.8s base. */
+    setup();construct();store<int32_t>(S+0x1a8,4);dual_test_bounds(D);
+    assert(last_min==4 && dual_test_u32_get(S+0xe8)==4);
+    assert(native_increment(1) && native_increment(1) && native_increment(1) && native_increment(1) && native_increment(1) && native_increment(1));
+    assert(third(dual_test_ratio_get(S+0x1080))==15 && dual_test_u32_get(S+0xe8)==4);
+    assert(factory_seconds[4]*32>25 && factory_seconds[4]*32<26);++cases;
+    /* A native1s base, if admitted by its own readout bound, gives32s. */
+    setup();construct();native_min=0;store<float>(S+0x1140,32);store<int32_t>(S+0x1a8,0);dual_test_bounds(D);
+    assert(last_min==0 && dual_test_u32_get(S+0xe8)==0 && factory_seconds[0]*32==32);++cases;
+    /* Bulb/special bound sentinels are not queried as ordinary seconds and
+     * never written over. A genuinely stricter4s gain bound still wins. */
+    for(int32_t endpoint:{INT32_MIN+1,INT32_MIN+2,-180,-186,-156}) {
+        setup();construct();long_min=endpoint;store<float>(S+0x1140,32);store<int32_t>(S+0x1a8,4);dual_test_bounds(D);
+        assert(last_min==4 && dual_test_u32_get(S+0xe8)==4 && long_min==endpoint);++cases;
+    }
+    setup();construct();long_min=-24;store<float>(S+0x1140,32);store<int32_t>(S+0x1a8,4);dual_test_bounds(D);
+    assert(last_min>4 && factory_seconds[last_min]*32<=4 && factory_seconds[last_min-2]*32>4);++cases;
     setup();construct();native_max=factory_max_tick+1;dual_test_bounds(D);assert(!native_increment(-1) && !sets && !updates);++cases; // Reject an unknown domain, admit native169.
     setup();construct();long_max=INT32_MAX-59;assert(!native_increment(1) && !sets && !updates);++cases; // New 60-tick span cannot overflow configuration bounds.
     setup();construct();int32_t lo=0,hi=0;assert(!range_for(D,ratio_count+1,4,144,lo,hi));++cases;

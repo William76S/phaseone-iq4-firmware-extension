@@ -1,0 +1,39 @@
+{
+  "schema": "iq4.standby.link-check.v1",
+  "validation": "offline_final_linked_bytes_only",
+  "device_tested": false,
+  "input": {
+    "path": "build/repro7.00.30/linked/P1Linux_RatioMask_JPEG_7.00.30.bin",
+    "bytes": 14642864,
+    "sha256": "cc36c1cceae6706d7032a783d0deb32dab0f23a4ed0358edb3cdc8099bb3fc5c"
+  },
+  "runtime": {
+    "header": "tools/firmware/low_latency_preparation_96/pins.h",
+    "header_sha256": "ba82e0efc83831f2950f6f5c001c7f5c500bcb5e8ac661ee3d86d27770021e2b",
+    "windows": 85,
+    "bytes_checked": 16452,
+    "matches": 85,
+    "mismatches": [],
+    "pass": true
+  },
+  "ui": {
+    "header": "tools/firmware/low_latency_preparation_96/ui_pins.h",
+    "header_sha256": "b9d04098f052b3acc26186d7540f866f51579c96ec06d830760213b6db2431b8",
+    "windows": 7,
+    "bytes_checked": 596,
+    "matches": 7,
+    "mismatches": [],
+    "pass": true
+  },
+  "new_hook": {
+    "va": "0x8f7a2c",
+    "instruction_bytes_le": "ec28ea94",
+    "instruction": "BL",
+    "decoded_target": "0x4381ddc",
+    "expected_symbol": "iq4_standby_resume_lv_96",
+    "expected_symbol_va": "0x4381ddc",
+    "symbol_source": "build/repro7.00.30/linked/LINK_REPORT.json",
+    "pass": true
+  },
+  "pass": true
+}

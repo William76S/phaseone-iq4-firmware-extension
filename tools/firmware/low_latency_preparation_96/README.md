@@ -4,11 +4,11 @@ This module adds **Main → Camera → Standby Mode** to the native technical-ca
 
 Always On requests an ordinary native capture so the back can prepare and wait for an external mechanical shutter sync. It sustains that owned wait and requests the next capture after the previous photograph reaches native RAW queue success and Done cleanup. The request, sensor preparation, hardware trigger program, exposure/readout, required Black Ref and RAW processing continue through the original IQ4 routines.
 
-The source is intended for the 7.0.27 integration. Static analysis and host fixtures do not establish device operation, measured shutter latency, sustained sensor stability, heat or battery behavior. See the current build and acceptance records for the actual delivery status.
+The source includes the 7.0.30 admission and completion repair. Static analysis and host fixtures do not establish device operation, measured shutter latency, sustained sensor stability, heat or battery behavior. See the current build and acceptance records for the actual delivery status.
 
 ## Operation and admission
 
-The native interface event loop returns every real observer to its original dispatcher. A 500 ms idle wait allows it to notice menu changes. Only after native events drain and the interface is idle does Always On set the existing RemoteCapture DTO true. It does not manufacture a Done event or expose timeout NULLs to the original dispatcher.
+The native interface event loop returns every real observer to its original dispatcher. An otherwise-ready initial/re-arm request uses a 1 ms empty-queue probe; other states wait 500 ms. Every real observer returns to native dispatch first. After a NULL result all admission, idle and generation checks repeat before Always On sets the existing RemoteCapture DTO true. It does not manufacture a Done event or expose timeout NULLs to the original dispatcher.
 
 Admission requires the validated native technical-camera type 3, Electronic Shutter off, ready/idle capture state, and the conservative ordinary stage plan `[1,9,0,0]`. Production and compare-test modes, Frame Averaging, nondefault sensor operation including Dual EXP, Live View/pending Live View, active capture tools, active Frame Averaging work, XT capture requests and the longer native delayed-release route are excluded. Invalid object layouts or instruction pins also prevent activation. A selection made while initial admission is unavailable remains dormant; a conflicting condition during an owned transaction cancels that transaction's standby generation.
 
@@ -24,6 +24,10 @@ Re-arm requires all of the following for the owned transaction:
 - The selected mode and live configuration still permit another request.
 
 The RAW receipt proves successful handoff to native processing, not successful card writes or JPEG publication. Existing RAW/JPEG/DE ownership, policy, exceptions and file handling are unchanged by this additional observer. The notification stores a capture identity, never a retained RAW node or pixel pointer.
+
+## Completed Live View and shutdown
+
+CM+0x8112 is a native LV resume-history flag, not a running-state gate. The current admission uses actual request, active, pause and running DTOs plus CM+0x8113; it does not write the historical byte. The Done hook at 0x8f7a2c skips resume only for a completed owned transaction on the recorded interface thread, with a matching CM binding and LV still off. Other calls retain native resume. Capture callbacks (bit 1) and interface completion (bit 4) may overlap; accepted shutdown closes admission (bit 2) and waits for both, with exception-safe release. See [repair evidence](../../../analysis/firmware/low_latency_preparation_96/IQ4_ADMISSION_FIX_7030.md).
 
 ## Deliberate limits
 

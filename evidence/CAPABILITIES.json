@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.0.29",
-    "revision": "delay-capture",
-    "app_version": "7.00.29",
-    "system_version": "9.00.29",
+    "project_version": "7.0.30",
+    "revision": "standby-admission",
+    "app_version": "7.00.30",
+    "system_version": "9.00.30",
     "date": "2026-10-13",
-    "User_bytes": 14641752,
-    "User_sha256": "fbe4de6165e14edb9dc61f6c3e88a45c7741ccc2ff71773150bcefad83ca4e14",
-    "FWP_bytes": 14642827,
-    "FWP_sha256": "ad37fb899472acb887452f1707652d6d20d513e78b7761055a5724492cae0576",
+    "User_bytes": 14642864,
+    "User_sha256": "cc36c1cceae6706d7032a783d0deb32dab0f23a4ed0358edb3cdc8099bb3fc5c",
+    "FWP_bytes": 14643939,
+    "FWP_sha256": "bd6a22884b67a0eba57d7d7b1b8b65b24e9b85943b70ea4a33bebbc04e696ac8",
     "compiled_objects": 182,
     "hardware_acceptance": false
   },
@@ -20,12 +20,12 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.0.29/SOURCE_BUILD.json",
+    "record": "docs/verification_7.0.30/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
     "validation_status": "Two complete macOS arm64 builds, same source root, 182 objects/User/FWP identical; no camera, independent clone or Linux acceptance",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
-    "hooks": 118,
+    "hooks": 119,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
     "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
   },
@@ -543,14 +543,17 @@
       "completion": "successful native ordinary RAW enqueue plus native Done plus drained idle interface",
       "black_ref": "native sequencing retained; unsupported initial native plans refuse extension; native appended black is not treated as error",
       "cancel": "native abort cleanup, 100 ms wait slices; matching already-arrived sync wins Off race",
-      "shutdown": "full CM callback lifetime, nonblocking native power deferral and manager retry; immediate native thermal/direct exit retained",
+      "shutdown": "Full CM and interface Done callback lifetime; concurrent active bits, nonblocking native power deferral and manager retry; immediate native thermal/direct exit retained",
       "limitations": [
         "ES off, LV off, non-XF technical camera type3, ordinary plan [1,9] only",
         "Not a measured IQ3 Zero Latency equivalent; busy gaps remain",
         "No actual card/sensor/thermal/continuous sync acceptance"
       ],
-      "record": "docs/verification_7.0.27/README.md",
-      "source": "tools/firmware/low_latency_preparation_96/README.md"
+      "record": "docs/verification_7.0.30/README.md",
+      "source": "tools/firmware/low_latency_preparation_96/README.md",
+      "admission_repair": "Current LV state replaces stale resume-history gate; otherwise-ready phase0/3 uses short queue probe and repeats admission after timeout",
+      "native_done_resume": "Owned completed capture on matching interface thread with LV still off skips historical LV restore; no native history byte modification; others delegate",
+      "previous_device_report": "User reported 10s countdown, CamIf abort and mode reverted to Original; exact installed version not supplied; current fix not hardware tested"
     },
     "ordinary_JPEG_tether": {
       "implementation": "linked_test_firmware",
@@ -674,7 +677,7 @@
   "RAW_and_Black_Ref": {
     "factory_pixel_and_compression_algorithms": "preserved",
     "current_dynamic_range_measurement": "not_performed",
-    "record": "docs/verification_7.0.29/CURRENT_HOST_TESTS.json",
+    "record": "docs/verification_7.0.30/CURRENT_HOST_TESTS.json",
     "manual_WB": "Only native WB properties/as-shot metadata path; shared pixel/calibration/compression functions retained; hardware results pending"
   },
   "camera_accessed_during_repository_cleanup": false,
@@ -711,15 +714,15 @@
     "host_groups": 43,
     "tool_tests": 61,
     "production_objects": 182,
-    "production_hooks": 118,
+    "production_hooks": 119,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
     "static_instruction_counts": {
-      "linked_pin_windows": 1222,
+      "linked_pin_windows": 1226,
       "delay_UI_windows": 42,
       "delay_backend_runtime_windows": 5
     },
-    "record": "docs/verification_7.0.29/README.md",
+    "record": "docs/verification_7.0.30/README.md",
     "prior_tether_device_record": "docs/verification_7.0.28/TETHER_DEVICE_OBSERVATION.json"
   },
   "historical_features": {
@@ -931,7 +934,7 @@
     "camera_accessed": false
   },
   "camera_accessed_during_build_phase": false,
-  "camera_access_during_this_revision_note": "7.0.29 built offline. 7.0.28 tether partial success remains historical and does not certify this version.",
+  "camera_access_during_this_revision_note": "7.0.30 built offline; previous standby failure recorded without asserting installed version or actual path. 7.0.28 tether result remains historical.",
   "host_naming_compatibility_candidate": {
     "date": "2026-10-13",
     "application": "Capture One 16.7.7.19",

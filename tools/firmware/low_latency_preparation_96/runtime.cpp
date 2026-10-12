@@ -8,7 +8,7 @@
 namespace {
 static unsigned mode,epoch=1,halt,dispatch_state,touched;
 static unsigned transaction; // 0 idle, 1 requested, 2 native plan, 3 completed
-static uintptr_t requested_cm;
+static uintptr_t requested_cm,requested_interface;
 static unsigned requested_epoch,queued_epoch,done_epoch;
 static uintptr_t body_cm; // accessed on CM thread; identity read atomically
 static unsigned body_epoch,body_waited,body_canceled;
@@ -60,16 +60,20 @@ static bool ordinary_config(uintptr_t settings,uintptr_t production){
         boolean(production+0xe0)==0&&number(production+0x13a8)==0&&
         number(production+0x1488)==0;
 }
+static bool live_view_off(uintptr_t i,uintptr_t cm){
+    const uintptr_t lv=word(i+0x618);
+    return object(lv,0xbd5758)&&boolean(lv+0x11c0)==0&&
+        boolean(lv+0x1520)==0&&boolean(lv+0x15f8)==0&&boolean(lv+0x16d0)==0&&
+        boolean(cm+0x488)==0&&boolean(cm+0x560)==0&&boolean(cm+0x710)==0&&
+        byte(cm+0x8113)==0;
+}
 static bool environment(uintptr_t i){
-    const uintptr_t cm=word(i+0x670),s=word(i+0x608),p=word(i+0x600),lv=word(i+0x618),xt=word(i+0x648);
+    const uintptr_t cm=word(i+0x670),s=word(i+0x608),p=word(i+0x600),xt=word(i+0x648);
     const uintptr_t camera=word(i+0x398),db=word(i+0x3a8),tool=word(i+0x388);
     return object(i,0xdc2400)&&object(cm,0xd73008)&&camera==s+0x748&&
         call(0x495448,camera)==3&&boolean(s+0x670)==0&&
         ordinary_config(s,p)&&boolean(tool)==0&&
-        object(lv,0xbd5758)&&boolean(lv+0x11c0)==0&&
-        boolean(lv+0x1520)==0&&boolean(lv+0x15f8)==0&&boolean(lv+0x16d0)==0&&
-        boolean(cm+0x488)==0&&boolean(cm+0x560)==0&&boolean(cm+0x710)==0&&
-        byte(cm+0x8112)==0&&byte(cm+0x8113)==0&&number(s+0x28c0)<=1000&&
+        live_view_off(i,cm)&&number(s+0x28c0)<=1000&&
         boolean(db+0xa30)==0&&byte(i+0x698)==0&&byte(i+0x6ac)==0&&
         xt>=4096&&byte(xt+0xe18)==0&&word(i+0x3e0)>=0xe0+4096&&
         boolean(word(i+0x3e0))==0&&boolean(word(i+0x3e0)-0xe0+8)==0;
@@ -91,6 +95,16 @@ static bool canceled(uintptr_t cm){
     return !live(body_epoch)||boolean(cm+0xb48)!=0||boolean(cm+0x560)!=0||boolean(cm+0x488)!=0;
 }
 static void abort_owned(uintptr_t cm){body_canceled=1;setbool(cm+0xb48,true);}
+/* CM (1) and interface Done (4) can overlap as in native dispatch. Closing
+ * (2) excludes new work atomically and waits for both existing callbacks. */
+static bool dispatch_enter(unsigned bit){
+    unsigned state=get(&dispatch_state);
+    do{
+        if(state&(2u|bit))return false;
+    }while(!__atomic_compare_exchange_n(&dispatch_state,&state,state|bit,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE));
+    return true;
+}
+static void dispatch_leave(unsigned bit){__atomic_fetch_and(&dispatch_state,~bit,__ATOMIC_RELEASE);}
 }
 
 extern "C" unsigned iq4_standby_mode_96(){return get(&mode);}
@@ -107,7 +121,12 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
     for(;;){
         /* Consume no native observer here: non-NULL returns to the original
          * dispatcher, including Done and the RemoteCapture=false it enqueues. */
-        void *event=(void*)call(0x71384c,i,500);
+        const unsigned phase=get(&transaction);
+        const bool may_request=get(&mode)==1&&!get(&halt)&&(phase==0||phase==3)&&environment(i)&&idle(i);
+        /* Periodic native events can prevent a 500-ms quiet interval forever.
+         * Probe briefly only for an otherwise-ready request; NULL below still
+         * requires fresh environment, idle, receipt and generation checks. */
+        void *event=(void*)call(0x71384c,i,may_request?1:500);
         if(event){
             const uintptr_t cm=word(i+0x670);
             if(get(&transaction)==3&&get(&requested_cm)==cm&&
@@ -133,7 +152,7 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
         if(get(&mode)!=1||get(&transaction))continue;
         const unsigned generation=get(&epoch);
         put(&queued_epoch,0u);put(&done_epoch,0u);
-        put(&requested_cm,word(i+0x670));put(&requested_epoch,generation);
+        put(&requested_cm,word(i+0x670));put(&requested_interface,i);put(&requested_epoch,generation);
         put(&transaction,1u);
         if(!live(generation)){put(&transaction,0u);continue;}
         setbool(word(i+0x618)+0xe0,true);
@@ -211,11 +230,27 @@ extern "C" void iq4_standby_cm_event_96(void *cm,void *event,uintptr_t original)
     /* Account for native callbacks from startup: enabling standby while one
      * is already running must not make accepted shutdown see false quiet.
      * Untouched Original mode never closes this admission gate. */
-    unsigned expected=0;
-    if(!__atomic_compare_exchange_n(&dispatch_state,&expected,1u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
+    if(!dispatch_enter(1u))return;
     try{call(original,(uintptr_t)cm,(uintptr_t)event);}
-    catch(...){__atomic_fetch_and(&dispatch_state,~1u,__ATOMIC_RELEASE);throw;}
-    __atomic_fetch_and(&dispatch_state,~1u,__ATOMIC_RELEASE);
+    catch(...){dispatch_leave(1u);throw;}
+    dispatch_leave(1u);
+}
+
+/* Called only at the native interface Done resume site. A completed owned
+ * request entered with Live View off. Its stale pause-history byte must not
+ * restore Live View after Off, so use current native request/running states,
+ * not the current standby generation. Do not modify the native history byte.
+ * Only this interface-thread callback follows requested_interface. */
+extern "C" void iq4_standby_resume_lv_96(void *owner){
+    if(!dispatch_enter(4u))return;
+    try{
+        const uintptr_t cm=(uintptr_t)owner,i=get(&requested_interface);
+        const bool owned_off=get(&transaction)==3&&get(&requested_cm)==cm&&
+            call(0x710b0c)==i&&object(i,0xdc2400)&&object(cm,0xd73008)&&
+            word(i+0x670)==cm&&live_view_off(i,cm);
+        if(!owned_off)call(0x79d830,cm);
+    }catch(...){dispatch_leave(4u);throw;}
+    dispatch_leave(4u);
 }
 extern "C" unsigned iq4_standby_power_request_96(unsigned request){
     if(request>=1&&request<=3){
@@ -231,7 +266,7 @@ extern "C" unsigned iq4_standby_power_request_96(unsigned request){
 extern "C" unsigned iq4_standby_power_gate_96(){
     if(!get(&touched))return 1;
     cancel();put(&halt,1u);
-    const unsigned quiet=(__atomic_fetch_or(&dispatch_state,2u,__ATOMIC_ACQ_REL)&1u)==0;
+    const unsigned quiet=(__atomic_fetch_or(&dispatch_state,2u,__ATOMIC_ACQ_REL)&5u)==0;
     put(&power_deferred,quiet?0u:1u);return quiet;
 }
 extern "C" void iq4_standby_emergency_96(){cancel();put(&halt,1u);}

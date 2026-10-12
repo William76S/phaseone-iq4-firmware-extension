@@ -1,6 +1,6 @@
 /* Host shutdown protocol fixture: no firmware/device address is executed.
  * Native manager waits and accepted shutdown are explicit service doubles;
- * the CM callback is a real second thread so ordering is exercised. */
+ * CM and interface Done callbacks run on real separate threads. */
 #define IQ4_STANDBY_HOST96
 #include "runtime.cpp"
 #include <assert.h>
@@ -20,11 +20,13 @@ static constexpr uintptr_t setter_address=0x12340000;
 static constexpr uintptr_t other_callback=0x12340100;
 static uintptr_t failed_read,manager_event;
 static unsigned wait_timeout,wait_calls,power_calls,hardware_calls,ack_calls,other_calls;
+static unsigned resume_calls;
 static unsigned last_request,last_ack;
 static bool check_ack_order,power_returned,throw_callback;
 static std::mutex callback_mutex;
 static std::condition_variable callback_condition;
 static bool callback_entered,callback_release;
+static bool resume_entered,resume_release,throw_resume;
 
 static void *allocate(size_t n){
     void *p=calloc(1,n);assert(p);blocks.push_back({(uintptr_t)p,n});return p;
@@ -34,10 +36,11 @@ static void reset(){
     for(const auto &b:blocks)free((void*)b.address);
     blocks.clear();
     mode=halt=dispatch_state=touched=transaction=power_request=power_deferred=signal_deferred=0;
-    epoch=1;requested_cm=body_cm=0;
+    epoch=1;requested_cm=requested_interface=body_cm=0;
     failed_read=manager_event=0;
-    wait_timeout=wait_calls=power_calls=hardware_calls=ack_calls=other_calls=last_request=last_ack=0;
+    wait_timeout=wait_calls=power_calls=hardware_calls=ack_calls=other_calls=last_request=last_ack=resume_calls=0;
     check_ack_order=power_returned=throw_callback=callback_entered=callback_release=false;
+    resume_entered=resume_release=throw_resume=false;
     manager=allocate(0x3ad00);signal_dto=allocate(0x100);signal_vtable=allocate(0x100);
     memory(manager,0,0xc07738);memory(manager,0x3ac28,(uintptr_t)signal_dto);
     memory(signal_dto,0,(uintptr_t)signal_vtable);memory(signal_vtable,0x48,setter_address);
@@ -55,10 +58,23 @@ static void finish_callback(std::thread &worker){
     {std::lock_guard<std::mutex> lock(callback_mutex);callback_release=true;}
     callback_condition.notify_all();worker.join();
 }
-static void accepted_defer(unsigned request){
+static std::thread active_resume(bool *threw=nullptr){
+    std::thread worker([threw]{
+        try{iq4_standby_resume_lv_96((void*)0x20000000);}
+        catch(const std::runtime_error&){assert(threw);*threw=true;}
+    });
+    std::unique_lock<std::mutex> lock(callback_mutex);
+    callback_condition.wait(lock,[]{return resume_entered;});
+    return worker;
+}
+static void finish_resume(std::thread &worker){
+    {std::lock_guard<std::mutex> lock(callback_mutex);resume_release=true;}
+    callback_condition.notify_all();worker.join();
+}
+static void accepted_defer(unsigned request,unsigned active_bits=1){
     assert(iq4_standby_power_request_96(request)==request);
     assert(iq4_standby_power_gate_96()==0);
-    assert(get(&dispatch_state)==3&&get(&power_deferred)==1);
+    assert(get(&dispatch_state)==(active_bits|2u)&&get(&power_deferred)==1);
 }
 }
 
@@ -77,6 +93,14 @@ extern "C" uintptr_t standby96_host_call(uintptr_t f,uintptr_t a,uintptr_t b,uin
         callback_entered=true;callback_condition.notify_all();
         callback_condition.wait(lock,[]{return callback_release;});
         if(throw_callback)throw std::runtime_error("native callback unwind");
+        return 0;
+    }
+    case 0x79d830:{
+        assert(a==0x20000000);
+        std::unique_lock<std::mutex> lock(callback_mutex);
+        ++resume_calls;resume_entered=true;callback_condition.notify_all();
+        callback_condition.wait(lock,[]{return resume_release;});
+        if(throw_resume)throw std::runtime_error("native interface resume unwind");
         return 0;
     }
     case 0x71384c:{
@@ -109,6 +133,11 @@ int main(){
     assert(!iq4_standby_manager_wait_96(manager,4321)&&wait_timeout==4321&&!power_calls);
     iq4_standby_signal_ack_96(signal_dto,0,setter_address);assert(ack_calls==1&&last_ack==0);
     finish_callback(original_worker);assert(get(&dispatch_state)==0);
+
+    reset();auto original_resume=active_resume();assert(get(&dispatch_state)==4);
+    assert(iq4_standby_power_request_96(1)==1&&iq4_standby_power_gate_96()==1);
+    assert(get(&dispatch_state)==4&&!get(&power_deferred)&&!get(&halt));
+    finish_resume(original_resume);assert(get(&dispatch_state)==0&&resume_calls==1);
 
     /* A capture predating first enable remains visible to shutdown. Native
      * events continue to dispatch while cleanup is outstanding. */
@@ -153,6 +182,49 @@ int main(){
     assert(!iq4_standby_manager_wait_96(manager,0)&&power_calls==1&&last_request==1);
     iq4_standby_set_mode_96(1);assert(!iq4_standby_mode_96());
 
+    /* Interface work that began before enabling is tracked too. A closed
+     * gate cannot start a second native resume; retry waits for its release. */
+    reset();auto interface_worker=active_resume();iq4_standby_set_mode_96(1);
+    accepted_defer(1,4);assert(!iq4_standby_manager_wait_96(manager,0)&&!power_calls);
+    iq4_standby_resume_lv_96((void*)0x20000000);assert(resume_calls==1);
+    finish_resume(interface_worker);assert(get(&dispatch_state)==2);
+    assert(!iq4_standby_manager_wait_96(manager,0)&&power_calls==1&&hardware_calls==1);
+
+    /* Both native owners may be active together, in either entry order.
+     * Neither entry is dropped; closing waits for the last callback. */
+    for(unsigned first=0;first<2;++first){
+        reset();iq4_standby_set_mode_96(1);
+        std::thread cm_worker,done_worker;
+        if(first){cm_worker=active_callback();done_worker=active_resume();}
+        else{done_worker=active_resume();cm_worker=active_callback();}
+        assert(get(&dispatch_state)==5&&resume_calls==1);
+        accepted_defer(3,5);
+        iq4_standby_signal_ack_96(signal_dto,0,setter_address);check_ack_order=true;
+        assert(!iq4_standby_manager_wait_96(manager,0)&&!power_calls&&!ack_calls);
+        if(first){finish_resume(done_worker);assert(get(&dispatch_state)==3);}
+        else{finish_callback(cm_worker);assert(get(&dispatch_state)==6);}
+        assert(!iq4_standby_manager_wait_96(manager,0)&&!power_calls&&!ack_calls);
+        if(first)finish_callback(cm_worker);else finish_resume(done_worker);
+        assert(get(&dispatch_state)==2);
+        assert(!iq4_standby_manager_wait_96(manager,0));
+        assert(power_calls==1&&hardware_calls==1&&last_request==3&&ack_calls==1);
+    }
+
+    /* An exception releases only its own owner bit. CM cleanup still fences
+     * shutdown when interface native resume unwinds concurrently. */
+    reset();iq4_standby_set_mode_96(1);throw_resume=true;bool resume_threw=false;
+    auto cm_during_throw=active_callback();auto throwing_resume=active_resume(&resume_threw);
+    accepted_defer(2,5);finish_resume(throwing_resume);
+    assert(resume_threw&&get(&dispatch_state)==3);
+    assert(!iq4_standby_manager_wait_96(manager,0)&&!power_calls);
+    finish_callback(cm_during_throw);assert(get(&dispatch_state)==2);
+    assert(!iq4_standby_manager_wait_96(manager,0)&&power_calls==1&&last_request==2);
+
+    reset();iq4_standby_set_mode_96(1);throw_resume=true;resume_threw=false;
+    auto only_throwing_resume=active_resume(&resume_threw);accepted_defer(1,4);
+    finish_resume(only_throwing_resume);assert(resume_threw&&get(&dispatch_state)==2);
+    assert(!iq4_standby_manager_wait_96(manager,0)&&power_calls==1&&hardware_calls==1);
+
     reset();
-    puts("standby shutdown startup race, nonblocking defer, request intent, signal ack/read failure, Original and thermal cases pass");
+    puts("standby shutdown CM/interface overlap, startup race, unwind, nonblocking defer, signal ack/read failure, Original and thermal cases pass");
 }

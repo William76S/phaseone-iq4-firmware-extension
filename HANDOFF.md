@@ -4,11 +4,21 @@
 
 ## 当前候选
 
+**7.0.30 · 2026-10-13 · Always On准入修复。** 182对象两次完整源码构建逐对象/User/FWP一致，119 hooks和1226原件窗口通过，43组正式主机及61项工具检查通过。未访问相机，本版实机验收待完成。 FWP SHA `bd6a22884b67a0eba57d7d7b1b8b65b24e9b85943b70ea4a33bebbc04e696ac8`。
+
+用户旧版反馈Always On选中、ES关闭后仍走10秒超时，继而Original；所装精确版本未提供。见[新证据](analysis/firmware/low_latency_preparation_96/IQ4_ADMISSION_FIX_7030.md)，不得把Original反推为曾成功owned。500ms连续静默会被消息打断；CM8112是LV恢复历史，退出后可残留。只删除该gate不够，Done会复活LV且绕开旧关机计数。
+
+当前live_view_off保留真实运行/request门控，准备/重准备且全部就绪时1ms空队列探测。新BL `0x8f7a2c → iq4_standby_resume_lv_96`只对txn3、CM/I/thread绑定一致及当前LVoff跳过恢复；不写8112。CM位1、interface位4、closed位2共用原子入场，允许并发，shutdown等待两者，异常释放对应位。Ordinary plan、BlackRef分类和snapshot ABI未放宽。原I400仅ResetRemoteCaptureTimer，并非独立10秒capture上限。
+
+下一步用户按[本版说明](docs/RELEASE_7.0.30.md)做15–20秒待命后镜头机械释放、第二张、Original取消与正常关机；不要启动另一设备执行者或全局取消超时。未证明IQ3零延迟、电气边沿时序或连续稳定。
+
+## 7.0.29延迟编辑器（历史）
+
 **7.0.29 · 2026-10-13 · Delay Capture数值编辑器。** 两次完整源码构建182对象、118 hooks、1222原件窗口，逐对象/User/FWP相同；43组正式主机与61项工具检查通过，本版没有设备访问或实机验收。入口仍为原厂两处Delay Capture，页面中央左右箭头、Off/1–30秒和同页Apply；退出不应用不写入。下一步用户安装确认显示、触屏/实体键、30秒、关闭、退出不保存与正常关机重启。
 
 用 `python3 tools/repro/navigate.py --feature delay-capture` 定位 `tools/firmware/delay_capture_98/`。两处原构造BL `0x4eeb50/0x4f3bec` 保留原leaf订阅，接管children/activation/value；后端绑定命名UInt原属性，使用原getter/setter，不改存储schema或定时器。Apply后RAM读回并不证明已持久化；原<=1000ms的RemoteCapture分支需要实际时序确认，不能写成完整定时实测。旧版回退先在新页应用0/1/2/3/4/8秒之一。原件证据见[Delay Native](analysis/firmware/delay_capture_98/BACKEND_NATIVE.md)，交付见[7.0.29](docs/RELEASE_7.0.29.md)。
 
-## 7.0.28联机结果（保留，不代表7.0.29重新实测）
+## 7.0.28联机结果（保留，不代表当前版本重新实测）
 
 **7.0.28 · 2026-10-13 · 普通JPEG联机测试版。** 两次完整构建180对象／116 hooks逐对象及User/FWP相同，41组正式主机、61项工具检查通过。生产身份以[release.json](tools/repro/release.json)为准；构建阶段未连接相机，随后完成下述一次空命名模板4K IIQ+JPEG自动收片；其他组合未验收。先读[本版说明](docs/RELEASE_7.0.28.md)、[模块](tools/firmware/tether_jpeg_97/README.md)和[验证](docs/verification_7.0.28/README.md)。用`navigate.py --feature jpeg`或`--feature output-policy`定位，不另起一套卡文件路径。
 
@@ -26,7 +36,7 @@
 
 ## 保留的待命模式与历史结果
 
-**7.0.27 · 外部机械快门持续待命测试版。** 已接入生产并完成176对象/114 hooks的两次完整构建。入口为主菜单→相机→待命模式，Original／原版、Always On／总是待命，每次开机默认原版。用户使用官方10-pin→PC同步线，已确认原厂ES关闭、先点虚拟快门后释放机械快门可保存；当前新增持续待命尚未实机。
+**7.0.27 · 外部机械快门持续待命测试版。** 已接入生产并完成176对象/114 hooks的两次完整构建。入口为主菜单→相机→待命模式，Original／原版、Always On／总是待命，每次开机默认原版。用户使用官方10-pin→PC同步线，已确认原厂ES关闭、先点虚拟快门后释放机械快门可保存；该版交付时持续待命尚未实机；后续10秒超时反馈与7.0.30修复见顶部当前候选。
 
 先读[模块实现](tools/firmware/low_latency_preparation_96/README.md)、[本版](docs/RELEASE_7.0.27.md)和[验证](docs/verification_7.0.27/README.md)，用 `navigate.py --feature mechanical-standby` 定位接线。不能恢复为报告阶段或重做IQ3字段调查。已实现的关键点：接口线程保留全部原厂事件；原厂普通计划[1,9]、非XF、ES/LV/FA/Dual EXP关闭；100ms切片等待同一个真实快照；原厂取消清理；正向RAW入队+Done+空闲后重准备。CM整个事件回调参与退出计数，普通关机在回调活动时延期，原厂manager线程继续服务并重试；热保护立即沿原厂执行。收据位于现有jpeg_only_retire_75/receipt.cpp，后端存数字身份，不保留已转交的ImageNode。
 

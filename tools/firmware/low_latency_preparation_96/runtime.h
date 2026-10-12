@@ -13,6 +13,7 @@ void *iq4_standby_snapshot_wait_96(void *,unsigned,void *,void *,unsigned,void *
 void iq4_standby_arm_96(void *,unsigned,uint64_t,uint64_t,unsigned);
 void iq4_standby_raw_queued_96(uintptr_t,uint32_t);
 void iq4_standby_cm_event_96(void *,void *,uintptr_t);
+void iq4_standby_resume_lv_96(void *);
 unsigned iq4_standby_power_request_96(unsigned);
 unsigned iq4_standby_power_gate_96(void);
 void iq4_standby_emergency_96(void);

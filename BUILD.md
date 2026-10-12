@@ -2,7 +2,7 @@
 
 本指南区分两种构建：无需相机原件的主机测试，以及从扩展源码生成可安装 `.fwp` 的完整构建。主机测试通过不能证明相机已经接受或运行固件。
 
-当前测试版 **7.0.29**，P1Linux/IQ **7.00.29**、System **9.00.29**，日期 **2026-10-13**。新增Delay Capture数值编辑器。两次完整源码构建包含 **182个对象、118 hooks**，逐对象/User/FWP一致，43组正式主机与61项工具检查通过。[验证](docs/verification_7.0.29/README.md) · [release.json](tools/repro/release.json)。FWP **14,642,827字节**，SHA-256 `ad37fb899472acb887452f1707652d6d20d513e78b7761055a5724492cae0576`；本版未实机。
+当前测试版 **7.0.30**，P1Linux/IQ **7.00.30**、System **9.00.30**，日期 **2026-10-13**。修复Always On准入、旧LV恢复和完成回调清理。两次完整源码构建包含 **182个对象、119 hooks**，逐对象/User/FWP一致，43组正式主机与61项工具检查通过。[验证](docs/verification_7.0.30/README.md) · [release.json](tools/repro/release.json)。FWP **14,643,939字节**，SHA-256 `bd6a22884b67a0eba57d7d7b1b8b65b24e9b85943b70ea4a33bebbc04e696ac8`；本版未实机。
 
 ## 获取源码和工具
 
@@ -53,7 +53,7 @@ XFSystem 8.03.3 的新 User 为 P1Linux 6.04.4，不能替代上述构建输入�
 
 Camera → Standby Mode 提供 Original／原版、Always On／总是待命；每次开机默认 Original。仅对非 XF、电子快门关闭、LV 关闭的普通外接机械快门同步准入，排除 Dual EXP、Frame Averaging 等特殊模式。原厂曝光、读出及所需 Black Ref 保留；匹配的待命等待按100 ms分段检查取消，再进入原厂清理，不承诺整个拍摄或关机100 ms完成。再次准备有间隔，忙时触发不保证接收；延迟、长期温度／耗电及关机均待实机。[实现范围](tools/firmware/low_latency_preparation_96/README.md)
 
-透视校正通过LV左侧建筑图标开启，长按设置焦距；普通新拍4K/24MP JPEG按拍摄时俯仰拉正，不校正滚转。RAW、Black Ref和DE合成图保持原路径。当前限150MP正常横向、零移轴，开关和焦距仅当前开机有效；[功能与接口](tools/firmware/perspective_90/README.md)。比例遮罩保留17:6、透明度、开关记忆、缩放及辅助线；配置ID8追加，既有ID含义不变。[安装与恢复](deploy/iq4_7.0.29/README.md)
+透视校正通过LV左侧建筑图标开启，长按设置焦距；普通新拍4K/24MP JPEG按拍摄时俯仰拉正，不校正滚转。RAW、Black Ref和DE合成图保持原路径。当前限150MP正常横向、零移轴，开关和焦距仅当前开机有效；[功能与接口](tools/firmware/perspective_90/README.md)。比例遮罩保留17:6、透明度、开关记忆、缩放及辅助线；配置ID8追加，既有ID含义不变。[安装与恢复](deploy/iq4_7.0.30/README.md)
 
 现有Manual／手动白平衡：原Custom3枚举7改为手动标签，当前WB图标显示K；LV左侧已有WB入口与IQ Settings使用各自的原厂菜单对象，共用草稿和后端。Temperature为2500–10000 K／步进10、50或100 K，Tint为−30至+30／步进0.1、0.5或1。编辑与长按不写设置，Apply提交一次请求，在原厂SettingsHandlers队列完成设置事务并核对当前WB及Custom3的RAM值后报告已应用；这不是存储确认。写入前必须成功保留不可覆盖的私有原值快照。彩色传感器表不可用、单色或未知类型显示不可用，不猜增益。[手动WB合同与验收](docs/features/manual-white-balance.md)
 
@@ -63,7 +63,7 @@ JPEG Size只有4K及“2400万像素”（扩展值0/2），native enum继续1�
 
 旧v1完整合法choice1只读加载为4K，不在启动时写回，后续成功setter才原子保存并备份。普通保存/容量只接受0/2；历史8K实现和冻结验证保留。计时页13行含RGB/mono打包并支持准确新拍普通4K/24MP，模式冻结，切菜单不改名，重启清空。渲染含解码/缓存/处理/打包，父子项不相加。[操作与边界](docs/features/jpeg-8k.md)、[测量](docs/JPEG_8K_TIMING.md)
 
-当前User／FWP大小和SHA-256以[release.json](tools/repro/release.json)、[SHA256SUMS](deploy/iq4_7.0.29/SHA256SUMS)与[最终身份](deploy/iq4_7.0.29/FINAL_VERIFICATION.json)为准。7.0.9用户反馈24MP能跑／9781ms属于旧版；本版手动WB、冷启动回放、对话框字体／布局及完整稳定性仍需设备验证。正常关机重启的白平衡保存必须单独验收。
+当前User／FWP大小和SHA-256以[release.json](tools/repro/release.json)、[SHA256SUMS](deploy/iq4_7.0.30/SHA256SUMS)与[最终身份](deploy/iq4_7.0.30/FINAL_VERIFICATION.json)为准。7.0.9用户反馈24MP能跑／9781ms属于旧版；本版手动WB、冷启动回放、对话框字体／布局及完整稳定性仍需设备验证。正常关机重启的白平衡保存必须单独验收。
 
 ### 历史 7.0 源码构建修订与基线
 
@@ -78,9 +78,9 @@ JPEG Size只有4K及“2400万像素”（扩展值0/2），native enum继续1�
 
 新旧 7.0 User 同样大小，差异只有 59 字节，全部位于本项目的 131,072 字节只读扩展校验区域；该区域以外逐字节相同。这个区域保存扩展身份和完整性校验信息，区别不是新图像算法。历史基线与收据保存在 [docs/verification_7.0/](docs/verification_7.0/README.md) 和 [deploy/iq4_7.0/](deploy/iq4_7.0/README.md)；当前逐对象源码/命令及预处理依赖在 `tools/repro/recipes.json`。
 
-7.0 的三个独立源码目录默认构建均已完成：166 个对象全部重新编译，每个对象匹配当时修订基线，User 和 FWP 逐字节相同。其中一次从普通 Git 克隆开始，使用默认准备命令下载官方工具链。三个目录均未预载旧对象或旧收据；由准备工具从匹配原厂包提取输入并准备工具链。验证限于 macOS arm64 和 7.0，不能替代7.0.29复现、设备安装、稳定性和恢复验收。
+7.0 的三个独立源码目录默认构建均已完成：166 个对象全部重新编译，每个对象匹配当时修订基线，User 和 FWP 逐字节相同。其中一次从普通 Git 克隆开始，使用默认准备命令下载官方工具链。三个目录均未预载旧对象或旧收据；由准备工具从匹配原厂包提取输入并准备工具链。验证限于 macOS arm64 和 7.0，不能替代7.0.30复现、设备安装、稳定性和恢复验收。
 
-历史 7.0 源码构建修订的机内版本仍为 7.00.0，所以仅看该版本号不能区分当时原发布包与源码构建修订。7.0历史安装包必须匹配上表哈希；7.0.29冻结后的身份见[SHA256SUMS](deploy/iq4_7.0.29/SHA256SUMS)。Linux和设备验收仍需单独完成。
+历史 7.0 源码构建修订的机内版本仍为 7.00.0，所以仅看该版本号不能区分当时原发布包与源码构建修订。7.0历史安装包必须匹配上表哈希；7.0.30冻结后的身份见[SHA256SUMS](deploy/iq4_7.0.30/SHA256SUMS)。Linux和设备验收仍需单独完成。
 
 ## 当前功能的主机回归
 

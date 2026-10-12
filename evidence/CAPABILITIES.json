@@ -2,30 +2,30 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.0.27",
-    "revision": "continuous-standby",
-    "app_version": "7.00.27",
-    "system_version": "9.00.27",
-    "date": "2026-10-12",
-    "User_bytes": 14534136,
-    "User_sha256": "f246e5f7e77eaee50a55bc9691192d2117b80ff221a1e4d0a8ae707a76f551c2",
-    "FWP_bytes": 14535211,
-    "FWP_sha256": "893ec67eb405ceec2256750941823dc9b3e4a1d45cecf283e2fbdafe62bda9ae",
-    "compiled_objects": 176,
+    "project_version": "7.0.28",
+    "revision": "jpeg-tether",
+    "app_version": "7.00.28",
+    "system_version": "9.00.28",
+    "date": "2026-10-13",
+    "User_bytes": 14627824,
+    "User_sha256": "2447cf31d969544580beeda6a41563eec206cfd493bc3a1c63262f74546fc3f3",
+    "FWP_bytes": 14628899,
+    "FWP_sha256": "4a93e8c65b35918457c606b144b3b859a2a5665d790905ceaabba6b7c5f38bb9",
+    "compiled_objects": 180,
     "hardware_acceptance": false
   },
   "source_build": {
     "level": "host_verified",
-    "objects": 176,
+    "objects": 180,
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.0.27/SOURCE_BUILD.json",
+    "record": "docs/verification_7.0.28/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two complete macOS arm64 builds, same source root, 176 objects/User/FWP identical; no camera, independent clone or Linux acceptance",
+    "validation_status": "Two complete macOS arm64 builds, same source root, 180 objects/User/FWP identical; no camera, independent clone or Linux acceptance",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
-    "hooks": 114,
+    "hooks": 116,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
     "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
   },
@@ -551,18 +551,55 @@
       ],
       "record": "docs/verification_7.0.27/README.md",
       "source": "tools/firmware/low_latency_preparation_96/README.md"
+    },
+    "ordinary_JPEG_tether": {
+      "implementation": "linked_test_firmware",
+      "static_and_host": "verified",
+      "current_release_hardware_acceptance": "not_tested",
+      "release": "7.0.28",
+      "scope": "Fresh positively classified ordinary capture only; native IQP storage worker owns the node",
+      "formats": {
+        "IIQ Only": "Native IIQ serializer",
+        "JPEG Only": "Render and send JPEG; failure does not send IIQ",
+        "IIQ+JPEG": "Render JPEG, then separately send IIQ and JPEG; acknowledged IIQ not resent on same-target retry"
+      },
+      "sizes": [
+        "4K",
+        "24MP"
+      ],
+      "source": "Exact retained RAW/mono cache, no fabricated card path; 24MP source long edge >=11320",
+      "encoder": "Dedicated native JPEG encoder with bounded output; quality 100",
+      "resource_guard": "Native IFM exclusive ownership serializes card and tether rendering; late consumer retains source until actual completion",
+      "menu": "Storage Setup / JPEG Size / Tether Transfer (read-only, Chinese and English)",
+      "success_boundary": "Matching native transfer receipt, not Capture One disk-save confirmation",
+      "missing_policy": "Hold transfer, no ordinary RAW fallback",
+      "record": "tools/firmware/tether_jpeg_97/README.md"
+    },
+    "ordinary_JPEG_Exif_capture_dates": {
+      "implementation": "linked_test_firmware",
+      "static_and_host": "verified",
+      "current_release_hardware_acceptance": "not_tested",
+      "scope": "New ordinary card and tether JPEG; existing files and DE composite APP1 contract unchanged",
+      "timestamp": "Native per-photo metadata timestamp; same calendar conversion as RAW writer; no invented timezone or encode-time substitution",
+      "other_tags": [
+        "actual SOF dimensions",
+        "orientation 1 for already-oriented pixels",
+        "manufacturer"
+      ],
+      "preservation": "Existing Exif never replaced; entropy stream unchanged; missing/invalid metadata leaves JPEG intact",
+      "record": "tools/firmware/jpeg_metadata_97/README.md"
     }
   },
   "unimplemented": [
     "in_camera_1080p60",
     "hardware_video_encoder",
-    "no_card_Capture_One_JPEG_transport",
     "video_replay",
     "XF_body_UI_and_all_physical_shutter_variants",
-    "Capture_One_IIQ_plus_JPEG_transport",
     "in_camera_cube_LUT",
     "general_full_size_JPEG",
-    "historical_IIQ_large_JPEG_export"
+    "historical_IIQ_large_JPEG_export",
+    "standalone_DE_composite_tether",
+    "historical_card_JPEG_USB_enumeration"
   ],
   "security_incident": {
     "status": "original_save_settings_access_restored_and_user_saved_setup",
@@ -576,16 +613,22 @@
   "RAW_and_Black_Ref": {
     "factory_pixel_and_compression_algorithms": "preserved",
     "current_dynamic_range_measurement": "not_performed",
-    "record": "docs/verification_7.0.27/CURRENT_HOST_TESTS.json",
+    "record": "docs/verification_7.0.28/CURRENT_HOST_TESTS.json",
     "manual_WB": "Only native WB properties/as-shot metadata path; shared pixel/calibration/compression functions retained; hardware results pending"
   },
   "camera_accessed_during_repository_cleanup": false,
   "camera_accessed_during_this_revision": false,
   "tethering_boundary": {
-    "native_IIQ_path": "preserved",
-    "generated_card_JPEG_host_notify_download_ack": "not_implemented",
-    "IIQ_plus_JPEG_setting_scope": "card_storage",
-    "record": "docs/RESOURCE_LIFECYCLES.md"
+    "native_IIQ_path": "Preserved for IIQ Only and original non-ordinary/maintenance types",
+    "ordinary_fresh_JPEG": "Implemented test firmware: cache-backed 4K/24MP, frozen JPEG Only or IIQ+JPEG policy, no card required for source",
+    "shared_settings": "One immutable capture-enqueue policy snapshot serves card and tether; missing/invalid snapshot holds ordinary transfer instead of RAW fallback",
+    "native_ACK": "Transfer queue receipt only, not proof of Capture One decode, save or display",
+    "hardware_acceptance": "not_tested",
+    "standalone_DE_composite_tether": "not_implemented",
+    "historical_card_JPEG_USB_enumeration": "not_implemented",
+    "card_and_tether_success": "Independent destinations and receipts; transfer ACK does not authorize card RAW retirement",
+    "no_card_failure": "Native unsaved ownership retained; may have only RAM copy, so restart is not a photo-preserving recovery",
+    "record": "tools/firmware/tether_jpeg_97/README.md"
   },
   "development_entry": {
     "guide": "docs/AGENT_START_HERE.md",
@@ -596,14 +639,14 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "mechanical_standby_host_verified_device_pending",
-    "host_groups": 37,
+    "status": "ordinary_JPEG_tether_host_verified_device_pending",
+    "host_groups": 41,
     "tool_tests": 61,
-    "production_objects": 176,
-    "production_hooks": 114,
+    "production_objects": 180,
+    "production_hooks": 116,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "hardware_observation": "No 7.0.27 device test. Prior JPEG straightening success belongs to 7.0.24.",
+    "hardware_observation": "No 7.0.28 device test. Capture One card-reader UI showed 19 real JPEG files with JPEG format filter; this does not verify IQP transfer or camera USB enumeration. Standby 7.0.27 remains device-pending; prior JPEG straightening success belongs to 7.0.24.",
     "diagnostic_tests": 0,
     "historical_diagnostic_tests": {
       "release": "7.0.7",
@@ -629,7 +672,7 @@
       "native_packing_bytes": 1092
     },
     "static_instruction_counts": {
-      "linked_pin_windows": 1134,
+      "linked_pin_windows": 1175,
       "new_cold_directory_windows": 8,
       "cold_directory_calls": 6,
       "new_warning_layout_windows": 7,
@@ -648,12 +691,12 @@
     "actual_linked_manual_WB_runtime_windows": 134,
     "native_UI_emulation": "docs/verification_7.0.14/NATIVE_UI_EMULATION.json",
     "left_shortcut_native_emulation": "docs/verification_7.0.24/NATIVE_LEFT_SHORTCUT.json",
-    "tool_tests_note": "61 tool tests rerun for 7.0.27",
+    "tool_tests_note": "61 tool tests rerun for 7.0.28",
     "capture_metadata_native_emulation": "docs/verification_7.0.24/NATIVE_CAPTURE_METADATA.json",
     "image_failure_user_report": "docs/verification_7.0.24/PREVIOUS_DEVICE_REPORT.json",
     "user_reported_perspective_success": false,
     "current_device_user_report": null,
-    "hardware_success_claimed_note": "No 7.0.27 camera test or hardware acceptance.",
+    "hardware_success_claimed_note": "No 7.0.28 camera test or hardware acceptance.",
     "historical_user_perspective_success": "docs/verification_7.0.24/DEVICE_USER_REPORT.json",
     "dual_native_limits": "docs/verification_7.0.25/NATIVE_DUAL_LIMITS.json",
     "dual_native_capture_preservation": "docs/verification_7.0.25/NATIVE_CAPTURE_PRESERVATION.json",
@@ -853,5 +896,19 @@
     "camera_accessed": false,
     "new_firmware_built": false,
     "current_release_changed": false
+  },
+  "host_card_reader_observation": {
+    "date": "2026-10-13",
+    "level": "actual_desktop_UI_observation",
+    "application": "Capture One",
+    "source": "Card reader import interface, JPEG file type filter selected",
+    "JPEG_files_visible": 19,
+    "old_samples": "Missing Exif capture dates, not demonstrated unsupported JPEG format",
+    "not_proven": [
+      "Fresh IQP JPEG transfer",
+      "Capture One saving newly tethered JPEG",
+      "Historical standalone JPEG enumeration through camera USB"
+    ],
+    "camera_accessed": false
   }
 }

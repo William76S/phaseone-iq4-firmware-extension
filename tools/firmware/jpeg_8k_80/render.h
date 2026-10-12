@@ -14,6 +14,13 @@ extern "C" {
  * No mode silently falls back to a different image size or processing path. */
 uint32_t iq4_jpeg8k_begin_mode_80(uintptr_t task, uintptr_t ifm,
                                uint32_t index, uintptr_t node,uint32_t mode);
+/* Independent cached-RAW producer for tether JPEG. Does not invent a card
+ * task or take a card lease. mode0=4K (native <=0.49 for small RAW), mode2=24MP.
+ * encoder/output are private to the caller and remain alive through end_80.
+ * The IFM borrow/dispatch/end and late-consumer fence are shared with24MP.
+ * A10 return is retryable: no new request or retained producer is admitted. */
+uint32_t iq4_jpeg_cached_begin_80(uintptr_t ifm,uint32_t index,uintptr_t node,
+    uint32_t mode,uintptr_t encoder,uintptr_t output,uint32_t capacity);
 /* Latest admitted large-JPEG mode; retained after completion or source
  * rejection. Initial0, 2=24MP; no getter modifies selection or jobs. */
 uint32_t iq4_jpeg8k_mode_80(void);

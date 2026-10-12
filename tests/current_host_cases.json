@@ -383,7 +383,8 @@
       ]
     ],
     "c_sources": [
-      "tools/firmware/stock_storage_router_55/plan.c"
+      "tools/firmware/stock_storage_router_55/plan.c",
+      "tools/firmware/jpeg_metadata_97/metadata.c"
     ]
   },
   {
@@ -685,6 +686,89 @@
     "defines": [],
     "sources": [
       "tools/firmware/low_latency_preparation_96/test_runtime.cpp"
+    ]
+  },
+  {
+    "name": "jpeg_metadata",
+    "cxx": false,
+    "defines": [],
+    "sources": [
+      "tools/firmware/jpeg_metadata_97/metadata.c",
+      "tools/firmware/jpeg_metadata_97/test_metadata.c"
+    ]
+  },
+  {
+    "name": "tether_jpeg_transport",
+    "cxx": true,
+    "defines": [
+      "-DIQ4_TETHER_HOST97"
+    ],
+    "sources": [
+      "tools/firmware/tether_jpeg_97/transport.cpp",
+      "tools/firmware/tether_jpeg_97/test_transport.cpp"
+    ],
+    "runs": [
+      [
+        "ok"
+      ],
+      [
+        "recursive"
+      ],
+      [
+        "path"
+      ],
+      [
+        "pins"
+      ],
+      [
+        "vt"
+      ],
+      [
+        "not_jpeg"
+      ],
+      [
+        "open_reject"
+      ],
+      [
+        "open_throw"
+      ],
+      [
+        "short"
+      ],
+      [
+        "write_throw"
+      ],
+      [
+        "abort_throw"
+      ],
+      [
+        "close_reject"
+      ],
+      [
+        "close_throw"
+      ]
+    ]
+  },
+  {
+    "name": "tether_jpeg_render",
+    "cxx": true,
+    "defines": [
+      "-DIQ4_TETHER_RENDER_HOST97"
+    ],
+    "sources": [
+      "tools/firmware/tether_jpeg_97/render.cpp",
+      "tools/firmware/tether_jpeg_97/test_render.cpp"
+    ]
+  },
+  {
+    "name": "tether_jpeg_router",
+    "cxx": true,
+    "defines": [
+      "-DIQ4_TETHER_ROUTER_HOST97"
+    ],
+    "sources": [
+      "tools/firmware/tether_jpeg_97/router.cpp",
+      "tools/firmware/tether_jpeg_97/test_router.cpp"
     ]
   }
 ]

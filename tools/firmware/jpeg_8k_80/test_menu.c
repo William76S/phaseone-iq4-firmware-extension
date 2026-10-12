@@ -14,8 +14,9 @@ static uint64_t parent[0x200/8],original[0x80/8],dto[0x80/8],queue[0x200/8],mana
 static struct Region {uintptr_t base;size_t bytes;} regions[32];
 static unsigned region_count,allocations,child_count,chinese,get_unavailable,set_rejected,set_calls;
 static uint32_t choice,stage=100,last_failure,last_detail,last_mode=2;
-static void *children[5],*submenu,*timing_page,*timing_children[13];
-static unsigned timing_children_count,timing_present=1;
+static void *children[6],*submenu,*timing_page,*timing_children[13];
+static unsigned timing_children_count,timing_present=1,tether_state;
+uint32_t iq4_tether_status_97(void){return tether_state;}
 static struct Iq4Jpeg8kTiming80 timing;
 static uintptr_t current_queue;
 static void put(void *p,size_t offset,uintptr_t value){memcpy((char *)p+offset,&value,8);}
@@ -45,7 +46,7 @@ int iq4_f4_menu_new_03(size_t bytes,void **out){
 int iq4_f4_menu_ctor_03(uintptr_t ctor,void *p){assert(p&&(ctor==0x4e5744||ctor==0x4e9d30));return 1;}
 int iq4_f4_menu_append_03(void *menu,void *child){
     if(!submenu)submenu=menu;
-    if(submenu==menu){assert(child_count<5);children[child_count++]=child;}
+    if(submenu==menu){assert(child_count<6);children[child_count++]=child;}
     else{if(!timing_page)timing_page=menu;assert(timing_page==menu&&timing_children_count<13);timing_children[timing_children_count++]=child;}
     return 1;
 }
@@ -68,14 +69,19 @@ int main(int argc,char **argv){
     stage=99;assert(iq4_stock_jpeg_size_child_02(parent,original,0x4f052c)==original&&!allocations);stage=100;
     stock[0x4f04f4-0x400000]^=1;assert(iq4_stock_jpeg_size_child_02(parent,original,0x4f052c)==original&&!allocations);stock[0x4f04f4-0x400000]^=1;
     void *menu=iq4_stock_jpeg_size_child_02(parent,original,0x4f052c);
-    assert(menu!=original&&menu==submenu&&allocations==19&&child_count==5);
-    assert(iq4_stock_jpeg_size_child_02(parent,original,0x4f052c)==menu&&allocations==19);
-    assert(timing_page&&children[4]==timing_page&&timing_children_count==13);
+    assert(menu!=original&&menu==submenu&&allocations==20&&child_count==6);
+    assert(iq4_stock_jpeg_size_child_02(parent,original,0x4f052c)==menu&&allocations==20);
+    assert(timing_page&&children[5]==timing_page&&timing_children_count==13);
     memcpy(&title,(char *)menu+0x14,4);assert(title==IQ4_L10N_JPEG_SIZE70);
     label(menu,3,"JPEG Size");label(menu,4,"4K");
     label(children[0],3,"4K");label(children[1],3,"24MP");
     label(children[2],3,"JPEG Quality");label(children[2],4,"100");
     label(children[3],4,"Ready");
+    label(children[4],3,"Tether Transfer");label(children[4],4,"No transfer yet");
+    tether_state=4;label(children[4],4,"Host received");
+    chinese=1;label(children[4],3,"联机传输");label(children[4],4,"电脑已接收");
+    tether_state=5;label(children[4],4,"联机传输失败");chinese=0;
+    assert(!activate(children[4]));
     label(timing_page,3,"JPEG Timing");label(timing_page,4,"Waiting for 4K / 24MP shot");
     memcpy(&title,(char *)timing_page+0x14,4);assert(title==IQ4_L10N_JPEG_TIMING70);
     assert(!strcmp(iq4_l10n_title_text_70(NULL,title),"JPEG Timing"));

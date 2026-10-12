@@ -56,6 +56,12 @@ extern "C" int iq4_new_raw_perspective_91(uint64_t serial,uintptr_t n,uint32_t i
  if(is("pitch_metadata"))out->error=PC91_METADATA;
  return !is("pitch_identity");
 }
+extern "C" int iq4_new_raw_capture_seconds_97(uint64_t serial,uintptr_t n,uint32_t index,uint32_t*out){
+ assert(serial==8+cycle&&n==node&&index==1&&receipt_state==2);
+ // Legacy tiny encoder fixture is intentionally not a complete JPEG header;
+ // metadata validation must preserve it instead of changing worker outcomes.
+ *out=951827696;return !is("ordinary_write_fail");
+}
 static uintptr_t ordinary_pixels(){return rgb24?(uintptr_t)rgb24:(uintptr_t)source_rgb;}
 static uintptr_t alloc(size_t n){void*p=calloc(1,n);assert(p);ranges.push_back({(uintptr_t)p,n});return(uintptr_t)p;}
 static void put(uintptr_t p,uintptr_t v,size_t n=8){memcpy((void*)p,&v,n);}static uintptr_t get(uintptr_t p,size_t n=8){uintptr_t v=0;memcpy(&v,(void*)p,n);return v;}

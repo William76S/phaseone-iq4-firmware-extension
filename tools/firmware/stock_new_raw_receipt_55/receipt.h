@@ -51,6 +51,10 @@ int iq4_new_raw_retry_55(struct Iq4NewRawTicket55);
 int iq4_new_raw_end_55(struct Iq4NewRawTicket55,int original_job_ok);
 int iq4_new_raw_policy_55(uintptr_t catalog_node,uint32_t index,
  struct Iq4NewRawPolicy55*);
+/* Optional frozen native capture time; exact acquired receipt identity only.
+ * Returns 0 for missing/invalid time without affecting RAW or JPEG success. */
+int iq4_new_raw_capture_seconds_97(uint64_t serial,uintptr_t node,uint32_t index,
+ uint32_t *capture_seconds);
 #ifdef __cplusplus
 }
 #endif

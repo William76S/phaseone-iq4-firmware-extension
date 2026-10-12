@@ -4,9 +4,9 @@
   "features": [
     {
       "id": "jpeg",
-      "title": "4K and native small-scale24MP JPEG, routing and replay",
+      "title": "4K/24MP JPEG, card routing, replay and fresh tether transfer",
       "scope": "production",
-      "summary": "Factory4K and one whole-frame <=0.5 native graph for5660-long-edge ~24MP; bounded NEON RGB packing and nonrotated pixel handoff on private24MP only. Both sizes have exact-request timing. Publish every required JPEG before retiring exact ordinary RAW.",
+      "summary": "Factory card 4K and native <=0.5 24MP render; cache-backed ordinary IQP 4K/24MP test transfer shares frozen capture policy and serial IFM access. Publish all required card JPEG before retiring exact RAW; native host ACK is a separate queue receipt.",
       "sources": [
         "tools/firmware/capture_capacity_70/storage_runtime.cpp",
         "tools/firmware/f3_stock_jpeg_xqd_01/publish.c",
@@ -29,7 +29,11 @@
         "tools/firmware/jpeg_pair_delete_61/pair.cpp",
         "tools/firmware/jpeg_pair_delete_61/wrappers.S",
         "tools/firmware/jpeg_8k_80/render.cpp",
-        "tools/firmware/jpeg_8k_80/size_settings.c"
+        "tools/firmware/jpeg_8k_80/size_settings.c",
+        "tools/firmware/tether_jpeg_97/router.cpp",
+        "tools/firmware/tether_jpeg_97/render.cpp",
+        "tools/firmware/tether_jpeg_97/transport.cpp",
+        "tools/firmware/jpeg_metadata_97/metadata.c"
       ],
       "headers": [
         "tools/firmware/stock_storage_router_55/plan.h",
@@ -39,7 +43,11 @@
         "tools/firmware/jpeg_8k_80/geometry.h",
         "tools/firmware/jpeg_8k_80/size_settings.h",
         "tools/firmware/jpeg_8k_80/render_pins.h",
-        "tools/firmware/jpeg_24_opt_82/pack.h"
+        "tools/firmware/jpeg_24_opt_82/pack.h",
+        "tools/firmware/tether_jpeg_97/router.h",
+        "tools/firmware/tether_jpeg_97/render.h",
+        "tools/firmware/tether_jpeg_97/transport.h",
+        "tools/firmware/jpeg_metadata_97/metadata.h"
       ],
       "tests": [
         "tools/firmware/stock_storage_router_55/test_plan.c",
@@ -56,7 +64,11 @@
         "tools/firmware/jpeg_8k_80/test_downsample.c",
         "tools/firmware/jpeg_8k_80/test_replay_decode.c",
         "tools/firmware/jpeg_8k_80/test_render.cpp",
-        "tools/firmware/jpeg_24_opt_82/test_pack.c"
+        "tools/firmware/jpeg_24_opt_82/test_pack.c",
+        "tools/firmware/tether_jpeg_97/test_router.cpp",
+        "tools/firmware/tether_jpeg_97/test_render.cpp",
+        "tools/firmware/tether_jpeg_97/test_transport.cpp",
+        "tools/firmware/jpeg_metadata_97/test_metadata.c"
       ],
       "symbol_prefixes": [
         "iq4_stock_jpeg_",
@@ -67,16 +79,19 @@
         "iq4_jpeg8k_",
         "iq4_jpeg8k80_",
         "iq4_jpeg24_",
-        "iq4_jpeg_timing_"
+        "iq4_jpeg_timing_",
+        "iq4_tether_",
+        "iq4_jpeg_metadata_"
       ],
       "host_commands": [
         "python3 tests/run_current.py"
       ],
       "limitations": [
-        "7.0.10 optimized24MP is not hardware accepted. Prior7.0.9 user reports24MP success/9781ms. Native24MP requires source long edge>=11320; Sensor+ and historical file-loader refused. Capture One JPEG transport remains unimplemented.",
+        "Prior 7.0.9 user reports 24MP success/9781ms, not current hardware acceptance. 24MP requires source long edge >=11320; Sensor+ and historical file-loader refused. New ordinary JPEG IQP transfer is host-verified only; real Capture One save is untested.",
         "Cold replay recovery scans the current native photo directory, with bounded candidates and batches; large libraries and busy cards may be delayed.",
         "Host mocks do not establish actual card, cold-start, Black Ref or RAW dynamic-range acceptance.",
-        "Composite two-photo JPEG follows the selected 4K/24MP size. Complete a pair without switching JPEG size; source/render failures preserve RAW."
+        "Composite two-photo JPEG follows the selected 4K/24MP size. Complete a pair without switching JPEG size; source/render failures preserve RAW.",
+        "Standalone DE composite tether and historical card JPEG camera-USB enumeration are not implemented. Native ACK means transfer queue receipt, not application disk save. Card and tether may render separately; no performance claim."
       ]
     },
     {
@@ -234,36 +249,43 @@
       "id": "output-policy",
       "title": "Output format, RAW modes and replay retry",
       "scope": "production",
-      "summary": "Read the effective SD/XQD output plan, refuse native RAW-mode starts under known JPEG Only and keep eligible pre-RGB busy JPEG work pending.",
+      "summary": "Read effective SD/XQD output plan, refuse native RAW-mode starts under known card JPEG Only and retain eligible busy jobs. Freeze one per-photo format/size snapshot for card and ordinary IQP tether; invalid transfer policy holds rather than falling back to RAW.",
       "sources": [
         "tools/firmware/capture_mode_coupling_79/runtime.cpp",
         "tools/firmware/capture_capacity_70/storage_runtime.cpp",
         "tools/firmware/stock_storage_router_55/plan.c",
         "tools/firmware/jpeg_only_retire_75/receipt.cpp",
-        "tools/firmware/double_exposure_core_75/core.cpp"
+        "tools/firmware/double_exposure_core_75/core.cpp",
+        "tools/firmware/tether_jpeg_97/router.cpp"
       ],
       "headers": [
         "tools/firmware/capture_mode_coupling_79/policy.h",
-        "tools/firmware/stock_storage_router_55/plan.h"
+        "tools/firmware/stock_storage_router_55/plan.h",
+        "tools/firmware/tether_jpeg_97/router.h",
+        "tools/firmware/stock_new_raw_receipt_55/receipt.h"
       ],
       "tests": [
         "tools/firmware/capture_mode_coupling_79/test_runtime.cpp",
         "tools/firmware/double_exposure_replay_native_77/test_runtime.cpp",
         "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
-        "tools/firmware/double_exposure_core_75/test_core.cpp"
+        "tools/firmware/double_exposure_core_75/test_core.cpp",
+        "tools/firmware/tether_jpeg_97/test_router.cpp"
       ],
       "symbol_prefixes": [
         "iq4_capture_",
         "iq4_stock_storage_effective_",
         "iq4_stock_storage_jpeg_only_",
         "iq4_stock_jpeg_4k_",
-        "iq4_stock_jpeg_pending_clear_"
+        "iq4_stock_jpeg_pending_clear_",
+        "iq4_tether_admit_",
+        "iq4_tether_store_",
+        "iq4_tether_retry_status_"
       ],
       "host_commands": [
         "python3 tests/run_current.py"
       ],
       "limitations": [
-        "Unknown/no-card state does not establish JPEG Only and is passed through.",
+        "Unknown/no-card state does not establish card JPEG-Only RAW-mode gating. The separate ordinary tether policy can render without cards from a valid frozen format/size snapshot; an invalid snapshot holds IQP transfer.",
         "Only the proven original pre-RGB busy return is retryable; publication and exact capture identity still control RAW retirement.",
         "Unknown SDK/maintenance entry points are not claimed to be covered; Black Ref retains the original maintenance flow."
       ]

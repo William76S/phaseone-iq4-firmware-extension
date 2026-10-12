@@ -33,10 +33,12 @@ extern "C" void iq4_jpeg8k_test_free_80(void *);
 extern "C" int iq4_jpeg8k_test_pins_80(void);
 extern "C" uint64_t iq4_jpeg8k_test_clock_80(void);
 constexpr uint32_t small_edge=5; /* Nonintegral short edge exercises native result ROI writeback. */
+constexpr uint32_t cached_4k_edge=4;
 static void *allocate(size_t n){return iq4_jpeg8k_test_alloc_80(n);}
 static void dispose(void *p){if(p)iq4_jpeg8k_test_free_80(p);}
 #else
 constexpr uint32_t small_edge=5660;
+constexpr uint32_t cached_4k_edge=3840;
 static void *allocate(size_t n){try{return ::operator new(n);}catch(...){return nullptr;}}
 static void dispose(void *p){if(p)::operator delete(p);}
 #endif
@@ -59,6 +61,9 @@ struct Job {
     unsigned lock,busy; /* 0 idle, 1 producer, 2 detached late consumer, 3 cleanup */
     uint32_t failure,index,photo_id,w,h,ow,oh,orientation,x,y,tw,th;
     uint32_t mode,pw,ph;
+    unsigned cached_network;
+    uintptr_t external_encoder,external_buffer;
+    uint32_t external_capacity;
     int32_t initial_rect[4];
     float source_angle;
     float scale;
@@ -156,11 +161,12 @@ struct MeasureScope {
 struct Lock {Lock(){while(__atomic_exchange_n(&job.lock,1,__ATOMIC_ACQUIRE)){} }
     ~Lock(){__atomic_store_n(&job.lock,0,__ATOMIC_RELEASE);}};
 static int owner(){return __atomic_load_n(&job.busy,__ATOMIC_ACQUIRE)==1&&job.owner==tid();}
+static int private_small_graph(){return job.mode==2||(job.cached_network&&job.mode==0);}
 static int consumer_measure(){
     uint64_t own_serial=0;
     {Lock l;if((job.busy==1||job.busy==2)&&job.submitted&&job.consumer==tid()&&
         job.consumed_generation==job.generation)own_serial=job.profile_serial;}
-    TimingLock l;return timing.active&&((timing.mode==2&&own_serial==timing.serial)||
+    TimingLock l;return timing.active&&((own_serial&&own_serial==timing.serial)||
         (timing.mode==0&&observed.serial==timing.serial&&observed.consumer==tid()&&observed.pixel_active));
 }
 static int native_timing_owner(){TimingLock l;return timing.active&&timing.mode==0&&
@@ -191,8 +197,8 @@ static int request_matches(const Request&r,bool completion=false){
     /* Native 7b8078..7b80a0 overwrites result ROI extent with the packed
      * output dimensions divided by float32 scale. Ceil output may produce
      * one extra RAW row, so completion differs from the queued input ROI. */
-    const uint32_t rw=completion&&job.mode==2?(uint32_t)((float)job.pw/job.scale):job.tw;
-    const uint32_t rh=completion&&job.mode==2?(uint32_t)((float)job.ph/job.scale):job.th;
+    const uint32_t rw=completion&&private_small_graph()?(uint32_t)((float)job.pw/job.scale):job.tw;
+    const uint32_t rh=completion&&private_small_graph()?(uint32_t)((float)job.ph/job.scale):job.th;
     return field<uintptr_t>(r,0x48)==(uintptr_t)&job.tile&&
         field<uintptr_t>(r,0x50)==(uintptr_t)&job.gray&&
         field<uintptr_t>(r,0x58)==job.node&&field<uintptr_t>(r,0x40)==job.raw&&
@@ -284,7 +290,7 @@ static int view_region(uintptr_t p,uint32_t components,uintptr_t *source,
     *source=base+(uintptr_t)offset;*remaining=bytes-offset;*row_stride=stride;return 1;
 }
 static int assemble(){
-    if(!tile_shape()||job.mode!=2)return 0;
+    if(!tile_shape()||!private_small_graph())return 0;
     /* The producer reads this descriptor's pixels only after dispatch and
      * the consumer fence. Transfer the completed packed image without a
      * second72MB pixel walk; both allocations retain one cleanup owner. */
@@ -372,23 +378,33 @@ extern "C" int iq4_jpeg8k_normalize_pins_80(uintptr_t va,void *bytes,size_t n){
     }
     return 1;
 }
-extern "C" uint32_t iq4_jpeg8k_begin_mode_80(uintptr_t task,uintptr_t ifm,uint32_t index,uintptr_t node,uint32_t mode){
+static uint32_t begin_cached(uintptr_t task,uintptr_t ifm,uint32_t index,uintptr_t node,uint32_t mode,
+                             uintptr_t encoder,uintptr_t output,uint32_t capacity){
     unsigned zero=0;if(!__atomic_compare_exchange_n(&job.busy,&zero,3,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return 10;
     {Lock l;memset((char*)&job+offsetof(Job,failure),0,sizeof job - offsetof(Job,failure));
         job.task=task;job.ifm=ifm;job.index=index;job.owner=tid();job.mode=mode;
+        job.cached_network=encoder!=0;job.external_encoder=encoder;
+        job.external_buffer=output;job.external_capacity=capacity;
         job.scale=1.0f;}
     __atomic_store_n(&recorded_mode,mode,__ATOMIC_RELEASE);
     job.profile_serial=timing_begin(mode);
-    if(mode!=2)return reject_source(IQ4_JPEG8K_DETAIL_SIZE80);
+    if(!private_small_graph())return reject_source(IQ4_JPEG8K_DETAIL_SIZE80);
     if(!pins())return reject_source(IQ4_JPEG8K_DETAIL_INTERFACE80);
-    if(!task||!ifm||!node||index>0x7fffffffu)return reject_source(IQ4_JPEG8K_DETAIL_IDENTITY80);
+    if((!job.cached_network&&!task)||!ifm||!node||index>0x7fffffffu||
+       (job.cached_network&&(!output||capacity!=104857600)))return reject_source(IQ4_JPEG8K_DETAIL_IDENTITY80);
     int32_t degrees;uintptr_t slot,mono_slot;
     if(!read(node+0x38,&job.w)||!read(node+0x3c,&job.h)||
        !read(node+0x70,&degrees)||!read(node+0x88,&slot))
         return reject_source(IQ4_JPEG8K_DETAIL_IDENTITY80);
     if(!slot||!read(node+0x90,&mono_slot)||!mono_slot)
         return reject_source(IQ4_JPEG8K_DETAIL_CACHE80);
-    const int shape=iq4_jpeg24_shape_81(job.w,job.h,small_edge,&job.ow,&job.oh,&job.scale);
+    uint32_t edge=small_edge;
+    if(job.cached_network&&mode==0){
+        const uint32_t large=job.w>job.h?job.w:job.h;
+        const uint32_t limited=(uint32_t)((float)large*0.49f);
+        edge=cached_4k_edge<limited?cached_4k_edge:limited;
+    }
+    const int shape=iq4_jpeg24_shape_81(job.w,job.h,edge,&job.ow,&job.oh,&job.scale);
     if(!shape||
        job.w>14204||job.h>14204||(job.w&1)||(job.h&1))
         return reject_source(IQ4_JPEG8K_DETAIL_SIZE80);
@@ -436,6 +452,14 @@ extern "C" uint32_t iq4_jpeg8k_begin_mode_80(uintptr_t task,uintptr_t ifm,uint32
         if(!job.output.pixels||!job.tile.pixels||!job.gray.pixels){timing_finish(10);finish_cleanup();return 10;}
         job.generation=++sequence;__atomic_store_n(&job.busy,1,__ATOMIC_RELEASE);return 0;
     }catch(...){timing_finish(10);finish_cleanup();return 10;}
+}
+extern "C" uint32_t iq4_jpeg8k_begin_mode_80(uintptr_t task,uintptr_t ifm,uint32_t index,uintptr_t node,uint32_t mode){
+    return begin_cached(task,ifm,index,node,mode,0,0,0);
+}
+extern "C" uint32_t iq4_jpeg_cached_begin_80(uintptr_t ifm,uint32_t index,uintptr_t node,uint32_t mode,
+                                           uintptr_t encoder,uintptr_t output,uint32_t capacity){
+    if(!encoder||!output||capacity!=104857600)return 9;
+    return begin_cached(0,ifm,index,node,mode,encoder,output,capacity);
 }
 extern "C" uint32_t iq4_jpeg8k_failure_80(){return __atomic_load_n(&job.failure,__ATOMIC_ACQUIRE)&0xffff;}
 extern "C" uint32_t iq4_jpeg8k_detail_80(){return __atomic_load_n(&job.failure,__ATOMIC_ACQUIRE)>>16;}
@@ -679,7 +703,7 @@ extern "C" int iq4_jpeg8k_pixels_80(uintptr_t renderer,uintptr_t metadata,uintpt
      * auxiliary plane is absent. The native graph reserves RGBA4, mono1 and
      * two six-byte intermediates; use 20B/output-pixel plus margins.
      * Native allocation checking and the exact OOM hook remain authoritative. */
-    if((job.mode==2&&(!read(settings+0x30,&aux)||aux||scale<=0.0f||scale>0.5f))||
+    if((private_small_graph()&&(!read(settings+0x30,&aux)||aux||scale<=0.0f||scale>0.5f))||
        !read(renderer+0x198,&capacity)||workspace>capacity){
         failure(10);__atomic_store_n(&job.abort,1,__ATOMIC_RELEASE);
         native<void(*)(uintptr_t,uint32_t,uint32_t)>(0x904010)(rgba,0,0);
@@ -699,7 +723,7 @@ extern "C" int iq4_jpeg8k_pixels_80(uintptr_t renderer,uintptr_t metadata,uintpt
         native<void(*)(uintptr_t,uint32_t,uint32_t)>(0x904010)(mono,0,0);}
     __atomic_store_n(&job.rendered,ok?1u:0u,__ATOMIC_RELEASE);return ok;
 }
-static int pack_owned(){Lock l;return (job.busy==1||job.busy==2)&&job.mode==2&&
+static int pack_owned(){Lock l;return (job.busy==1||job.busy==2)&&private_small_graph()&&
     job.submitted&&job.consumer==tid()&&job.consumed_generation==job.generation;}
 extern "C" void iq4_jpeg24_rgb_pack_82(uintptr_t thread,uintptr_t src,uintptr_t dst,
                                       uint32_t w,uint32_t h,uint32_t stride){
@@ -818,10 +842,14 @@ extern "C" void iq4_jpeg8k_memdest_80(uintptr_t compress,uintptr_t buffer_pointe
                                      uintptr_t capacity_pointer){
     uintptr_t encoder=0,vt=0,method=0,buffer=0,error=0,exit=0,error_owner=0;
     uint64_t capacity=0;
-    const int own=owner()&&
-        read(job.task+0x1f0,&encoder)&&read(encoder,&vt)&&vt==0xdce100&&
+    if(!owner()){native<void(*)(uintptr_t,uintptr_t,uintptr_t)>(0x9a28d0)
+        (compress,buffer_pointer,capacity_pointer);return;}
+    const int selected=job.cached_network?(encoder=job.external_encoder,encoder!=0):read(job.task+0x1f0,&encoder);
+    const uintptr_t expected_buffer=job.cached_network?job.external_buffer:job.task+0x1f8;
+    const uint64_t expected_capacity=job.cached_network?job.external_capacity:UINT64_C(104857600);
+    const int own=selected&&read(encoder,&vt)&&vt==0xdce100&&
         read(vt+0x20,&method)&&method==0x98d8a8&&compress==encoder+0x140&&
-        read(buffer_pointer,&buffer)&&buffer==job.task+0x1f8;
+        read(buffer_pointer,&buffer)&&buffer==expected_buffer;
     if(!own){native<void(*)(uintptr_t,uintptr_t,uintptr_t)>(0x9a28d0)
         (compress,buffer_pointer,capacity_pointer);return;}
     /* Before any native setup allocation can fail, prove its error landing.
@@ -831,7 +859,7 @@ extern "C" void iq4_jpeg8k_memdest_80(uintptr_t compress,uintptr_t buffer_pointe
         read(error,&exit)&&exit==0x98cf08&&read(error+0xa8,&error_owner)&&error_owner==encoder;
     if(!trusted)fail_encode_80(compress,encoder,error,0);
     if(job.covered!=(uint64_t)job.ow*job.oh||iq4_jpeg8k_failure_80()||
-       !read(capacity_pointer,&capacity)||capacity!=UINT64_C(104857600))
+       !read(capacity_pointer,&capacity)||capacity!=expected_capacity)
         fail_encode_80(compress,encoder,error,1);
     native<void(*)(uintptr_t,uintptr_t,uintptr_t)>(0x9a28d0)(compress,buffer_pointer,capacity_pointer);
     uintptr_t dest=0,fields[10];

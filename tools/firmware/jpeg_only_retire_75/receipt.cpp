@@ -7,6 +7,8 @@ extern "C" void iq4_de_capture_policy_native_74(uintptr_t,uint32_t,unsigned);
 extern "C" void iq4_standby_raw_queued_96(uintptr_t,uint32_t);
 #include "../perspective_90/capture.h"
 #include "../perspective_90/capture_pins.h"
+#include "../jpeg_metadata_97/capture_pins.h"
+#include "../tether_jpeg_97/router.h"
 #include <cstring>
 #include <cstdio>
 #include <fcntl.h>
@@ -48,7 +50,7 @@ namespace {
 constexpr unsigned Count=32;constexpr uint32_t Xqd=2,Sd=4,Cards=6;
 struct Identity {uintptr_t pool,node,raw,meta,payload;uint32_t number,black;};
 struct File {int held=-1,dir=-1;uint32_t card=0,closed=0;uint64_t dev=0,ino=0,size=0;int64_t mtime=0,mtime_ns=0;char path[256]{},base[64]{};};
-struct Entry {uint64_t serial=0,epoch=0;uint32_t state=0,index=UINT32_MAX,published=0,expected=0,sealed=0,backup_suppressed=0,retire_ready=0,retire_started=0;int32_t retire_result=0;Identity id{};Iq4NewRawPolicy55 policy{};Iq4PcCapture91 perspective{};File files[2]{};};
+struct Entry {uint64_t serial=0,epoch=0;uint32_t state=0,index=UINT32_MAX,published=0,expected=0,sealed=0,backup_suppressed=0,retire_ready=0,retire_started=0,capture_seconds=0;int32_t retire_result=0;Identity id{};Iq4NewRawPolicy55 policy{};Iq4PcCapture91 perspective{};File files[2]{};};
 struct Scope {uint64_t owner=0,serial=0;uintptr_t storage=0,node=0,fs=0;uint32_t card=0,bad=0,close_count=0;File file{};};
 static Iq4NewRawOps55 ops{};static Entry entries[Count]{};static Scope scopes[2]{};
 static uint32_t bound=0,lock=0,active=0;static uint64_t nextSerial=0,epoch=1;
@@ -78,6 +80,15 @@ static Iq4PcCapture91 perspectiveSnapshot(uintptr_t cm,const Identity&id){
  if(out.focal<20||out.focal>250){out.error=PC91_LENS;return out;}
  if(!(out.pitch>=-35&&out.pitch<=35)){out.error=PC91_RANGE;return out;}
  out.error=PC91_NONE;return out;
+}
+static uint32_t captureSeconds(uintptr_t cm,const Identity&id){
+ unsigned char data[20];for(const auto&p:Iq4JpegCapturePins97)
+  if(p.bytes>sizeof data||!read(p.va,data,p.bytes)||std::memcmp(data,p.data,p.bytes))return 0;
+ uint32_t seconds=0,current=0;
+ // CM2350 is copied at 79ce78 to this exact photo's payload+d8. The RAW
+ // writer maps that field to DateTimeOriginal/DateTimeDigitized with gmtime.
+ return read(id.payload+0xd8,&seconds,4)&&seconds&&
+  read(cm+0x2350,&current,4)&&current==seconds?seconds:0;
 }
 static bool policyValid(const Iq4NewRawPolicy55&p){return (p.format==1||p.format==2)&&(p.size==0||p.size==2)&&p.sd_mode<=5&&p.generation&&!(p.raw_mask&~Cards)&&!(p.jpeg_mask&~Cards);}
 static void releaseFile(File&f){if(f.held>=0)call(SYS_close,f.held);if(f.dir>=0)call(SYS_close,f.dir);f={};}
@@ -152,12 +163,34 @@ extern "C" int iq4_de_capture_read_74(uintptr_t address,void*out,size_t bytes){
 }
 extern "C" void iq4_new_raw_enqueue_55(void*pool,void*node,void*cm){uint64_t created=0;
  bool de_admitted=false;uint32_t de_number=0;unsigned de_jpeg_expected=0;
+ Identity admitted_id{};Iq4NewRawPolicy55 admitted_policy{};bool ordinary=false,policy_ready=false;
+ try{iq4_tether_invalidate_97(uintptr_t(node));}catch(...){}
+ /* IQP admission is independent of the card receipt try-lock: card cleanup
+  * contention must not change JPEG Only into native RAW transmission. Native
+  * capture is already active, so output-setting writes are rejected by their
+  * existing capture-idle gate. Identity is rechecked again in the IQP worker. */
+ if(__atomic_load_n(&bound,__ATOMIC_ACQUIRE))try{
+  ordinary=classify(uintptr_t(cm),uintptr_t(pool),uintptr_t(node),admitted_id);
+  policy_ready=ordinary&&ops.policy(ops.context,&admitted_policy)==1&&
+    admitted_policy.format<=2&&(admitted_policy.size==0||admitted_policy.size==2);
+ }catch(...){policy_ready=false;}
+ if(ordinary)try{
+  Iq4PcCapture91 pc{};uint32_t seconds=0;
+  try{pc=perspectiveSnapshot(uintptr_t(cm),admitted_id);seconds=captureSeconds(uintptr_t(cm),admitted_id);}
+  catch(...){policy_ready=false;}
+  // Null policy retains a positively ordinary capture as blocked. A failed
+  // card-policy read must never fall through to an unintended native IIQ.
+  iq4_tether_admit_97(admitted_id.node,admitted_id.raw,admitted_id.meta,admitted_id.payload,
+    admitted_id.number,policy_ready?&admitted_policy:nullptr,&pc,seconds);
+ }catch(...){}
  if(__atomic_load_n(&bound,__ATOMIC_ACQUIRE)&&enter()){
   try{for(auto&e:entries)if(e.state&&e.id.node==uintptr_t(node)){if(e.state==1)releaseEntry(e);else e.state=5;}
-   Identity id{};Iq4NewRawPolicy55 p{};
-   const bool ordinary=classify(uintptr_t(cm),uintptr_t(pool),uintptr_t(node),id);
+   const Identity id=admitted_id;const Iq4NewRawPolicy55 p=admitted_policy;
    if(ordinary){de_admitted=true;de_number=id.number;}
-   if(ordinary&&ops.policy(ops.context,&p)==1&&policyValid(p)&&nextSerial!=UINT64_MAX){const auto perspective=perspectiveSnapshot(uintptr_t(cm),id);for(auto&e:entries)if(!e.state){e.serial=++nextSerial;e.epoch=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE);e.state=1;e.id=id;e.policy=p;e.perspective=perspective;created=e.serial;__atomic_add_fetch(&active,1,__ATOMIC_RELEASE);break;}}
+   if(policy_ready){
+    const auto perspective=perspectiveSnapshot(uintptr_t(cm),id);const auto seconds=captureSeconds(uintptr_t(cm),id);
+    if(policyValid(p)&&nextSerial!=UINT64_MAX)for(auto&e:entries)if(!e.state){e.serial=++nextSerial;e.epoch=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE);e.state=1;e.id=id;e.policy=p;e.perspective=perspective;e.capture_seconds=seconds;created=e.serial;__atomic_add_fetch(&active,1,__ATOMIC_RELEASE);break;}
+   }
    /* The ordinary receipt freezes the 4K/24MP selection. The 24MP mode supplies
     * a separate 4K RGB input to the composite; the RAW source is untouched. */
    if(created&&(p.size==0||p.size==2))de_jpeg_expected=1;
@@ -172,13 +205,16 @@ extern "C" void iq4_new_raw_enqueue_55(void*pool,void*node,void*cm){uint64_t cre
  try{if(de_admitted)iq4_de_capture_policy_native_74(uintptr_t(node),de_number,de_jpeg_expected);}catch(...){}
  unsigned queued=0;
  try{queued=iq4_new_raw_original_enqueue_55(pool,node);}catch(...){
+  try{iq4_tether_invalidate_97(uintptr_t(node));}catch(...){}
   try{iq4_de_capture_invalidated_native_74(uintptr_t(node));}catch(...){}
   if(created&&enter()){if(auto*e=bySerial(created))releaseEntry(*e);leave();}else if(created)__atomic_add_fetch(&epoch,1,__ATOMIC_RELEASE);throw;}
+ if(queued!=1)try{iq4_tether_invalidate_97(uintptr_t(node));}catch(...){}
  /* A successful native handoff, not file/JPEG completion. The consumer may
   * already have recycled the node: use only identity frozen before enqueue. */
  try{if(de_admitted&&queued==1)iq4_standby_raw_queued_96(uintptr_t(cm),de_number);}catch(...){}
 }
 extern "C" void iq4_new_raw_node_event_55(void*node){
+ try{iq4_tether_invalidate_97(uintptr_t(node));}catch(...){}
  try{iq4_de_capture_invalidated_native_74(uintptr_t(node));}catch(...){}
  invalidate(uintptr_t(node));iq4_new_raw_original_node_event_55(node);}
 extern "C" void iq4_new_raw_original_refs_55(void*,void*,uint8_t);
@@ -216,6 +252,14 @@ extern "C" int iq4_new_raw_perspective_91(uint64_t serial,uintptr_t node,uint32_
  if(e&&e->state==2&&e->epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&
     e->id.node==node&&e->index==index&&inspect(e->id.pool,node,live)&&same(live,e->id)&&
     read(node+0xd8,&actual,4)&&actual==index){*out=e->perspective;ok=1;}
+ leave();return ok;
+}
+extern "C" int iq4_new_raw_capture_seconds_97(uint64_t serial,uintptr_t node,uint32_t index,uint32_t*out){
+ if(!out||!serial||!enter())return 0;int ok=0;Identity live{};uint32_t actual=UINT32_MAX;
+ auto*e=bySerial(serial);
+ if(e&&e->state==2&&e->capture_seconds&&e->epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&
+    e->id.node==node&&e->index==index&&inspect(e->id.pool,node,live)&&same(live,e->id)&&
+    read(node+0xd8,&actual,4)&&actual==index){*out=e->capture_seconds;ok=1;}
  leave();return ok;
 }
 extern "C" void iq4_new_raw_backup_enqueue_55(void*ifm,uint32_t index){uint64_t serial=0;uintptr_t node=0;

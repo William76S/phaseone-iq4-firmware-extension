@@ -1,0 +1,175 @@
+#include "router.h"
+#include "render.h"
+#include "transport.h"
+#include "../jpeg_metadata_97/metadata.h"
+#include "../native_runtime_01/self_read.h"
+#include "../perspective_90/resample.h"
+#include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
+
+namespace {
+struct Shot {
+ uintptr_t node,raw,meta,payload,device,fs;
+ uint64_t serial;
+ uint32_t number,seconds,raw_ack,jpeg_ack,failed;
+ Iq4NewRawPolicy55 policy;Iq4PcCapture91 perspective;
+};
+// Hash-pinned stock singleton allocates exactly64 distinct0xe0 ImageNodes.
+//128 identity slots cannot exhaust even before lifecycle invalidation.
+static Shot shots[128];
+static uint64_t sequence;
+static uint32_t lock,worker,status;
+/* Only bounded POD snapshot/receipt operations run under this lock. No render,
+ * transport, sleep, external callback or native manager lock is acquired here.
+ * Admission and a real ACK cannot be forgotten by a failed try-lock. */
+static bool enter(){
+ for(;;){unsigned z=0;if(__atomic_compare_exchange_n(&lock,&z,1u,false,__ATOMIC_ACQUIRE,__ATOMIC_RELAXED))return true;
+#if defined(__aarch64__)
+  __asm__ volatile("yield" ::: "memory");
+#endif
+ }
+}
+static void leave(){__atomic_store_n(&lock,0u,__ATOMIC_RELEASE);}
+static void report(unsigned v){__atomic_store_n(&status,v,__ATOMIC_RELEASE);}
+static bool read(uintptr_t p,void*out,size_t n){
+ unsigned char other[64];return p>=4096&&n<=sizeof other&&p<=UINTPTR_MAX-n&&
+  iq4_native_self_read_01(nullptr,p,out,n)==1&&
+  iq4_native_self_read_01(nullptr,p,other,n)==1&&!memcmp(out,other,n);
+}
+template<class T> static bool scalar(uintptr_t p,T&v){return read(p,&v,sizeof v);}
+#ifdef IQ4_TETHER_ROUTER_HOST97
+extern "C" uintptr_t tether97_router_call(uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t);
+extern "C" int tether97_router_pins(void);
+static bool pins(){return tether97_router_pins()==1;}
+static uintptr_t call(uintptr_t f,uintptr_t a=0,uintptr_t b=0,uintptr_t c=0,uintptr_t d=0,uintptr_t e=0,uintptr_t g=0,uintptr_t h=0){return tether97_router_call(f,a,b,c,d,e,g,h);}
+#else
+#include "router_pins.h"
+static bool pins(){
+ static uint32_t checked=0;if(__atomic_load_n(&checked,__ATOMIC_ACQUIRE))return true;
+ unsigned char b[64];for(const auto&p:tether_router_pins97)for(size_t i=0;i<p.size;i+=sizeof b){
+  const size_t n=p.size-i<sizeof b?p.size-i:sizeof b;
+  if(iq4_native_self_read_01(nullptr,p.va+i,b,n)!=1||memcmp(b,p.bytes+i,n))return false;
+ }
+ const uintptr_t site[]={0x8de4b8,0x8dbfa8};
+ const uintptr_t target[]={(uintptr_t)iq4_tether_store_97,(uintptr_t)iq4_tether_retry_status_97};
+ for(unsigned i=0;i<2;++i){uint32_t op=0;const int64_t d=(int64_t)target[i]-site[i];
+  if((d&3)||d<-(INT64_C(1)<<27)||d>=(INT64_C(1)<<27)||!scalar(site[i],op)||op!=(0x94000000u|((uint32_t)(d>>2)&0x3ffffff)))return false;
+ }
+ __atomic_store_n(&checked,1u,__ATOMIC_RELEASE);return true;
+}
+static uintptr_t call(uintptr_t f,uintptr_t a=0,uintptr_t b=0,uintptr_t c=0,uintptr_t d=0,uintptr_t e=0,uintptr_t g=0,uintptr_t h=0){return ((uintptr_t(*)(uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t))f)(a,b,c,d,e,g,h);}
+#endif
+static bool live(const Shot&s){
+ uintptr_t raw=0,meta=0,payload=0;uint32_t number=0;unsigned char black=1;
+ return s.node&&scalar(s.node+0x88,raw)&&raw==s.raw&&scalar(s.node+0x90,meta)&&meta==s.meta&&
+  scalar(meta+0x40,payload)&&payload==s.payload&&scalar(payload+0xb8,number)&&number==s.number&&
+  scalar(payload+0x490,black)&&!black;
+}
+static Shot* find(uintptr_t node){for(auto&s:shots)if(s.node==node)return &s;return nullptr;}
+static bool update(Shot&s,unsigned phase,bool failure){
+ if(!enter())return false;auto*p=find(s.node);bool ok=p&&p->serial==s.serial;
+ if(ok){if(phase==1)p->raw_ack=1;if(phase==2)p->jpeg_ack=1;p->failed=failure;s=*p;}leave();return ok;
+}
+static bool ifm_for(uintptr_t fs,uintptr_t&ifm){
+ uintptr_t vt=0,container=0;
+ return fs>=4096+0x6c0&&scalar(fs,vt)&&vt==0xda3988&&scalar(fs-0x6c0,vt)&&vt==0xda37c0&&
+  scalar(fs-0x6c0+0x710,container)&&container&&scalar(container+0x328,ifm)&&ifm>=4096;
+}
+struct PixelTransform {
+ Shot shot;uint8_t*owned=nullptr;
+ ~PixelTransform(){free(owned);}
+ static int guard(){return 1;} // private synchronous pixels; source fenced by render97
+ static int run(void*ctx,const uint8_t*rgb,uint32_t w,uint32_t h,const uint8_t**out){
+  auto&t=*(PixelTransform*)ctx;*out=rgb;const auto&p=t.shot.perspective;
+  if(!p.enabled)return 1;if(p.error||!live(t.shot))return 0;
+  uint32_t sw=0,sh=0;int32_t rotation=-1;
+  if(!scalar(t.shot.node+0x38,sw)||!scalar(t.shot.node+0x3c,sh)||!scalar(t.shot.node+0x70,rotation)||
+     sw!=14204||sh!=10652||rotation!=0)return 0;
+  if(!(p.pitch>=-35&&p.pitch<=35)||p.focal<20||p.focal>250)return 0;
+  if(p.pitch==0)return 1;
+  Pc90Plan plan;if(!pc90_plan(0,p.pitch,(float)p.focal,53.4f,40.f,&plan)||
+      w<2||h<2||w>5660||h>5660||(uint64_t)w*h>24026700)return 0;
+  t.owned=(uint8_t*)malloc((size_t)w*h*3);if(!t.owned)return 0;
+  if(!pc91_resample(rgb,t.owned,w,h,&plan,guard))return 0;*out=t.owned;return 1;
+ }
+};
+struct Worker {bool owns;Worker(){unsigned z=0;owns=__atomic_compare_exchange_n(&worker,&z,1u,false,__ATOMIC_ACQUIRE,__ATOMIC_RELAXED);}~Worker(){if(owns)__atomic_store_n(&worker,0u,__ATOMIC_RELEASE);}};
+struct Jpeg {Iq4TetherJpeg97 value{};~Jpeg(){iq4_tether_jpeg_free_97(&value);}};
+}
+extern "C" uint32_t iq4_tether_status_97(){return __atomic_load_n(&status,__ATOMIC_ACQUIRE);}
+extern "C" void iq4_tether_admit_97(uintptr_t node,uintptr_t raw,uintptr_t meta,uintptr_t payload,uint32_t number,const Iq4NewRawPolicy55*p,const Iq4PcCapture91*pc,uint32_t seconds){
+ if(!node||!raw||!meta||!payload||!pc||!enter())return;
+ Shot*slot=find(node);if(!slot)for(auto&s:shots)if(!s.node){slot=&s;break;}
+ if(slot&&sequence!=UINT64_MAX){*slot={};slot->node=node;slot->raw=raw;slot->meta=meta;slot->payload=payload;
+  slot->number=number;slot->seconds=seconds;
+  if(p&&p->format<=2&&(p->size==0||p->size==2))slot->policy=*p;
+  else slot->policy.format=3; // ordinary capture with unavailable policy: hold, never RAW fallback
+  slot->perspective=*pc;slot->serial=++sequence;
+ }leave();
+}
+extern "C" void iq4_tether_invalidate_97(uintptr_t node){
+ if(!enter())return;for(auto&s:shots)if(s.node==node)s={};leave();
+}
+extern "C" int iq4_tether_store_97(uintptr_t device,uintptr_t node,uintptr_t fs,uintptr_t constants,uintptr_t identity,uintptr_t firmware,const char*pattern){
+ Shot shot{};bool found=false;
+ if(enter()){if(auto*p=find(node)){p->device=device;shot=*p;found=true;}leave();}
+ // Black reference, calibration and any unclassified capture stay native.
+ if(!found||shot.policy.format==0)return (int)call(0x8dcf98,device,node,fs,constants,identity,firmware,(uintptr_t)pattern);
+ Worker own;if(!own.owns){report(IQ4_TETHER_BUSY97);return 0;}
+ auto fail=[&](){update(shot,0,true);report(IQ4_TETHER_FAILED97);return 0;};
+ try{
+  if(shot.policy.format>2)return fail();
+  uintptr_t vt=0,held=0,ifm=0;uint32_t index=~0u;
+  if(!pins()||!scalar(device,vt)||vt!=0xdbb8f0||!scalar(device+0x1d0,held)||held!=node||
+    !live(shot)||!ifm_for(fs,ifm)||!scalar(node+0xd8,index)||index==~0u)return fail();
+  if(!enter())return fail();auto*p=find(node);
+  if(!p||p->serial!=shot.serial){leave();return fail();}
+  // Changing physical IQP destination starts a separate receipt. Retrying the
+  // same destination must not send an already acknowledged IIQ a second time.
+  if(p->fs!=fs){p->fs=fs;p->raw_ack=p->jpeg_ack=0;}
+  p->device=device;p->failed=0;shot=*p;leave();
+  if(shot.jpeg_ack)return shot.policy.format!=2||shot.raw_ack;
+  Jpeg jpeg;PixelTransform transform{shot};uint32_t result=IQ4_TETHER_RENDER_BUSY97;
+  report(IQ4_TETHER_RENDERING97);
+  // Native card JPEG/replay may temporarily own IFM render. Bounded wait is on
+  // the IQP storage worker, never UI or RAW capture/manager locks.
+  for(unsigned attempt=0;attempt<120;++attempt){
+   if(!live(shot))return fail();
+   result=iq4_tether_jpeg_render_97(ifm,node,index,shot.policy.size,100,&jpeg.value,PixelTransform::run,&transform);
+   if(result!=IQ4_TETHER_RENDER_BUSY97)break;call(0x710a38,500);
+  }
+  if(result!=IQ4_TETHER_RENDER_OK97||!jpeg.value.data||!jpeg.value.bytes||!live(shot))return fail();
+  jpeg.value.bytes=iq4_jpeg_metadata_add_97(jpeg.value.data,jpeg.value.bytes,jpeg.value.capacity,shot.seconds,jpeg.value.width,jpeg.value.height);
+  if(shot.policy.format==2&&!shot.raw_ack){
+   report(IQ4_TETHER_RAW97);
+   if(call(0x8dcf98,device,node,fs,constants,identity,firmware,(uintptr_t)pattern)!=1||!update(shot,1,false))return fail();
+  }
+  if(!live(shot))return fail();
+  char name[32];int n=snprintf(name,sizeof name,"P%07u.JPG",shot.number);
+  if(n<0||(unsigned)n>=sizeof name)return fail();
+  report(IQ4_TETHER_JPEG97);
+  if(iq4_tether_send_jpeg_97(fs,name,jpeg.value.data,jpeg.value.bytes)!=1||!update(shot,2,false))return fail();
+  report(IQ4_TETHER_ACK97);return 1;
+ }catch(...){return fail();}
+}
+extern "C" uint32_t iq4_tether_retry_status_97(uintptr_t manager,uint32_t index){
+ const uint32_t original=(uint32_t)call(0x8dbbac,manager,index);
+ if(original!=2)return original;
+ // Only suppress the immediate spin for this exact failed IQP photograph.
+ // Pending/unsaved ownership stays native. No fake success, forced disconnect,
+ // RAW deletion or claim that a RAM-only failed transfer survived power loss.
+ uintptr_t array=0,group=0,node=0;uint32_t count=0;
+ if(!scalar(manager+8,count)||index>=count||!scalar(manager+0x10,array)||
+    !scalar(array+index*8,group)||!group)return original;
+ // 8DCC90 / 8DCDA4: each storage worker carries its native group at +1a8.
+ // 8DC028: manager+48 is the exact node being retried.
+ if(!scalar(manager+0x48,node))return original;
+ bool stop=false;if(enter()){if(auto*p=find(node)){
+  uintptr_t owned_group=0,held_node=0,vt=0;
+  stop=p->failed&&p->device&&scalar(p->device,vt)&&vt==0xdbb8f0&&
+   scalar(p->device+0x1a8,owned_group)&&owned_group==group&&
+   scalar(p->device+0x1d0,held_node)&&held_node==node;
+ }leave();}
+ return stop?0u:original;
+}

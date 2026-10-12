@@ -46,6 +46,7 @@ unsigned refs,raw_refs=1,mono_refs=1,node_refs=1,allocs,frees,alloc_fail;
 unsigned native_waits,publishes,foreign_publishes,zero_views,render_calls;
 unsigned delegate_borrow,delegate_dispatch,delegate_load,delegate_scale,delegate_submit,delegate_get,delegate_render,delegate_wait;
 bool render_fail,timeout_mode,throw_consumer,foreign_consumer,tail_done,pins_ok=true;
+bool ifm_busy;
 bool wrong_rectangle,wrong_raw,wrong_settings,low_capacity,wrong_scale,unexpected_aux,wrong_completion;
 unsigned workspace_fail_tile,workspace_logs;
 bool foreign_workspace_error;
@@ -127,7 +128,7 @@ static void reset(){
     native4_rgb={0,8,6,24,0};native4_mono={1,8,6,8,0};
     memset(native_arena,0xa7,sizeof native_arena);memcpy(native_snapshot,native_arena,sizeof native_arena);
     wrong_photo_id=wrong_angle=wrong_stock_extent=false;full_rect_calls=rect_destructors=0;
-    tail_done=false;alloc_fail=0;pins_ok=true;stored_output=0;
+    tail_done=false;alloc_fail=0;pins_ok=true;stored_output=0;ifm_busy=false;
     publish_entered=0;publish_exit_allowed=1;memset(&queued,0,sizeof queued);memset(&result,0,sizeof result);
     memset(&foreign_submitted,0,sizeof foreign_submitted);
     memset(codec_task,0,sizeof codec_task);memset(codec,0,sizeof codec);memset(codec_dest,0,sizeof codec_dest);
@@ -136,7 +137,7 @@ static void reset(){
     poke(codec,0x430,(uintptr_t)codec);
     codec_setups=codec_errors=codec_direct_jumps=codec_destroys=0;codec_bad_dest=false;
 }
-static uintptr_t borrow(uintptr_t){++delegate_borrow;++refs;static RGB stock;return (uintptr_t)&stock;}
+static uintptr_t borrow(uintptr_t){++delegate_borrow;if(ifm_busy)return 0;++refs;static RGB stock;return (uintptr_t)&stock;}
 static uintptr_t release_ifm(uintptr_t){assert(refs);--refs;return 0;}
 static uintptr_t retain_node(uintptr_t p){assert(p==(uintptr_t)node);++node_refs;return 0;}
 static uintptr_t release_node(uintptr_t p){assert(p==(uintptr_t)node&&node_refs>1);--node_refs;return 0;}
@@ -229,7 +230,7 @@ static void transform_ctor(void *p,void *matrix,uintptr_t settings){
 static void transform_roi(void *transform,uintptr_t output,uintptr_t input){
     uintptr_t settings;memcpy(&settings,(char*)transform+0x120,8);
     float dims[3],scale;memcpy(dims,(void*)(settings+4),12);memcpy(&scale,(void*)settings,4);
-    assert(dims[2]==0.0f&&(scale==1.0f||scale==.15625f)); /* Identity RAW ROI; scale belongs to the graph. */
+    assert(dims[2]==0.0f&&(scale==1.0f||scale==.15625f||scale==.125f)); /* Identity RAW ROI; scale belongs to the graph. */
     int32_t public_rect[4];memcpy(public_rect,(void*)input,16);
     const double ly=public_rect[0]+.5,lx=public_rect[1]+.5;
     const double uy=ly+public_rect[3],ux=lx+public_rect[2];
@@ -385,10 +386,11 @@ static int pixels(uintptr_t,uintptr_t,uintptr_t rgba,uintptr_t gray,uintptr_t se
     if(foreign_consumer)return 7;
     assert(consumer_source_ready&&raw_refs>=3&&mono_refs>=3);
     if(iq4_jpeg8k_mode_80()==2){
-        assert(get<float>(queued,0x20)==.15625f);
+        assert(get<float>(queued,0x20)==(iq4_jpeg8k_mode_80()==0?.125f:.15625f));
         assert(get<uint32_t>(queued,0x10)==0&&get<uint32_t>(queued,0x14)==0);
         assert(get<uint32_t>(queued,0x18)==source_w&&get<uint32_t>(queued,0x1c)==source_h);
-        assert(get<uint32_t>(queued,0x68)==5&&get<uint32_t>(queued,0x6c)==4);
+        const bool cached4=iq4_jpeg8k_mode_80()==0;
+        assert(get<uint32_t>(queued,0x68)==(cached4?4u:5u)&&get<uint32_t>(queued,0x6c)==(cached4?3u:4u));
     }
     if(render_fail||*(uint8_t*)abort)return 0;
     measure_native_ports();
@@ -546,7 +548,7 @@ static void load(uintptr_t,int32_t index,uintptr_t rgb,uint32_t cap,uintptr_t gr
     set(r,0x40,!wrong_raw&&has_cache?(uintptr_t)raw:0);
     set(r,0x48,rgb);set(r,0x50,gray);set(r,0x58,(uintptr_t)node);set(r,0x60,queue+0x789);
     set(r,0x68,8u);set(r,0x6c,6u);if(wrong_rectangle)set(r,0x10,1u);
-    float a=.5f,b=.01f,c=.49f;assert(*iq4_jpeg8k_scale_80(&a,&b,&c)==(iq4_jpeg8k_mode_80()==2?.15625f:1.0f));
+    float a=.5f,b=.01f,c=.49f;assert(*iq4_jpeg8k_scale_80(&a,&b,&c)==(iq4_jpeg8k_mode_80()==2?.15625f:.125f));
     const Request original=r;
     iq4_jpeg8k_submit_80(queue+8,(uintptr_t)&r);
     assert(!memcmp(&r,&original,sizeof r));
@@ -583,8 +585,8 @@ static int codec_invoke(int overflow,uintptr_t output,uint64_t capacity=10485760
 static uint32_t run_small(){assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==0);
     stored_output=iq4_jpeg8k_borrow_80(ifm);assert(stored_output);
     iq4_jpeg8k_dispatch_80(ifm+0xb58,42);release_ifm(ifm);return iq4_jpeg8k_end_80(0);}
-static void check_small_pixels(unsigned degrees){
-    RGB *o=(RGB*)stored_output;const uint32_t ow=5,oh=4;
+static void check_small_pixels(unsigned degrees,uint32_t ow=5,uint32_t oh=4){
+    RGB *o=(RGB*)stored_output;
     assert(native_rgb_copies==1&&native_gray_copies==1&&render_calls==1&&publishes==1);
     allocation_guards();
     assert(o->width==((degrees==90||degrees==270)?oh:ow));
@@ -883,6 +885,39 @@ int main(){
     assert(codec_invoke(0,(uintptr_t)raw_package)==77&&codec_dest[3]==0x9a26e8); /* DE output differs. */
     release_ifm(ifm);assert(iq4_jpeg8k_end_80(0)==0);
     reset();assert(codec_invoke(0,(uintptr_t)(codec_task+0x1f8))==77&&codec_dest[3]==0x9a26e8); /* 4K. */
+    /* The independent network producer has no card task or source path.
+     * Exercise the actual shared RAW/consumer/packing path at both sizes,
+     * including the private encoder's bounded destination identity. */
+    for(uint32_t mode:{0u,2u})for(unsigned degrees:{0u,90u,180u,270u}){
+        reset();source_mode=Source::CACHE_ONLY;poke(node,0x70,(int32_t)degrees);
+        assert(iq4_jpeg_cached_begin_80(ifm,42,(uintptr_t)node,mode,(uintptr_t)codec,
+            (uintptr_t)raw_package,104857600)==0);
+        stored_output=iq4_jpeg8k_borrow_80(ifm);assert(stored_output);
+        iq4_jpeg8k_dispatch_80(ifm+0xb58,42);
+        check_small_pixels(degrees,mode?5:4,mode?4:3);
+        assert(codec_invoke(0,(uintptr_t)raw_package)==77&&codec_dest[3]!=0x9a26e8);
+        assert(consumer_caches==1&&!consumer_files);
+        assert(iq4_jpeg8k_timing_80(&timings)&&timings.mode==mode&&timings.decode_calls==1&&timings.process_calls==1);
+        release_ifm(ifm);assert(iq4_jpeg8k_end_80(0)==0);
+    }
+    reset();source_mode=Source::CACHE_ONLY;
+    assert(iq4_jpeg_cached_begin_80(ifm,42,(uintptr_t)node,0,(uintptr_t)codec,(uintptr_t)raw_package,104857600)==0);
+    ifm_busy=true;assert(!iq4_jpeg8k_borrow_80(ifm)&&!refs&&!delegate_load);
+    assert(iq4_jpeg8k_end_80(10)==10&&allocs==frees&&raw_refs==1&&node_refs==1);
+    reset();source_mode=Source::CACHE_ONLY;
+    assert(iq4_jpeg_cached_begin_80(ifm,42,(uintptr_t)node,0,(uintptr_t)codec,(uintptr_t)raw_package,104857600)==0);
+    stored_output=iq4_jpeg8k_borrow_80(ifm);iq4_jpeg8k_dispatch_80(ifm+0xb58,42);
+    assert(!codec_invoke(1,(uintptr_t)raw_package)&&codec_errors==1&&codec_destroys==1);
+    release_ifm(ifm);assert(iq4_jpeg8k_end_80(0)==10);
+    reset();source_mode=Source::CACHE_ONLY;timeout_mode=true;
+    assert(iq4_jpeg_cached_begin_80(ifm,42,(uintptr_t)node,0,(uintptr_t)codec,(uintptr_t)raw_package,104857600)==0);
+    stored_output=iq4_jpeg8k_borrow_80(ifm);iq4_jpeg8k_dispatch_80(ifm+0xb58,42);
+    release_ifm(ifm);assert(iq4_jpeg8k_end_80(0)==11&&raw_refs==2&&node_refs==2&&!refs);
+    /* Caller codec/JPEG may be destroyed after return; late native consumer
+     * accesses only separately retained source/tile/gray resources. */
+    memset(codec,0xcc,sizeof codec);consume_now();
+    assert(raw_refs==1&&mono_refs==1&&node_refs==1&&allocs==frees&&!publishes);
+    reset();assert(run_small()==0); // next card job after network timeout remains usable
     for(Native4Case variant:{Native4Case::OK,Native4Case::PADDING,Native4Case::WRONG_NODE,
         Native4Case::WRONG_RGB,Native4Case::WRONG_MONO,Native4Case::WRONG_PHOTO,Native4Case::NO_SOURCE,
         Native4Case::NO_ABORT,Native4Case::AUX_REQUEST,Native4Case::WRONG_QUEUE,Native4Case::WRONG_INDEX,

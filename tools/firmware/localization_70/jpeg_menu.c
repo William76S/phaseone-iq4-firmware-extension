@@ -9,11 +9,12 @@
 #include "../jpeg_8k_80/render.h"
 #include <string.h>
 extern uint32_t iq4_extensions_installation_stage_02(void);
+extern uint32_t iq4_tether_status_97(void);
 enum { SIZE_CHOICES=2 };
 enum { TIMING_TOTAL,TIMING_RENDER,TIMING_DECODE,TIMING_CACHE,TIMING_PROCESS,
        TIMING_PACK,TIMING_ASSEMBLE,TIMING_ENCODE,TIMING_WRITE,TIMING_TILES,TIMING_SCOPE,
        TIMING_SIZE,TIMING_STATUS,TIMING_ITEMS };
-static void *size_menu,*size_items[SIZE_CHOICES],*quality_item,*status_item,*saved_original;
+static void *size_menu,*size_items[SIZE_CHOICES],*quality_item,*status_item,*tether_item,*saved_original;
 static void *timing_menu,*timing_items[TIMING_ITEMS];
 static uintptr_t saved_parent,queue,manager,menu_table[24],item_table[22];
 static unsigned building,held;
@@ -97,6 +98,7 @@ static char *item_name(void *p,char *b,int32_t n) {
     if(timing<TIMING_ITEMS)return text(b,n,timing_labels[timing]);
     if(p&&p==quality_item)return text(b,n,"JPEG Quality");
     if(p&&p==status_item)return text(b,n,"JPEG Status");
+    if(p&&p==tether_item)return text(b,n,"Tether Transfer");
     unsigned i=index_of(p);return text(b,n,i<SIZE_CHOICES?labels[i]:"");
 }
 static const char *source_failure(uint32_t detail) {
@@ -113,6 +115,12 @@ static const char *source_failure(uint32_t detail) {
     }
 }
 static char *item_value(void *p,char *b,int32_t n) {
+    if(p&&p==tether_item){
+        static const char *const state[]={"No transfer yet","Rendering JPEG","Sending IIQ",
+            "Sending JPEG","Host received","Transfer failed","Waiting for renderer"};
+        const uint32_t value=iq4_tether_status_97();
+        return text(b,n,value<sizeof state/sizeof *state?state[value]:"Transfer failed");
+    }
     const unsigned timing=timing_index(p);
     if(timing<TIMING_ITEMS){
         if(timing==TIMING_SCOPE)return text(b,n,"Decode + cache + processing + packing");
@@ -194,9 +202,11 @@ void *iq4_stock_jpeg_size_child_02(void *root,void *original,uintptr_t pc) {
     for(unsigned i=0;i<SIZE_CHOICES;++i)if(!construct(size_items+i,0x38,0x4e9d30,item_table))goto fail;
     if(!construct(&quality_item,0x38,0x4e9d30,item_table))goto fail;
     if(!construct(&status_item,0x38,0x4e9d30,item_table))goto fail;
+    if(!construct(&tether_item,0x38,0x4e9d30,item_table))goto fail;
     for(unsigned i=0;i<SIZE_CHOICES;++i)if(!iq4_f4_menu_append_03(size_menu,size_items[i]))goto fail;
     if(!iq4_f4_menu_append_03(size_menu,quality_item))goto fail;
     if(!iq4_f4_menu_append_03(size_menu,status_item))goto fail;
+    if(!iq4_f4_menu_append_03(size_menu,tether_item))goto fail;
     /* A real native SubMenu supplies navigation/Back. Every child is a
      * read-only value; none invokes capture or changes persistent settings. */
     if(!construct(&timing_menu,0x118,0x4e5744,menu_table))goto fail;

@@ -4,7 +4,7 @@
 
 从 [docs/AGENT_START_HERE.md](docs/AGENT_START_HERE.md) 的最短阅读顺序开始：产品与要求、当前状态/限制、构建、交接和计划修改的模块。不需要先遍历所有旧目录。用户当前明确要求优先于旧研究记录。当前产品范围是 README 中列出的功能；早期四功能计划和撤回的实验不是待自动部署的需求。
 
-用 `python3 tools/repro/navigate.py --list` / `--feature ID --json` 查当前 recipes、hooks、测试和能力边界。`modules.json` 只记录阅读入口，不代替构建清单。主机 LUT 原型未进入固件；IIQ+JPEG 卡保存未接通 Capture One 的双文件联机传输。
+用 `python3 tools/repro/navigate.py --list` / `--feature ID --json` 查当前 recipes、hooks、测试和能力边界。`modules.json` 只记录阅读入口，不代替构建清单。主机 LUT 原型未进入固件。7.0.28 已接入普通新拍 4K／24MP JPEG 的原厂 IQP 联机测试路径，含无卡和 IIQ+JPEG；真实 Capture One 文件保存尚未验收，协议 ACK 只表示传输队列接收。独立 DE 合成图联机发送与历史卡 JPG 的相机 USB 枚举未接入。
 
 新接口按 [ADDING_A_FEATURE.md](docs/ADDING_A_FEATURE.md) 的实际范例接线，涉及图像、卡或 worker 时读 [RESOURCE_LIFECYCLES.md](docs/RESOURCE_LIFECYCLES.md)。提交前应能说明用户行为、实际生效对象、原厂证据、资源取得/释放、失败恢复和验证层级。
 
@@ -15,7 +15,8 @@
 - 使用 Python 3.12+ 和当前源码构建入口；完整构建必须能说明每个对象的来源。不得用历史 `.o` 或预编译应用掩盖缺失的源码步骤。macOS arm64 的独立源码构建的复现不代表 Linux 或设备已验收。
 - 原厂输入保持不变。补丁绑定 SHA-256 和变更前指令，原字节不符即停止该补丁。
 - 保留原厂 RAW 位深、黑参考、校准、像素校正、压缩和热保护。显示功能只影响显示；录像读取未经菜单和遮罩合成的源帧。
-- JPEG Only 必须等所有必需 JPEG 成功关闭并发布后，才能删除准确属于本次普通拍摄的临时 RAW。黑参考、校准、未知文件身份及失败保存不得进入删除路径。
+- 联机与卡保存必须复用同一拍摄入队时的格式／尺寸快照。不能把卡发布收据当作主机接收，也不能把 IQP ACK 当作 Capture One 文件保存；无卡失败不能靠重启保全仅在 RAM 的照片。
+- 卡上的 JPEG Only 必须等所有必需 JPEG 成功关闭并发布后，才能删除准确属于本次普通拍摄的临时 RAW。黑参考、校准、未知文件身份及失败保存不得进入删除路径。
 - 叠加双重曝光与原厂 Dual EXP 是不同功能；审查互斥、拍摄分类、快门事件和缓冲所有权。
 - 不猜测隐藏能力。地址、符号、接口、帧尺寸和编码器结论应附可定位证据。HDMI 刷新率、容器帧率或重复帧不能证明真实新帧速率。
 - 新增界面采用原厂控件和语言机制，不把调试编号、主机路径或无效选项暴露给相机用户。

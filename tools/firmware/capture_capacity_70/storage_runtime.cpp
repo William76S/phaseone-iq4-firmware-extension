@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #include "../perspective_90/capture.h"
 #include "../perspective_90/resample.h"
+#include "../jpeg_metadata_97/metadata.h"
 struct Binding {uintptr_t task,group[2],fs[2],power[2],ifm;uint32_t native_out,source,extra_out,sd_source;uintptr_t viewmodel;};
 static Binding binding;
 static uint32_t bound,destination=10,active,job_destination=10,held,catalog_epoch;
@@ -792,6 +793,12 @@ extern "C" int iq4_stock_jpeg_encode_write_01(uintptr_t task,const char*base,con
   if(count>=4&&count<=104857600&&rd(pixels,marker,2)&&marker[0]==0xff&&marker[1]==0xd8&&
      rd(pixels+(uint32_t)count-2,marker,2)&&marker[0]==0xff&&marker[1]==0xd9)
    derived_prepare74(encoder,fn,rgb,w,h);
+  // Ordinary 4K/24MP only. The receipt freezes this photograph's native
+  // timestamp before queueing; missing metadata never drops valid JPEG bytes.
+  // Keep the derived/composite JPEG's existing APP1/thumbnail contract intact.
+  uint32_t capture_seconds=0;
+  if(count>0&&raw_ticket.serial&&iq4_new_raw_capture_seconds_97(raw_ticket.serial,job_node,job_index,&capture_seconds))
+   count=(int)iq4_jpeg_metadata_add_97((uint8_t*)pixels,(uint32_t)count,104857600u,capture_seconds,w,h);
   const int result=count>0?publish_buffer(task,base,(uint32_t)count):0;
   if(corrected.enabled)iq4_pc_photo_report_91(result?corrected.success_status:PC91_SAVE_FAILED);
   return result;

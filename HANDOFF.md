@@ -4,6 +4,18 @@
 
 ## 当前候选
 
+**7.0.28 · 2026-10-13 · 普通JPEG联机测试版。** 两次完整构建180对象／116 hooks逐对象及User/FWP相同，41组正式主机、61项工具检查通过。生产身份以[release.json](tools/repro/release.json)为准；没有连接相机或实机验收。先读[本版说明](docs/RELEASE_7.0.28.md)、[模块](tools/firmware/tether_jpeg_97/README.md)和[验证](docs/verification_7.0.28/README.md)。用`navigate.py --feature jpeg`或`--feature output-policy`定位，不另起一套卡文件路径。
+
+普通拍摄入队时，在既有`jpeg_only_retire_75/receipt.cpp`冻结同一份格式／尺寸策略供卡和联机使用，同时复制准确node、RAW、metadata、capture number、拍摄日期及透视设置。IQP store worker持有node期间，`tether_jpeg_97/render.cpp`通过原厂IFM独占锁和缓存RAW私有请求渲染4K／24MP，独立codec及有界JPEG内存；不借用卡task的encoder，不要求卡路径。卡渲染和联机渲染在同一IFM串行，已增加争用时保留卡待办的回归。
+
+`router.cpp`把IIQ Only交原厂serializer；JPEG Only不发RAW，Both先准备JPEG再依次发送IIQ/JPEG。仅准确普通收据进入新路径，Black Ref与其他原厂类型保持。设置不可用时暂停该普通照片的IQP传输，不能退回RAW。保留每目标已确认阶段，重试不重复发送已确认IIQ；失败不伪造storage success或授权删除唯一RAW。`transport.cpp`短写／异常时保留有界自有块并停止后续发送，调用方JPEG内存与native借用解耦。
+
+`jpeg_metadata_97`对普通新拍卡存及联机JPG补Exif日期、方向与真实尺寸，时间来自本张metadata，不能用导出时钟或猜时区。已有Exif不覆盖，源entropy不改；DE合成已有缩略图契约保持。Storage Setup→JPEG Size→Tether Transfer是只读状态，ACK只到原厂传输队列，不证明Capture One保存文件。桌面读卡器UI已检查19张真实JPEG都能显示，旧样本缺拍摄日期；这与相机USB枚举历史JPG、IQP新拍传输是不同入口。
+
+下一步只在唯一设备执行者进行真实测试：先有卡4K JPEG Only、Both、IIQ Only，再24MP、无卡、断线／拒收、连续拍摄和关机；分别记录协议ACK、电脑实际文件、可解码图像。未传出的无卡照片可能只有RAM，不能重启当作保照片的恢复。独立DE合成图联机发送与历史单独JPG相机USB枚举未接入。不要把本版主机结果写成相机验收。
+
+## 保留的待命模式与历史结果
+
 **7.0.27 · 外部机械快门持续待命测试版。** 已接入生产并完成176对象/114 hooks的两次完整构建。入口为主菜单→相机→待命模式，Original／原版、Always On／总是待命，每次开机默认原版。用户使用官方10-pin→PC同步线，已确认原厂ES关闭、先点虚拟快门后释放机械快门可保存；当前新增持续待命尚未实机。
 
 先读[模块实现](tools/firmware/low_latency_preparation_96/README.md)、[本版](docs/RELEASE_7.0.27.md)和[验证](docs/verification_7.0.27/README.md)，用 `navigate.py --feature mechanical-standby` 定位接线。不能恢复为报告阶段或重做IQ3字段调查。已实现的关键点：接口线程保留全部原厂事件；原厂普通计划[1,9]、非XF、ES/LV/FA/Dual EXP关闭；100ms切片等待同一个真实快照；原厂取消清理；正向RAW入队+Done+空闲后重准备。CM整个事件回调参与退出计数，普通关机在回调活动时延期，原厂manager线程继续服务并重试；热保护立即沿原厂执行。收据位于现有jpeg_only_retire_75/receipt.cpp，后端存数字身份，不保留已转交的ImageNode。
@@ -128,7 +140,7 @@ JPEG耗时现在13行，新增RGB/mono打包，最近普通4K或24MP结果冻结
 
 按[发布流程](docs/RELEASE_WORKFLOW.md)做完整开发构建→冻结→默认复建→证据归集，不使用旧对象掩盖源缺失，不覆盖历史验收。原厂SHA、原字节、ABI、校准、RAW与Black Ref要求继续生效。正式主机清单是 tests/current_host_cases.json，目录内额外测试不自动算执行。
 
-本包只替换IQ4 User；XF界面/所有实体快门、Capture One JPEG双文件链、LUT、硬件视频编码、1080p60、视频回放未完成。录像764p/480p H.264 MP4保留。实际JPEG与DE回放/卡失败/关机组合待本版验收；XQD慢Ready原因未知。
+本包只替换IQ4 User；XF界面/所有实体快门、独立DE合成图联机发送、历史单独JPG的相机USB枚举、LUT、硬件视频编码、1080p60、视频回放未完成。普通JPEG联机双文件及无卡路径已进入7.0.28测试固件，真实Capture One收片仍待验收。录像764p/480p H.264 MP4保留。实际JPEG与DE回放/卡失败/关机组合待本版验收；XQD慢Ready原因未知。
 
 相机连接/控制/部署只由唯一执行者串行。对应原件和恢复不明的写入暂停，继续离线工作；正常启动回装不是User不启动时独立恢复证明。无校准/密钥/安全记录授权。Lock Basic原因未查实，用户冷启动保存设置已恢复，不归责用户、不宣称调试绝对无因果，不重新做PIN试验。
 

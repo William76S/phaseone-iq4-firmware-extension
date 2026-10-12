@@ -14,8 +14,18 @@ static unsigned enqueues=0,events=0,removes=0,groups=0,backupEnqueues=0;static i
 static unsigned de_submits=0,de_invalidations=0,de_at_enqueue=0;static uint32_t de_number=0;static bool queueThrows=false;
 static unsigned queueResult=1,standbyReceipts=0;static uint32_t standbyNumber=0;
 static bool queueReturned=false,queueRecycles=false,standbyThrows=false;
-static unsigned de_policies=0,de_expected=0,policyCalls=0,policyAtEnqueue=0;
+static unsigned de_policies=0,de_expected=0,policyCalls=0,policyAtEnqueue=0,tether_admits=0,tether_blocked=0;
 static int policyReturn=1;static bool policyCallbackThrows=false;
+extern "C" void iq4_tether_admit_97(uintptr_t n,uintptr_t r,uintptr_t m,
+ uintptr_t data,uint32_t number,const Iq4NewRawPolicy55*p,const Iq4PcCapture91*pc,
+ uint32_t seconds){
+ assert(n==uintptr_t(node.data())&&r==uintptr_t(raw.data())&&m==uintptr_t(meta.data())&&data==uintptr_t(payload.data()));
+ uint32_t actual=0;std::memcpy(&actual,payload.data()+0xb8,4);assert(number==actual);
+ assert(pc);if(p)assert(p->format<=2&&(p->size==0||p->size==2));else ++tether_blocked;
+ if(seconds){std::memcpy(&actual,payload.data()+0xd8,4);assert(seconds==actual);}
+ ++tether_admits;
+}
+extern "C" void iq4_tether_invalidate_97(uintptr_t n){assert(n==uintptr_t(node.data()));}
 extern "C" void iq4_de_capture_submit_native_74(uintptr_t n,uint32_t number){assert(n==uintptr_t(node.data()));de_submits++;de_number=number;}
 extern "C" void iq4_de_capture_invalidated_native_74(uintptr_t n){assert(n==uintptr_t(node.data()));de_invalidations++;}
 extern "C" void iq4_de_capture_policy_native_74(uintptr_t n,uint32_t number,unsigned expected){
@@ -32,7 +42,7 @@ static Iq4NewRawPolicy55 requested{1,0,4,0,0,1};static std::string rootDir,curre
 static int removed(void*,uintptr_t p,uint32_t i,uint32_t mask){assert(p==uintptr_t(node.data())&&i==3);nativeflags&=~mask;removes++;return 1;}
 static int policy(void*,Iq4NewRawPolicy55*p){++policyCalls;if(policyThrows)throw 1;*p=requested;return policyReturn;}
 static int backupQuiet(void*,uintptr_t ifm,uintptr_t p,uint32_t i){return ifm==0xabc000&&p==uintptr_t(node.data())&&i==3&&nativeflags==2&&!backupBusy;}
-static int memory(void*,uintptr_t p,void*out,size_t n){for(const auto&q:Pc91CapturePins)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:NewRawPins55)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(auto*v:{&cm,&pool,&node,&meta,&payload,&production,&raw,&xqd,&sd,&fsx,&fss})if(p>=uintptr_t(v->data())&&p+n<=uintptr_t(v->data())+v->size()){std::memcpy(out,(void*)p,n);return 1;}if(p>=uintptr_t(fakeFile)&&p+n<=uintptr_t(fakeFile)+sizeof fakeFile){std::memcpy(out,(void*)p,n);return 1;}return 0;}
+static int memory(void*,uintptr_t p,void*out,size_t n){for(const auto&q:Iq4JpegCapturePins97)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:Pc91CapturePins)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:NewRawPins55)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(auto*v:{&cm,&pool,&node,&meta,&payload,&production,&raw,&xqd,&sd,&fsx,&fss})if(p>=uintptr_t(v->data())&&p+n<=uintptr_t(v->data())+v->size()){std::memcpy(out,(void*)p,n);return 1;}if(p>=uintptr_t(fakeFile)&&p+n<=uintptr_t(fakeFile)+sizeof fakeFile){std::memcpy(out,(void*)p,n);return 1;}return 0;}
 template<class T>static void put(std::vector<unsigned char>&v,size_t off,T n){std::memcpy(v.data()+off,&n,sizeof n);}
 extern "C" long iq4_new_raw_syscall_55(long n,...){va_list ap;va_start(ap,n);long a[6]{};if(n==SYS_gettid){va_end(ap);return long(pthread_self());}for(auto&i:a)i=va_arg(ap,long);va_end(ap);
  switch(n){case SYS_close:return close(int(a[0]));case SYS_fcntl:return fcntl(int(a[0]),int(a[1]),a[2]);case SYS_fstat:return fstat(int(a[0]),(struct stat*)a[1]);case SYS_openat:return openat(int(a[0]),(const char*)a[1],int(a[2]),int(a[3]));case SYS_newfstatat:return fstatat(int(a[0]),(const char*)a[1],(struct stat*)a[2],int(a[3]));case SYS_unlinkat:return unlinkat(int(a[0]),(const char*)a[1],int(a[2]));case SYS_fsync:return fsync(int(a[0]));case SYS_renameat2:{if(denyRename){errno=ENOSYS;return -1;}if(raceRename){raceRename=0;unlinkat(int(a[0]),(const char*)a[1],0);int f=openat(int(a[0]),(const char*)a[1],O_WRONLY|O_CREAT|O_EXCL,0600);assert(f>=0&&write(f,"foreign",7)==7&&!close(f));}
@@ -126,7 +136,38 @@ static void standby_receipt_tests(){
   assert(enqueues==before+1&&queueReturned&&!standbyReceipts&&!de_submits&&de_invalidations==1&&!iq4_new_raw_active_55());cleanup();
  }
 }
-int main(){standby_receipt_tests();perspective_tests();
+static void capture_date_tests(){
+ for(unsigned format:{1u,2u})for(unsigned bad:{0u,1u,2u}){
+  init();requested.format=format;const uint32_t stamp=951827696;
+  put(cm,0x2350,stamp);put(payload,0xd8,bad==1?stamp+1:bad==2?0u:stamp);
+  capture(2);assert(store(2));auto t=acquire(2);uint32_t got=0;
+  put(cm,0x2350,stamp+3600); // Later camera time cannot change this receipt.
+  assert(iq4_new_raw_capture_seconds_97(t.serial,uintptr_t(node.data()),3,&got)==!bad);
+  if(!bad){assert(got==stamp);assert(iq4_new_raw_retry_55(t));t=acquire(2);
+   assert(iq4_new_raw_capture_seconds_97(t.serial,uintptr_t(node.data()),3,&got)&&got==stamp);}
+  assert(!iq4_new_raw_capture_seconds_97(t.serial,uintptr_t(node.data()),4,&got));
+  assert(!iq4_new_raw_capture_seconds_97(t.serial+1,uintptr_t(node.data()),3,&got));
+  put(payload,0xb8,uint32_t(9));assert(!iq4_new_raw_capture_seconds_97(t.serial,uintptr_t(node.data()),3,&got));
+  assert(iq4_new_raw_end_55(t,0)==IQ4_NEW_RAW_KEPT55&&!access(currentPath.c_str(),F_OK));cleanup();
+ }
+}
+int main(){capture_date_tests();standby_receipt_tests();perspective_tests();
+ // The card retirement mutex may be held by its worker when an ordinary
+ // capture is queued. It must not suppress the independent tether policy.
+ for(unsigned fmt:{1u,2u}){
+  init();requested.format=fmt;const unsigned sent=tether_admits,before=enqueues;
+  assert(enter());capture(2);leave();
+  assert(tether_admits==sent+1&&enqueues==before+1&&policyCalls==1);
+  assert(!iq4_new_raw_active_55()&&!de_submits);cleanup();
+ }
+
+ // Positively ordinary photographs with unavailable/throwing policy remain
+ // classified and blocked, rather than accidentally transmitting native RAW.
+ for(unsigned failed=0;failed<3;++failed){
+  init();if(failed==0)policyReturn=0;else if(failed==1)policyThrows=1;else requested.size=3;
+  const unsigned blocked=tether_blocked;capture(2);
+  assert(tether_blocked==blocked+1&&!iq4_new_raw_active_55());cleanup();
+ }
  // Additive policy notification: exact original policy call once, after submit,
  // before original enqueue; no new acquisition, format change or deletion.
  for(unsigned fmt=0;fmt<3;++fmt){init();requested.format=fmt;requested.size=0;unsigned before=enqueues;capture(2);

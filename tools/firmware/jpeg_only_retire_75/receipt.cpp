@@ -4,6 +4,7 @@
 /* Additive observation only. Keep the frozen core header and old receipt
  * branches unchanged; policy is reported before the original queue call. */
 extern "C" void iq4_de_capture_policy_native_74(uintptr_t,uint32_t,unsigned);
+extern "C" void iq4_standby_raw_queued_96(uintptr_t,uint32_t);
 #include "../perspective_90/capture.h"
 #include "../perspective_90/capture_pins.h"
 #include <cstring>
@@ -24,7 +25,9 @@ extern "C" void iq4_de_capture_policy_native_74(uintptr_t,uint32_t,unsigned);
 extern "C" long iq4_new_raw_syscall_55(long,...);
 extern "C" int *iq4_new_raw_errno_55();
 extern "C" int iq4_new_raw_original_open_55(const char*,int,unsigned);
-extern "C" void iq4_new_raw_original_enqueue_55(void*,void*);
+/* Native 8c58e8 preserves the boolean returned by locked push 8c709c.
+ * The original caller ignores it; observing it does not alter RAW ownership. */
+extern "C" unsigned iq4_new_raw_original_enqueue_55(void*,void*);
 extern "C" void iq4_new_raw_original_node_event_55(void*);
 extern "C" void iq4_new_raw_original_backup_enqueue_55(void*,uint32_t);
 extern "C" void iq4_new_raw_backup_enqueue_55(void*,uint32_t);
@@ -167,9 +170,13 @@ extern "C" void iq4_new_raw_enqueue_55(void*pool,void*node,void*cm){uint64_t cre
  try{if(de_admitted)iq4_de_capture_submit_native_74(uintptr_t(node),de_number);
      else iq4_de_capture_invalidated_native_74(uintptr_t(node));}catch(...){}
  try{if(de_admitted)iq4_de_capture_policy_native_74(uintptr_t(node),de_number,de_jpeg_expected);}catch(...){}
- try{iq4_new_raw_original_enqueue_55(pool,node);}catch(...){
+ unsigned queued=0;
+ try{queued=iq4_new_raw_original_enqueue_55(pool,node);}catch(...){
   try{iq4_de_capture_invalidated_native_74(uintptr_t(node));}catch(...){}
   if(created&&enter()){if(auto*e=bySerial(created))releaseEntry(*e);leave();}else if(created)__atomic_add_fetch(&epoch,1,__ATOMIC_RELEASE);throw;}
+ /* A successful native handoff, not file/JPEG completion. The consumer may
+  * already have recycled the node: use only identity frozen before enqueue. */
+ try{if(de_admitted&&queued==1)iq4_standby_raw_queued_96(uintptr_t(cm),de_number);}catch(...){}
 }
 extern "C" void iq4_new_raw_node_event_55(void*node){
  try{iq4_de_capture_invalidated_native_74(uintptr_t(node));}catch(...){}

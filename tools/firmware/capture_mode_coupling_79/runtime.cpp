@@ -12,6 +12,7 @@ void operator delete(void *) noexcept;
 
 extern "C" int iq4_capacity_storage_binding_70(uintptr_t *,uintptr_t *,uintptr_t *);
 extern "C" int iq4_stock_storage_capture_format_55(uint32_t *);
+extern "C" void iq4_standby_cm_event_96(void *,void *,uintptr_t);
 namespace {
 constexpr uintptr_t manager_vt=0xb8f358,frame_vt=0xba1d98,dual_vt=0xba2608;
 static uintptr_t ui_manager;
@@ -371,6 +372,6 @@ extern "C" void iq4_capture_manager_event_79(void *manager,void *event,uintptr_t
 #ifdef IQ4_MODE_COUPLING_HOST79
     iq4_mode_test_capture_event_79(manager,event,original);
 #else
-    ((void(*)(void*,void*))original)(manager,event);
+    iq4_standby_cm_event_96(manager,event,original);
 #endif
 }

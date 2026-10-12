@@ -1,0 +1,158 @@
+/* Host shutdown protocol fixture: no firmware/device address is executed.
+ * Native manager waits and accepted shutdown are explicit service doubles;
+ * the CM callback is a real second thread so ordering is exercised. */
+#define IQ4_STANDBY_HOST96
+#include "runtime.cpp"
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <condition_variable>
+#include <mutex>
+#include <stdexcept>
+#include <thread>
+#include <vector>
+
+namespace {
+struct Block {uintptr_t address;size_t size;};
+static std::vector<Block> blocks;
+static void *manager,*signal_dto,*signal_vtable;
+static constexpr uintptr_t setter_address=0x12340000;
+static constexpr uintptr_t other_callback=0x12340100;
+static uintptr_t failed_read,manager_event;
+static unsigned wait_timeout,wait_calls,power_calls,hardware_calls,ack_calls,other_calls;
+static unsigned last_request,last_ack;
+static bool check_ack_order,power_returned,throw_callback;
+static std::mutex callback_mutex;
+static std::condition_variable callback_condition;
+static bool callback_entered,callback_release;
+
+static void *allocate(size_t n){
+    void *p=calloc(1,n);assert(p);blocks.push_back({(uintptr_t)p,n});return p;
+}
+static void memory(void *p,size_t offset,uintptr_t value){memcpy((char*)p+offset,&value,8);}
+static void reset(){
+    for(const auto &b:blocks)free((void*)b.address);
+    blocks.clear();
+    mode=halt=dispatch_state=touched=transaction=power_request=power_deferred=signal_deferred=0;
+    epoch=1;requested_cm=body_cm=0;
+    failed_read=manager_event=0;
+    wait_timeout=wait_calls=power_calls=hardware_calls=ack_calls=other_calls=last_request=last_ack=0;
+    check_ack_order=power_returned=throw_callback=callback_entered=callback_release=false;
+    manager=allocate(0x3ad00);signal_dto=allocate(0x100);signal_vtable=allocate(0x100);
+    memory(manager,0,0xc07738);memory(manager,0x3ac28,(uintptr_t)signal_dto);
+    memory(signal_dto,0,(uintptr_t)signal_vtable);memory(signal_vtable,0x48,setter_address);
+}
+static std::thread active_callback(bool *threw=nullptr){
+    std::thread worker([threw]{
+        try{iq4_standby_cm_event_96((void*)0x20000000,(void*)0x20001000,0x79cb08);}
+        catch(const std::runtime_error&){assert(threw);*threw=true;}
+    });
+    std::unique_lock<std::mutex> lock(callback_mutex);
+    callback_condition.wait(lock,[]{return callback_entered;});
+    return worker;
+}
+static void finish_callback(std::thread &worker){
+    {std::lock_guard<std::mutex> lock(callback_mutex);callback_release=true;}
+    callback_condition.notify_all();worker.join();
+}
+static void accepted_defer(unsigned request){
+    assert(iq4_standby_power_request_96(request)==request);
+    assert(iq4_standby_power_gate_96()==0);
+    assert(get(&dispatch_state)==3&&get(&power_deferred)==1);
+}
+}
+
+extern "C" int standby96_host_pins(void){return 1;}
+extern "C" int iq4_native_self_read_01(void *,uintptr_t p,void *out,size_t n){
+    if(p==failed_read)return 0;
+    for(const auto &b:blocks)if(p>=b.address&&p+n>=p&&p+n<=b.address+b.size){
+        memcpy(out,(void*)p,n);return 1;
+    }
+    return 0;
+}
+extern "C" uintptr_t standby96_host_call(uintptr_t f,uintptr_t a,uintptr_t b,uintptr_t,uintptr_t,uintptr_t){
+    switch(f){
+    case 0x79cb08:{
+        std::unique_lock<std::mutex> lock(callback_mutex);
+        callback_entered=true;callback_condition.notify_all();
+        callback_condition.wait(lock,[]{return callback_release;});
+        if(throw_callback)throw std::runtime_error("native callback unwind");
+        return 0;
+    }
+    case 0x71384c:{
+        assert(a==(uintptr_t)manager);++wait_calls;wait_timeout=(unsigned)b;
+        const uintptr_t result=manager_event;manager_event=0;return result;
+    }
+    case 0x6b5028:
+        assert(a==(uintptr_t)manager);++power_calls;power_returned=false;
+        last_request=iq4_standby_power_request_96((unsigned)b);
+        /* Native unsaved/override checks precede the tested accepted gate.
+         * This fixture models a retry whose native checks accept shutdown. */
+        if(iq4_standby_power_gate_96())++hardware_calls;
+        power_returned=true;return 0;
+    case setter_address:
+        assert(a==(uintptr_t)signal_dto);
+        if(check_ack_order)assert(power_returned&&get(&dispatch_state)==2&&!get(&power_deferred));
+        ++ack_calls;last_ack=(unsigned)b;return 0;
+    case other_callback:++other_calls;return 0;
+    default:assert(!"unexpected native target");return 0;
+    }
+}
+
+int main(){
+    /* Never-enabled Original preserves native request/timeout/ack behavior,
+     * including accepted power while an ordinary callback is active. */
+    reset();auto original_worker=active_callback();
+    assert(get(&dispatch_state)==1);
+    assert(iq4_standby_power_request_96(3)==3&&iq4_standby_power_gate_96()==1);
+    assert(get(&dispatch_state)==1&&!get(&power_deferred)&&!get(&halt));
+    assert(!iq4_standby_manager_wait_96(manager,4321)&&wait_timeout==4321&&!power_calls);
+    iq4_standby_signal_ack_96(signal_dto,0,setter_address);assert(ack_calls==1&&last_ack==0);
+    finish_callback(original_worker);assert(get(&dispatch_state)==0);
+
+    /* A capture predating first enable remains visible to shutdown. Native
+     * events continue to dispatch while cleanup is outstanding. */
+    reset();auto active=active_callback();iq4_standby_set_mode_96(1);
+    accepted_defer(3);check_ack_order=true;
+    iq4_standby_signal_ack_96(signal_dto,0,setter_address);
+    assert(get(&signal_deferred)&&!ack_calls&&!hardware_calls);
+    manager_event=0x12345678;
+    assert(iq4_standby_manager_wait_96(manager,0)==(void*)0x12345678&&wait_timeout==100);
+    assert(!iq4_standby_manager_wait_96(manager,0)&&!power_calls&&!ack_calls);
+    /* The native progress dialog's request 2 must not change signal request 3. */
+    assert(iq4_standby_power_request_96(2)==3&&get(&power_request)==3);
+    assert(iq4_standby_power_request_96(0)==0&&get(&power_request)==3);
+    assert(iq4_standby_power_request_96(99)==99&&get(&power_request)==3);
+    finish_callback(active);assert(get(&dispatch_state)==2);
+    iq4_standby_cm_event_96((void*)0x20000000,nullptr,0x79cb08); // Closed: no re-entry.
+    iq4_standby_cm_event_96(nullptr,nullptr,other_callback);assert(other_calls==1);
+    assert(!iq4_standby_manager_wait_96(manager,0));
+    assert(power_calls==1&&hardware_calls==1&&last_request==3&&ack_calls==1);
+    assert(!get(&power_deferred)&&!get(&signal_deferred));
+    assert(!iq4_standby_manager_wait_96(manager,71)&&wait_timeout==71&&power_calls==1);
+
+    /* Failed checked reads cannot acknowledge signal exit or call NULL. Ack
+     * keeps a finite retry after the real shutdown itself has returned. */
+    reset();iq4_standby_set_mode_96(1);auto read_worker=active_callback();accepted_defer(3);
+    iq4_standby_signal_ack_96(signal_dto,0,setter_address);check_ack_order=true;
+    finish_callback(read_worker);failed_read=(uintptr_t)signal_vtable+0x48;
+    assert(!iq4_standby_manager_wait_96(manager,0));
+    assert(power_calls==1&&hardware_calls==1&&!get(&power_deferred)&&get(&signal_deferred)&&!ack_calls);
+    failed_read=0;assert(!iq4_standby_manager_wait_96(manager,0)&&wait_timeout==100);
+    assert(power_calls==1&&ack_calls==1&&!get(&signal_deferred));
+    put(&signal_deferred,1u);iq4_standby_signal_ack_96(signal_dto,0,setter_address);
+    assert(ack_calls==2&&!get(&signal_deferred));
+
+    /* Cleanup exceptions retain closure but release ACTIVE. Thermal stop
+     * never waits for that callback: native thermal continuation stays free. */
+    reset();iq4_standby_set_mode_96(1);throw_callback=true;bool threw=false;
+    auto exception_worker=active_callback(&threw);accepted_defer(1);
+    const unsigned calls=wait_calls;
+    iq4_standby_emergency_96();assert(get(&halt)&&!iq4_standby_mode_96()&&wait_calls==calls&&!power_calls);
+    finish_callback(exception_worker);assert(threw&&get(&dispatch_state)==2);
+    assert(!iq4_standby_manager_wait_96(manager,0)&&power_calls==1&&last_request==1);
+    iq4_standby_set_mode_96(1);assert(!iq4_standby_mode_96());
+
+    reset();
+    puts("standby shutdown startup race, nonblocking defer, request intent, signal ack/read failure, Original and thermal cases pass");
+}

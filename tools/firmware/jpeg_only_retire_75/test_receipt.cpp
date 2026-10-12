@@ -12,6 +12,8 @@ static unsigned pc_config=0;
 extern "C" unsigned iq4_pc_config_91(){return pc_config;}
 static unsigned enqueues=0,events=0,removes=0,groups=0,backupEnqueues=0;static int backupBusy=0,policyThrows=0,lockAfterCatalog=0;static uint32_t nativeflags=6,failAfterClose=0,closeFailure=0,leaseBusy=0,identityMismatch=0,raceRename=0,denyRename=0;
 static unsigned de_submits=0,de_invalidations=0,de_at_enqueue=0;static uint32_t de_number=0;static bool queueThrows=false;
+static unsigned queueResult=1,standbyReceipts=0;static uint32_t standbyNumber=0;
+static bool queueReturned=false,queueRecycles=false,standbyThrows=false;
 static unsigned de_policies=0,de_expected=0,policyCalls=0,policyAtEnqueue=0;
 static int policyReturn=1;static bool policyCallbackThrows=false;
 extern "C" void iq4_de_capture_submit_native_74(uintptr_t n,uint32_t number){assert(n==uintptr_t(node.data()));de_submits++;de_number=number;}
@@ -20,6 +22,11 @@ extern "C" void iq4_de_capture_policy_native_74(uintptr_t n,uint32_t number,unsi
  assert(n==uintptr_t(node.data())&&number==de_number&&de_submits==1&&expected<=1);
  assert(enter());leave(); /* The native receipt lock is already released. */
  ++de_policies;de_expected=expected;if(policyCallbackThrows)throw 75;
+}
+extern "C" void iq4_standby_raw_queued_96(uintptr_t owner,uint32_t number){
+ assert(owner==uintptr_t(cm.data())&&queueReturned&&queueResult==1);
+ assert(enter());leave(); /* Observer runs outside the receipt lock. */
+ ++standbyReceipts;standbyNumber=number;if(standbyThrows)throw 96;
 }
 static Iq4NewRawPolicy55 requested{1,0,4,0,0,1};static std::string rootDir,currentPath;static int nativeFd=-1;static void*currentFs=nullptr;static unsigned char fakeFile[24];static int catalog(void*,uintptr_t p,uint32_t i,const char*b,uint32_t flags,int after){if(after&&lockAfterCatalog){lockAfterCatalog=0;assert(enter());}return !identityMismatch&&p==uintptr_t(node.data())&&i==3&&!std::strcmp(b,"CAPTURE")&&(nativeflags&flags)==flags&&(!after||!leaseBusy);}
 static int removed(void*,uintptr_t p,uint32_t i,uint32_t mask){assert(p==uintptr_t(node.data())&&i==3);nativeflags&=~mask;removes++;return 1;}
@@ -37,7 +44,11 @@ extern "C" long iq4_new_raw_syscall_55(long n,...){va_list ap;va_start(ap,n);lon
  }default:assert(false);return -1;}}
 extern "C" int*iq4_new_raw_errno_55(){return &errno;}
 extern "C" int iq4_new_raw_original_open_55(const char*p,int flags,unsigned mode){return open(p,flags,mode);}
-extern "C" void iq4_new_raw_original_enqueue_55(void*,void*){enqueues++;de_at_enqueue=de_submits;policyAtEnqueue=de_policies;if(queueThrows)throw 74;}
+extern "C" unsigned iq4_new_raw_original_enqueue_55(void*,void*){
+ enqueues++;de_at_enqueue=de_submits;policyAtEnqueue=de_policies;if(queueThrows)throw 74;
+ if(queueRecycles){put(cm,0x2330,uint32_t(88));put(payload,0xb8,uint32_t(88));put(node,0x90,uintptr_t(0));}
+ queueReturned=true;return queueResult;
+}
 extern "C" void iq4_new_raw_original_node_event_55(void*){events++;}
 extern "C" void iq4_new_raw_original_refs_55(void*,void*,uint8_t){}
 extern "C" void iq4_new_raw_original_backup_enqueue_55(void*,uint32_t){backupEnqueues++;}
@@ -48,7 +59,7 @@ static bool create(const char*path,bool isXqd){nativeFd=iq4_new_raw_open_55(path
  if(isXqd){assert(!close(nativeFd));nativeFd=iq4_new_raw_open_55(path,O_RDWR|O_CLOEXEC,0);if(nativeFd<0)return false;assert(pwrite(nativeFd,"IIQfull",7,0)==7);std::memset(fakeFile,0,sizeof fakeFile);std::memcpy(fakeFile+8,&currentFs,8);std::memcpy(fakeFile+16,&nativeFd,4);fakeFile[20]=1;iq4_new_raw_xqd_dtor_55(fakeFile);nativeFd=-1;}else iq4_new_raw_sd_close_55(nullptr);return !failAfterClose;}
 extern "C" bool iq4_new_raw_original_xqd_store_55(void*,void*,const char*p){currentFs=fsx.data();return create(p,true);}
 extern "C" bool iq4_new_raw_original_sd_store_55(void*,void*,void*,void*,void*,void*,const char*p){currentFs=fss.data();return create(p,false);}
-static void init(){assert(!iq4_new_raw_active_55());pc_config=0;de_submits=de_invalidations=de_at_enqueue=0;de_policies=de_expected=policyCalls=policyAtEnqueue=0;policyReturn=1;policyCallbackThrows=false;queueThrows=false;for(auto*v:{&cm,&pool,&node,&meta,&payload,&production,&raw,&xqd,&sd,&fsx,&fss})std::fill(v->begin(),v->end(),0);requested={1,0,4,0,0,1};nativeflags=6;failAfterClose=closeFailure=leaseBusy=identityMismatch=raceRename=denyRename=backupBusy=policyThrows=lockAfterCatalog=0;
+static void init(){assert(!iq4_new_raw_active_55());pc_config=0;de_submits=de_invalidations=de_at_enqueue=0;de_policies=de_expected=policyCalls=policyAtEnqueue=0;policyReturn=1;policyCallbackThrows=false;queueThrows=false;queueResult=1;standbyReceipts=standbyNumber=0;queueReturned=queueRecycles=standbyThrows=false;for(auto*v:{&cm,&pool,&node,&meta,&payload,&production,&raw,&xqd,&sd,&fsx,&fss})std::fill(v->begin(),v->end(),0);requested={1,0,4,0,0,1};nativeflags=6;failAfterClose=closeFailure=leaseBusy=identityMismatch=raceRename=denyRename=backupBusy=policyThrows=lockAfterCatalog=0;
  put(pool,0,uint64_t(0xdb4980));put(cm,0x2090,uintptr_t(pool.data()));put(cm,0x2098,uintptr_t(node.data()));put(cm,0x80f8,uintptr_t(production.data()));put(cm,0x2330,uint32_t(0));put(node,0x88,uintptr_t(raw.data()));put(node,0x90,uintptr_t(meta.data()));put(node,0xd8,uint32_t(3));put(meta,0x40,uintptr_t(payload.data()));put(payload,0xb8,uint32_t(0));put(xqd,0,uint64_t(0xdbc280));put(xqd,0x2c0,uintptr_t(fsx.data()));put(sd,0,uint64_t(0xdbc6b8));put(sd,0x2c0,uintptr_t(fss.data()));put(fsx,0,uint64_t(0xd91450));put(fss,0,uint64_t(0xd91450));Iq4NewRawOps55 a{nullptr,memory,policy,catalog,removed,uintptr_t(fsx.data()),uintptr_t(fss.data()),backupQuiet};assert(iq4_new_raw_bind_55(&a));char t[]="/tmp/IQ4-owned55-XXXXXX";assert(mkdtemp(t));rootDir=t;assert(!mkdir((rootDir+"/xqd").c_str(),0700)&&!mkdir((rootDir+"/sd").c_str(),0700));}
 static void capture(uint32_t mask){nativeflags=mask;std::memcpy(node.data()+0x25,"CAPTURE",8);iq4_new_raw_enqueue_55(pool.data(),node.data(),cm.data());iq4_new_raw_refs_55(pool.data(),node.data(),uint8_t(mask));}
 static bool store(uint32_t card){currentPath=rootDir+(card==2?"/xqd/":"/sd/")+"CAPTURE.IIQ";if(card==2)return iq4_new_raw_xqd_store_55(xqd.data(),node.data(),currentPath.c_str());return iq4_new_raw_sd_store_55(sd.data(),node.data(),fss.data(),nullptr,nullptr,nullptr,currentPath.c_str(),uintptr_t(iq4_new_raw_original_sd_store_55));}
@@ -86,7 +97,36 @@ static void perspective_tests(){
  init();pc_config=(105u<<1)|1;put(cm,0x2708,uint8_t(1));capture(2);
  assert(!iq4_new_raw_active_55());cleanup();
 }
-int main(){perspective_tests();
+static void standby_receipt_tests(){
+ // RAW-only remains eligible. Freeze the ordinary number before the consumer
+ // can mutate the metadata or recycle the node, then observe successful push.
+ init();requested.format=0;put(cm,0x2330,uint32_t(42));put(payload,0xb8,uint32_t(42));queueRecycles=true;
+ unsigned before=enqueues;capture(2);
+ assert(enqueues==before+1&&de_at_enqueue==1&&standbyReceipts==1&&standbyNumber==42&&!iq4_new_raw_active_55());cleanup();
+ // Native rejection does not publish standby success or alter existing DE /
+ // JPEG admission semantics. Unexpected nonboolean results also fail closed.
+ for(unsigned result:{0u,2u,257u}){
+  init();queueResult=result;before=enqueues;capture(2);
+  assert(enqueues==before+1&&de_at_enqueue==1&&policyAtEnqueue==1&&!standbyReceipts&&iq4_new_raw_active_55()==1);cleanup();
+ }
+ init();queueThrows=true;bool thrown=false;try{capture(2);}catch(int e){thrown=e==74;}
+ assert(thrown&&!queueReturned&&!standbyReceipts&&de_invalidations==1&&!iq4_new_raw_active_55());cleanup();
+ // An additive observer failure cannot become a native queue failure.
+ init();standbyThrows=true;before=enqueues;capture(2);
+ assert(enqueues==before+1&&standbyReceipts==1&&!de_invalidations&&iq4_new_raw_active_55()==1);cleanup();
+ for(unsigned flag=0;flag<6;++flag){
+  init();
+  if(flag==0)put(cm,0x2708,uint8_t(1));
+  if(flag==1)put(production,0x1a0,uint8_t(1));
+  if(flag==2)put(production,0x1488,uint32_t(1));
+  if(flag==3)put(cm,0xc08,uint8_t(1));
+  if(flag==4){put(cm,0x26fc,uint32_t(5));put(payload,0x484,uint32_t(5));}
+  if(flag==5)put(payload,0xb8,uint32_t(1));
+  before=enqueues;capture(2);
+  assert(enqueues==before+1&&queueReturned&&!standbyReceipts&&!de_submits&&de_invalidations==1&&!iq4_new_raw_active_55());cleanup();
+ }
+}
+int main(){standby_receipt_tests();perspective_tests();
  // Additive policy notification: exact original policy call once, after submit,
  // before original enqueue; no new acquisition, format change or deletion.
  for(unsigned fmt=0;fmt<3;++fmt){init();requested.format=fmt;requested.size=0;unsigned before=enqueues;capture(2);

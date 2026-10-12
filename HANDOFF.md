@@ -4,7 +4,11 @@
 
 ## 当前候选
 
-**当前独立工作：外部机械快门持续待命。** 用户使用官方10-pin→PC同步线，已确认ES关闭、先点虚拟快门后释放机械快门可保存。入口必须为主菜单→相机→待命模式：Original／原版、Always On／总是待命，默认原版；后者要求一次开启、连续等待同步、拍完自动准备，不能做成单次按钮。先读[当前调查](analysis/firmware/low_latency_preparation_96/README.md)及其IQ3/IQ4原件证据。42个主机原指令用例通过，未接生产源码/构建/设备。特别注意旧阶段8 SyncEvent是BlackRef准备ACK；真正候选为7856b8设置触发后的788f58 DoneFlushing等待。外部flag不足以区分普通与特殊采集；原厂CmAbort/DbAbort在空闲/启动时可为真。不得全局取消超时、固定BlackControl或盲目反复RemoteCapture。接下来补齐普通事务归属、事件队列完成后再准入、关机/热保护/对象退出前取消；然后实现双语两选项测试版，不重跑已闭合的IQ3字段调查。
+**7.0.27 · 外部机械快门持续待命测试版。** 已接入生产并完成176对象/114 hooks的两次完整构建。入口为主菜单→相机→待命模式，Original／原版、Always On／总是待命，每次开机默认原版。用户使用官方10-pin→PC同步线，已确认原厂ES关闭、先点虚拟快门后释放机械快门可保存；当前新增持续待命尚未实机。
+
+先读[模块实现](tools/firmware/low_latency_preparation_96/README.md)、[本版](docs/RELEASE_7.0.27.md)和[验证](docs/verification_7.0.27/README.md)，用 `navigate.py --feature mechanical-standby` 定位接线。不能恢复为报告阶段或重做IQ3字段调查。已实现的关键点：接口线程保留全部原厂事件；原厂普通计划[1,9]、非XF、ES/LV/FA/Dual EXP关闭；100ms切片等待同一个真实快照；原厂取消清理；正向RAW入队+Done+空闲后重准备。CM整个事件回调参与退出计数，普通关机在回调活动时延期，原厂manager线程继续服务并重试；热保护立即沿原厂执行。收据位于现有jpeg_only_retire_75/receipt.cpp，后端存数字身份，不保留已转交的ImageNode。
+
+下次应直接让用户安装并测试：开Always On后不再点虚拟快门，隔数十秒释放机械快门；保存完成再拍第二张；切Original取消；正常关机。需确认真实触发、完整RAW/Black Ref、重启Original和状态退出。读出/Black Ref及重准备有忙间隔，未证明IQ3电气时序等效。若拒绝准备，检查具体原厂计划/环境，禁止全局取消超时、固定BlackControl或盲目循环RemoteCapture。S+0x2800是delay DTO，当前值在+0x28c0，旧vtable误读已在交付前修正。没有连接设备、修改PIN或校准。
 
 **7.0.26 · 2026-10-12**：DE合成跟随4K/24MP。`capture_capacity_70/storage_runtime.cpp`直接传入当前原厂RGB，移除`jpeg_8k_80/downsample`生产对象；`double_exposure_core_75`与`double_exposure_mix_74`支持5660×4245，所有pair共享72,080,100字节首图预算。次图只借用，在首图自有副本中合成，普通图与RAW保持。34组主机、61工具检查和173对象/101hooks双构建通过，尚未实机；先读[本版](docs/RELEASE_7.0.26.md)与[资源规则](docs/RESOURCE_LIFECYCLES.md)。发布工具现按登记ID集合核对对象，允许删除模块留下空缺，保留原角色和逐对象哈希检查。下一步让用户确认24MP DE实际保存尺寸、回放、连续配对和关机；不需要重开8K研究或连接相机。
 

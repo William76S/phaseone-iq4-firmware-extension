@@ -1,0 +1,134 @@
+{
+  "input_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "date": "2026-10-12",
+  "level": "offline static and bounded original-instruction emulation only",
+  "windows": {
+    "accepted_shutdown_call": {
+      "va_begin": "0x6b51c8",
+      "va_end": "0x6b51e0",
+      "sha256": "5f9559cc58d51f090f31dc3e28adfa7d78e5663e2dcb05541790b3335b5590e5"
+    },
+    "shutdown_pending_branch": {
+      "va_begin": "0x6b5194",
+      "va_end": "0x6b51c8",
+      "sha256": "4dea818cf18aa3a0615b3d1e01b18c2237ef1e4cb1657ebab8c4e9e9b2e34b07"
+    },
+    "shutdown_return": {
+      "va_begin": "0x6b5370",
+      "va_end": "0x6b5378",
+      "sha256": "73e4bbb4da204b4ee22303153d8bc93912641561c99cbef1372a86b6d9da7a6d"
+    },
+    "cm_dispatch": {
+      "va_begin": "0x792d20",
+      "va_end": "0x792d54",
+      "sha256": "65468dc052f4a08793cad9f0dba52b674c8857e8d7e549798d27d957aef5f0db"
+    },
+    "cm_capture_lock": {
+      "va_begin": "0x79cc58",
+      "va_end": "0x79cd98",
+      "sha256": "4cc40d3b30d8f88abd761cd14ff3c4d735ae88a4cb65600a67e4e7a63631c900"
+    },
+    "cm_capture_unlock": {
+      "va_begin": "0x79d0a4",
+      "va_end": "0x79d0f4",
+      "sha256": "457d89569ea1d648bcc2d738b65255bca607391d6c27865f454f553e1a40c2f8"
+    },
+    "cm_timer_outside_lock": {
+      "va_begin": "0x79cf1c",
+      "va_end": "0x79cf4c",
+      "sha256": "033cd925948d0459e0b09c80c628ef8c500e598502669f14d033f90564b122dd"
+    },
+    "native_mutex_trylock": {
+      "va_begin": "0x71208c",
+      "va_end": "0x712130",
+      "sha256": "434779d7852614ee0ed5542af91655b7335efc592e91a0316b2654fe39a2f57e"
+    },
+    "manager_queue": {
+      "va_begin": "0x6b1fdc",
+      "va_end": "0x6b2038",
+      "sha256": "d15bf14828f7f1ebf971f90e42e047b80a5d712702fd3ee9addd6b6522b6a5a0"
+    },
+    "native_pending_ui": {
+      "va_begin": "0x53e2a4",
+      "va_end": "0x53e634",
+      "sha256": "70952f0b517839811b3cdea3cabfd8223359ca730c61e5a638684cb39375488e"
+    },
+    "pending_constructor": {
+      "va_begin": "0x642890",
+      "va_end": "0x6428d0",
+      "sha256": "be6229523d99be7b1bfde89853fe5157ba5336166f11b06ed3339e707df00fed"
+    },
+    "signal_ack": {
+      "va_begin": "0x6b4b4c",
+      "va_end": "0x6b4b9c",
+      "sha256": "37d7aaab743398b176f2404293f15a230effa4964b973ba9af4828385fd6904e"
+    },
+    "thermal": {
+      "va_begin": "0x6b4f70",
+      "va_end": "0x6b5028",
+      "sha256": "48c9043f2e8890342ecdc2ed4940f4cc79bc98ee75576c27db871e32ff314543"
+    },
+    "lv_fields": {
+      "va_begin": "0x6055c0",
+      "va_end": "0x605698",
+      "sha256": "6904b9c2e3b4f0be3404a274ee8fb598b87cd024874092bafa7c93074c3a8eb8"
+    },
+    "fa_binding_main": {
+      "va_begin": "0x41ecb0",
+      "va_end": "0x41ecf0",
+      "sha256": "77c09079f22119f8e872921e4a83001fef1ea20e72feb53e81079b7a9a9b490b"
+    },
+    "fa_binding_interface": {
+      "va_begin": "0x8f56ec",
+      "va_end": "0x8f56f8",
+      "sha256": "2a81bd6a68a7ae3183937a4e12253a64a792a3c963810a3f77235b0e50bf2641"
+    },
+    "direct_done_completion": {
+      "va_begin": "0x79d830",
+      "va_end": "0x79d910",
+      "sha256": "5d521fc266666d97c84294eb90836111815d0eb7033e3c229bb31e1c7d8eadf8"
+    },
+    "sensor_operation_setting": {
+      "va_begin": "0x57eeac",
+      "va_end": "0x57eecc",
+      "sha256": "f1333881cf478bb3eaa5f42e5b830ce21a66ae725576658efcc93afeadd10f1d"
+    },
+    "dual_dialog_operation3": {
+      "va_begin": "0x537b90",
+      "va_end": "0x537c70",
+      "sha256": "c93ad121a206bae5fafb62eb76572195103ac672e2a9c4952d78da027dc76a4d"
+    }
+  },
+  "hooks": {
+    "0x6b51dc": "411f0394",
+    "0x792d4c": "40003fd6",
+    "0x6b1fe4": "1a860194",
+    "0x79cd94": "8dfdff97",
+    "0x788f58": "b02afe97",
+    "0x6b4b94": "40003fd6"
+  },
+  "pending_branch_emulation": {
+    "instructions": 16,
+    "native_virtual_setter_calls": [
+      [
+        "0x10050000",
+        1
+      ]
+    ],
+    "return_sp_delta": 64,
+    "pl_writes": 0,
+    "result": "sets Pending true and returns to caller without PL shutdown",
+    "limitations": "Synthetic manager/DTO, virtual setter stub, no UI/event/thread/hardware model."
+  },
+  "verified_literals": {
+    "0xbe4218": "UiShowPowerDownDialog",
+    "0xbd4ea8": "DoLiveView",
+    "0xbd4eb8": "CaptureEnabled",
+    "0xbd4ec8": "CaptureUnderLiveViewEnabled",
+    "0xbd4ee8": "StartCaptureInLiveView",
+    "0xbd4f00": "LiveViewActive",
+    "0xbd4f10": "CameraLiveViewRequest",
+    "0xbb13b0": "SensorOperationMode",
+    "0xbb17d0": "FrameAveragingMode"
+  }
+}

@@ -2,30 +2,30 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.0.26",
-    "revision": "de-composite-size",
-    "app_version": "7.00.26",
-    "system_version": "9.00.26",
+    "project_version": "7.0.27",
+    "revision": "continuous-standby",
+    "app_version": "7.00.27",
+    "system_version": "9.00.27",
     "date": "2026-10-12",
-    "User_bytes": 14511504,
-    "User_sha256": "a13f4dc703550551208b8a487d630c3ef4ccb8adf044c962aafa7dee543f7c7c",
-    "FWP_bytes": 14512579,
-    "FWP_sha256": "6479eb7d0f819f6f3d541e232c60295c1c72257ccb98ab3166efe722c343c57b",
-    "compiled_objects": 173,
+    "User_bytes": 14534136,
+    "User_sha256": "f246e5f7e77eaee50a55bc9691192d2117b80ff221a1e4d0a8ae707a76f551c2",
+    "FWP_bytes": 14535211,
+    "FWP_sha256": "893ec67eb405ceec2256750941823dc9b3e4a1d45cecf283e2fbdafe62bda9ae",
+    "compiled_objects": 176,
     "hardware_acceptance": false
   },
   "source_build": {
     "level": "host_verified",
-    "objects": 173,
+    "objects": 176,
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.0.26/SOURCE_BUILD.json",
+    "record": "docs/verification_7.0.27/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two complete macOS arm64 builds, same source root, 173 objects/User/FWP identical; no camera, independent clone or Linux acceptance",
+    "validation_status": "Two complete macOS arm64 builds, same source root, 176 objects/User/FWP identical; no camera, independent clone or Linux acceptance",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
-    "hooks": 101,
+    "hooks": 114,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
     "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
   },
@@ -527,6 +527,30 @@
       },
       "IQ3_zero_lifecycle": "native Ready prepares; exposure/readout completion rearms; separate from timeout",
       "prior_sync_event_correction": "stage8 SyncEvent is PrepareForBlack acknowledgement, not mechanical sync wait"
+    },
+    "mechanical_standby": {
+      "implementation": "linked test firmware",
+      "static_and_host": "verified within documented fixtures",
+      "current_release_hardware_acceptance": "pending; no camera used",
+      "entry": "Main > Camera > Standby Mode",
+      "options": [
+        "Original",
+        "Always On"
+      ],
+      "boot_default": "Original",
+      "persistent_setting": false,
+      "request": "native RemoteCapture owned ordinary type3 mechanical plan only",
+      "completion": "successful native ordinary RAW enqueue plus native Done plus drained idle interface",
+      "black_ref": "native sequencing retained; unsupported initial native plans refuse extension; native appended black is not treated as error",
+      "cancel": "native abort cleanup, 100 ms wait slices; matching already-arrived sync wins Off race",
+      "shutdown": "full CM callback lifetime, nonblocking native power deferral and manager retry; immediate native thermal/direct exit retained",
+      "limitations": [
+        "ES off, LV off, non-XF technical camera type3, ordinary plan [1,9] only",
+        "Not a measured IQ3 Zero Latency equivalent; busy gaps remain",
+        "No actual card/sensor/thermal/continuous sync acceptance"
+      ],
+      "record": "docs/verification_7.0.27/README.md",
+      "source": "tools/firmware/low_latency_preparation_96/README.md"
     }
   },
   "unimplemented": [
@@ -552,7 +576,7 @@
   "RAW_and_Black_Ref": {
     "factory_pixel_and_compression_algorithms": "preserved",
     "current_dynamic_range_measurement": "not_performed",
-    "record": "docs/verification_7.0.23/CURRENT_HOST_TESTS.json",
+    "record": "docs/verification_7.0.27/CURRENT_HOST_TESTS.json",
     "manual_WB": "Only native WB properties/as-shot metadata path; shared pixel/calibration/compression functions retained; hardware results pending"
   },
   "camera_accessed_during_repository_cleanup": false,
@@ -572,14 +596,14 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "DE_composite_24MP_host_verified_device_pending",
-    "host_groups": 34,
+    "status": "mechanical_standby_host_verified_device_pending",
+    "host_groups": 37,
     "tool_tests": 61,
-    "production_objects": 173,
-    "production_hooks": 101,
+    "production_objects": 176,
+    "production_hooks": 114,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "hardware_observation": "No7.0.26 device test. Prior JPEG straightening success belongs to7.0.24.",
+    "hardware_observation": "No 7.0.27 device test. Prior JPEG straightening success belongs to 7.0.24.",
     "diagnostic_tests": 0,
     "historical_diagnostic_tests": {
       "release": "7.0.7",
@@ -605,7 +629,7 @@
       "native_packing_bytes": 1092
     },
     "static_instruction_counts": {
-      "linked_pin_windows": 1045,
+      "linked_pin_windows": 1134,
       "new_cold_directory_windows": 8,
       "cold_directory_calls": 6,
       "new_warning_layout_windows": 7,
@@ -624,16 +648,17 @@
     "actual_linked_manual_WB_runtime_windows": 134,
     "native_UI_emulation": "docs/verification_7.0.14/NATIVE_UI_EMULATION.json",
     "left_shortcut_native_emulation": "docs/verification_7.0.24/NATIVE_LEFT_SHORTCUT.json",
-    "tool_tests_note": "61 tool tests rerun for7.0.26",
+    "tool_tests_note": "61 tool tests rerun for 7.0.27",
     "capture_metadata_native_emulation": "docs/verification_7.0.24/NATIVE_CAPTURE_METADATA.json",
     "image_failure_user_report": "docs/verification_7.0.24/PREVIOUS_DEVICE_REPORT.json",
     "user_reported_perspective_success": false,
     "current_device_user_report": null,
-    "hardware_success_claimed_note": "No7.0.26 camera test or hardware acceptance.",
+    "hardware_success_claimed_note": "No 7.0.27 camera test or hardware acceptance.",
     "historical_user_perspective_success": "docs/verification_7.0.24/DEVICE_USER_REPORT.json",
     "dual_native_limits": "docs/verification_7.0.25/NATIVE_DUAL_LIMITS.json",
     "dual_native_capture_preservation": "docs/verification_7.0.25/NATIVE_CAPTURE_PRESERVATION.json",
-    "de_size_negative_control": "docs/verification_7.0.26/DE_NEGATIVE_CONTROL.json"
+    "de_size_negative_control": "docs/verification_7.0.26/DE_NEGATIVE_CONTROL.json",
+    "standby_bridge_abi": "docs/verification_7.0.27/STANDBY_BRIDGE_ABI.json"
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {

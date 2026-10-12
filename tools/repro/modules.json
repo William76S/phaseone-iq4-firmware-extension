@@ -474,6 +474,42 @@
         "Capture uses native copied metadata; independent sensor freshness/sign/calibration not established.",
         "No live pixel warp, historical-file correction, roll correction or DE composite correction; RAM-only setting; cropping reduces field of view."
       ]
+    },
+    {
+      "id": "mechanical-standby",
+      "title": "External mechanical shutter continuous standby",
+      "scope": "production",
+      "summary": "Camera menu Original/Always On test mode: owned native preparation, mechanical sync wait and positive ordinary-photo completion before rearm.",
+      "sources": [
+        "tools/firmware/low_latency_preparation_96/runtime.cpp",
+        "tools/firmware/low_latency_preparation_96/wrappers.S",
+        "tools/firmware/low_latency_preparation_96/ui.cpp",
+        "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+        "tools/firmware/capture_mode_coupling_79/runtime.cpp"
+      ],
+      "headers": [
+        "tools/firmware/low_latency_preparation_96/runtime.h",
+        "tools/firmware/low_latency_preparation_96/pins.h",
+        "tools/firmware/low_latency_preparation_96/ui_pins.h"
+      ],
+      "tests": [
+        "tools/firmware/low_latency_preparation_96/test_runtime.cpp",
+        "tools/firmware/low_latency_preparation_96/test_shutdown.cpp",
+        "tools/firmware/low_latency_preparation_96/test_ui.cpp",
+        "tools/firmware/low_latency_preparation_96/test_shutdown_wrappers.py"
+      ],
+      "symbol_prefixes": [
+        "iq4_standby_"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py"
+      ],
+      "limitations": [
+        "Test firmware, no current camera acceptance. Default Original each boot; RAM-only setting.",
+        "Technical-camera type 3, electronic shutter off, native ordinary [1,9] plan only. No XF, LV, FA, Dual EXP, tool/production or unsupported native plan.",
+        "Readout/Black Ref/writing and native preparation can create busy intervals. No guarantee for sync during these intervals or electrical equivalence to IQ3 Zero Latency.",
+        "Thermal and direct quit retain immediate factory behavior."
+      ]
     }
   ]
 }

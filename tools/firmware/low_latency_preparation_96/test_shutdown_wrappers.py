@@ -10,6 +10,7 @@ import struct
 import subprocess
 import tempfile
 from unicorn import Uc, UC_ARCH_ARM64, UC_MODE_ARM, UC_HOOK_CODE
+import unicorn.arm64_const as registers
 from unicorn.arm64_const import (
     UC_ARM64_REG_X0, UC_ARM64_REG_X1, UC_ARM64_REG_X2,
     UC_ARM64_REG_X19, UC_ARM64_REG_X29, UC_ARM64_REG_X30,
@@ -99,6 +100,46 @@ def verify(code, entries, services, wrapper, expected_tail, helper, result, delt
     assert seen == [helper, expected_tail]
 
 
+def verify_reject(code, entries, services):
+    """A rejected request observer cannot damage the native variadic logger."""
+    uc = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
+    for address in (CODE, SERVICES, STACK-0x8000):
+        uc.mem_map(address, 0x10000)
+    uc.mem_write(CODE, code)
+    integer = {getattr(registers, 'UC_ARM64_REG_X%d' % i): 0x12340000+i for i in range(31)}
+    vector = {getattr(registers, 'UC_ARM64_REG_Q%d' % i): (0x123456789abcdef0 << 64)+i for i in range(8)}
+    for reg, value in {**integer, **vector}.items(): uc.reg_write(reg, value)
+    uc.reg_write(UC_ARM64_REG_SP, STACK)
+    owner = 0x76543000
+    caller = bytearray(range(128))
+    struct.pack_into('<Q', caller, 0x28, owner)
+    uc.mem_write(STACK, bytes(caller))
+    seen = []
+    def service(em, address, _size, _user):
+        name = services.get(address)
+        if name is None: return
+        seen.append(name)
+        assert em.reg_read(UC_ARM64_REG_SP) % 16 == 0
+        if name == 'iq4_standby_request_rejected_96':
+            assert em.reg_read(UC_ARM64_REG_X0) == owner
+            # The C helper is entitled to clobber every caller-saved register.
+            for i in range(19): em.reg_write(getattr(registers, 'UC_ARM64_REG_X%d' % i), 0xbad000+i)
+            for reg in vector: em.reg_write(reg, 0xbad)
+            em.reg_write(UC_ARM64_REG_PC, em.reg_read(UC_ARM64_REG_X30))
+            return
+        assert name == 'iq4_standby_native_reject_log_96'
+        for i in list(range(9))+list(range(19,31)):
+            reg = getattr(registers, 'UC_ARM64_REG_X%d' % i)
+            assert em.reg_read(reg) == integer[reg], i
+        for reg, value in vector.items(): assert em.reg_read(reg) == value
+        assert em.reg_read(UC_ARM64_REG_SP) == STACK
+        assert bytes(em.mem_read(STACK, len(caller))) == caller
+        em.emu_stop()
+    uc.hook_add(UC_HOOK_CODE, service)
+    uc.emu_start(entries['iq4_standby_reject_wrapper_96'], CODE+len(code), count=100)
+    assert seen == ['iq4_standby_request_rejected_96', 'iq4_standby_native_reject_log_96']
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix='iq4-shutdown-abi-') as directory:
         obj = Path(directory)/'wrappers.o'
@@ -113,7 +154,8 @@ def main():
                tail, 'iq4_standby_power_gate_96', quiet, 0, 0x479)
     verify(code, entries, services, 'iq4_standby_thermal_entry_96',
            'iq4_standby_native_thermal_resume_96', 'iq4_standby_emergency_96', 0, -0x20)
-    print('standby AArch64 power/defer/thermal bridge stack, return, arguments and effective request pass (7 cases)')
+    verify_reject(code, entries, services)
+    print('standby AArch64 power/defer/thermal/reject bridges preserve stack, return and native arguments (8 cases)')
 
 
 if __name__ == '__main__':

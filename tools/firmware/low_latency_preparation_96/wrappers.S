@@ -24,6 +24,47 @@ iq4_standby_virtual_wait_wrapper_96:
  b iq4_standby_snapshot_wait_96
  .cfi_endproc
 .size iq4_standby_virtual_wait_wrapper_96,.-iq4_standby_virtual_wait_wrapper_96
+
+/* 6b2604: preserve every integer/vector argument to the native variadic log.
+ * The manager is the original caller's [sp+0x28], not a retained interface.
+ * Restore SP/LR before the tail call so native exceptions keep their frame. */
+.global iq4_standby_reject_wrapper_96
+.type iq4_standby_reject_wrapper_96,%function
+iq4_standby_reject_wrapper_96:
+ .cfi_startproc
+ stp x29,x30,[sp,#-0xe0]!
+ .cfi_def_cfa_offset 0xe0
+ .cfi_offset x29,-0xe0
+ .cfi_offset x30,-0xd8
+ mov x29,sp
+ stp x0,x1,[sp,#0x10]
+ stp x2,x3,[sp,#0x20]
+ stp x4,x5,[sp,#0x30]
+ stp x6,x7,[sp,#0x40]
+ str x8,[sp,#0x50]
+ stp q0,q1,[sp,#0x60]
+ stp q2,q3,[sp,#0x80]
+ stp q4,q5,[sp,#0xa0]
+ stp q6,q7,[sp,#0xc0]
+ ldr x0,[sp,#0x108]
+ bl iq4_standby_request_rejected_96
+ ldp q0,q1,[sp,#0x60]
+ ldp q2,q3,[sp,#0x80]
+ ldp q4,q5,[sp,#0xa0]
+ ldp q6,q7,[sp,#0xc0]
+ ldp x0,x1,[sp,#0x10]
+ ldp x2,x3,[sp,#0x20]
+ ldp x4,x5,[sp,#0x30]
+ ldp x6,x7,[sp,#0x40]
+ ldr x8,[sp,#0x50]
+ ldp x29,x30,[sp],#0xe0
+ .cfi_def_cfa_offset 0
+ .cfi_restore x29
+ .cfi_restore x30
+ b iq4_standby_native_reject_log_96
+ .cfi_endproc
+.size iq4_standby_reject_wrapper_96,.-iq4_standby_reject_wrapper_96
+
 .global iq4_standby_power_write_wrapper_96
 .type iq4_standby_power_write_wrapper_96,%function
 iq4_standby_power_write_wrapper_96:

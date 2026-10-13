@@ -2,17 +2,19 @@
 
 ## 当前测试包
 
-**7.0.32 · 2026-10-13**：修复普通RAW成功入队后因写卡收据锁竞争而丢失待命成功通知；新增相机→待命模式→同步诊断。生产源分别位于`jpeg_only_retire_75/receipt.cpp`、`low_latency_preparation_96/`和`standby_trace_99/`。
+**7.0.33 · 2026-10-13**：修正冷启动准备请求缺少原厂最终Ready门控，以及原厂明确拒绝后仍停留在请求中、不再准备的问题。生产源位于`low_latency_preparation_96/`。原厂拒绝日志hook只标记phase4，原日志、DoCapture清理、RemoteCapture复位仍原样执行；匹配interface在通知排空、原厂就绪后退掉phase4并按当前模式重试。
 
-45组主机、61项工具检查、6项AArch64包装器ABI检查通过；两次完整构建184对象/User/FWP一致，121 hooks、1242原件窗口通过。FWP SHA `840ef796ec5a01d393f8c26e5c7256a1f3fbc3b5e7fb8935377a6a5603efd69f`。[安装与测试](docs/RELEASE_7.0.32.md)。
-
-用户没有机械镜头／快门，计划让朋友测试；不要继续要求他释放不存在的快门。本轮Mac Capture One只读识别7.00.31，未由本执行者写设置、拍摄或安装7.0.32。这不是待命硬件验收。
+45组正式主机、61项工具及8项AArch64桥接检查通过；两个完整构建184对象/User/FWP一致，122 hooks、1249原件窗口。FWP SHA `17aac932c9fe9053dd7e18da70cbceeaff305716d06bf67875fb2dedf484baf8`。[安装与测试](docs/RELEASE_7.0.33.md)。本轮没有设备连接或操作。
 
 ## 下一步与边界
 
-先验证非XF、ES关、LV关的持续同步等待和成功拍摄后的自动再准备。`Sync Diagnostics`记录原厂软件通知，Connector Sync计数包含发布值0/1，不等于上升沿数；Arm to Sync取匹配DoneFlushing观察点，不是硬件Ready时延。观察争用不等待，缺失时不拼接可信时间；调试时同时看Observation Losses。所有原厂调用仍委托执行。
+用户报告冷启动开启Always On后，第一次机械快门只进入10秒流程而不拍照，第二次在等待中触发产生红三角，第三次起可拍；Always On仍选中。精确安装版本及诊断尚未提供，前一次交付为7.0.32。不能继续将其写成“没有机械快门、从未测试”，也不能推断红三角必然是Black Ref或最终Ready缺失。
 
-持续更新的LV与当前机械曝光完整RAW采集仍未接通。IQ3原厂LV拍摄也先停止LV；IQ4同样共享捕获状态机。勿仅删除LV gate、伪造Done或把延后下一次曝光当成功。新[输入路由核对](analysis/firmware/low_latency_preparation_96/IQ4_TRIGGER_TABLE_FINDINGS.md)区分IQ4与iXM表；后者的LEMO/ARM就绪寄存器不能套用。根本时序需要朋友的机械同步数据，不能用主机模拟替代。
+**主目标是第一次触发即有效出片，不是只修第二张红三角。** 新版先测试非XF、ES关、LV关、普通拍摄、延迟关闭；保留原Black Ref。若首下仍只进入十秒流程，记录首次触发前后拍摄阶段、准入、请求／准备、RAW／完成，不要求连续触发预热。首张有效后再测第二张、Original退出和正常关机。[用户原报告](docs/verification_7.0.33/PREVIOUS_DEVICE_REPORT.json)。
+
+[静态根因与排除项](analysis/firmware/low_latency_preparation_96/COLD_START_REJECTION_7033.md)区分已确认的软件缺口与未确认的设备因果。RemoteCapture原本通过默认计划进入CameraTrigEvent和完整虚拟握手，不能绕开manager直接调用CameraTrigEvent；普通plan、原厂追加Black Ref和完成收据门控保留。
+
+同步诊断是原厂软件通知计数；Connector Sync包含发布值0/1，不等于上升沿数，Arm to Sync不是电气Ready时延。持续LV与同次机械曝光完整RAW采集仍未接通，不能仅删除LV gate、伪造Done或把下一次曝光当作首次成功。
 
 ## 交接阅读顺序
 

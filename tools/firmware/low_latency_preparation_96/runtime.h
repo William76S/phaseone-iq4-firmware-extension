@@ -7,6 +7,7 @@ extern "C" {
 unsigned iq4_standby_mode_96(void);
 void iq4_standby_set_mode_96(unsigned);
 void *iq4_standby_interface_wait_96(void *, unsigned);
+void iq4_standby_request_rejected_96(void *);
 void iq4_standby_capture_plan_96(void *);
 unsigned iq4_standby_capture_body_96(void *, unsigned);
 void *iq4_standby_snapshot_wait_96(void *,unsigned,void *,void *,unsigned,void *,unsigned);
@@ -48,7 +49,8 @@ enum iq4_standby_field96 {
     IQ4_STANDBY_FIELD_FRAME_AVERAGING_GROUP96, IQ4_STANDBY_FIELD_FRAME_AVERAGING_PROGRESS96,
     IQ4_STANDBY_FIELD_FRAME_AVERAGING_ACTIVE96, IQ4_STANDBY_FIELD_INTERFACE_BUSY96,
     IQ4_STANDBY_FIELD_CM_READY96, IQ4_STANDBY_FIELD_CM_START96,
-    IQ4_STANDBY_FIELD_DB_DO_CAPTURE96, IQ4_STANDBY_FIELD_REMOTE_CAPTURE96
+    IQ4_STANDBY_FIELD_DB_DO_CAPTURE96, IQ4_STANDBY_FIELD_REMOTE_CAPTURE96,
+    IQ4_STANDBY_FIELD_DB_READY96
 };
 /* Counts include owned standby transactions only and persist across Off/On.
  * Times describe software request/arm calls and the real flush observer,

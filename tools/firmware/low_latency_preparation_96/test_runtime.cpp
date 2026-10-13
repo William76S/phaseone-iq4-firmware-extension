@@ -14,7 +14,7 @@ static std::vector<Memory> memory;
 struct Response {unsigned timeout;uintptr_t result;bool off;bool reenable=false;};
 static std::vector<Response> queue_replies,snapshot_replies;
 static size_t queue_index,snapshot_index;
-static uintptr_t iface,cm,settings,production,lv,db,tool,sequence,dual,flush_observer,virtual_observer;
+static uintptr_t iface,cm,settings,production,lv,db,manager,tool,sequence,dual,flush_observer,virtual_observer;
 static uintptr_t current_thread;
 static unsigned camera_type,remote_starts,plan_calls,body_calls,body_result,arm_calls,bool_writes,resume_calls;
 static bool good_pins,run_capture,queue_photo,throw_plan,off_after_arm;
@@ -82,7 +82,7 @@ extern "C" uintptr_t standby96_host_call(uintptr_t f,uintptr_t a,uintptr_t b,uin
 static void reset(){
     for(const auto &m:memory)free((void*)m.p);memory.clear();queue_replies.clear();snapshot_replies.clear();
     queue_index=snapshot_index=0;mode=halt=dispatch_state=touched=transaction=0;epoch=1;
-    requested_cm=requested_interface=body_cm=0;requested_epoch=queued_epoch=done_epoch=body_epoch=body_waited=body_canceled=0;
+    requested_cm=requested_interface=requested_db=body_cm=0;requested_epoch=queued_epoch=done_epoch=body_epoch=body_waited=body_canceled=0;
     checked=power_request=power_deferred=signal_deferred=0;
     diagnostic_lock=0;diagnostic={};diagnostic_clock=0;
     trace_arms=trace_owned_arms=0;
@@ -93,9 +93,10 @@ static void reset(){
     periodic_queue=false;queue_clock=producer_events=0;producer_next=100;
     iface=make(0x900);cm=make(0x8200);settings=make(0x3900);production=make(0x1600);
     current_thread=cm;
-    lv=make(0x1900);db=make(0xc00);tool=make(0xd0);sequence=make(0xf00);dual=make(0x200);
+    lv=make(0x1900);db=make(0xc00);manager=make(0x300);tool=make(0xd0);sequence=make(0xf00);dual=make(0x200);
     flush_observer=make(0x40);virtual_observer=make(0x40);
     write<uintptr_t>(iface,0xdc2400);write<uintptr_t>(cm,0xd73008);write<uintptr_t>(lv,0xbd5758);
+    write<uintptr_t>(manager,0xc07738);write<uintptr_t>(manager+0x1a8,db);write<uintptr_t>(manager+0x1b0,db+0xd8);
     write<uintptr_t>(iface+0x670,cm);write<uintptr_t>(iface+0x608,settings);write<uintptr_t>(iface+0x600,production);
     write<uintptr_t>(iface+0x618,lv);write<uintptr_t>(iface+0x648,sequence);write<uintptr_t>(iface+0x398,settings+0x748);
     write<uintptr_t>(iface+0x3a8,db);write<uintptr_t>(iface+0x388,tool);write<uintptr_t>(iface+0x3e0,dual+0xe0);
@@ -103,18 +104,21 @@ static void reset(){
     write<uintptr_t>(cm+0x80f0,settings);write<uintptr_t>(cm+0x80f8,production);write<uintptr_t>(cm+0x20a8,make(0x100));
     for(uintptr_t p:{settings+0x670,production+0xe0,tool,lv+0x11c0,lv+0x1520,lv+0x15f8,lv+0x16d0,
                     cm+0x488,cm+0x560,cm+0x710,cm+0x8c0,cm+0xb48,cm+0xa70,db+0xa30,db,lv+0xe0,dual+0xe0,dual+8})bool_object(p,false);
-    bool_object(cm+0x7e8,true);write<uint32_t>(settings+0x28c0,0);
+    bool_object(cm+0x7e8,true);bool_object(db+0xd8,true);write<uint32_t>(settings+0x28c0,0);
     write<uint32_t>(cm+0x2718,1);write<uint32_t>(cm+0x271c,9);write<unsigned char>(cm+0x270c,1);
     write<uintptr_t>(flush_observer,0xc23c90);write<uintptr_t>(flush_observer+8,cm+0x12c8);write<uintptr_t>(flush_observer+0x30,cm);
     write<uintptr_t>(virtual_observer,0xc23c90);write<uintptr_t>(virtual_observer+8,cm+0x1b10);write<uintptr_t>(virtual_observer+0x30,cm);
     assert(environment(iface)&&idle(iface)&&ordinary_plan(cm));
 }
-static void enable_and_request(){
+static void request_only(){
     iq4_standby_set_mode_96(1);assert(iq4_standby_mode_96()==1);
     const uintptr_t event=0x10001234;
     queue_replies={{1,0,false},{500,event,false}};queue_index=0;
     assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
-    assert(transaction==1&&remote_starts==1&&requested_cm==cm);
+    assert(transaction==1&&remote_starts==1&&requested_cm==cm&&requested_db==db);
+}
+static void enable_and_request(){
+    request_only();
     /* Native dispatcher is the owner of these transitions. */
     write<unsigned char>(iface+0x390,1);write<unsigned char>(cm+0x7e8+0xc0,0);
     write<unsigned char>(lv+0xe0+0xc0,0);
@@ -202,13 +206,14 @@ static void rejection_diagnostics(){
     const Rejection idle_expected[]={
         {IQ4_STANDBY_REJECT_BUSY96,IQ4_STANDBY_FIELD_INTERFACE_BUSY96},
         {IQ4_STANDBY_REJECT_UNREADY96,IQ4_STANDBY_FIELD_CM_READY96},
+        {IQ4_STANDBY_REJECT_UNREADY96,IQ4_STANDBY_FIELD_DB_READY96},
         {IQ4_STANDBY_REJECT_REMOTE_PENDING96,IQ4_STANDBY_FIELD_CM_START96},
         {IQ4_STANDBY_REJECT_REMOTE_PENDING96,IQ4_STANDBY_FIELD_DB_DO_CAPTURE96},
         {IQ4_STANDBY_REJECT_REMOTE_PENDING96,IQ4_STANDBY_FIELD_REMOTE_CAPTURE96}
     };
-    for(unsigned n=0;n<5;++n){
-        reset();const uintptr_t fields[]={iface+0x390,cm+0x7e8+0xc0,cm+0x8c0+0xc0,db+0xc0,lv+0xe0+0xc0};
-        write<unsigned char>(fields[n],n==1?0:1);assert(environment(iface)&&!idle(iface));
+    for(unsigned n=0;n<6;++n){
+        reset();const uintptr_t fields[]={iface+0x390,cm+0x7e8+0xc0,db+0xd8+0xc0,cm+0x8c0+0xc0,db+0xc0,lv+0xe0+0xc0};
+        write<unsigned char>(fields[n],n==1||n==2?0:1);assert(environment(iface)&&!idle(iface));
         const auto d=diagnostics();assert(d.reject_reason==idle_expected[n].reason&&d.reject_field==idle_expected[n].field);
     }
     reset();write<unsigned char>(settings+0x670+0xc0,1);write<unsigned char>(lv+0x11c0+0xc0,1);
@@ -218,8 +223,130 @@ static void rejection_diagnostics(){
     write<unsigned char>(lv+0x11c0+0xc0,0);assert(environment(iface)&&idle(iface));
     assert(diagnostics().reject_reason==IQ4_STANDBY_REJECT_NONE96);
 }
+
+static void ready_rejection_recovery(){
+    const uintptr_t event=0x31001000;
+    // Cold manager readiness is stronger than CM readiness alone. No remote
+    // request is issued while native storage/manager admission remains false.
+    reset();iq4_standby_set_mode_96(1);write<unsigned char>(db+0xd8+0xc0,0);
+    queue_replies={{500,0,false},{500,event,false}};
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+    assert(mode==1&&!transaction&&!remote_starts&&!bool_writes);
+    assert(diagnostics().reject_field==IQ4_STANDBY_FIELD_DB_READY96);
+
+    // Ready can fall after publication. The exact manager rejection marks the
+    // request, without changing DTOs or using absent RAW/Done as failure.
+    reset();request_only();const unsigned generation=requested_epoch;
+    write<unsigned char>(db+0xc0,1);write<unsigned char>(db+0xd8+0xc0,0);
+    current_thread=manager;const unsigned writes_before=bool_writes;
+    iq4_standby_request_rejected_96((void*)manager);
+    assert(transaction==4&&requested_epoch==generation&&epoch==generation&&mode==1&&bool_writes==writes_before);
+    iq4_standby_request_rejected_96((void*)manager);assert(transaction==4);
+    // A subsequent external/native plan cannot inherit the rejected token.
+    current_thread=cm;iq4_standby_capture_plan_96((void*)cm);
+    assert(plan_calls==1&&transaction==4&&mode==1&&!body_cm&&!arm_calls);
+    iq4_standby_raw_queued_96(cm,42);assert(!queued_epoch&&!diagnostics().raw_queued_count);
+    current_thread=iface;write<unsigned char>(cm+0xa70+0xc0,1);
+    queue_replies={{500,word(iface+0x728),false}};queue_index=0;
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)word(iface+0x728));
+    assert(transaction==4&&remote_starts==1&&!done_epoch&&!diagnostics().done_count);
+    // Native manager clear alone is insufficient while RemoteCapture is true.
+    write<unsigned char>(db+0xc0,0);write<unsigned char>(db+0xd8+0xc0,1);
+    queue_replies={{500,0,false},{500,event,false}};queue_index=0;
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event&&transaction==4&&remote_starts==1);
+    write<unsigned char>(lv+0xe0+0xc0,0);
+    queue_replies={{1,event,false},{1,0,false},{500,event,false}};queue_index=0;
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event&&transaction==4&&remote_starts==1);
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event&&transaction==1&&remote_starts==2);
+    assert(mode==1&&requested_epoch==generation&&!queued_epoch&&!done_epoch&&!arm_calls);
+    assert(diagnostics().request_count==2&&!diagnostics().done_count&&!diagnostics().raw_queued_count);
+
+    // An empty interface queue does not substitute for either native Ready or
+    // the timer's RemoteCapture=false. Both independently keep phase4 pending.
+    for(unsigned pending=0;pending<2;++pending){
+        reset();request_only();write<unsigned char>(db+0xc0,1);current_thread=manager;
+        iq4_standby_request_rejected_96((void*)manager);current_thread=iface;
+        write<unsigned char>(db+0xc0,0);
+        write<unsigned char>(db+0xd8+0xc0,pending==0?0:1);
+        write<unsigned char>(lv+0xe0+0xc0,pending==1?1:0);
+        queue_replies={{500,0,false},{500,event,false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event&&transaction==4&&remote_starts==1);
+    }
+
+    // Off before or after the rejection retires that generation only. A quick
+    // re-enable is refused until the native false transitions and queue drain.
+    for(unsigned off_before=0;off_before<2;++off_before){
+        reset();request_only();write<unsigned char>(db+0xc0,1);current_thread=manager;
+        if(off_before)iq4_standby_set_mode_96(0);
+        iq4_standby_request_rejected_96((void*)manager);
+        if(!off_before)iq4_standby_set_mode_96(0);
+        const unsigned off_generation=epoch;
+        iq4_standby_set_mode_96(1);assert(mode==0&&epoch==off_generation&&transaction==4);
+        write<unsigned char>(db+0xc0,0);write<unsigned char>(lv+0xe0+0xc0,0);current_thread=iface;
+        queue_replies={{1,0,false},{500,event,false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+        assert(!transaction&&!mode&&epoch==off_generation&&remote_starts==1);
+        iq4_standby_set_mode_96(1);assert(mode==1&&epoch!=off_generation);
+        queue_replies={{1,0,false},{500,event,false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event&&transaction==1&&remote_starts==2);
+    }
+    reset();request_only();write<unsigned char>(db+0xc0,1);current_thread=manager;
+    iq4_standby_request_rejected_96((void*)manager);current_thread=iface;
+    write<unsigned char>(db+0xc0,0);write<unsigned char>(lv+0xe0+0xc0,0);
+    queue_replies={{1,0,true},{500,event,false}};queue_index=0;
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+    assert(!transaction&&!mode&&remote_starts==1); // Off during the empty probe.
+
+    // Neither a different manager thread/DTO nor a stale false notification is
+    // this rejection. The manager hook never dereferences the retained I/CM.
+    for(unsigned invalid=0;invalid<6;++invalid){
+        reset();request_only();write<unsigned char>(db+0xc0,1);current_thread=manager;
+        if(invalid==0)current_thread=cm;
+        if(invalid==1)write<uintptr_t>(manager,0);
+        if(invalid==2)write<uintptr_t>(manager+0x1a8,db+8);
+        if(invalid==3)write<uintptr_t>(manager+0x1b0,db+0x1b0);
+        if(invalid==4)write<unsigned char>(db+0xc0,0);
+        if(invalid==5)write<uintptr_t>(db,0);
+        const unsigned writes=bool_writes;
+        iq4_standby_request_rejected_96((void*)manager);
+        assert(transaction==1&&mode==1&&bool_writes==writes&&remote_starts==1);
+    }
+    reset();request_only();write<unsigned char>(db+0xc0,1);current_thread=manager;
+    requested_interface=0xdead0000;requested_cm=0xbeef0000;
+    iq4_standby_request_rejected_96((void*)manager);assert(transaction==4);
+
+    // Retirement is confined to the original interface owner and bindings.
+    for(unsigned invalid=0;invalid<4;++invalid){
+        reset();request_only();write<unsigned char>(db+0xc0,1);current_thread=manager;
+        iq4_standby_request_rejected_96((void*)manager);current_thread=iface;
+        write<unsigned char>(db+0xc0,0);write<unsigned char>(lv+0xe0+0xc0,0);
+        if(invalid==0)current_thread=manager;
+        if(invalid==1)requested_interface=iface+8;
+        if(invalid==2)requested_cm=cm+8;
+        if(invalid==3)requested_db=db+8;
+        const unsigned timeout=invalid==1?500:1;
+        queue_replies={{timeout,0,false},{timeout,event,false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+        assert(transaction==4&&mode==1&&remote_starts==1);
+    }
+
+    // Native admitted/completed plans and Black Ref stages are not converted
+    // into rejected requests. Original mode also has no token to retire.
+    for(unsigned phase:{0u,2u,3u}){
+        reset();if(phase)request_only();transaction=phase;
+        write<unsigned char>(db+0xc0,1);current_thread=manager;
+        const unsigned before=epoch,writes=bool_writes;
+        iq4_standby_request_rejected_96((void*)manager);
+        assert(transaction==phase&&epoch==before&&bool_writes==writes);
+        iq4_standby_capture_plan_96((void*)cm);
+        assert(transaction==phase&&plan_calls==1);
+        body_result=1;
+        for(unsigned stage:{8u,5u,9u})assert(iq4_standby_capture_body_96((void*)cm,stage)==1&&!body_cm);
+        assert(body_calls==3);
+    }
+}
 int main(){
-    assert(iq4_standby_diagnostics_96(nullptr)==0);rejection_diagnostics();
+    assert(iq4_standby_diagnostics_96(nullptr)==0);rejection_diagnostics();ready_rejection_recovery();
     reset();good_pins=false;iq4_standby_set_mode_96(1);assert(mode==0);
     queue_replies={{700,0x12345678,false}};assert(iq4_standby_interface_wait_96((void*)iface,700)==(void*)0x12345678);
     reset();iq4_standby_set_mode_96(2);assert(mode==0);iq4_standby_set_mode_96(1);unsigned generation=epoch;

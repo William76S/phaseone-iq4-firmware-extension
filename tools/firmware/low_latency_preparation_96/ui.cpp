@@ -130,8 +130,8 @@ static char *diagnostic_item_value(void *p,char *b,int32_t n) {
     iq4_standby_diagnostics96 d{};
     if(i>=12||!iq4_standby_diagnostics_96(&d))return copy(b,n,"Unavailable");
     if(i==0) {
-        static const char *const stages[]={"Idle","Request Sent","Native Capture","Finishing"};
-        return copy(b,n,d.halt?"Stopping":d.phase<4?stages[d.phase]:"Unavailable");
+        static const char *const stages[]={"Idle","Request Sent","Native Capture","Finishing","Request Declined"};
+        return copy(b,n,d.halt?"Stopping":d.phase<5?stages[d.phase]:"Unavailable");
     }
     if(i==1) {
         static const char *const reasons[]={"No Block Observed","Read Unavailable","Version Mismatch",

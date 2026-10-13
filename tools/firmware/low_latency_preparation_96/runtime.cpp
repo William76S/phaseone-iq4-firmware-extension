@@ -9,8 +9,8 @@ extern "C" void iq4_standby_trace_arm_99(unsigned owned);
  * by the UI, and the capture thread never follows a borrowed UI/interface. */
 namespace {
 static unsigned mode,epoch=1,halt,dispatch_state,touched;
-static unsigned transaction; // 0 idle, 1 requested, 2 native plan, 3 completed
-static uintptr_t requested_cm,requested_interface;
+static unsigned transaction; // 0 idle, 1 requested, 2 native plan, 3 completed, 4 rejected
+static uintptr_t requested_cm,requested_interface,requested_db;
 static unsigned requested_epoch,queued_epoch,done_epoch;
 static uintptr_t body_cm; // accessed on CM thread; identity read atomically
 static unsigned body_epoch,body_waited,body_canceled;
@@ -181,6 +181,7 @@ static bool idle(uintptr_t i){
     const uintptr_t cm=word(i+0x670),db=word(i+0x3a8),lv=word(i+0x618);
     const bool accepted=require_zero_byte(i+0x390,IQ4_STANDBY_REJECT_BUSY96,IQ4_STANDBY_FIELD_INTERFACE_BUSY96)&&
         require_bool(cm+0x7e8,1,IQ4_STANDBY_REJECT_UNREADY96,IQ4_STANDBY_FIELD_CM_READY96,true)&&
+        require_bool(db+0xd8,1,IQ4_STANDBY_REJECT_UNREADY96,IQ4_STANDBY_FIELD_DB_READY96,true)&&
         require_bool(cm+0x8c0,0,IQ4_STANDBY_REJECT_REMOTE_PENDING96,IQ4_STANDBY_FIELD_CM_START96,true)&&
         require_bool(db,0,IQ4_STANDBY_REJECT_REMOTE_PENDING96,IQ4_STANDBY_FIELD_DB_DO_CAPTURE96,true)&&
         require_bool(lv+0xe0,0,IQ4_STANDBY_REJECT_REMOTE_PENDING96,IQ4_STANDBY_FIELD_REMOTE_CAPTURE96,true);
@@ -254,11 +255,12 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
         /* Consume no native observer here: non-NULL returns to the original
          * dispatcher, including Done and the RemoteCapture=false it enqueues. */
         const unsigned phase=get(&transaction);
-        const bool may_request=!get(&halt)&&((get(&mode)==1&&phase==0)||phase==3)&&environment(i)&&idle(i);
+        const bool may_request=!get(&halt)&&((get(&mode)==1&&phase==0)||phase==3||
+            (phase==4&&get(&requested_interface)==i))&&environment(i)&&idle(i);
         /* Periodic native events can prevent a 500-ms quiet interval forever.
          * Probe briefly only for an otherwise-ready request; NULL below still
          * requires fresh environment, idle, receipt and generation checks.
-         * Completed canceled work also drains while Original is selected. */
+         * Completed or explicitly rejected work also drains in Original. */
         void *event=(void*)call(0x71384c,i,may_request?1:500);
         if(event){
             const uintptr_t cm=word(i+0x670);
@@ -284,15 +286,42 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
             if(get(&queued_epoch)!=generation||get(&done_epoch)!=generation)cancel();
             put(&transaction,0u);
         }
+        if(get(&transaction)==4){
+            /* The manager only marks rejection. Its native DoCapture=false
+             * and interface RemoteCapture=false must finish, and all queued
+             * observers must return to the native dispatcher, before reuse.
+             * No RAW/Done receipt exists for a request never admitted. */
+            if(get(&requested_interface)!=i||call(0x710b0c)!=i||
+               get(&requested_cm)!=word(i+0x670)||get(&requested_db)!=word(i+0x3a8))continue;
+            const bool retry=live(get(&requested_epoch));
+            unsigned expected=4;
+            if(!__atomic_compare_exchange_n(&transaction,&expected,0u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)||!retry)continue;
+        }
         if(get(&mode)!=1||get(&transaction))continue;
         const unsigned generation=get(&epoch);
         put(&queued_epoch,0u);put(&done_epoch,0u);
-        put(&requested_cm,word(i+0x670));put(&requested_interface,i);put(&requested_epoch,generation);
+        put(&requested_cm,word(i+0x670));put(&requested_interface,i);
+        put(&requested_db,word(i+0x3a8));put(&requested_epoch,generation);
         put(&transaction,1u);
         if(!live(generation)){put(&transaction,0u);continue;}
         diagnostic_request();
         setbool(word(i+0x618)+0xe0,true);
     }
+}
+
+/* Exact native Not-ready log callsite only (6b2604). The manager owns these
+ * DTOs; retained interface/CM addresses are never followed on this thread.
+ * Mark before the original logger/common false setter, so a later unrelated
+ * native plan cannot claim this rejected request. Off still permits retirement
+ * of the old request, but never re-enables it or changes its generation. */
+extern "C" void iq4_standby_request_rejected_96(void *owner){
+    if(get(&transaction)!=1)return; // Acquire request publication before identity.
+    const uintptr_t manager=(uintptr_t)owner,db=get(&requested_db);
+    if(call(0x710b0c)!=manager||!object(manager,0xc07738)||
+       db<4096||word(manager+0x1a8)!=db||word(manager+0x1b0)!=db+0xd8||
+       !object(db,0x9f18e0)||byte(db+0xc0)!=1)return;
+    unsigned expected=1;
+    __atomic_compare_exchange_n(&transaction,&expected,4u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
 }
 
 /* Positive native queue admission, delivered after the original enqueue.

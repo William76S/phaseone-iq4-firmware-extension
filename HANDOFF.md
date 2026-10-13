@@ -2,9 +2,9 @@
 
 ## 当前测试包
 
-**7.0.34 · 2026-10-13**：修复首次待命准入读取未初始化缓存。`low_latency_preparation_96/runtime.cpp`不再读取I+0x6ac通知缓存，改校验VT0xbc3b60的LV+0x7a8与XT+0xd58当前请求DTO（首字节在+c0），继续保留初始化的I+0x698正在拍摄状态和其余门控。不清零缓存、不改原厂请求。保留7.0.33最终DbReady与phase4拒绝恢复。
+**7.1 · 2026-10-13**（内部构建7.1.0，P1Linux/IQ7.01.0、System9.01.0）：汇总发布，沿用7.0.34功能源码。修复首次待命准入读取未初始化缓存。`low_latency_preparation_96/runtime.cpp`不再读取I+0x6ac通知缓存，改校验VT0xbc3b60的LV+0x7a8与XT+0xd58当前请求DTO（首字节在+c0），继续保留初始化的I+0x698正在拍摄状态和其余门控。不清零缓存、不改原厂请求。保留7.0.33最终DbReady与phase4拒绝恢复。
 
-45组正式主机、61项工具及8项AArch64桥接检查通过；两个完整构建184对象/User/FWP一致，122 hooks、1254原件窗口。FWP SHA `6052509c8b5d04d8e54720437a73f89340ca895fc897d233b85a26b6b60a8cae`。[安装与测试](docs/RELEASE_7.0.34.md)。本轮没有设备连接或操作。
+45组正式主机、61项工具及8项AArch64桥接检查通过；两个完整构建184对象/User/FWP一致，122 hooks、1254原件窗口。FWP SHA `682bd6e8d34ac4bdbab7055b4948e9db67f0374937daab3cdcfe51e14d98182c`。[安装与测试](docs/RELEASE_7.1.md)。本轮没有设备连接或操作。
 
 ## 下一步与边界
 

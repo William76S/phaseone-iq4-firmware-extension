@@ -134,6 +134,14 @@ static char *diagnostic_item_value(void *p,char *b,int32_t n) {
         return copy(b,n,d.halt?"Stopping":d.phase<5?stages[d.phase]:"Unavailable");
     }
     if(i==1) {
+        if(d.reject_reason==IQ4_STANDBY_REJECT_SEQUENCE96) {
+            if(d.reject_field==IQ4_STANDBY_FIELD_SEQUENCE_SECOND96)return copy(b,n,"Capture Request Active");
+            if(d.reject_field==IQ4_STANDBY_FIELD_XT_SEQUENCE96)return copy(b,n,"XT Request Active");
+        }
+        if(d.reject_reason==IQ4_STANDBY_REJECT_UNREADY96) {
+            if(d.reject_field==IQ4_STANDBY_FIELD_DB_READY96)return copy(b,n,"System Not Ready");
+            if(d.reject_field==IQ4_STANDBY_FIELD_CM_READY96)return copy(b,n,"Camera Not Ready");
+        }
         static const char *const reasons[]={"No Block Observed","Read Unavailable","Version Mismatch",
             "Camera Mode","Electronic Shutter","RAW Mode","Production Mode","Capture Tool",
             "Live View Active","Delay Capture","Capture Blocked","Sequence Active",

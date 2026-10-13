@@ -125,6 +125,13 @@ static bool require_zero_byte(uintptr_t p,unsigned reason,unsigned field,bool ob
     unsigned char value=255;const bool valid=read(p,&value,sizeof value);
     return require(value==0,valid?reason:IQ4_STANDBY_REJECT_INVALID96,field,observe);
 }
+static bool capture_request_off(uintptr_t dto,unsigned field){
+    // ExtendedCaptureSettings and XtCaptureSettings share this native DTO.
+    // Its initialized current payload starts at +0xc0. I+0x6ac is only a
+    // notification cache, left untouched by the interface constructor.
+    return require(object(dto,0xbc3b60),IQ4_STANDBY_REJECT_INVALID96,field)&&
+        require_zero_byte(dto+0xc0,IQ4_STANDBY_REJECT_SEQUENCE96,field);
+}
 static bool ordinary_sensor(uintptr_t settings,bool observe){
     uint32_t value=~0u;const bool valid=read(settings+0xf08,&value,sizeof value);
     const unsigned reason=!valid?IQ4_STANDBY_REJECT_INVALID96:
@@ -168,9 +175,9 @@ static bool environment(uintptr_t i){
         live_view_off(i,cm,true)&&require_number(s+0x28c0,1000,IQ4_STANDBY_REJECT_DELAY96,IQ4_STANDBY_FIELD_DELAY96,true)&&
         require_bool(db+0xa30,0,IQ4_STANDBY_REJECT_DB_BLOCKED96,IQ4_STANDBY_FIELD_DB_BLOCKED96,true)&&
         require_zero_byte(i+0x698,IQ4_STANDBY_REJECT_SEQUENCE96,IQ4_STANDBY_FIELD_SEQUENCE_FIRST96)&&
-        require_zero_byte(i+0x6ac,IQ4_STANDBY_REJECT_SEQUENCE96,IQ4_STANDBY_FIELD_SEQUENCE_SECOND96)&&
+        capture_request_off(word(i+0x618)+0x7a8,IQ4_STANDBY_FIELD_SEQUENCE_SECOND96)&&
         require(xt>=4096,IQ4_STANDBY_REJECT_INVALID96,IQ4_STANDBY_FIELD_XT_GROUP96)&&
-        require_zero_byte(xt+0xe18,IQ4_STANDBY_REJECT_SEQUENCE96,IQ4_STANDBY_FIELD_XT_SEQUENCE96)&&
+        capture_request_off(xt+0xd58,IQ4_STANDBY_FIELD_XT_SEQUENCE96)&&
         require(word(i+0x3e0)>=0xe0+4096,IQ4_STANDBY_REJECT_INVALID96,IQ4_STANDBY_FIELD_FRAME_AVERAGING_GROUP96)&&
         require_bool(word(i+0x3e0),0,IQ4_STANDBY_REJECT_TOOLS96,IQ4_STANDBY_FIELD_FRAME_AVERAGING_PROGRESS96,true)&&
         require_bool(word(i+0x3e0)-0xe0+8,0,IQ4_STANDBY_REJECT_TOOLS96,IQ4_STANDBY_FIELD_FRAME_AVERAGING_ACTIVE96,true);

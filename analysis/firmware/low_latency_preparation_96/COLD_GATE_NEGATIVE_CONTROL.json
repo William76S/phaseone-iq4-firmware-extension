@@ -1,0 +1,32 @@
+{
+  "level": "host_service_fixture",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "negative_control": "Exact former I+0x6ac gate restored in otherwise current runtime; not a frozen 7.0.33 binary.",
+  "positive_control": "Current runtime, identical poison 0xa5 and periodic-event service cadence.",
+  "compile_note": "-Wno-return-type permits the unused renamed fixture main; the probe main returns explicitly.",
+  "source_sha256": {
+    "runtime.cpp": "51b61597c6624137131b445ab4aaf17508d5ed4ec11a58390287de0068afacce",
+    "runtime.h": "583a58c4c03a2b328a54e0ff3797923e4a924f07559aa10c8ef3802afaedfe88",
+    "test_runtime.cpp": "e038b591e37e7840228119015b8d3927d66af95bf6dda62ceaba181c9e507c32"
+  },
+  "driver_sha256": "ed1825e9a4e69c47aa56b4c583150d85c0e30c166ad0b19fa0a9cb151cad703c",
+  "probe_sha256": "21f23a9052258a2cef792ed96a72cc7a2e62d7fd96b6fcd46d4d9da66c5bb83e",
+  "results": [
+    {
+      "variant": "current",
+      "exit": 0,
+      "stdout": "mode=1 phase=1 requests=1 cache=165 extended=0 xt=0\n",
+      "stderr": "",
+      "runtime_sha256": "51b61597c6624137131b445ab4aaf17508d5ed4ec11a58390287de0068afacce"
+    },
+    {
+      "variant": "former_cache_gate",
+      "exit": 42,
+      "stdout": "mode=1 phase=0 requests=0 cache=165 extended=0 xt=0\n",
+      "stderr": "",
+      "runtime_sha256": "826822d9b27110e03297a1ca01e241225dd80114f4bb52e15b0477dede4931ef"
+    }
+  ],
+  "all_passed": true
+}

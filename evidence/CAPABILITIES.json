@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.0.33",
-    "revision": "standby-cold-start-admission",
-    "app_version": "7.00.33",
-    "system_version": "9.00.33",
+    "project_version": "7.0.34",
+    "revision": "standby-cold-request-state",
+    "app_version": "7.00.34",
+    "system_version": "9.00.34",
     "date": "2026-10-13",
-    "User_bytes": 14652800,
-    "User_sha256": "1d4dea0f835da461e688c2a08922eeb653ee602e7961d6dbf85822ab22289fe2",
-    "FWP_bytes": 14653875,
-    "FWP_sha256": "17aac932c9fe9053dd7e18da70cbceeaff305716d06bf67875fb2dedf484baf8",
+    "User_bytes": 14653728,
+    "User_sha256": "e3b197d91c7c6d1297c76c5f25f44e5a7e449fb366541a33ac853fc67921316b",
+    "FWP_bytes": 14654803,
+    "FWP_sha256": "6052509c8b5d04d8e54720437a73f89340ca895fc897d233b85a26b6b60a8cae",
     "compiled_objects": 184,
     "hardware_acceptance": false
   },
@@ -20,7 +20,7 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.0.33/SOURCE_BUILD.json",
+    "record": "docs/verification_7.0.34/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
     "validation_status": "Two complete macOS arm64 builds, same source root, 184 objects/User/FWP identical; no current-release device, independent clone or Linux acceptance",
@@ -531,7 +531,7 @@
     "mechanical_standby": {
       "implementation": "linked test firmware",
       "static_and_host": "verified within documented fixtures",
-      "current_release_hardware_acceptance": "pending; no camera access for7.0.33; previous user report fails cold first-shot acceptance",
+      "current_release_hardware_acceptance": "pending; no camera access for 7.0.34; follow-up user report after 7.0.33 delivery still fails cold first-shot acceptance",
       "entry": "Main > Camera > Standby Mode",
       "options": [
         "Original",
@@ -549,9 +549,9 @@
         "Not a measured IQ3 Zero Latency equivalent; busy gaps remain",
         "No actual card/sensor/thermal/continuous sync acceptance"
       ],
-      "record": "docs/verification_7.0.33/README.md",
+      "record": "docs/verification_7.0.34/README.md",
       "source": "tools/firmware/low_latency_preparation_96/README.md",
-      "admission_repair": "Original final DbReadyForCapture required. Exact native rejection observer marks phase4; matching interface retries only after native cleanup, readiness and drained queue; no timeout-based guess or RAW/Done requirement for unadmitted requests.",
+      "admission_repair": "Use type-validated initialized LV/XT capture request DTO payloads instead of uninitialized I+0x6ac notification cache; retain I+0x698 active flag. Original final DbReady and exact native rejection phase4 recovery remain required; no cache writes, blind retries or timeout-based rejection guesses.",
       "native_done_resume": "Owned completed capture on matching interface thread with LV still off skips historical LV restore; no native history byte modification; others delegate",
       "previous_device_report": "7.0.30: virtual shutter in main/LV still starts 10s wait, then abort/Original without sync. Direct mechanical triggering not yet tested.",
       "human_input": "Recognized main/LV virtual shutter and XT button forwarding consumed while Always On; exact paired edges retained. Full silver-back-key mapping unverified; IQP host capture unchanged.",
@@ -586,13 +586,12 @@
         "scope": "MultiConn publications include values 0 and 1; native events may also belong to non-owned captures"
       },
       "latest_device_report": {
-        "record": "docs/verification_7.0.33/PREVIOUS_DEVICE_REPORT.json",
+        "record": "docs/verification_7.0.34/PREVIOUS_DEVICE_REPORT.json",
         "installed_version": null,
-        "preceding_delivered_version": "7.0.32",
+        "preceding_delivered_version": "7.0.33",
         "first_trigger": "10-second sequence without photo",
-        "second_trigger_during_sequence": "red-triangle unreadable replay item",
-        "subsequent_triggers": "user reports work until restart",
-        "Always_On_remains_selected": true,
+        "second_trigger": "Another trigger required; latest message does not restate file condition",
+        "subsequent_triggers": "Third and later user reports work with one trigger",
         "physical_root_cause_proven": false
       },
       "primary_acceptance": "First mechanical shutter after cold boot produces a valid image; no sacrificial trigger or warmup photo"
@@ -723,7 +722,7 @@
     "manual_WB": "Only native WB properties/as-shot metadata path; shared pixel/calibration/compression functions retained; hardware results pending"
   },
   "camera_accessed_during_repository_cleanup": false,
-  "camera_accessed_during_this_revision": true,
+  "camera_accessed_during_this_revision": false,
   "tethering_boundary": {
     "native_IIQ_path": "Preserved for IIQ Only and original non-ordinary/maintenance types",
     "ordinary_fresh_JPEG": "Implemented test firmware: cache-backed 4K/24MP, frozen JPEG Only or IIQ+JPEG policy, no card required for source",
@@ -760,13 +759,15 @@
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
     "static_instruction_counts": {
-      "linked_pin_windows": 1249,
+      "linked_pin_windows": 1254,
       "delay_UI_windows": 42,
       "delay_backend_runtime_windows": 5
     },
-    "record": "docs/verification_7.0.33/README.md",
+    "record": "docs/verification_7.0.34/README.md",
     "prior_tether_device_record": "docs/verification_7.0.28/TETHER_DEVICE_OBSERVATION.json",
-    "native_wrapper_ABI_cases": 8
+    "native_wrapper_ABI_cases": 8,
+    "original_constructor_emulation_cases": 8,
+    "cold_gate_negative_control": "analysis/firmware/low_latency_preparation_96/COLD_GATE_NEGATIVE_CONTROL.json"
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {
@@ -977,7 +978,7 @@
     "camera_accessed": false
   },
   "camera_accessed_during_build_phase": false,
-  "camera_access_during_this_revision_note": "No camera connection, control, installation or shutter action for7.0.33. Earlier user report recorded separately; no current firmware hardware acceptance.",
+  "camera_access_during_this_revision_note": "7.0.34: offline native analysis, current host fixtures, source builds and packaging only; no camera session, SDK or installation.",
   "host_naming_compatibility_candidate": {
     "date": "2026-10-13",
     "application": "Capture One 16.7.7.19",

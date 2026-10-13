@@ -1,0 +1,51 @@
+{
+  "evidence_level": "host_only",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "wrapper_ABI": {
+    "command": "build/native-audit-env/bin/python tools/firmware/low_latency_preparation_96/test_shutdown_wrappers.py",
+    "exit": 0,
+    "stdout": "standby AArch64 power/defer/thermal/reject bridges preserve stack, return and native arguments (8 cases)\n",
+    "cases": 8,
+    "boundary": "Current assembled AArch64 bridges with service doubles; no native sensor/thread execution"
+  },
+  "tool_tests": {
+    "command": "python3 -m unittest discover -s tools/repro -p 'test_*.py'",
+    "exit": 0,
+    "count": 61,
+    "output": ".............................................................\n----------------------------------------------------------------------\nRan 61 tests in 1.458s\n\nOK\n"
+  },
+  "source_members": [
+    {
+      "path": "tools/firmware/low_latency_preparation_96/runtime.cpp",
+      "sha256": "51b61597c6624137131b445ab4aaf17508d5ed4ec11a58390287de0068afacce"
+    },
+    {
+      "path": "tools/firmware/low_latency_preparation_96/runtime.h",
+      "sha256": "583a58c4c03a2b328a54e0ff3797923e4a924f07559aa10c8ef3802afaedfe88"
+    },
+    {
+      "path": "tools/firmware/low_latency_preparation_96/wrappers.S",
+      "sha256": "859dab1fc8786686e0737164318a3fc152aedf5894cf0ce3e11f47e2d65e4ffa"
+    },
+    {
+      "path": "tools/firmware/low_latency_preparation_96/test_runtime.cpp",
+      "sha256": "e038b591e37e7840228119015b8d3927d66af95bf6dda62ceaba181c9e507c32"
+    },
+    {
+      "path": "tools/firmware/low_latency_preparation_96/test_shutdown_wrappers.py",
+      "sha256": "41f2a7d11388866db3427b1aca2afe78c25749dc14c8b4a07e8aa77896a07f7e"
+    }
+  ],
+  "original_constructor_emulation": {
+    "cases": 8,
+    "record": "analysis/firmware/low_latency_preparation_96/COLD_CONSTRUCTOR_EMULATION.json",
+    "boundary": "Original native instructions with explicit OS/event/timer service doubles; camera allocator contents not measured"
+  },
+  "cold_admission_negative_control": {
+    "record": "analysis/firmware/low_latency_preparation_96/COLD_GATE_NEGATIVE_CONTROL.json",
+    "current_requests": 1,
+    "former_predicate_requests": 0,
+    "boundary": "Current host fixture with former predicate restored in a temporary variant; not a frozen old firmware execution"
+  }
+}

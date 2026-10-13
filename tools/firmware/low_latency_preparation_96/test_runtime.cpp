@@ -11,7 +11,7 @@
 
 struct Memory {uintptr_t p;size_t n;};
 static std::vector<Memory> memory;
-struct Response {unsigned timeout;uintptr_t result;bool off;bool reenable=false;};
+struct Response {unsigned timeout;uintptr_t result;bool off;bool reenable=false;uintptr_t asserted_request=0;};
 static std::vector<Response> queue_replies,snapshot_replies;
 static size_t queue_index,snapshot_index;
 static uintptr_t iface,cm,settings,production,lv,db,manager,tool,sequence,dual,flush_observer,virtual_observer;
@@ -36,6 +36,7 @@ static uintptr_t reply(std::vector<Response>& replies,size_t& index,unsigned tim
     assert(index<replies.size());const Response r=replies[index++];assert(r.timeout==timeout);
     if(r.off)iq4_standby_set_mode_96(0);
     if(r.reenable){iq4_standby_set_mode_96(1);assert(mode==0);}
+    if(r.asserted_request)write<unsigned char>(r.asserted_request,1);
     return r.result;
 }
 extern "C" uintptr_t standby96_host_call(uintptr_t f,uintptr_t a,uintptr_t b,uintptr_t c,uintptr_t d,uintptr_t e) {
@@ -101,6 +102,7 @@ static void reset(){
     write<uintptr_t>(iface+0x618,lv);write<uintptr_t>(iface+0x648,sequence);write<uintptr_t>(iface+0x398,settings+0x748);
     write<uintptr_t>(iface+0x3a8,db);write<uintptr_t>(iface+0x388,tool);write<uintptr_t>(iface+0x3e0,dual+0xe0);
     write<uintptr_t>(iface+0x728,make(0x40));write<uintptr_t>(iface+0x790,make(0x40));
+    write<uintptr_t>(lv+0x7a8,0xbc3b60);write<uintptr_t>(sequence+0xd58,0xbc3b60);
     write<uintptr_t>(cm+0x80f0,settings);write<uintptr_t>(cm+0x80f8,production);write<uintptr_t>(cm+0x20a8,make(0x100));
     for(uintptr_t p:{settings+0x670,production+0xe0,tool,lv+0x11c0,lv+0x1520,lv+0x15f8,lv+0x16d0,
                     cm+0x488,cm+0x560,cm+0x710,cm+0x8c0,cm+0xb48,cm+0xa70,db+0xa30,db,lv+0xe0,dual+0xe0,dual+8})bool_object(p,false);
@@ -180,7 +182,7 @@ static void rejection_diagnostics(){
         case 8:write<uint32_t>(settings+0x28c0,1001);break;
         case 9:write<unsigned char>(db+0xa30+0xc0,1);break;
         case 10:write<unsigned char>(iface+0x698,1);break;
-        case 11:write<unsigned char>(iface+0x6ac,1);break;
+        case 11:write<unsigned char>(lv+0x868,1);break;
         case 12:write<unsigned char>(sequence+0xe18,1);break;
         case 13:write<unsigned char>(dual+0xe0+0xc0,1);break;
         case 14:write<unsigned char>(dual+8+0xc0,1);break;
@@ -222,6 +224,52 @@ static void rejection_diagnostics(){
     assert(diagnostics().reject_reason==IQ4_STANDBY_REJECT_LV96);
     write<unsigned char>(lv+0x11c0+0xc0,0);assert(environment(iface)&&idle(iface));
     assert(diagnostics().reject_reason==IQ4_STANDBY_REJECT_NONE96);
+}
+
+static void cold_capture_settings(){
+    const uintptr_t event=0x31002000;
+    // Native new/constructor does not initialize this observer cache. A
+    // poisoned cache must not require a sacrificial native capture first.
+    for(unsigned char poison:{1,0xa5,0xff}){
+        reset();write<unsigned char>(iface+0x6ac,poison);
+        assert(byte(iface+0x6ac)!=0); // The former admission predicate rejects.
+        ordinary_frame();done_event();
+        assert(remote_starts==1&&arm_calls==1&&mode==1&&transaction==3);
+        queue_replies={{1,0,false},{500,event,false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+        assert(remote_starts==2&&transaction==1&&mode==1);
+        assert(byte(iface+0x6ac)==poison); // Never repair native state by writing it.
+    }
+    // Both live command payloads and the initialized in-progress byte still
+    // exclude pending/active native sequence work even when the cache is zero.
+    for(unsigned n=0;n<3;++n){
+        reset();const uintptr_t fields[]={iface+0x698,lv+0x868,sequence+0xe18};
+        write<unsigned char>(fields[n],1);iq4_standby_set_mode_96(1);
+        queue_replies={{500,event,false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+        assert(mode==1&&!transaction&&!remote_starts&&!bool_writes);
+        write<unsigned char>(fields[n],0);request_only();
+        assert(remote_starts==1&&transaction==1);
+    }
+    // A producer can assert a command while the empty-queue probe runs. The
+    // post-wait admission check must not borrow that command's capture.
+    for(unsigned n=0;n<2;++n){
+        reset();const uintptr_t request=n?sequence+0xe18:lv+0x868;
+        iq4_standby_set_mode_96(1);
+        queue_replies={{1,0,false,false,request},{500,event,false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+        assert(byte(request)==1&&mode==1&&!transaction&&!remote_starts&&!bool_writes);
+        write<unsigned char>(request,0);request_only();
+        assert(remote_starts==1&&transaction==1);
+    }
+    // A same-offset byte in an unknown object is not an admitted command.
+    for(unsigned n=0;n<2;++n){
+        reset();write<uintptr_t>(n?sequence+0xd58:lv+0x7a8,0);
+        iq4_standby_set_mode_96(1);queue_replies={{500,event,false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+        assert(diagnostics().reject_reason==IQ4_STANDBY_REJECT_INVALID96);
+        assert(mode==1&&!transaction&&!remote_starts&&!bool_writes);
+    }
 }
 
 static void ready_rejection_recovery(){
@@ -346,7 +394,7 @@ static void ready_rejection_recovery(){
     }
 }
 int main(){
-    assert(iq4_standby_diagnostics_96(nullptr)==0);rejection_diagnostics();ready_rejection_recovery();
+    assert(iq4_standby_diagnostics_96(nullptr)==0);rejection_diagnostics();cold_capture_settings();ready_rejection_recovery();
     reset();good_pins=false;iq4_standby_set_mode_96(1);assert(mode==0);
     queue_replies={{700,0x12345678,false}};assert(iq4_standby_interface_wait_96((void*)iface,700)==(void*)0x12345678);
     reset();iq4_standby_set_mode_96(2);assert(mode==0);iq4_standby_set_mode_96(1);unsigned generation=epoch;

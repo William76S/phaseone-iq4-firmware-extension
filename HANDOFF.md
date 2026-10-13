@@ -2,19 +2,21 @@
 
 ## 当前测试包
 
-**7.0.33 · 2026-10-13**：修正冷启动准备请求缺少原厂最终Ready门控，以及原厂明确拒绝后仍停留在请求中、不再准备的问题。生产源位于`low_latency_preparation_96/`。原厂拒绝日志hook只标记phase4，原日志、DoCapture清理、RemoteCapture复位仍原样执行；匹配interface在通知排空、原厂就绪后退掉phase4并按当前模式重试。
+**7.0.34 · 2026-10-13**：修复首次待命准入读取未初始化缓存。`low_latency_preparation_96/runtime.cpp`不再读取I+0x6ac通知缓存，改校验VT0xbc3b60的LV+0x7a8与XT+0xd58当前请求DTO（首字节在+c0），继续保留初始化的I+0x698正在拍摄状态和其余门控。不清零缓存、不改原厂请求。保留7.0.33最终DbReady与phase4拒绝恢复。
 
-45组正式主机、61项工具及8项AArch64桥接检查通过；两个完整构建184对象/User/FWP一致，122 hooks、1249原件窗口。FWP SHA `17aac932c9fe9053dd7e18da70cbceeaff305716d06bf67875fb2dedf484baf8`。[安装与测试](docs/RELEASE_7.0.33.md)。本轮没有设备连接或操作。
+45组正式主机、61项工具及8项AArch64桥接检查通过；两个完整构建184对象/User/FWP一致，122 hooks、1254原件窗口。FWP SHA `6052509c8b5d04d8e54720437a73f89340ca895fc897d233b85a26b6b60a8cae`。[安装与测试](docs/RELEASE_7.0.34.md)。本轮没有设备连接或操作。
 
 ## 下一步与边界
 
-用户报告冷启动开启Always On后，第一次机械快门只进入10秒流程而不拍照，第二次在等待中触发产生红三角，第三次起可拍；Always On仍选中。精确安装版本及诊断尚未提供，前一次交付为7.0.32。不能继续将其写成“没有机械快门、从未测试”，也不能推断红三角必然是Black Ref或最终Ready缺失。
+7.0.33交付后用户报告第一次机械快门仍只进入10秒流程，第三次起正常；本轮未读回精确版本或诊断。第二张红三角来自此前报告，最新消息没有重新描述第二张文件。完整记录见[用户反馈](docs/verification_7.0.34/PREVIOUS_DEVICE_REPORT.json)。
 
-**主目标是第一次触发即有效出片，不是只修第二张红三角。** 新版先测试非XF、ES关、LV关、普通拍摄、延迟关闭；保留原Black Ref。若首下仍只进入十秒流程，记录首次触发前后拍摄阶段、准入、请求／准备、RAW／完成，不要求连续触发预热。首张有效后再测第二张、Original退出和正常关机。[用户原报告](docs/verification_7.0.33/PREVIOUS_DEVICE_REPORT.json)。
+**主目标是第一次触发即有效出片。** 先测非XF、ES关、LV关、普通拍摄、延迟关闭，保留原Black Ref。不要求空放两次预热；若首次仍失败，记录触发前后的拍摄阶段、准入、请求／准备、RAW／完成。同步诊断新增当前请求/XT请求/整机未就绪/拍摄模块未就绪的双语区分。首张有效后再测第二张、Original退出和正常关机。
 
-[静态根因与排除项](analysis/firmware/low_latency_preparation_96/COLD_START_REJECTION_7033.md)区分已确认的软件缺口与未确认的设备因果。RemoteCapture原本通过默认计划进入CameraTrigEvent和完整虚拟握手，不能绕开manager直接调用CameraTrigEvent；普通plan、原厂追加Black Ref和完成收据门控保留。
+[缓存证据与剩余门控审查](analysis/firmware/low_latency_preparation_96/COLD_ADMISSION_CACHE_7034.md)链接原厂构造函数八例模拟与可复现负对照。新旧条件在同一非零缓存下分别发出1/0次请求。注意普通RemoteCapture不填此缓存，故缺陷已确认，但它是否解释用户“第三次后正常”的具体因果未查实，不能宣布实机修复。
 
-同步诊断是原厂软件通知计数；Connector Sync包含发布值0/1，不等于上升沿数，Arm to Sync不是电气Ready时延。持续LV与同次机械曝光完整RAW采集仍未接通，不能仅删除LV gate、伪造Done或把下一次曝光当作首次成功。
+接口线程开机即启动，wait hook不依赖首次拍照，Original下也最多500ms轮询。原厂CameraTrigEvent每次完整设置虚拟握手，不必先物理触发一次初始化。不得绕开manager直调CameraTrigEvent或伪造Done；普通计划、原厂追加Black Ref、RAW及完成收据门控保留。
+
+同步诊断是软件通知计数；Connector Sync包含0/1发布，不等于上升沿数，Arm to Sync不是电气Ready时延。持续LV与同次完整机械曝光尚未接通；读出、Black Ref和再次准备仍有忙窗口。
 
 ## 交接阅读顺序
 

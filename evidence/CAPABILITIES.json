@@ -803,6 +803,16 @@
       "independent_XShutter_delay_changed": false,
       "persistence": "Original notifications retained; RAM readback verified by backend; cold reboot pending",
       "guide": "docs/features/delay-capture.md"
+    },
+    "local_audio_playback": {
+      "implementation": "not_implemented",
+      "research_date": "2026-10-15",
+      "level": "static original analysis and isolated tone-function emulation; no camera playback",
+      "native_output_found": "IQ4Buzzer pitch/duration via Igloo SPI registers; no proven PCM sink",
+      "stock_kernel_sound_enabled": false,
+      "physical_continuous_audio_capability": "unknown",
+      "local_music_playback_tested": false,
+      "record": "analysis/firmware/audio_probe/README.md"
     }
   },
   "unimplemented": [

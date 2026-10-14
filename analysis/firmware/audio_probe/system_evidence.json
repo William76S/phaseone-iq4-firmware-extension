@@ -1,0 +1,738 @@
+{
+  "schema": "iq4_stock_audio_system_probe_01",
+  "evidence_level": "static_analysis",
+  "date": "2026-10-15",
+  "camera_access": false,
+  "target_execution": false,
+  "network_access": false,
+  "firmware_modified": false,
+  "fwr": {
+    "path": "inputs/stock/IQ4_6.03.18.fwr",
+    "sha256": "a52758ffb163023e5323297e450450f91002175b69bed7590fe2cd037c2ab300",
+    "bytes": 78351289,
+    "components": [
+      {
+        "name": "Boot_4.00.13.bin",
+        "bytes": 71874288
+      },
+      {
+        "name": "CCG_3.00.9.bin",
+        "bytes": 136507
+      },
+      {
+        "name": "chinese_1.10.0.bin",
+        "bytes": 19828
+      },
+      {
+        "name": "french_1.09.0.bin",
+        "bytes": 24544
+      },
+      {
+        "name": "german_1.11.0.bin",
+        "bytes": 23324
+      },
+      {
+        "name": "Igloo_1.06.3.bin",
+        "bytes": 1223520
+      },
+      {
+        "name": "Images2_1.03.1.bin",
+        "bytes": 1704996
+      },
+      {
+        "name": "Images4_4.00.2.bin",
+        "bytes": 2457096
+      },
+      {
+        "name": "italian_1.10.0.bin",
+        "bytes": 22504
+      },
+      {
+        "name": "japanese_1.07.0.bin",
+        "bytes": 26792
+      },
+      {
+        "name": "korean_1.10.0.bin",
+        "bytes": 23516
+      },
+      {
+        "name": "manifest.xml",
+        "bytes": 2742
+      },
+      {
+        "name": "P1Linux_6.03.21.bin",
+        "bytes": 11874544
+      },
+      {
+        "name": "PL_gth_1.18.0.bin",
+        "bytes": 7807932
+      },
+      {
+        "name": "PL_gth_ac_1.18.0.bin",
+        "bytes": 7807932
+      },
+      {
+        "name": "PL_lvds_1.18.0.bin",
+        "bytes": 7807932
+      },
+      {
+        "name": "russian_1.11.0.bin",
+        "bytes": 36216
+      },
+      {
+        "name": "SensorProfiles_0.00.2.bin",
+        "bytes": 4198017
+      },
+      {
+        "name": "spanish_1.14.0.bin",
+        "bytes": 23204
+      },
+      {
+        "name": "swedish_1.11.0.bin",
+        "bytes": 22288
+      }
+    ]
+  },
+  "boot": {
+    "sha256": "7a3a3d6f62c61e7d627a9f55d844d74be9111b26eb7a7fa42f5bdd7be7dabe9e",
+    "bytes": 71874288
+  },
+  "kernel_partition": {
+    "partition_record_offset": "0x11c0",
+    "partition_record_hex": "02f4340002f4340002f434008004000000000000000000000000080000000000005d02001631000001000000402d1201700200000000000003000000af6144fe",
+    "header_complement_sum": "0xffffffff",
+    "file_offset": "0x97400",
+    "file_bytes": 13881352,
+    "sha256": "b3e801100db33beeae16213f909e51c0be83b3955b56519497a36899b7feb042",
+    "arm64_image_declared_memory_size": 14176256,
+    "scope": "hash of original partition file bytes; Image declared memory size is not used as a file length"
+  },
+  "original_user_string_offsets": {
+    "/dev/mem": 8535576,
+    "/dev/uio": 6229024,
+    "/dev/iq4": -1,
+    "/dev/snd": -1,
+    "snd_pcm_": -1,
+    "IQ4Buzzer": 10214289
+  },
+  "config": {
+    "gzip_offset": "0x891de0",
+    "bytes": 115842,
+    "sha256": "da0ad7799b5836a54d4790af89e0215f35aba31821e779d5aaa199b5dbe7fc34",
+    "relevant_lines": [
+      {
+        "line": 2519,
+        "text": "CONFIG_DRM_XILINX_DP=y"
+      },
+      {
+        "line": 2520,
+        "text": "# CONFIG_DRM_XILINX_DP_DEBUG_FS is not set"
+      },
+      {
+        "line": 2521,
+        "text": "CONFIG_DRM_XILINX_DP_SUB=y"
+      },
+      {
+        "line": 2522,
+        "text": "# CONFIG_DRM_XILINX_DP_SUB_DEBUG_FS is not set"
+      },
+      {
+        "line": 2535,
+        "text": "CONFIG_DRM_ZYNQMP_DPSUB=y"
+      },
+      {
+        "line": 2608,
+        "text": "CONFIG_HDMI=y"
+      },
+      {
+        "line": 2624,
+        "text": "# CONFIG_SOUND is not set"
+      },
+      {
+        "line": 2857,
+        "text": "CONFIG_USB_GADGET=y"
+      },
+      {
+        "line": 2858,
+        "text": "# CONFIG_USB_GADGET_DEBUG is not set"
+      },
+      {
+        "line": 2859,
+        "text": "# CONFIG_USB_GADGET_DEBUG_FILES is not set"
+      },
+      {
+        "line": 2860,
+        "text": "# CONFIG_USB_GADGET_DEBUG_FS is not set"
+      },
+      {
+        "line": 2861,
+        "text": "CONFIG_USB_GADGET_VBUS_DRAW=500"
+      },
+      {
+        "line": 2862,
+        "text": "CONFIG_USB_GADGET_STORAGE_NUM_BUFFERS=2"
+      },
+      {
+        "line": 2878,
+        "text": "# CONFIG_USB_GADGET_XILINX is not set"
+      },
+      {
+        "line": 3349,
+        "text": "# CONFIG_SOUNDWIRE is not set"
+      },
+      {
+        "line": 3742,
+        "text": "# CONFIG_PWM is not set"
+      }
+    ],
+    "sound_enabled": false
+  },
+  "rootfs": {
+    "format": "ext2",
+    "bytes": 134217728,
+    "sha256": "2ca2a497fb22cb3b16009f5dab2aad1f744982aaafb6c928ac688c0a3f9dbccb",
+    "uimage_header_and_data_crc_valid": true,
+    "entries": 3047,
+    "inventory_sha256": "c7a1729603e3f195c5c6460abd0ddeec4f1814a1c1c56278bd0ed77f8e0b341e",
+    "audio_named_paths": [
+      {
+        "path": "/lib/udev/rules.d/60-persistent-alsa.rules",
+        "mode": 33188,
+        "size": 616,
+        "sha256": "36767245b64ae515fc073c21bc78769f41188140e1d7b9576ec8dee34d585172"
+      },
+      {
+        "path": "/lib/udev/rules.d/78-sound-card.rules",
+        "mode": 33188,
+        "size": 4816,
+        "sha256": "ec291608292fe2de555e8a1e5ce574acf315fe65268c469872614073d5e36cae"
+      }
+    ],
+    "audio_mime_count": 60,
+    "audio_mime_examples": [
+      {
+        "path": "/usr/share/mime/x-content/audio-player.xml",
+        "mode": 33188,
+        "size": 3269,
+        "sha256": "0f7b85f6f1752365a8ac26a7ac9c1adb9b90ba467d7be00d0375058b25fe43cc"
+      },
+      {
+        "path": "/usr/share/mime/x-content/audio-dvd.xml",
+        "mode": 33188,
+        "size": 2441,
+        "sha256": "2016141460760b755d390f9b74338c902be462d685f5c92686dd8b3c8366fd07"
+      },
+      {
+        "path": "/usr/share/mime/x-content/audio-cdda.xml",
+        "mode": 33188,
+        "size": 2416,
+        "sha256": "d4bfdba19a5cb72894e5dff4c4a5095b683926d03942d1d86977f373e43c09e8"
+      }
+    ],
+    "shared_library_count": 166,
+    "shared_library_inventory_sha256": "0469d2bf6f29e817401d88fe5827e230e6206b995e6f92540b2f445012ac34c9",
+    "audio_named_shared_libraries": [],
+    "module_count": 30,
+    "module_inventory_sha256": "c63ade0b2f85baae7ca2ca4a1249e29d312d218fe102f7000b3dec71b21a9413",
+    "audio_named_modules": [],
+    "static_dev_entry_count": 0,
+    "static_dev_entry_inventory_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "elf_audio_api_string_hits": [],
+    "caution": "Static /dev listing is not a runtime enumeration; audio MIME descriptors and generic udev rules are not audio drivers or decoders."
+  },
+  "device_trees": [
+    {
+      "boot_offset": "0x86430",
+      "bytes": 26169,
+      "sha256": "e084f1bbe9bb3161449f68813c019c773c7a0e6862c8bc278199f12f60a80224",
+      "audio_related_properties": [
+        {
+          "path": "/amba/dma@fd4c0000/dma-audio0channel",
+          "name": "compatible",
+          "hex": "786c6e782c617564696f3000",
+          "offset_in_dtb": 22200,
+          "printable": "xlnx,audio0"
+        },
+        {
+          "path": "/amba/dma@fd4c0000/dma-audio1channel",
+          "name": "compatible",
+          "hex": "786c6e782c617564696f3100",
+          "offset_in_dtb": 22252,
+          "printable": "xlnx,audio1"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_codec0",
+          "name": "compatible",
+          "hex": "786c6e782c64702d736e642d636f64656300",
+          "offset_in_dtb": 22816,
+          "printable": "xlnx,dp-snd-codec"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_codec0",
+          "name": "clock-names",
+          "hex": "6175645f636c6b00",
+          "offset_in_dtb": 22848,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_codec0",
+          "name": "clocks",
+          "hex": "0000000300000011",
+          "offset_in_dtb": 22868,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_codec0",
+          "name": "phandle",
+          "hex": "00000017",
+          "offset_in_dtb": 22888,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm0",
+          "name": "compatible",
+          "hex": "786c6e782c64702d736e642d70636d00",
+          "offset_in_dtb": 22932,
+          "printable": "xlnx,dp-snd-pcm"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm0",
+          "name": "dmas",
+          "hex": "0000001400000004",
+          "offset_in_dtb": 22960,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm0",
+          "name": "dma-names",
+          "hex": "747800",
+          "offset_in_dtb": 22980,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm0",
+          "name": "phandle",
+          "hex": "00000015",
+          "offset_in_dtb": 22996,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm1",
+          "name": "compatible",
+          "hex": "786c6e782c64702d736e642d70636d00",
+          "offset_in_dtb": 23040,
+          "printable": "xlnx,dp-snd-pcm"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm1",
+          "name": "dmas",
+          "hex": "0000001400000005",
+          "offset_in_dtb": 23068,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm1",
+          "name": "dma-names",
+          "hex": "747800",
+          "offset_in_dtb": 23088,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm1",
+          "name": "phandle",
+          "hex": "00000016",
+          "offset_in_dtb": 23104,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_card",
+          "name": "compatible",
+          "hex": "786c6e782c64702d736e642d6361726400",
+          "offset_in_dtb": 23148,
+          "printable": "xlnx,dp-snd-card"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_card",
+          "name": "xlnx,dp-snd-pcm",
+          "hex": "0000001500000016",
+          "offset_in_dtb": 23180,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_card",
+          "name": "xlnx,dp-snd-codec",
+          "hex": "00000017",
+          "offset_in_dtb": 23200,
+          "printable": null
+        }
+      ],
+      "ancestor_states": [
+        {
+          "path": "/amba",
+          "name": "compatible",
+          "hex": "73696d706c652d62757300",
+          "offset_in_dtb": 4748,
+          "printable": "simple-bus"
+        },
+        {
+          "path": "/amba/dma@fd4c0000",
+          "name": "compatible",
+          "hex": "786c6e782c6470646d6100",
+          "offset_in_dtb": 21740,
+          "printable": "xlnx,dpdma"
+        },
+        {
+          "path": "/amba/dma@fd4c0000",
+          "name": "status",
+          "hex": "64697361626c656400",
+          "offset_in_dtb": 21764,
+          "printable": "disabled"
+        },
+        {
+          "path": "/amba/dma@fd4c0000/dma-audio0channel",
+          "name": "compatible",
+          "hex": "786c6e782c617564696f3000",
+          "offset_in_dtb": 22200,
+          "printable": "xlnx,audio0"
+        },
+        {
+          "path": "/amba/dma@fd4c0000/dma-audio1channel",
+          "name": "compatible",
+          "hex": "786c6e782c617564696f3100",
+          "offset_in_dtb": 22252,
+          "printable": "xlnx,audio1"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000",
+          "name": "compatible",
+          "hex": "786c6e782c7a796e716d702d64707375622d312e3700",
+          "offset_in_dtb": 22312,
+          "printable": "xlnx,zynqmp-dpsub-1.7"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000",
+          "name": "status",
+          "hex": "64697361626c656400",
+          "offset_in_dtb": 22348,
+          "printable": "disabled"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_codec0",
+          "name": "compatible",
+          "hex": "786c6e782c64702d736e642d636f64656300",
+          "offset_in_dtb": 22816,
+          "printable": "xlnx,dp-snd-codec"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm0",
+          "name": "compatible",
+          "hex": "786c6e782c64702d736e642d70636d00",
+          "offset_in_dtb": 22932,
+          "printable": "xlnx,dp-snd-pcm"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm1",
+          "name": "compatible",
+          "hex": "786c6e782c64702d736e642d70636d00",
+          "offset_in_dtb": 23040,
+          "printable": "xlnx,dp-snd-pcm"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_card",
+          "name": "compatible",
+          "hex": "786c6e782c64702d736e642d6361726400",
+          "offset_in_dtb": 23148,
+          "printable": "xlnx,dp-snd-card"
+        }
+      ]
+    },
+    {
+      "boot_offset": "0xdd4440",
+      "bytes": 31854,
+      "sha256": "7158b89a3c1308093dcb506f5ea4f5785b8a0ac6c37e920b6e4fd0f776411b10",
+      "audio_related_properties": [
+        {
+          "path": "/amba/dma@fd4c0000/dma-audio0channel",
+          "name": "compatible",
+          "hex": "786c6e782c617564696f3000",
+          "offset_in_dtb": 23620,
+          "printable": "xlnx,audio0"
+        },
+        {
+          "path": "/amba/dma@fd4c0000/dma-audio1channel",
+          "name": "compatible",
+          "hex": "786c6e782c617564696f3100",
+          "offset_in_dtb": 23672,
+          "printable": "xlnx,audio1"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_codec0",
+          "name": "compatible",
+          "hex": "786c6e782c64702d736e642d636f64656300",
+          "offset_in_dtb": 24300,
+          "printable": "xlnx,dp-snd-codec"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_codec0",
+          "name": "clock-names",
+          "hex": "6175645f636c6b00",
+          "offset_in_dtb": 24332,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_codec0",
+          "name": "clocks",
+          "hex": "0000000300000011",
+          "offset_in_dtb": 24352,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_codec0",
+          "name": "status",
+          "hex": "6f6b617900",
+          "offset_in_dtb": 24372,
+          "printable": "okay"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_codec0",
+          "name": "phandle",
+          "hex": "00000019",
+          "offset_in_dtb": 24392,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm0",
+          "name": "compatible",
+          "hex": "786c6e782c64702d736e642d70636d00",
+          "offset_in_dtb": 24436,
+          "printable": "xlnx,dp-snd-pcm"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm0",
+          "name": "dmas",
+          "hex": "0000001600000004",
+          "offset_in_dtb": 24464,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm0",
+          "name": "dma-names",
+          "hex": "747800",
+          "offset_in_dtb": 24484,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm0",
+          "name": "status",
+          "hex": "6f6b617900",
+          "offset_in_dtb": 24500,
+          "printable": "okay"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm0",
+          "name": "phandle",
+          "hex": "00000017",
+          "offset_in_dtb": 24520,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm1",
+          "name": "compatible",
+          "hex": "786c6e782c64702d736e642d70636d00",
+          "offset_in_dtb": 24564,
+          "printable": "xlnx,dp-snd-pcm"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm1",
+          "name": "dmas",
+          "hex": "0000001600000005",
+          "offset_in_dtb": 24592,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm1",
+          "name": "dma-names",
+          "hex": "747800",
+          "offset_in_dtb": 24612,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm1",
+          "name": "status",
+          "hex": "6f6b617900",
+          "offset_in_dtb": 24628,
+          "printable": "okay"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm1",
+          "name": "phandle",
+          "hex": "00000018",
+          "offset_in_dtb": 24648,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_card",
+          "name": "compatible",
+          "hex": "786c6e782c64702d736e642d6361726400",
+          "offset_in_dtb": 24692,
+          "printable": "xlnx,dp-snd-card"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_card",
+          "name": "xlnx,dp-snd-pcm",
+          "hex": "0000001700000018",
+          "offset_in_dtb": 24724,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_card",
+          "name": "xlnx,dp-snd-codec",
+          "hex": "00000019",
+          "offset_in_dtb": 24744,
+          "printable": null
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_card",
+          "name": "status",
+          "hex": "6f6b617900",
+          "offset_in_dtb": 24760,
+          "printable": "okay"
+        },
+        {
+          "path": "/amba_pl@0/vid_phy_controller@80010000",
+          "name": "xlnx,hdmi-fast-switch",
+          "hex": "00000001",
+          "offset_in_dtb": 27372,
+          "printable": null
+        }
+      ],
+      "ancestor_states": [
+        {
+          "path": "/amba",
+          "name": "compatible",
+          "hex": "73696d706c652d62757300",
+          "offset_in_dtb": 4776,
+          "printable": "simple-bus"
+        },
+        {
+          "path": "/amba/dma@fd4c0000",
+          "name": "compatible",
+          "hex": "786c6e782c6470646d6100",
+          "offset_in_dtb": 23164,
+          "printable": "xlnx,dpdma"
+        },
+        {
+          "path": "/amba/dma@fd4c0000",
+          "name": "status",
+          "hex": "6f6b617900",
+          "offset_in_dtb": 23188,
+          "printable": "okay"
+        },
+        {
+          "path": "/amba/dma@fd4c0000/dma-audio0channel",
+          "name": "compatible",
+          "hex": "786c6e782c617564696f3000",
+          "offset_in_dtb": 23620,
+          "printable": "xlnx,audio0"
+        },
+        {
+          "path": "/amba/dma@fd4c0000/dma-audio1channel",
+          "name": "compatible",
+          "hex": "786c6e782c617564696f3100",
+          "offset_in_dtb": 23672,
+          "printable": "xlnx,audio1"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000",
+          "name": "compatible",
+          "hex": "786c6e782c7a796e716d702d64707375622d312e3700",
+          "offset_in_dtb": 23732,
+          "printable": "xlnx,zynqmp-dpsub-1.7"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000",
+          "name": "status",
+          "hex": "6f6b617900",
+          "offset_in_dtb": 23768,
+          "printable": "okay"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_codec0",
+          "name": "compatible",
+          "hex": "786c6e782c64702d736e642d636f64656300",
+          "offset_in_dtb": 24300,
+          "printable": "xlnx,dp-snd-codec"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_codec0",
+          "name": "status",
+          "hex": "6f6b617900",
+          "offset_in_dtb": 24372,
+          "printable": "okay"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm0",
+          "name": "compatible",
+          "hex": "786c6e782c64702d736e642d70636d00",
+          "offset_in_dtb": 24436,
+          "printable": "xlnx,dp-snd-pcm"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm0",
+          "name": "status",
+          "hex": "6f6b617900",
+          "offset_in_dtb": 24500,
+          "printable": "okay"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm1",
+          "name": "compatible",
+          "hex": "786c6e782c64702d736e642d70636d00",
+          "offset_in_dtb": 24564,
+          "printable": "xlnx,dp-snd-pcm"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_pcm1",
+          "name": "status",
+          "hex": "6f6b617900",
+          "offset_in_dtb": 24628,
+          "printable": "okay"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_card",
+          "name": "compatible",
+          "hex": "786c6e782c64702d736e642d6361726400",
+          "offset_in_dtb": 24692,
+          "printable": "xlnx,dp-snd-card"
+        },
+        {
+          "path": "/amba/zynqmp-display@fd4a0000/zynqmp_dp_snd_card",
+          "name": "status",
+          "hex": "6f6b617900",
+          "offset_in_dtb": 24760,
+          "printable": "okay"
+        },
+        {
+          "path": "/amba_pl@0",
+          "name": "compatible",
+          "hex": "73696d706c652d62757300",
+          "offset_in_dtb": 25792,
+          "printable": "simple-bus"
+        },
+        {
+          "path": "/amba_pl@0/vid_phy_controller@80010000",
+          "name": "compatible",
+          "hex": "786c6e782c7669642d7068792d636f6e74726f6c6c65722d322e3200786c6e782c7669642d7068792d636f6e74726f6c6c65722d322e3100",
+          "offset_in_dtb": 27276,
+          "printable": "xlnx,vid-phy-controller-2.2\u0000xlnx,vid-phy-controller-2.1"
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "SOUND is disabled in exact stock Boot; custom direct FPGA/MMIO audio would need a separately proven interface.",
+    "SoC DisplayPort audio nodes do not prove board routing, active driver, local speaker DAC, HDMI audio or current runtime device identity.",
+    "No audio decoding libraries or players under surveyed names/APIs in rootfs; not proof no custom decoder could be compiled.",
+    "Squashfs payload was not independently re-extracted; no full on-device runtime filesystem census."
+  ]
+}

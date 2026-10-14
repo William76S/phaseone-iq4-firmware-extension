@@ -1,0 +1,453 @@
+{
+  "stock_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "level": "offline exact-original analysis and isolated AArch64 helper emulation with stubbed I/O",
+  "register_device": {
+    "name": "IQ4Igloo",
+    "path": "/dev/spidev1.0",
+    "spi_bus_clock_configured_hz": 25000000,
+    "spi_mode": 3,
+    "bits_per_word": 8,
+    "warning": "SPI bus clock is not an audio sample rate. Addresses are within the SPI peripheral, not CPU MMIO addresses."
+  },
+  "audio_fields": [
+    {
+      "descriptor": "0xf59cb8",
+      "id": 7,
+      "register_id": 56,
+      "mask": "0x1",
+      "shift": 0,
+      "name": "AUDIO_SETUP_EN"
+    },
+    {
+      "descriptor": "0xf59cd8",
+      "id": 5,
+      "register_id": 57,
+      "mask": "0xff",
+      "shift": 0,
+      "name": "AUDIO_PARAMETER_LSB_VAL"
+    },
+    {
+      "descriptor": "0xf59cf8",
+      "id": 6,
+      "register_id": 58,
+      "mask": "0x3f",
+      "shift": 0,
+      "name": "AUDIO_PARAMETER_MSB_VAL"
+    }
+  ],
+  "audio_registers": [
+    {
+      "logical_id": 56,
+      "spi_address": 61,
+      "name": "AUDIO_SETUP",
+      "access_class": 3,
+      "initial_cache": 0,
+      "constructor_call": "0x7a9c58"
+    },
+    {
+      "logical_id": 57,
+      "spi_address": 62,
+      "name": "AUDIO_PARAMETER_LSB",
+      "access_class": 3,
+      "initial_cache": 0,
+      "constructor_call": "0x7a9c7c"
+    },
+    {
+      "logical_id": 58,
+      "spi_address": 63,
+      "name": "AUDIO_PARAMETER_MSB",
+      "access_class": 3,
+      "initial_cache": 0,
+      "constructor_call": "0x7a9ca0"
+    }
+  ],
+  "native_tone_protocol": {
+    "entry": "0x8e54c8",
+    "arguments": "this, unsigned pitch_parameter, unsigned duration",
+    "parameter_conversion": "uint32(float32(pitch_parameter) * float32(0x3e666666)); split low 8 and high 6 valid bits",
+    "sequence": "nonzero pitch: write fields 5,6; enable field7; optional native sleep; disable field7",
+    "transport": "masked register update; physical write sends [7-bit SPI register address, 8-bit value] in one 2-byte ioctl transfer",
+    "audio_data_buffer": false,
+    "note": "The 14 bits encode a tone parameter; they do not establish 14-bit PCM audio. Actual electrical frequency and waveform require hardware/FPGA evidence."
+  },
+  "builtin_patterns": [
+    {
+      "va": "0xdbda40",
+      "parameter_duration_pairs": [
+        [
+          1000,
+          50
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "va": "0xdbda58",
+      "parameter_duration_pairs": [
+        [
+          880,
+          50
+        ],
+        [
+          1244,
+          50
+        ],
+        [
+          1760,
+          50
+        ]
+      ]
+    },
+    {
+      "va": "0xdbda70",
+      "parameter_duration_pairs": [
+        [
+          800,
+          600
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "va": "0xdbda88",
+      "parameter_duration_pairs": [
+        [
+          500,
+          15
+        ],
+        [
+          0,
+          50
+        ],
+        [
+          500,
+          15
+        ]
+      ]
+    },
+    {
+      "va": "0xdbdaa0",
+      "parameter_duration_pairs": [
+        [
+          4000,
+          15
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  ],
+  "emulated_cases": [
+    {
+      "pitch_argument": 0,
+      "duration_argument": 50,
+      "calls": [
+        {
+          "native_sleep_argument": 50
+        },
+        {
+          "field": 7,
+          "value": 0
+        }
+      ]
+    },
+    {
+      "pitch_argument": 440,
+      "duration_argument": 50,
+      "calls": [
+        {
+          "field": 5,
+          "value": 99
+        },
+        {
+          "field": 6,
+          "value": 0
+        },
+        {
+          "field": 7,
+          "value": 1
+        },
+        {
+          "native_sleep_argument": 50
+        },
+        {
+          "field": 7,
+          "value": 0
+        }
+      ]
+    },
+    {
+      "pitch_argument": 880,
+      "duration_argument": 50,
+      "calls": [
+        {
+          "field": 5,
+          "value": 198
+        },
+        {
+          "field": 6,
+          "value": 0
+        },
+        {
+          "field": 7,
+          "value": 1
+        },
+        {
+          "native_sleep_argument": 50
+        },
+        {
+          "field": 7,
+          "value": 0
+        }
+      ]
+    },
+    {
+      "pitch_argument": 1000,
+      "duration_argument": 50,
+      "calls": [
+        {
+          "field": 5,
+          "value": 225
+        },
+        {
+          "field": 6,
+          "value": 0
+        },
+        {
+          "field": 7,
+          "value": 1
+        },
+        {
+          "native_sleep_argument": 50
+        },
+        {
+          "field": 7,
+          "value": 0
+        }
+      ]
+    },
+    {
+      "pitch_argument": 1244,
+      "duration_argument": 50,
+      "calls": [
+        {
+          "field": 5,
+          "value": 23
+        },
+        {
+          "field": 6,
+          "value": 1
+        },
+        {
+          "field": 7,
+          "value": 1
+        },
+        {
+          "native_sleep_argument": 50
+        },
+        {
+          "field": 7,
+          "value": 0
+        }
+      ]
+    },
+    {
+      "pitch_argument": 1760,
+      "duration_argument": 50,
+      "calls": [
+        {
+          "field": 5,
+          "value": 140
+        },
+        {
+          "field": 6,
+          "value": 1
+        },
+        {
+          "field": 7,
+          "value": 1
+        },
+        {
+          "native_sleep_argument": 50
+        },
+        {
+          "field": 7,
+          "value": 0
+        }
+      ]
+    },
+    {
+      "pitch_argument": 4000,
+      "duration_argument": 15,
+      "calls": [
+        {
+          "field": 5,
+          "value": 132
+        },
+        {
+          "field": 6,
+          "value": 3
+        },
+        {
+          "field": 7,
+          "value": 1
+        },
+        {
+          "native_sleep_argument": 15
+        },
+        {
+          "field": 7,
+          "value": 0
+        }
+      ]
+    },
+    {
+      "pitch_argument": 1000,
+      "duration_argument": 0,
+      "calls": [
+        {
+          "field": 5,
+          "value": 225
+        },
+        {
+          "field": 6,
+          "value": 0
+        },
+        {
+          "field": 7,
+          "value": 1
+        },
+        {
+          "field": 7,
+          "value": 0
+        }
+      ]
+    }
+  ],
+  "map_scope": {
+    "register_count_including_error": 110,
+    "field_count_including_error": 243,
+    "audio_named_registers": 3,
+    "audio_named_fields": 3,
+    "fifo_names_in_same_map": [
+      "MULTI_CON_UART_FIFO_RX_CNT",
+      "CAMPIP_FIFO_TX",
+      "CAMPIP_FIFO_RX",
+      "MULTI_CON_UART_FIFO"
+    ],
+    "audio_fifo_dma_sample_rate_or_duty_cycle_descriptor_found": false
+  },
+  "conclusion": "The exposed native path supports timed parameterized tones and tone sequences. It does not expose a PCM stream, sample FIFO/DMA, amplitude/duty-cycle control, or audio sample-rate setting. This path alone is insufficient for a WAV/MP3 player.",
+  "unknowns": [
+    "Exact physical transducer and analog circuit",
+    "FPGA internal waveform generator implementation (PWM/DDS/other)",
+    "Undocumented hardware waveform/DMA capabilities outside this native register map",
+    "Achievable tone-change timing and audible quality on real hardware"
+  ],
+  "implementation_boundary": "A note-sequence/synthesized-tone feature is a distinct possible project, requiring lifecycle and device validation. Arbitrary waveform playback or reinterpreting the tone register as PCM is not established by these results.",
+  "source_ranges": [
+    {
+      "name": "application_spi_and_iq4_table_binding",
+      "start": "0x419368",
+      "end_exclusive": "0x419474",
+      "sha256": "c8cb4e6811eb05b96375a85c997f87e9a1aed67361b22149ac40f163528c4e67"
+    },
+    {
+      "name": "application_buzzer_binding",
+      "start": "0x41dff8",
+      "end_exclusive": "0x41e014",
+      "sha256": "29b170d544ac56a33509e51a5fd5a3d69eaa3075e5fa3b2e2d8e20ffed8e45b1"
+    },
+    {
+      "name": "register_table_factory",
+      "start": "0x44af90",
+      "end_exclusive": "0x44b084",
+      "sha256": "8a03b05fb1bd721893f239755582ca0ea79d2525d76de376a6060a6c53bb81cb"
+    },
+    {
+      "name": "buzzer_event_dispatch_and_three_tone_sequence",
+      "start": "0x8e51b0",
+      "end_exclusive": "0x8e5430",
+      "sha256": "e88685f5d3d3166133e00a3dfd60918c6c4dadfd21afdc6f7f5d1af17fbd67cf"
+    },
+    {
+      "name": "iq4_tone_helper",
+      "start": "0x8e54c8",
+      "end_exclusive": "0x8e55a0",
+      "sha256": "b2ed4d3488939f33d54718c2b34eeb011dc7030158a2b066a5fc7e1798707969"
+    },
+    {
+      "name": "field_writer",
+      "start": "0x77cee0",
+      "end_exclusive": "0x77d018",
+      "sha256": "011def7f9265e0b4170264e947f0a9472c2f2504deeb3b266d7ab9eb6251d035"
+    },
+    {
+      "name": "masked_register_writer",
+      "start": "0x77c5e8",
+      "end_exclusive": "0x77c874",
+      "sha256": "e5aab7b54f3328c68c6dbf983b53407b9e6c1afd47ec2add44bea26eb035950a"
+    },
+    {
+      "name": "iq4_register_constructor",
+      "start": "0x7a9424",
+      "end_exclusive": "0x7aa3d0",
+      "sha256": "bc5180a29e20ae6abef38862d7edadf5eda339b03760459993bca278abcfded9"
+    },
+    {
+      "name": "two_byte_igloo_write",
+      "start": "0x4121c4",
+      "end_exclusive": "0x412280",
+      "sha256": "1a1bc6a283305a8bd326a5aa748bf1d509a0c3a20f9f61a5e447c9ca236bd21c"
+    },
+    {
+      "name": "linux_spi_init",
+      "start": "0x76d1ec",
+      "end_exclusive": "0x76d418",
+      "sha256": "b081b9e498a5d96e3634c795484c9b535c573391bef61bd5618bb8316f08bf51"
+    },
+    {
+      "name": "linux_spi_transfer",
+      "start": "0x76d418",
+      "end_exclusive": "0x76d54c",
+      "sha256": "ba2c4fc8e9b205e50e9ef07229a5cf65b399aac86ece7354b1c30f8280efb4fe"
+    },
+    {
+      "name": "native_sleep",
+      "start": "0x710a38",
+      "end_exclusive": "0x710a64",
+      "sha256": "a97b2083389cbd1fb611d001dafb3be259b8bba5afad7d1096eb597a6c43738a"
+    },
+    {
+      "name": "sleep_nanosleep_call",
+      "start": "0x71111c",
+      "end_exclusive": "0x7111d8",
+      "sha256": "a9983e562800b7a2c0ae15167be3cd70d3a2216544c16b5785ade58fbe5ac617"
+    }
+  ],
+  "tools": {
+    "capstone": "5.0.3",
+    "unicorn": "2.1.4"
+  },
+  "device_access": false
+}

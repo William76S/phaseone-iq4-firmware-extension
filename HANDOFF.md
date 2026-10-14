@@ -8,6 +8,10 @@
 
 [安装与验证步骤](docs/RELEASE_7.1.4.md) · [本版验证](docs/verification_7.1.4/README.md) · [上一版用户反馈](analysis/firmware/low_latency_preparation_96/DEVICE_REPORT_713.json)
 
+## 本地音频调查（2026-10-15）
+
+按用户要求追查连续音频输出。已定位原厂 IQ4Buzzer 经 SPI 写 Igloo 的音调参数与启停位，八组原厂函数隔离模拟通过；原厂 Boot 内核 `CONFIG_SOUND` 未启用。尚未找到 PCM 输出、音频采样 FIFO／DMA 或相连的音乐播放电路，因此本地 WAV／MP3 试播条件尚不具备，未产生音乐固件或设备播放结果。不能将这些静态结果表述为硬件绝对不支持音频。详见[调查与复核入口](analysis/firmware/audio_probe/README.md)。本次未访问相机，7.1.4 的实现和验收状态保持。
+
 ## 先前版本记录（以下描述保留当时的验证状态）
 
 **2026-10-14 · 7.1.3 修复候选，实机待验证。** 7.1.2的用户读数“拍摄计划不符合，2/2/6”明确指出扩展误拒原厂计划首项6。原厂指令确认这是BlackControl 4对应的正常照片计划，含外部同步等待和普通RAW发布，不是只做维护或黑参考的事务。

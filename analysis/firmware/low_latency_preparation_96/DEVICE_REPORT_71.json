@@ -13,21 +13,36 @@
     "sustained_idle_single_trigger": false
   },
   "diagnostics": {
-    "capture_phase": null,
-    "admission": null,
-    "request_arm": null,
-    "raw_done": null
+    "capture_phase": "Idle / 空闲",
+    "admission": "RAW Mode unsupported / RAW模式不支持",
+    "request_arm": [
+      0,
+      0
+    ],
+    "raw_done": [
+      0,
+      0
+    ],
+    "timing_rows": "Not measured",
+    "other_trace_rows": "Unavailable",
+    "user_observation": "These readings never changed"
   },
   "known_package_sha256": "682bd6e8d34ac4bdbab7055b4948e9db67f0374937daab3cdcfe51e14d98182c",
   "root_cause_proven": false,
-  "new_firmware_built": false,
+  "new_firmware_built": true,
   "device_control_this_review": false,
   "static_findings": [
+    "Original CaptureFormat handler maps IIQ16 Extended to SensorOperationMode1, ordinary Large/Smart to0, Sensor+ to2; old admission accepted only0.",
     "Final 7.1 User interface wait branch targets iq4_standby_interface_wait_96 at 0x4380c54; all 97 standby runtime pin spans match final User.",
     "CM sensor release timer is 1000 ms; separate Working/Idle API has a configurable grace interval, whose current device value is unknown.",
     "60000 ms timer at 0x74bea8/0x74beac belongs to LogAndTraceToFileSystemEventHandler, not capture.",
     "Manager AbortSequence branch after Prepare can skip Start without passing existing NotReady rejection hook; occurrence on device unconfirmed.",
     "MultiUnit branches can redirect software trigger into native hardware notification; interface queue drain is not proof of no pending request in other threads."
   ],
-  "next_step": "Read existing Sync Diagnostics before the next trigger; distinguish phase 0 admission rejection, phase 1 request disposition and phase 3 rearm. Do not blindly retry based only on elapsed time."
+  "next_step": "Install 7.1.1 and verify automatic Request/Arm before the first physical trigger, a valid first image, then one-trigger capture after at least 60 seconds naturally idle.",
+  "proven_software_failure": "No automatic standby preparation request was issued. The original sensor-mode gate incorrectly rejects ordinary IIQ16 Extended and Sensor+.",
+  "device_exact_sensor_value_read_back": false,
+  "trace_unavailable_cause": "Pin compared original zeros at native-initialized XTrig descriptor pointer and shift fields; original initialization reproduced offline.",
+  "root_cause_scope": "Admission and trace software defects proved; complete electrical capture and the one-minute native idle behavior have not been independently measured.",
+  "candidate_version": "7.1.1"
 }

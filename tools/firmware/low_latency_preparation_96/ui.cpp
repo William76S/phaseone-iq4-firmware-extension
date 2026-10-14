@@ -143,7 +143,7 @@ static char *diagnostic_item_value(void *p,char *b,int32_t n) {
             if(d.reject_field==IQ4_STANDBY_FIELD_CM_READY96)return copy(b,n,"Camera Not Ready");
         }
         static const char *const reasons[]={"No Block Observed","Read Unavailable","Version Mismatch",
-            "Camera Mode","Electronic Shutter","RAW Mode","Production Mode","Capture Tool",
+            "Camera Mode","Electronic Shutter","Sensor Mode","Production Mode","Capture Tool",
             "Live View Active","Delay Capture","Capture Blocked","Sequence Active",
             "Dual EXP Active","Not Ready","Busy","Capture Aborted","Request Pending"};
         return copy(b,n,d.reject_reason<17?reasons[d.reject_reason]:"Unavailable");

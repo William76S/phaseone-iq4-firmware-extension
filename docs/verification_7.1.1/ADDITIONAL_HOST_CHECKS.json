@@ -1,0 +1,41 @@
+{
+  "date": "2026-10-14",
+  "level": "host and offline native instruction emulation",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "checks": [
+    {
+      "name": "release_tools",
+      "command": "python3 -m unittest discover -s tools/repro -p 'test_*.py'",
+      "exit": 0,
+      "output": ".............................................................\n----------------------------------------------------------------------\nRan 61 tests in 1.548s\n\nOK\n"
+    },
+    {
+      "name": "standby_wrappers",
+      "command": "build/native-audit-env/bin/python tools/firmware/low_latency_preparation_96/test_shutdown_wrappers.py",
+      "exit": 0,
+      "output": "standby AArch64 power/defer/thermal/reject bridges preserve stack, return and native arguments (8 cases)\n"
+    },
+    {
+      "name": "trace_wrappers_and_initialized_pins",
+      "command": "build/native-audit-env/bin/python tools/firmware/standby_trace_99/test_wrappers.py",
+      "exit": 0,
+      "output": "standby trace AArch64: original arguments, frame, callee-saved registers and LR preserved (6 cases)\nstandby trace pins: stock initializer pointer/shift accepted; immutable data and code mutations rejected\n"
+    }
+  ],
+  "native_capture_format_mapping": "analysis/firmware/low_latency_preparation_96/SENSOR_MODE_ADMISSION_711.md",
+  "sources": [
+    {
+      "path": "tools/firmware/standby_trace_99/test_pins.py",
+      "sha256": "1566e810f9255ac6943dbc84d281fded87d8d1642e628c4fe3c4acfa6914bc88"
+    },
+    {
+      "path": "tools/firmware/standby_trace_99/test_wrappers.py",
+      "sha256": "67d88d5c75091e501b6b25a7b65682726fe62ad932efd2c31d41858f2f296ba8"
+    },
+    {
+      "path": "tools/firmware/low_latency_preparation_96/test_shutdown_wrappers.py",
+      "sha256": "41f2a7d11388866db3427b1aca2afe78c25749dc14c8b4a07e8aa77896a07f7e"
+    }
+  ]
+}

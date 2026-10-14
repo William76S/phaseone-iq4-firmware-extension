@@ -23,6 +23,16 @@ for s in review["ranges"]:
     off = elf.va_offset(va, n)
     assert hashlib.sha256(data[off:off+n]).hexdigest() == s["sha256"], s["name"]
     covered.update(range(va, va+n))
+# RegisterTable initializes two fields in the otherwise fixed XTrig descriptor.
+# Pin its identity, register index, mask and name pointer, never its pre-init zeros.
+for field in review.get("runtime_initialized_fields", []):
+    owner = next(s for s in review["ranges"] if s["name"] == field["descriptor"])
+    va, n = field["va"], field["bytes"]
+    assert owner["va"] <= va and va + n <= owner["va"] + owner["bytes"]
+    assert set(range(va, va+n)) <= covered
+    off = elf.va_offset(field["writer_va"], 4)
+    assert data[off:off+4].hex() == field["writer_instruction_hex"], field["name"]
+    covered.difference_update(range(va, va+n))
 for hook in spec["BL_hooks"] + spec["auxiliary_hooks"] + review["proposed_BL_hooks"]:
     covered.difference_update(range(hook["va"], hook["va"]+4))
 spans = []

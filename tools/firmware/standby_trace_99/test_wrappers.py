@@ -48,3 +48,5 @@ for is_pl, index, level in [(True, 4, 0), (True, 8, 0), (True, 9, 0),
     uc.emu_start(entries["iq4_standby_trace_%s_wrapper_99" % suffix], CODE+len(code), count=16)
     assert len(seen) == 1
 print("standby trace AArch64: original arguments, frame, callee-saved registers and LR preserved (6 cases)")
+# Exercise actual stock startup writes too; file-only pin checks missed this.
+runpy.run_path(str(HERE / "test_pins.py"), run_name="__main__")

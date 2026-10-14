@@ -133,10 +133,14 @@ static bool capture_request_off(uintptr_t dto,unsigned field){
         require_zero_byte(dto+0xc0,IQ4_STANDBY_REJECT_SEQUENCE96,field);
 }
 static bool ordinary_sensor(uintptr_t settings,bool observe){
-    uint32_t value=~0u;const bool valid=read(settings+0xf08,&value,sizeof value);
+    // Native CaptureFormatEventHandler maps ordinary saved RAW formats to
+    // Normal (0), Low Noise / IIQ16 Extended (1), or Binning / Sensor+ (2).
+    // This is a typed sensor-operation DTO, not a RAW bit-depth selector.
+    uint32_t value=~0u;
+    const bool valid=object(settings+0xe48,0xbb33f8)&&read(settings+0xf08,&value,sizeof value);
     const unsigned reason=!valid?IQ4_STANDBY_REJECT_INVALID96:
         value==3?IQ4_STANDBY_REJECT_DUAL96:IQ4_STANDBY_REJECT_RAW_MODE96;
-    return require(value==0,reason,IQ4_STANDBY_FIELD_SENSOR_MODE96,observe);
+    return require(valid&&value<=2,reason,IQ4_STANDBY_FIELD_SENSOR_MODE96,observe);
 }
 static bool live(unsigned generation){return get(&mode)==1&&!get(&halt)&&get(&epoch)==generation;}
 static void cancel(){put(&mode,0u);__atomic_add_fetch(&epoch,1u,__ATOMIC_ACQ_REL);}

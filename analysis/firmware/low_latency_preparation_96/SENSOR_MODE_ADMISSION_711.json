@@ -1,0 +1,602 @@
+{
+  "schema": 1,
+  "purpose": "Original IQ4 instructions prove why a SensorOperationMode == 0 admission guard rejects ordinary IIQ16 Extended and IIQ14 Sensor+ before any standby request.",
+  "evidence_level": "Static plus offline execution of original instructions; no device validation.",
+  "input": {
+    "path": "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+    "bytes": 11874544,
+    "sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb"
+  },
+  "setting": {
+    "name": "SensorOperationMode",
+    "dto_settings_offset": "0xe48",
+    "current_u32_settings_offset": "0xf08",
+    "vtable": "0xbb33f8",
+    "getter": "0x58fb7c",
+    "setter": "0x58fbb0",
+    "default": 0
+  },
+  "native_capture_format_mapping": [
+    {
+      "capture_format": 1,
+      "capture_format_name": "IIQ16 Extended",
+      "compression": 5,
+      "sensor_operation_mode": 1,
+      "sensor_operation_name": "Low Noise"
+    },
+    {
+      "capture_format": 2,
+      "capture_format_name": "IIQ16 Large",
+      "compression": 5,
+      "sensor_operation_mode": 0,
+      "sensor_operation_name": "Normal"
+    },
+    {
+      "capture_format": 3,
+      "capture_format_name": "IIQ14 Large",
+      "compression": 1,
+      "sensor_operation_mode": 0,
+      "sensor_operation_name": "Normal"
+    },
+    {
+      "capture_format": 4,
+      "capture_format_name": "IIQ14 Smart",
+      "compression": 3,
+      "sensor_operation_mode": 0,
+      "sensor_operation_name": "Normal"
+    },
+    {
+      "capture_format": 5,
+      "capture_format_name": "IIQ14 Sensor+",
+      "compression": 3,
+      "sensor_operation_mode": 2,
+      "sensor_operation_name": "Binning"
+    }
+  ],
+  "sensor_ui_enum": [
+    {
+      "value": 0,
+      "label": "Normal",
+      "pid": "0x2ba"
+    },
+    {
+      "value": 1,
+      "label": "Low Noise",
+      "pid": "0x2bb"
+    },
+    {
+      "value": 2,
+      "label": "Binning",
+      "pid": "0x2bc"
+    },
+    {
+      "value": 3,
+      "label": "Dual Exposure",
+      "pid": "0x2bd"
+    }
+  ],
+  "recommended_admission": {
+    "accept": [
+      0,
+      1,
+      2
+    ],
+    "reject": [
+      3,
+      4
+    ],
+    "unknown_values": "reject",
+    "change_scope": "Read/admit ordinary sensor modes; do not modify the native RAW mode, compression, Black Ref, or capture-plan classification."
+  },
+  "native_execution": {
+    "function": "0x6acd64",
+    "cases": [
+      {
+        "capture_format": 1,
+        "capture_format_name": "IIQ16 Extended",
+        "compression": 5,
+        "sensor_operation_mode": 1,
+        "sensor_operation_name": "Low Noise"
+      },
+      {
+        "capture_format": 2,
+        "capture_format_name": "IIQ16 Large",
+        "compression": 5,
+        "sensor_operation_mode": 0,
+        "sensor_operation_name": "Normal"
+      },
+      {
+        "capture_format": 3,
+        "capture_format_name": "IIQ14 Large",
+        "compression": 1,
+        "sensor_operation_mode": 0,
+        "sensor_operation_name": "Normal"
+      },
+      {
+        "capture_format": 4,
+        "capture_format_name": "IIQ14 Smart",
+        "compression": 3,
+        "sensor_operation_mode": 0,
+        "sensor_operation_name": "Normal"
+      },
+      {
+        "capture_format": 5,
+        "capture_format_name": "IIQ14 Sensor+",
+        "compression": 3,
+        "sensor_operation_mode": 2,
+        "sensor_operation_name": "Binning"
+      }
+    ],
+    "method": "Existing inspect_native.Emulator executes original handler instructions. Three synthetic DTO objects provide event identity, u32 getter, and u32 setter virtual calls. All five real capture-format rows produced the table results.",
+    "limitations": "No real event queues, capture manager, hardware register I/O, sensor, electrical synchronization, or device timing executed."
+  },
+  "spans": [
+    {
+      "label": "CaptureFormat handler wiring",
+      "start": "0x41c194",
+      "end_exclusive": "0x41c1d0",
+      "bytes": 60,
+      "sha256": "786e773bbd736054f1d3f8e9c6edd767fb6548c6fad1cc6d260a815bda1fabc7",
+      "instructions": [
+        {
+          "address": "0x41c194",
+          "assembly": "mov x0, #0x30"
+        },
+        {
+          "address": "0x41c198",
+          "assembly": "bl #0x409e60"
+        },
+        {
+          "address": "0x41c19c",
+          "assembly": "mov x19, x0"
+        },
+        {
+          "address": "0x41c1a0",
+          "assembly": "ldr x0, [sp, #0x758]"
+        },
+        {
+          "address": "0x41c1a4",
+          "assembly": "add x1, x0, #0x9e8"
+        },
+        {
+          "address": "0x41c1a8",
+          "assembly": "ldr x0, [sp, #0x758]"
+        },
+        {
+          "address": "0x41c1ac",
+          "assembly": "add x2, x0, #0xac8"
+        },
+        {
+          "address": "0x41c1b0",
+          "assembly": "ldr x0, [sp, #0x758]"
+        },
+        {
+          "address": "0x41c1b4",
+          "assembly": "add x0, x0, #0xe48"
+        },
+        {
+          "address": "0x41c1b8",
+          "assembly": "mov x4, x0"
+        },
+        {
+          "address": "0x41c1bc",
+          "assembly": "mov x3, x2"
+        },
+        {
+          "address": "0x41c1c0",
+          "assembly": "mov x2, x1"
+        },
+        {
+          "address": "0x41c1c4",
+          "assembly": "ldr x1, [sp, #0x1760]"
+        },
+        {
+          "address": "0x41c1c8",
+          "assembly": "mov x0, x19"
+        },
+        {
+          "address": "0x41c1cc",
+          "assembly": "bl #0x6acc20"
+        }
+      ]
+    },
+    {
+      "label": "SensorOperationMode DTO construction",
+      "start": "0x57eeac",
+      "end_exclusive": "0x57eecc",
+      "bytes": 32,
+      "sha256": "f1333881cf478bb3eaa5f42e5b830ce21a66ae725576658efcc93afeadd10f1d",
+      "instructions": [
+        {
+          "address": "0x57eeac",
+          "assembly": "ldr x0, [sp, #0x38]"
+        },
+        {
+          "address": "0x57eeb0",
+          "assembly": "add x4, x0, #0xe48"
+        },
+        {
+          "address": "0x57eeb4",
+          "assembly": "mov w3, #1"
+        },
+        {
+          "address": "0x57eeb8",
+          "assembly": "mov w2, #0"
+        },
+        {
+          "address": "0x57eebc",
+          "assembly": "adrp x0, #0xbb1000"
+        },
+        {
+          "address": "0x57eec0",
+          "assembly": "add x1, x0, #0x3b0"
+        },
+        {
+          "address": "0x57eec4",
+          "assembly": "mov x0, x4"
+        },
+        {
+          "address": "0x57eec8",
+          "assembly": "bl #0x580d64"
+        }
+      ]
+    },
+    {
+      "label": "SensorOperationMode value getter",
+      "start": "0x58fb7c",
+      "end_exclusive": "0x58fbb0",
+      "bytes": 52,
+      "sha256": "d7b1347902b17c2e56953cd8950543e9cd0ba64a4d69826b7ce067a4f6817760",
+      "instructions": [
+        {
+          "address": "0x58fb7c",
+          "assembly": "stp x29, x30, [sp, #-0x30]!"
+        },
+        {
+          "address": "0x58fb80",
+          "assembly": "mov x29, sp"
+        },
+        {
+          "address": "0x58fb84",
+          "assembly": "str x0, [sp, #0x18]"
+        },
+        {
+          "address": "0x58fb88",
+          "assembly": "add x0, sp, #0x20"
+        },
+        {
+          "address": "0x58fb8c",
+          "assembly": "bl #0x40c310"
+        },
+        {
+          "address": "0x58fb90",
+          "assembly": "ldr x0, [sp, #0x18]"
+        },
+        {
+          "address": "0x58fb94",
+          "assembly": "ldr w0, [x0, #0xc0]"
+        },
+        {
+          "address": "0x58fb98",
+          "assembly": "str w0, [sp, #0x2c]"
+        },
+        {
+          "address": "0x58fb9c",
+          "assembly": "add x0, sp, #0x20"
+        },
+        {
+          "address": "0x58fba0",
+          "assembly": "bl #0x40c340"
+        },
+        {
+          "address": "0x58fba4",
+          "assembly": "ldr w0, [sp, #0x2c]"
+        },
+        {
+          "address": "0x58fba8",
+          "assembly": "ldp x29, x30, [sp], #0x30"
+        },
+        {
+          "address": "0x58fbac",
+          "assembly": "ret"
+        }
+      ]
+    },
+    {
+      "label": "SensorOperationMode UI binding",
+      "start": "0x595eb0",
+      "end_exclusive": "0x595edc",
+      "bytes": 44,
+      "sha256": "a7f213d91a1d870aaf49624b656262ab1edb263b5cf5a093be1083c7da02fb98",
+      "instructions": [
+        {
+          "address": "0x595eb0",
+          "assembly": "ldr x0, [sp, #0x28]"
+        },
+        {
+          "address": "0x595eb4",
+          "assembly": "add x6, x0, #0xee8"
+        },
+        {
+          "address": "0x595eb8",
+          "assembly": "ldr x0, [sp, #0x20]"
+        },
+        {
+          "address": "0x595ebc",
+          "assembly": "add x1, x0, #0xe48"
+        },
+        {
+          "address": "0x595ec0",
+          "assembly": "mov w5, #0"
+        },
+        {
+          "address": "0x595ec4",
+          "assembly": "mov w4, #4"
+        },
+        {
+          "address": "0x595ec8",
+          "assembly": "adrp x0, #0xf52000"
+        },
+        {
+          "address": "0x595ecc",
+          "assembly": "add x3, x0, #0x450"
+        },
+        {
+          "address": "0x595ed0",
+          "assembly": "mov w2, #0x2b9"
+        },
+        {
+          "address": "0x595ed4",
+          "assembly": "mov x0, x6"
+        },
+        {
+          "address": "0x595ed8",
+          "assembly": "bl #0x598c1c"
+        }
+      ]
+    },
+    {
+      "label": "CaptureFormatEventHandler native execution window",
+      "start": "0x6acd64",
+      "end_exclusive": "0x6ad068",
+      "bytes": 772,
+      "sha256": "315b52454b0f176a413cbef5ddd5bea5a16c18666f903c2d95fd9f124e354096",
+      "hex": "fd7bbca9fd030091e00f00f9e10b00f9e00f40f9020c40f9e00f40f9000c40f9000040f900400091010040f9e00302aa20003fd6e10300aae00b40f91f0001ebe0179f1a001c00121f000071400b0054e00f40f9020c40f9e00f40f9000c40f9000040f900000191010040f9e00302aa20003fd6e03700b9e03740b91f00007101010054c02a00b002401a91e1078052c02a00b000e01a91a865029498000014ff3f00b9e03f80b91f1000f108070054c02a00b002c01891e13f80b9e00301aa00f87fd30000018b00f47ed34000008b000040b9e13740b93f00006b01050054e00f40f9041040f9e00f40f9001040f9000040f900200191020040f9c02a00b003c01891e13f80b9e00301aa00f87fd30000018b00f47ed36000008b000440b9e103002ae00304aa40003fd6e00f40f9041440f9e00f40f9001440f9000040f900200191020040f9c02a00b003c01891e13f80b9e00301aa00f87fd30000018b00f47ed36000008b000840b9e103002ae00304aa40003fd661000014e03f40b900040011e03f00b9c7ffff17e03740b9e403002ac02a00b003c01b91c2098052c02a00b001e01a91400080528f65029453000014e00f40f9021040f9e00f40f9001040f9000040f900000191010040f9e00302aa20003fd6e03300b9e00f40f9021440f9e00f40f9001440f9000040f900000191010040f9e00302aa20003fd6e02f00b9ff3b00b9e03b80b91f1000f128060054c02a00b002c01891e13b80b9e00301aa00f87fd30000018b00f47ed34000008b000440b9e13340b93f00006b21040054c02a00b002c01891e13b80b9e00301aa00f87fd30000018b00f47ed34000008b000840b9e12f40b93f00006ba1020054e00f40f9040c40f9e00f40f9000c40f9000040f900200191020040f9c02a00b003c01891e13b80b9e00301aa00f87fd30000018b00f47ed36000008b000040b9e103002ae00304aa40003fd60f000014e03b40b900040011e03b00b9ceffff17e00f40f9030c40f9e00f40f9000c40f9000040f900200191020040f901008052e00303aa40003fd6fd7bc4a8c0035fd6"
+    },
+    {
+      "label": "CaptureFormat table",
+      "start": "0xc05630",
+      "end_exclusive": "0xc0566c",
+      "bytes": 60,
+      "sha256": "ed9e35818051c997b5ef5cf3ebbc4276a88ebdea846ac639c7b09d4e80dd2aca",
+      "hex": "010000000500000001000000020000000500000000000000030000000100000000000000040000000300000000000000050000000300000002000000"
+    },
+    {
+      "label": "CaptureFormat UI metadata",
+      "start": "0xf52120",
+      "end_exclusive": "0xf52198",
+      "bytes": 120,
+      "sha256": "4083f2c849f44e4df025ffa3fd7cd945234f191a966adf96394ec78f0a020918",
+      "hex": "fe0200000000000000000000000000000100000001010000ff0200000000000000000000000000000200000001010000000300000000000000000000000000000300000001010000010300000000000000000000000000000400000001010000020300000000000000000000000000000500000001010000"
+    },
+    {
+      "label": "CaptureFormat label registry",
+      "start": "0xc10fa0",
+      "end_exclusive": "0xc10ff0",
+      "bytes": 80,
+      "sha256": "b3bb36d695509986b0cae168755807e6fc9e6fef80fcf17c06e02d7f672cfc8d",
+      "hex": "fe02000000000000e8b7c00000000000ff02000000000000f8b7c00000000000000300000000000008b8c00000000000010300000000000018b8c00000000000020300000000000028b8c00000000000"
+    },
+    {
+      "label": "SensorOperationMode UI metadata",
+      "start": "0xf52450",
+      "end_exclusive": "0xf524b0",
+      "bytes": 96,
+      "sha256": "79e2b13a091bc51b6acad0b7df95e16869e51a035f7a4704fb230a4625748934",
+      "hex": "ba0200000000000000000000000000000000000001010000bb0200000000000000000000000000000100000001010000bc0200000000000000000000000000000200000001010000bd0200000000000000000000000000000300000001010000"
+    },
+    {
+      "label": "SensorOperationMode label registry",
+      "start": "0xc10b70",
+      "end_exclusive": "0xc10bb0",
+      "bytes": 64,
+      "sha256": "e10063f32983d477ff47583243bbd067bf0431607d04176aaff25b94be6aa3d6",
+      "hex": "ba020000000000001092c00000000000bb02000000000000a0b2c00000000000bc02000000000000b0b2c00000000000bd02000000000000b8b2c00000000000"
+    },
+    {
+      "label": "Sensor enum to sensor register-mode dispatch",
+      "start": "0x80cb88",
+      "end_exclusive": "0x80ccbc",
+      "bytes": 308,
+      "sha256": "f286d6c87b721a279bfecc4a45573cb6b528d1e07700b14fe4b76b1d0ccc80c9",
+      "hex": "fd7bbea91f040071fd030091f30b00f980030054600700341f080071c00400541f0c0071610100543f400071f3018052000200543f38007113028052a00100543f30007133028052490100541f2003d5032c0090012c0090130080526340399121803891820780528000805256e6fc97e003132af30b40f9fd7bc2a8c0035fd63f4000717301805240ffff543f38007193018052e0feff543f00136bb301805280feff543f2c0071d301805221fdff54f0ffff173f40007193028052a0fdff543f3800717302805240fdff543f30007153028052e0fcff543f2c0071a1fbff54032c0090012c00906380379121803891020680528000805233e6fc97ddffff173f4000715300805240fbff543f38007113008052e0faff543f3000711301805280faff543f2c00715301805221f9ff54d0ffff17"
+    },
+    {
+      "label": "Sensor setup mode branch",
+      "start": "0x80cdf4",
+      "end_exclusive": "0x80ce20",
+      "bytes": 44,
+      "sha256": "cfac4bced4f66095380653f442bf532266bb390f776b9cf8855724fda6951253",
+      "instructions": [
+        {
+          "address": "0x80cdf4",
+          "assembly": "cmp w21, #2"
+        },
+        {
+          "address": "0x80cdf8",
+          "assembly": "b.eq #0x80d1b4"
+        },
+        {
+          "address": "0x80cdfc",
+          "assembly": "cmp w21, #4"
+        },
+        {
+          "address": "0x80ce00",
+          "assembly": "b.eq #0x80d0b4"
+        },
+        {
+          "address": "0x80ce04",
+          "assembly": "mov x3, x26"
+        },
+        {
+          "address": "0x80ce08",
+          "assembly": "mov w1, #0xc8"
+        },
+        {
+          "address": "0x80ce0c",
+          "assembly": "adrp x2, #0xd8c000"
+        },
+        {
+          "address": "0x80ce10",
+          "assembly": "adrp x0, #0xd8c000"
+        },
+        {
+          "address": "0x80ce14",
+          "assembly": "add x2, x2, #0xf70"
+        },
+        {
+          "address": "0x80ce18",
+          "assembly": "add x0, x0, #0xe20"
+        },
+        {
+          "address": "0x80ce1c",
+          "assembly": "bl #0x74649c"
+        }
+      ]
+    },
+    {
+      "label": "Sensor dimensions mode dispatch",
+      "start": "0x44e0e0",
+      "end_exclusive": "0x44e17c",
+      "bytes": 156,
+      "sha256": "636caabb5ce4e0e83f7fbb90096633542f625a6e8c832a2726fa69c9a88d1c4d",
+      "hex": "fd7bbea9fd030091e00f00f9e11700b9e01740b91f080071600100541f0800718c0000541f0000712b030054090000141f0c0071400100541f1000718001005413000014e00f40f900b840b912000014e00f40f9009840b90f000014e00f40f9009840b900781f530b000014602d00b003003091e24a8052602d00b001e02b9140008052fae00b941f2003d5e00f40f9009840b9fd7bc2a8c0035fd6"
+    },
+    {
+      "label": "Ordinary plan selection",
+      "start": "0x7941f8",
+      "end_exclusive": "0x7942b0",
+      "bytes": 184,
+      "sha256": "b7280f195355d15d6ac8a8fcf9e54a710315582f918e003d5e79b5d3c9b09d6b",
+      "hex": "fd7bbda9fd030091f35301a9f55b02a901fc66b93f100071400400543f14007140030054e12e00f020c8c03d010085d21500018ba082913c14204091817e40f922804639a201003422a0503922010034220045b9021827b922e045b9021c27b922c046b9022027b922a047b9022427b92200623922020035f35341a9f55b42a9fd7bc3a8c0035fd6e12e00f0020085d21500028b20c4c03da082913ce7ffff17e12e00f0030085d21500038b20c0c03da082913ce1ffff17"
+    },
+    {
+      "label": "Capture properties default class and flags",
+      "start": "0x82a47c",
+      "end_exclusive": "0x82a498",
+      "bytes": 28,
+      "sha256": "bdd631ebdff422eb5d24d1070cd7ac2c74b5c9b6c72c8c6ee77dac6c9a2c62ad",
+      "hex": "e01740f91f8004b9e01740f91f4802f9e01740f921008052018404b9"
+    },
+    {
+      "label": "Technical camera and electronic-shutter captured classification",
+      "start": "0x8f9a0c",
+      "end_exclusive": "0x8f9bc4",
+      "bytes": 440,
+      "sha256": "47fe5cec48dd3c27fff0928d3f3c2679004ce359d56c7ce1855a66c03dae23f8",
+      "hex": "e00f40f9000443f900201d916c38f0971f0c0071e0079f1a011c0012e01f40f9014c1239e01f40f9004c52391f04007121030054e00f40f902cc41f9e00f40f900cc41f9000040f900000191010040f9e00302aa20003fd61f040071c0010054e00f40f902cc41f9e00f40f900cc41f9000040f900000191010040f9e00302aa20003fd61f080071600000542000805202000014000080521f00007160020054e00f40f900c046b9f5060094e10300aae01f40f9010400f9e01f40f9000440f90000639e0090d0d2c025e8f20100679e0018611e0040621e4887f897e103002ae01f40f901dc00b9e01f40f9004c52391f040071a1010054e00f40f9000443f900a02091cc65ed971f080071e0000054e00f40f9009057391f000071610000542000805202000014000080521f000071e0000054e01f40f91fa41039e01f40f92100805201c810391c000014e01f40f9004c52391f00007141010054e00f40f9000443f900c01991826bec97001c00121f000071610000542000805202000014000080521f000071e0000054e01f40f91fa41039e01f40f9210080520150123906000014e01f40f92100805201a41039e01f40f91f501239"
+    }
+  ],
+  "strings": {
+    "0xbb1338": {
+      "text": "CaptureFormat",
+      "bytes_including_nul": 14,
+      "sha256": "7720853fb985f57e4d1bd8c090162e1e8e80f9f2dc1f2fb312e6d762218abc0b"
+    },
+    "0xbb1348": {
+      "text": "Compression",
+      "bytes_including_nul": 12,
+      "sha256": "2e27d0277f3f7e5d2d7ed3e93901f7b7aa300211dabd011a1d4ceba32b2933f9"
+    },
+    "0xbb13b0": {
+      "text": "SensorOperationMode",
+      "bytes_including_nul": 20,
+      "sha256": "408d80bd33e664810eee2c8baaeb39e6b5f6f350a0f14afb32ecd1725b29eb5c"
+    },
+    "0xc05670": {
+      "text": "CaptureFormatEventHandler",
+      "bytes_including_nul": 26,
+      "sha256": "95ad11820b2435f87395115227cbb586123b739acce699ed5d4e6d0df4447458"
+    },
+    "0xc056b8": {
+      "text": "../../Src/Settings/CaptureFormatEventHandler.cpp",
+      "bytes_including_nul": 49,
+      "sha256": "b65d9d44b4547b4124c4434a41e6c0100e24b775f72302bd984022e9c8c6e33d"
+    },
+    "0xc09210": {
+      "text": "Normal",
+      "bytes_including_nul": 7,
+      "sha256": "a49681e12ac3bd32f0ed66784c396ef2900a39e18e04b8f7371d5847076a5562"
+    },
+    "0xc0b2a0": {
+      "text": "Low Noise",
+      "bytes_including_nul": 10,
+      "sha256": "4266b195c81f35c03a4b3309f242e0c2e0fe715f4d43025de6cc369721fe2454"
+    },
+    "0xc0b2b0": {
+      "text": "Binning",
+      "bytes_including_nul": 8,
+      "sha256": "dbb7ffcbcf288e390c4e2067d2585aa10cf610bf3aacad652c0e5634412fcbe2"
+    },
+    "0xc0b2b8": {
+      "text": "Dual Exposure",
+      "bytes_including_nul": 14,
+      "sha256": "0df2221cc025c26cded0aecc4da5da5b61fddaf1ea1e6083613c272f616e5e3a"
+    },
+    "0xc0b7e8": {
+      "text": "IIQ16 Extended",
+      "bytes_including_nul": 15,
+      "sha256": "2f412564b05c5bcbd855c8585760f9c7422355661623c3a53357a5dd3351aa88"
+    },
+    "0xc0b7f8": {
+      "text": "IIQ16 Large",
+      "bytes_including_nul": 12,
+      "sha256": "479c762bec69d8af410fc30c1b8ea57440295cdef09526e51550b29d6f987756"
+    },
+    "0xc0b808": {
+      "text": "IIQ14 Large",
+      "bytes_including_nul": 12,
+      "sha256": "e148b78b29e5c7558bbe4f406845f7d11cf12b2d794d3f0dd7c45c0271f8f0ed"
+    },
+    "0xc0b818": {
+      "text": "IIQ14 Smart",
+      "bytes_including_nul": 12,
+      "sha256": "100738f42bfec613ce74a223437827befe89749a39efa99bbbb037f38143e419"
+    },
+    "0xc0b828": {
+      "text": "IIQ14 Sensor+",
+      "bytes_including_nul": 14,
+      "sha256": "4a7b0c9763a463730f25071e17d60625f47ae82b8be761ad8cafbdb9417b0f91"
+    },
+    "0xd8cde0": {
+      "text": "Illegal Sensor Mode (Binning 11bit). Using 12bit instead.\n",
+      "bytes_including_nul": 59,
+      "sha256": "2218967746c948b2c8266ba714b2cc7c72611a5d9debe79b6b8b33430373f4e5"
+    },
+    "0xd8cf40": {
+      "text": "Setting up Sensor to run in Binning mode%s...\n",
+      "bytes_including_nul": 47,
+      "sha256": "63924a9db099e3d66830da73065cf2d165ff14abf7da8bd6f2e8e3f3d245f3dc"
+    },
+    "0xd8cf70": {
+      "text": "Setting up Sensor to run in Normal mode%s...\n",
+      "bytes_including_nul": 46,
+      "sha256": "30a9b6a61ff44c145bb934e2845bb73455271610e836907def8a95cac81da594"
+    },
+    "0xd8cfa0": {
+      "text": "Setting up Sensor to run in Dual Exposure mode%s...\n",
+      "bytes_including_nul": 53,
+      "sha256": "dadf89e553327dc7f2ee6e6cc9c4bdd18db3521e922fcff01f5e75349106c4fc"
+    },
+    "0xd8cfd8": {
+      "text": "Setting up Sensor to run in LiveView nonbinning mode%s...\n",
+      "bytes_including_nul": 59,
+      "sha256": "c24e2e097b6523d95b0e6b5b2dae7b00531186ef6be3e651e8fd9256fd7c7fae"
+    },
+    "0x9fbc00": {
+      "text": "TBD video image size\n",
+      "bytes_including_nul": 22,
+      "sha256": "4a69db0477f839b16208b810b75dfc0149ab6aa7d67d0d314dedd01e5a4181f1"
+    }
+  }
+}

@@ -82,5 +82,25 @@
       "symbol": "iq4_standby_trace_igloo_wrapper_99",
       "native_target": 4278704
     }
+  ],
+  "runtime_initialized_fields": [
+    {
+      "name": "igloo_xtrig_resolved_register_pointer",
+      "va": 16098880,
+      "bytes": 8,
+      "descriptor": "igloo_xtrig_descriptor",
+      "writer_va": 4275988,
+      "writer_instruction_hex": "010400f9",
+      "reason": "RegisterTable initialization replaces descriptor+8 with register-array base plus register index times24."
+    },
+    {
+      "name": "igloo_xtrig_mask_shift",
+      "va": 16098892,
+      "bytes": 4,
+      "descriptor": "igloo_xtrig_descriptor",
+      "writer_va": 4276140,
+      "writer_instruction_hex": "011400b9",
+      "reason": "RegisterTable initialization writes descriptor+0x14 with trailing-zero count of mask at+0x10; XTrig mask0x20 becomes shift5."
+    }
   ]
 }

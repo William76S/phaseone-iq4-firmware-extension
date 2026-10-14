@@ -104,6 +104,7 @@ static void reset(){
     write<uintptr_t>(iface+0x728,make(0x40));write<uintptr_t>(iface+0x790,make(0x40));
     write<uintptr_t>(lv+0x7a8,0xbc3b60);write<uintptr_t>(sequence+0xd58,0xbc3b60);
     write<uintptr_t>(cm+0x80f0,settings);write<uintptr_t>(cm+0x80f8,production);write<uintptr_t>(cm+0x20a8,make(0x100));
+    write<uintptr_t>(settings+0xe48,0xbb33f8);
     for(uintptr_t p:{settings+0x670,production+0xe0,tool,lv+0x11c0,lv+0x1520,lv+0x15f8,lv+0x16d0,
                     cm+0x488,cm+0x560,cm+0x710,cm+0x8c0,cm+0xb48,cm+0xa70,db+0xa30,db,lv+0xe0,dual+0xe0,dual+8})bool_object(p,false);
     bool_object(cm+0x7e8,true);bool_object(db+0xd8,true);write<uint32_t>(settings+0x28c0,0);
@@ -172,7 +173,7 @@ static void rejection_diagnostics(){
         reset();iq4_standby_set_mode_96(1);
         switch(n){
         case 0:write<unsigned char>(settings+0x670+0xc0,1);break;
-        case 1:write<uint32_t>(settings+0xf08,1);break;
+        case 1:write<uint32_t>(settings+0xf08,4);break;
         case 2:write<uint32_t>(settings+0xf08,3);break;
         case 3:write<uint32_t>(settings+0x3798,1);break;
         case 4:write<unsigned char>(production+0xe0+0xc0,1);break;
@@ -270,6 +271,53 @@ static void cold_capture_settings(){
         assert(diagnostics().reject_reason==IQ4_STANDBY_REJECT_INVALID96);
         assert(mode==1&&!transaction&&!remote_starts&&!bool_writes);
     }
+}
+
+static void ordinary_sensor_modes(){
+    const uintptr_t event=0x31004000;
+    // Exercise native format mappings, not just a zero-initialized setting.
+    // A minute of empty sync waits is simulated, with no wall-clock sleeping.
+    for(unsigned sensor:{0u,1u,2u}){
+        reset();write<uint32_t>(settings+0xf08,sensor);
+        assert(environment(iface)&&ordinary_plan(cm));
+        enable_and_request();run_capture=true;queue_photo=true;body_result=1;
+        snapshot_replies={{100,virtual_observer,false}};
+        for(unsigned n=0;n<650;++n)snapshot_replies.push_back({100,0,false});
+        snapshot_replies.push_back({100,flush_observer,false});
+        iq4_standby_capture_plan_96((void*)cm);
+        assert(mode==1&&transaction==3&&arm_calls==1&&body_waited&&!body_canceled);
+        assert(snapshot_index==652&&remote_starts==1);
+        // The native result requesting Black Ref and its stages stay intact.
+        run_capture=false;
+        for(unsigned stage:{8u,5u,9u})
+            assert(iq4_standby_capture_body_96((void*)cm,stage)==1&&!body_cm);
+        completed_idle();done_event();
+        queue_replies={{1,0,false},{500,event,false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+        assert(mode==1&&transaction==1&&remote_starts==2);
+        const auto d=diagnostics();
+        assert(d.request_count==2&&d.arm_count==1&&d.raw_queued_count==1&&d.done_count==1);
+        assert(number(settings+0xf08)==sensor); // No format rewrite.
+    }
+    for(unsigned sensor:{3u,4u,5u,0xffffffffu}){
+        reset();write<uint32_t>(settings+0xf08,sensor);
+        iq4_standby_set_mode_96(1);queue_replies={{500,event,false}};
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+        assert(mode==1&&!transaction&&!remote_starts&&!bool_writes);
+        assert(!ordinary_plan(cm));
+        assert(diagnostics().reject_reason==(sensor==3?IQ4_STANDBY_REJECT_DUAL96:IQ4_STANDBY_REJECT_RAW_MODE96));
+        // An intervening native mode change cannot inherit an admitted token.
+        reset();write<uint32_t>(settings+0xf08,1);enable_and_request();
+        write<uint32_t>(settings+0xf08,sensor);
+        iq4_standby_capture_plan_96((void*)cm);
+        assert(mode==0&&transaction==3&&plan_calls==1&&!arm_calls&&boolean(cm+0xb48)==1);
+    }
+    // Same-offset data with an incorrect enum type must never grant admission.
+    reset();write<uintptr_t>(settings+0xe48,0);iq4_standby_set_mode_96(1);
+    queue_replies={{500,event,false}};
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+    assert(diagnostics().reject_reason==IQ4_STANDBY_REJECT_INVALID96);
+    assert(!transaction&&!remote_starts&&!bool_writes&&!ordinary_plan(cm));
 }
 
 static void ready_rejection_recovery(){
@@ -394,7 +442,7 @@ static void ready_rejection_recovery(){
     }
 }
 int main(){
-    assert(iq4_standby_diagnostics_96(nullptr)==0);rejection_diagnostics();cold_capture_settings();ready_rejection_recovery();
+    assert(iq4_standby_diagnostics_96(nullptr)==0);rejection_diagnostics();cold_capture_settings();ordinary_sensor_modes();ready_rejection_recovery();
     reset();good_pins=false;iq4_standby_set_mode_96(1);assert(mode==0);
     queue_replies={{700,0x12345678,false}};assert(iq4_standby_interface_wait_96((void*)iface,700)==(void*)0x12345678);
     reset();iq4_standby_set_mode_96(2);assert(mode==0);iq4_standby_set_mode_96(1);unsigned generation=epoch;

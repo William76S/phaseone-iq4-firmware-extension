@@ -1,0 +1,33 @@
+{
+  "date": "2026-10-14",
+  "evidence_level": "user-reported device behavior; independent local static audit",
+  "installed_version_reported": "7.1",
+  "installed_hash_read_back": false,
+  "first_trigger": "Enters 10-second sequence rather than immediately yielding photograph",
+  "second_trigger": "Photograph produced",
+  "subsequent_triggers": "Single trigger works initially; about one minute idle restores two-trigger requirement",
+  "mode": "Always On remains selected throughout",
+  "screen": "User reports screen not configured to go off",
+  "acceptance": {
+    "cold_first_trigger": false,
+    "sustained_idle_single_trigger": false
+  },
+  "diagnostics": {
+    "capture_phase": null,
+    "admission": null,
+    "request_arm": null,
+    "raw_done": null
+  },
+  "known_package_sha256": "682bd6e8d34ac4bdbab7055b4948e9db67f0374937daab3cdcfe51e14d98182c",
+  "root_cause_proven": false,
+  "new_firmware_built": false,
+  "device_control_this_review": false,
+  "static_findings": [
+    "Final 7.1 User interface wait branch targets iq4_standby_interface_wait_96 at 0x4380c54; all 97 standby runtime pin spans match final User.",
+    "CM sensor release timer is 1000 ms; separate Working/Idle API has a configurable grace interval, whose current device value is unknown.",
+    "60000 ms timer at 0x74bea8/0x74beac belongs to LogAndTraceToFileSystemEventHandler, not capture.",
+    "Manager AbortSequence branch after Prepare can skip Start without passing existing NotReady rejection hook; occurrence on device unconfirmed.",
+    "MultiUnit branches can redirect software trigger into native hardware notification; interface queue drain is not proof of no pending request in other threads."
+  ],
+  "next_step": "Read existing Sync Diagnostics before the next trigger; distinguish phase 0 admission rejection, phase 1 request disposition and phase 3 rearm. Do not blindly retry based only on elapsed time."
+}

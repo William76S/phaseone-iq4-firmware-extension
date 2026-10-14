@@ -531,7 +531,7 @@
     "mechanical_standby": {
       "implementation": "linked test firmware",
       "static_and_host": "verified within documented fixtures",
-      "current_release_hardware_acceptance": "pending; 7.1 repackages 7.0.34 functionality with new version/date, no additional device acceptance",
+      "current_release_hardware_acceptance": "failed by user report on 7.1: initial trigger starts 10-second sequence; two-trigger requirement recurs after about one minute idle while Always On stays selected",
       "entry": "Main > Camera > Standby Mode",
       "options": [
         "Original",
@@ -586,15 +586,21 @@
         "scope": "MultiConn publications include values 0 and 1; native events may also belong to non-owned captures"
       },
       "latest_device_report": {
-        "record": "docs/verification_7.0.34/PREVIOUS_DEVICE_REPORT.json",
-        "installed_version": null,
-        "preceding_delivered_version": "7.0.33",
-        "first_trigger": "10-second sequence without photo",
-        "second_trigger": "Another trigger required; latest message does not restate file condition",
-        "subsequent_triggers": "Third and later user reports work with one trigger",
+        "record": "analysis/firmware/low_latency_preparation_96/DEVICE_REPORT_71.json",
+        "installed_version": "7.1",
+        "installed_hash_read_back": false,
+        "first_trigger": "Enters 10-second sequence rather than immediately yielding photograph",
+        "second_trigger": "Photograph produced",
+        "subsequent_triggers": "Single trigger works initially; about one minute idle restores two-trigger requirement",
+        "mode_remains_selected": true,
         "physical_root_cause_proven": false
       },
-      "primary_acceptance": "First mechanical shutter after cold boot produces a valid image; no sacrificial trigger or warmup photo"
+      "primary_acceptance": "First mechanical shutter after cold boot produces a valid image; no sacrificial trigger or warmup photo",
+      "idle_power_review": {
+        "record": "analysis/firmware/low_latency_preparation_96/IQ4_NATIVE_IDLE_POWER_REVIEW_711.md",
+        "level": "static only; no new firmware or device control",
+        "cause_proven": false
+      }
     },
     "ordinary_JPEG_tether": {
       "implementation": "linked_test_firmware",
@@ -751,7 +757,7 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "static_host_reproduced_device_pending",
+    "status": "static_host_reproduced_mechanical_standby_device_failed",
     "host_groups": 45,
     "tool_tests": 61,
     "production_objects": 184,

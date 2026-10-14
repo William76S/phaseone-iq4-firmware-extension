@@ -4,6 +4,10 @@
 #include <string.h>
 extern "C" uint64_t iq4_standby_trace_clock_99(void);
 extern "C" void iq4_standby_trace_arm_99(unsigned owned);
+#ifndef IQ4_STANDBY_HOST96
+#include "../melody_99/runtime.h"
+#include "../melody_99/ui.h"
+#endif
 
 /* Native event owners retain every DTO/snapshot. No camera pointer is retained
  * by the UI, and the capture thread never follows a borrowed UI/interface. */
@@ -530,6 +534,10 @@ extern "C" void iq4_standby_resume_lv_96(void *owner){
 }
 extern "C" unsigned iq4_standby_power_request_96(unsigned request){
     if(request>=1&&request<=3){
+#ifndef IQ4_STANDBY_HOST96
+        iq4_melody_ui_quiesce_99();
+        iq4_melody_interrupt_99();
+#endif
         cancel(IQ4_STANDBY_STOP_POWER96,0,request);
         /* The native pending dialog can retry with request 2 even when the
          * deferred caller requested signal shutdown (3). Preserve that first
@@ -545,7 +553,13 @@ extern "C" unsigned iq4_standby_power_gate_96(){
     const unsigned quiet=(__atomic_fetch_or(&dispatch_state,2u,__ATOMIC_ACQ_REL)&5u)==0;
     put(&power_deferred,quiet?0u:1u);return quiet;
 }
-extern "C" void iq4_standby_emergency_96(){cancel(IQ4_STANDBY_STOP_THERMAL96);put(&halt,1u);}
+extern "C" void iq4_standby_emergency_96(){
+#ifndef IQ4_STANDBY_HOST96
+    iq4_melody_ui_quiesce_99();
+    iq4_melody_interrupt_99();
+#endif
+    cancel(IQ4_STANDBY_STOP_THERMAL96);put(&halt,1u);
+}
 
 /* Manager-thread retry; keep servicing native events, particularly thermal
  * shutdown, instead of blocking that thread waiting for the CM callback. */

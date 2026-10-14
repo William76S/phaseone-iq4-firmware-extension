@@ -1,6 +1,7 @@
 #include "ui.h"
 #include "backend.h"
 #include "ui_pins.h"
+#include "../melody_99/shared_pins.h"
 #include "../localization_70/localization.h"
 #include "../f4_native_menu_03/native_calls.h"
 #include "../f4_native_source_02/native_calls.h"
@@ -42,9 +43,19 @@ static int read(uintptr_t p,void *out,size_t n) {return iq4_native_self_read_01(
 template<class T> static T native(uintptr_t p) {return (T)p;}
 static uintptr_t hook_target(unsigned i) {
     return i==0?(uintptr_t)&iq4_delay_menu_ctor_lv_98:i==1?
-        (uintptr_t)&iq4_delay_menu_ctor_camera_98:(uintptr_t)&iq4_capture_mode_show_79;
+        (uintptr_t)&iq4_delay_menu_ctor_camera_98:i==2?(uintptr_t)&iq4_capture_mode_show_79:
+        (uintptr_t)&iq4_melody_dialog_close_99;
 }
 #endif
+static bool matching_pin(uintptr_t va,const void *actual,const unsigned char *stock,size_t n){
+#ifdef IQ4_DELAY_UI_HOST98
+    const Iq4UiPinHook99 hooks[]={{0x4e12f8,hook_target(2),0xd63f0040},
+        {0x4e1350,hook_target(3),0xd63f0040}};
+    return iq4_ui_pin_targets_99(va,actual,stock,n,hooks,2)!=0;
+#else
+    return iq4_ui_melody_pin_99(va,actual,stock,n)!=0;
+#endif
+}
 static bool rd(uintptr_t p,void *out,size_t n) {
     return p>=4096&&n&&n<=4096&&p<=UINTPTR_MAX-n&&read(p,out,n)==1;
 }
@@ -62,7 +73,7 @@ static bool pins() {
         for(const auto &p:delay_ui_pins98) {
             for(size_t o=0;o<p.size;o+=sizeof b) {
                 size_t n=p.size-o;if(n>sizeof b)n=sizeof b;
-                if(!rd(p.va+o,b,n)||memcmp(b,p.bytes+o,n)) {allowed=0;break;}
+                if(!rd(p.va+o,b,n)||!matching_pin(p.va+o,b,p.bytes+o,n)) {allowed=0;break;}
             }
             if(!allowed)break;
         }

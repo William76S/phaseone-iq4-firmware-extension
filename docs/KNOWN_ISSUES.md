@@ -1,5 +1,7 @@
 # 当前限制与待验收项
 
+旋律试播仅实现单音音符表。7.1.5尚未实机发声；标称音高、20ms分块连续性、原厂提示音抢占、停止／拍摄／关机仍待验收。没有音量控制、PCM、WAV/MP3或网易云服务。入口不可用时不盲写SPI寄存器。[范围与听测](RELEASE_7.1.5.md)
+
 ## Capture One 16.7.7.19：JPEG后缀被改成IIQ
 
 7.0.28 在 Capture One 16.7.7.19 的一次 **4K、IIQ+JPEG、空命名模板**实测已自动保存、入库并显示 IIQ 和 JPG，JPEG为3840×2880。此前使用 `Name and Camera Counter` 时，主机将有效JPEG强制命名为`.iiq`导致入库失败；这个非空模板问题仍存在。 接收日志仍保留`.JPG`及正确的`JPG`扩展名属性。静态分析已定位CaptureManager的Phase One provider后缀覆盖；修改相机Exif、相机型号或重发文件不能修复这个已定位的命名决定。[证据](../analysis/firmware/jpeg_host_transfer/CAPTURE_ONE_EXTENSION_OVERRIDE.md)
@@ -43,7 +45,7 @@
 7.0.13设备反馈：手动WB父页已出现，但数字页为空；吸管仍提供Manual目标。7.0.14修复字体/触屏控件、隔离吸管目标，并让JPEG Only限制提示可短按返回。实际机内效果仍待本版验收。
 
 
-当前测试版为 **7.1.4**，P1Linux/IQ **7.01.4**、System **9.01.4**，2026-10-14。[当前证据](verification_7.1.4/README.md)仅静态、主机及双构建，Always On持续机械同步及关机未实机。Delay Capture显示、实际时序与保存仍待验收。原厂≤1000ms分支保持，不能以参数读回替代延迟测量。7.0.28一次空模板4K IIQ+JPEG自动收片通过、7.0.24拉正与7.0.9大尺寸JPEG成功均仍属各自历史反馈。
+当前测试版为 **7.1.5**，P1Linux/IQ **7.01.5**、System **9.01.5**，2026-10-15。[当前证据](verification_7.1.5/README.md)仅静态、主机及双构建，Always On持续机械同步及关机未实机。Delay Capture显示、实际时序与保存仍待验收。原厂≤1000ms分支保持，不能以参数读回替代延迟测量。7.0.28一次空模板4K IIQ+JPEG自动收片通过、7.0.24拉正与7.0.9大尺寸JPEG成功均仍属各自历史反馈。
 
 ## 手动白平衡
 

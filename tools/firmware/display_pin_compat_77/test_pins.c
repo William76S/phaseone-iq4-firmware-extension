@@ -34,11 +34,12 @@ int main(void){
    window(p->va,p->bytes,p->length,0x4e12f8,0xd63f0040);++c;
    unsigned char actual[152];CHECK(p->length==sizeof actual);memcpy(actual,p->bytes,sizeof actual);
    uint32_t op=0x94000000u|((0x610000u-0x4e12f8u)/4);memcpy(actual+0x4e12f8-p->va,&op,4);
-   CHECK(iq4_display_quick_pin_targets_77(p->va,actual,p->bytes,p->length,0x600000,0x610000));
+   op=0x94000000u|((0x620000u-0x4e1350u)/4);memcpy(actual+0x4e1350-p->va,&op,4);
+   CHECK(iq4_display_quick_pin_targets_77(p->va,actual,p->bytes,p->length,0x600000,0x610000,0x620000));
    /* The prior implementation rejected our own mode gate and hid every icon. */
    CHECK(!iq4_display_pin_match_77(p->va,actual,p->bytes,p->length,0x4abf7c,0xd63f0260,0x600000));
    for(size_t j=0;j<sizeof actual;++j){actual[j]^=1;
-    CHECK(!iq4_display_quick_pin_targets_77(p->va,actual,p->bytes,p->length,0x600000,0x610000));actual[j]^=1;
+    CHECK(!iq4_display_quick_pin_targets_77(p->va,actual,p->bytes,p->length,0x600000,0x610000,0x620000));actual[j]^=1;
    }
   }
  }

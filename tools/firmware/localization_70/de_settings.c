@@ -5,6 +5,7 @@ extern void iq4_capacity_ui_refresh_70(void);
 #include <string.h>
 #ifndef IQ4_DE_SETTINGS_HOST75
 #include "../f4_native_menu_03/code_pins.h"
+#include "../melody_99/shared_pins.h"
 #include "../f4_quick_control_62/event_pin.h"
 #endif
 
@@ -41,7 +42,7 @@ static int pins(void) {
     if(memcmp((void*)0x70f2f8,event_pin62,sizeof event_pin62))return 0;
     for(size_t i=0;i<sizeof iq4_f4_menu_pins_03/sizeof *iq4_f4_menu_pins_03;++i) {
         const Iq4F4MenuPin03 *p=&iq4_f4_menu_pins_03[i];
-        if(memcmp((void*)p->va,p->bytes,p->length))return 0;
+        if(!iq4_ui_melody_pin_99(p->va,(void*)p->va,p->bytes,p->length))return 0;
     }
     return 1;
 }

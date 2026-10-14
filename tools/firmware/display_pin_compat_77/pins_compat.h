@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
+#include "../melody_99/shared_pins.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -33,14 +34,15 @@ static inline int iq4_display_pin_match_77(uintptr_t va,const void *actual,
  * also contains our JPEG-Only capture-mode gate. Accept only its exact linked
  * BL, with every other byte still original; never skip the entire window. */
 static inline int iq4_display_quick_pin_targets_77(uintptr_t va,const void *actual,
- const unsigned char *stock,size_t n,uintptr_t grid,uintptr_t capture){
- if(va<=0x4e12f8u && n>0x4e12f8u-va)
-  return iq4_display_pin_match_77(va,actual,stock,n,0x4e12f8,0xd63f0040,capture);
- return iq4_display_pin_match_77(va,actual,stock,n,0x4abf7c,0xd63f0260,grid);
+ const unsigned char *stock,size_t n,uintptr_t grid,uintptr_t capture,uintptr_t close){
+ const Iq4UiPinHook99 hooks[]={{0x4e12f8,capture,0xd63f0040},
+  {0x4e1350,close,0xd63f0040},{0x4abf7c,grid,0xd63f0260}};
+ return iq4_ui_pin_targets_99(va,actual,stock,n,hooks,3);
 }
 static inline int iq4_display_quick_pin_77(uintptr_t va,const void *actual,const unsigned char *stock,size_t n){
  return iq4_display_quick_pin_targets_77(va,actual,stock,n,
-  (uintptr_t)&iq4_ratio_grid_dispatch_wrapper_77,(uintptr_t)&iq4_capture_mode_show_79);
+  (uintptr_t)&iq4_ratio_grid_dispatch_wrapper_77,(uintptr_t)&iq4_capture_mode_show_79,
+  (uintptr_t)&iq4_melody_dialog_close_99);
 }
 static inline int iq4_display_border_pin_77(uintptr_t va,const void *actual,const unsigned char *stock,size_t n){
  return iq4_display_pin_match_77(va,actual,stock,n,0x51dea4,0x97fce6f6,(uintptr_t)&iq4_ratio_grid_bounds_wrapper_77);

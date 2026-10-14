@@ -816,5 +816,42 @@
       "tools/firmware/low_latency_preparation_96/timer_ui.cpp",
       "tools/firmware/low_latency_preparation_96/test_timer_ui.cpp"
     ]
+  },
+  {
+    "name": "melody_runtime",
+    "cxx": true,
+    "defines": [],
+    "sources": [
+      "tools/firmware/melody_99/runtime.cpp",
+      "tools/firmware/melody_99/score.cpp",
+      "tools/firmware/melody_99/test_runtime.cpp"
+    ]
+  },
+  {
+    "name": "melody_native_backend",
+    "cxx": true,
+    "defines": [
+      "-DIQ4_MELODY_NATIVE_HOST99"
+    ],
+    "sources": [
+      "tools/firmware/melody_99/native_backend.cpp",
+      "tools/firmware/melody_99/test_backend.cpp"
+    ]
+  },
+  {
+    "name": "melody_native_menu",
+    "cxx": true,
+    "defines": [],
+    "sources": [
+      "tools/firmware/melody_99/test_ui.cpp"
+    ]
+  },
+  {
+    "name": "melody_shared_ui_pins",
+    "cxx": false,
+    "defines": [],
+    "sources": [
+      "tools/firmware/melody_99/test_shared_pins.c"
+    ]
   }
 ]

@@ -13,6 +13,10 @@ void operator delete(void *) noexcept;
 extern "C" int iq4_capacity_storage_binding_70(uintptr_t *,uintptr_t *,uintptr_t *);
 extern "C" int iq4_stock_storage_capture_format_55(uint32_t *);
 extern "C" void iq4_standby_cm_event_96(void *,void *,uintptr_t);
+#ifndef IQ4_MODE_COUPLING_HOST79
+#include "../melody_99/runtime.h"
+#include "../melody_99/ui.h"
+#endif
 namespace {
 constexpr uintptr_t manager_vt=0xb8f358,frame_vt=0xba1d98,dual_vt=0xba2608;
 static uintptr_t ui_manager;
@@ -29,13 +33,15 @@ static uintptr_t call(uintptr_t f,uintptr_t p){return iq4_mode_test_call_79(f,p)
 static int pins(){return iq4_mode_test_pins_79();}
 #else
 #include "pins.h"
+#include "../melody_99/shared_pins.h"
 static uintptr_t call(uintptr_t f,uintptr_t p){return ((uintptr_t(*)(uintptr_t))f)(p);}
 static int pins(){
     if(__atomic_load_n(&checked,__ATOMIC_ACQUIRE))return 1;
     unsigned char data[32];
     for(const auto &p:ModeCouplingPins79)for(size_t i=0;i<p.bytes;i+=sizeof data){
         size_t n=p.bytes-i;if(n>sizeof data)n=sizeof data;
-        if(iq4_native_self_read_01(nullptr,p.va+i,data,n)!=1||memcmp(data,p.data+i,n))return 0;
+        if(iq4_native_self_read_01(nullptr,p.va+i,data,n)!=1||
+           !iq4_ui_melody_pin_99(p.va+i,data,p.data+i,n))return 0;
     }
     __atomic_store_n(&checked,1,__ATOMIC_RELEASE);return 1;
 }
@@ -326,6 +332,9 @@ extern "C" int iq4_capture_format_allowed_79(uint32_t format){
     return 0;
 }
 extern "C" void iq4_capture_mode_show_79(void *manager,void *dialog,uintptr_t original){
+#ifndef IQ4_MODE_COUPLING_HOST79
+    iq4_melody_ui_before_show_99(manager,dialog);
+#endif
     /* Ordinary dialogs, Black Ref and all unrecognised factory maintenance
      * flows keep their original delegate, including its exception behavior. */
     if(object((uintptr_t)manager,manager_vt))
@@ -372,6 +381,26 @@ extern "C" void iq4_capture_manager_event_79(void *manager,void *event,uintptr_t
 #ifdef IQ4_MODE_COUPLING_HOST79
     iq4_mode_test_capture_event_79(manager,event,original);
 #else
-    iq4_standby_cm_event_96(manager,event,original);
+    /* A melody shares only the tone peripheral; it must yield when native
+     * capture preparation is pending or the camera is no longer ready.
+     * Reads use the existing checked bool DTO ABI; never change a capture DTO. */
+    auto stop_for_capture=[&](){
+        if(iq4_melody_status_99()!=1||original!=0x79cb08)return;
+        try{
+            const uintptr_t cm=(uintptr_t)manager;
+            if(!pins()||!object(cm,0xd73008)||cm>UINTPTR_MAX-0x8e0){
+                iq4_melody_interrupt_99();return;
+            }
+            if(!object(cm+0x8c0,0x9f18e0)||!object(cm+0x7e8,0x9f18e0)){
+                iq4_melody_interrupt_99();return;
+            }
+            if(call(0x41497c,cm+0x8c0)==1||call(0x41497c,cm+0x7e8)!=1)
+                iq4_melody_interrupt_99();
+        }catch(...){iq4_melody_interrupt_99();}
+    };
+    stop_for_capture();
+    try{iq4_standby_cm_event_96(manager,event,original);}
+    catch(...){iq4_melody_interrupt_99();throw;}
+    stop_for_capture();
 #endif
 }

@@ -17,11 +17,11 @@ static inline int fixture_quick_77(void){
  for(size_t i=0;i<sizeof ratio_quick_pins_01/sizeof ratio_quick_pins_01[0];++i){
   const struct RatioQuickPin01*p=&ratio_quick_pins_01[i];
   unsigned char *b=(unsigned char*)malloc(p->length);if(!b)return 0;memcpy(b,p->bytes,p->length);
-  const uintptr_t sites[2]={0x4abf7c,0x4e12f8},targets[2]={0x600000,0x610000};
-  for(unsigned j=0;j<2;++j)if(p->va<=sites[j]&&sites[j]-p->va+4<=p->length){
+  const uintptr_t sites[3]={0x4abf7c,0x4e12f8,0x4e1350},targets[3]={0x600000,0x610000,0x620000};
+  for(unsigned j=0;j<3;++j)if(p->va<=sites[j]&&sites[j]-p->va+4<=p->length){
    uint32_t op=0x94000000u|((uint32_t)((targets[j]-sites[j])/4)&0x03ffffffu);memcpy(b+sites[j]-p->va,&op,4);
   }
-  int ok=iq4_display_quick_pin_targets_77(p->va,b,p->bytes,p->length,targets[0],targets[1]);free(b);if(!ok)return 0;
+  int ok=iq4_display_quick_pin_targets_77(p->va,b,p->bytes,p->length,targets[0],targets[1],targets[2]);free(b);if(!ok)return 0;
  }return 1;
 }
 static inline int fixture_border_77(void){

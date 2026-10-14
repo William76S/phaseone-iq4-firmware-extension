@@ -2,9 +2,9 @@
 
 Source-built extensions add external mechanical shutter standby, manual white balance, composition masks, JPEG card storage, native Dual EXP adjustment, two-shot overlay/compositing and internal H.264/MP4 recording. This repository does not contain the proprietary camera source. Extensions link into the exact User binary from XFSystem 8.02.0 / P1Linux 6.03.21; the package replaces User only.
 
-**Current test build: 7.1.4 · 2026-10-14**, P1Linux/IQ 7.01.4 / System 9.01.4. Repairs retirement of old standby ownership after selecting Original, and suppresses the repeating shutter seconds overlay while Always On is waiting for mechanical sync. Native exposure, Delay Capture and Black Ref displays remain. Device validation is pending; the cleanup defect does not establish the cause of every reported Original-mode symptom. Standby requires LV off. [Test procedure](RELEASE_7.1.4.md).
+**Current test build: 7.1.5 · 2026-10-15**, P1Linux/IQ 7.01.5 / System 9.01.5. Adds System Settings → Melody Test with three finite single-tone excerpts, a lazy background worker, Stop and native alert priority. Retains the 7.1.4 standby changes. Device acoustic and compatibility validation is pending. [Test procedure](RELEASE_7.1.5.md).
 
-[7.1.4 firmware](../deploy/iq4_7.1.4/IQ4_7.1.4.fwp) · [Release](RELEASE_7.1.4.md) · [Installation and recovery](../deploy/iq4_7.1.4/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Manual WB guide](features/manual-white-balance.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
+[7.1.5 firmware](../deploy/iq4_7.1.5/IQ4_7.1.5.fwp) · [Release](RELEASE_7.1.5.md) · [Installation and recovery](../deploy/iq4_7.1.5/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Manual WB guide](features/manual-white-balance.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
 
 ## Features
 
@@ -69,7 +69,7 @@ After the 7.0.9 delivery, the user reported a working 24MP shot with 9781ms tota
 
 ## Verification and development
 
-The [current verification directory](verification_7.1.4/README.md) records finalized static, host and complete source-build results. Object/hook counts and User/FWP sizes and hashes come from [release.json](../tools/repro/release.json) and its receipts. Manual WB checks cover conversion, the Custom3 backend, private snapshot and both UI entries; earlier cold-directory negative controls, bilingual warnings and existing-feature regressions remain. Host fixtures do not execute the proprietary RAW pixel algorithm or camera WB processing. macOS builds from one source root do not establish Linux, independent-clone or device acceptance.
+The [current verification directory](verification_7.1.5/README.md) records finalized static, host and complete source-build results. Object/hook counts and User/FWP sizes and hashes come from [release.json](../tools/repro/release.json) and its receipts. Manual WB checks cover conversion, the Custom3 backend, private snapshot and both UI entries; earlier cold-directory negative controls, bilingual warnings and existing-feature regressions remain. Host fixtures do not execute the proprietary RAW pixel algorithm or camera WB processing. macOS builds from one source root do not establish Linux, independent-clone or device acceptance.
 
 The 7.1 report showed missed first captures and repeated warm-up after idle. Version 7.1.1 corrected ordinary sensor-mode admission; later feedback reported successful single-trigger capture but automatic return to Original while idle. The 7.1.2 retained diagnostic identified a rejected ordinary native plan (`2/2/6`); 7.1.3 admits the exact second class/plan/stage combination. **Current-version cold first-shot, sustained standby and single-trigger capture after idle remain unverified.** [Current test and evidence](RELEASE_7.1.4.md).
 

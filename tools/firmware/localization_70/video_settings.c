@@ -5,6 +5,7 @@
 #include <string.h>
 #ifndef IQ4_F4_SETTINGS_HOST62
 #include "../f4_native_menu_03/code_pins.h"
+#include "../melody_99/shared_pins.h"
 #include "../f4_quick_control_62/event_pin.h"
 #endif
 /* Borrowed process-lifetime native menu. Native popup owns only its navigator.
@@ -32,7 +33,7 @@ extern int iq4_f4_menu_new_03(size_t,void**);
 extern int iq4_f4_menu_ctor_03(uintptr_t,void*);
 extern int iq4_f4_menu_append_03(void*,void*);
 static uintptr_t word(uintptr_t a){uintptr_t v;memcpy(&v,(void*)a,8);return v;}
-static int pins(void){if(memcmp((void*)0x70f2f8,event_pin62,sizeof event_pin62))return 0;for(size_t i=0;i<sizeof iq4_f4_menu_pins_03/sizeof*iq4_f4_menu_pins_03;++i){const Iq4F4MenuPin03*p=&iq4_f4_menu_pins_03[i];if(memcmp((void*)p->va,p->bytes,p->length))return 0;}return 1;}
+static int pins(void){if(memcmp((void*)0x70f2f8,event_pin62,sizeof event_pin62))return 0;for(size_t i=0;i<sizeof iq4_f4_menu_pins_03/sizeof*iq4_f4_menu_pins_03;++i){const Iq4F4MenuPin03*p=&iq4_f4_menu_pins_03[i];if(!iq4_ui_melody_pin_99(p->va,(void*)p->va,p->bytes,p->length))return 0;}return 1;}
 #define allocate iq4_f4_menu_new_03
 #define construct iq4_f4_menu_ctor_03
 #define append iq4_f4_menu_append_03

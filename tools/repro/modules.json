@@ -578,6 +578,45 @@
         "Native TechCamDelayedCaptureDelayMs only; separate XShutter delay is unchanged.",
         "Set Off or an original supported delay before downgrading to an older six-option editor."
       ]
+    },
+    {
+      "id": "melody",
+      "title": "Single-tone melody test",
+      "scope": "production",
+      "summary": "Three finite note sequences through the original buzzer; lazy worker, native warning priority, menu exit/close and power cancellation.",
+      "sources": [
+        "tools/firmware/melody_99/runtime.cpp",
+        "tools/firmware/melody_99/score.cpp",
+        "tools/firmware/melody_99/native_backend.cpp",
+        "tools/firmware/melody_99/ui.cpp"
+      ],
+      "headers": [
+        "tools/firmware/melody_99/runtime.h",
+        "tools/firmware/melody_99/score.h",
+        "tools/firmware/melody_99/native_backend.h",
+        "tools/firmware/melody_99/ui.h",
+        "tools/firmware/melody_99/native_pins.h",
+        "tools/firmware/melody_99/ui_pins.h",
+        "tools/firmware/melody_99/shared_pins.h"
+      ],
+      "tests": [
+        "tools/firmware/melody_99/test_runtime.cpp",
+        "tools/firmware/melody_99/test_backend.cpp",
+        "tools/firmware/melody_99/test_ui.cpp",
+        "tools/firmware/melody_99/test_shared_pins.c"
+      ],
+      "symbol_prefixes": [
+        "iq4_melody_"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py",
+        "build/native-audit-env/bin/python analysis/firmware/melody_99/native_check.py",
+        "python3 analysis/firmware/melody_99/ui_check.py"
+      ],
+      "limitations": [
+        "Single-voice public-domain melody excerpts; no decoded audio or PCM. Actual pitch, continuity, acoustics, real input/stop/shutdown need device validation.",
+        "Uses the unchanged stock tone helper; no kernel, FPGA or SPI configuration changes."
+      ]
     }
   ]
 }

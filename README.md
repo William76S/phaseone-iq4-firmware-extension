@@ -2,9 +2,9 @@
 
 本项目为 Phase One IQ4 数码后背增加外接机械快门待命模式、手动白平衡、构图遮罩、JPEG 保存、原厂 Dual EXP 曝光差调节、两张叠加和机内录像，复用后背原厂菜单、Live View 与存储服务。
 
-**当前测试版：7.1.4 · 2026-10-14**，P1Linux/IQ **7.01.4**、System **9.01.4**。修正切回 Original 后旧待命事务可能残留的清理缺陷，并隐藏 Always On 等待机械同步时反复累加的快门秒数。实际曝光、延迟拍摄、Black Ref 和原厂 RAW 流程保留。尚未实机验证；Original 的全部现场异常是否同因仍待确认。使用待命模式须退出 LV。[验证步骤](docs/RELEASE_7.1.4.md)。
+**当前测试版：7.1.5 · 2026-10-15**，P1Linux/IQ **7.01.5**、System **9.01.5**。新增系统设置→旋律试播：两只老虎、欢乐颂、致爱丽丝的有限单音片段，后台播放、停止和原厂警告抢占。包含7.1.4待命修复；实机声音和兼容性仍待测试。[听测步骤](docs/RELEASE_7.1.5.md)。
 
-[7.1.4固件](deploy/iq4_7.1.4/IQ4_7.1.4.fwp) · [English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.1.4.md) · [安装与恢复](deploy/iq4_7.1.4/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [手动白平衡](docs/features/manual-white-balance.md) · [JPEG使用与限制](docs/features/jpeg-8k.md) · [耗时测量](docs/JPEG_8K_TIMING.md)
+[7.1.5固件](deploy/iq4_7.1.5/IQ4_7.1.5.fwp) · [English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.1.5.md) · [安装与恢复](deploy/iq4_7.1.5/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [手动白平衡](docs/features/manual-white-balance.md) · [JPEG使用与限制](docs/features/jpeg-8k.md) · [耗时测量](docs/JPEG_8K_TIMING.md)
 
 新开发者或 agent 从[接入指南](docs/AGENT_START_HERE.md)开始，用 `python3 tools/repro/navigate.py --feature jpeg` 查实际源码、连接点与测试。仓库包含自行编写的扩展源码；**原厂应用只有经过版本检查的二进制输入，没有原厂完整源码**。匹配基线是 XFSystem8.02.0 中的 P1Linux6.03.21。安装包仅替换 Linux User 应用，不替换内核、FPGA或XF/XT机身固件；7.x是本项目版本。
 
@@ -25,6 +25,7 @@
 | Dual EXP | 原厂Dual Exposure页面的加减控制曝光差，最大+5EV，保留原厂两帧采集与融合；初始帧保留原厂范围，长帧不再套扩展的1秒上限。仅JPEG输出时提示改用IIQ/IIQ+JPEG。 |
 | 两张叠加 | 第一张作为LV参考，第二张结束一轮；可按JPEG尺寸保存4K或24MP合成JPEG，原片按存储格式保留，遮罩优先。IIQ Only可参考叠加，合成保存强制关闭。 |
 | 录像 | LV右侧图标开启录像模式，快门开始/停止、录制显示红框。默认XQD，H.264/MP4、764p或480p，无音轨；帧率取决于实际吞吐。 |
+| 旋律试播（测试） | 主菜单→系统设置→旋律试播。三首短单音旋律、停止与状态；退出或原厂警告中断，开机不创建播放器线程。不是音乐文件播放器，实际声音待听测。 |
 | 中文与容量 | 新增菜单、状态、标题跟随相机语言；剩余张数考虑卡路由、保存格式及4K/24MP分别记录的JPEG大小。 |
 
 打开原厂白平衡设置页后，进入与WB模式选择控件并列的Manual／手动子页。模式列表中的Manual只选择原Custom3槽，不会自动打开数值页；在子页编辑并点“应用”会同时选择手动模式。
@@ -68,7 +69,7 @@ JPEG Only仍经过正常RAW成像流程；全部必需JPEG成功关闭并发布�
 
 ## 构建与验收
 
-本版[验证目录](docs/verification_7.1.4/README.md)记录完成后的静态、主机与完整源码构建结果；对象数、hooks、User/FWP大小和哈希以[release.json](tools/repro/release.json)及对应收据为准。手动白平衡检查分别覆盖转换、Custom3后端、私有快照和两个原厂UI入口，保留冷扫描真实目录负对照、中英文提示及既有功能回归。主机替身没有执行原厂RAW像素算法或相机白平衡处理，不能证明相机图像、速度、Black Ref或重启持久化。macOS同一源码根两次输出也不代表Linux或独立克隆复现。
+本版[验证目录](docs/verification_7.1.5/README.md)记录完成后的静态、主机与完整源码构建结果；对象数、hooks、User/FWP大小和哈希以[release.json](tools/repro/release.json)及对应收据为准。手动白平衡检查分别覆盖转换、Custom3后端、私有快照和两个原厂UI入口，保留冷扫描真实目录负对照、中英文提示及既有功能回归。主机替身没有执行原厂RAW像素算法或相机白平衡处理，不能证明相机图像、速度、Black Ref或重启持久化。macOS同一源码根两次输出也不代表Linux或独立克隆复现。
 
 7.1实测有首次触发进入十秒流程、闲置后再次需要两次触发的问题。7.1.1修正普通IIQ16 Extended和Sensor+被误拒；后续用户确认首次单次触发可拍，但静置会退出Always On。7.1.2新增诊断将退出定位为普通计划首项6被误拒，7.1.3补齐该精确计划，之后用户报告Always On已工作，但等待计时与Original有问题。7.1.4修正退出清理和等待显示；**本版完整设备验证仍待完成**。没有证据证明是固定一分钟的强制休眠。
 

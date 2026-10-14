@@ -1,0 +1,27 @@
+{
+  "level": "host synthetic native-UI fixture; no camera access or actual music output",
+  "passed": true,
+  "compiler": "Apple clang++ C++17 O2 Wall Wextra Werror",
+  "source_sha256": {
+    "tools/firmware/melody_99/ui.cpp": "a84b90f36e9244df48c4a32b29d294a08018cfe637cb4cf119026c6e382619da",
+    "tools/firmware/melody_99/ui.h": "9af82adfc3075c23d3cab666f01de7bf83077e5f9678eeaf9b87ab39450ed193",
+    "tools/firmware/melody_99/ui_pins.h": "bb81defdbdabfa7e9dedc8cd7ed1a2d1281d40c59e36cf918ba186ff606013b8",
+    "tools/firmware/melody_99/test_ui.cpp": "5bf6f2999abe8983febc4633bc1662b8dd509b0e442cf80d1341b520b18a4002",
+    "analysis/firmware/melody_99/ui_check.py": "4e3eeb7a11d4b800ce5e6e4d493074e25dc5b66cdf2ed7484f93dd3abd5823e1"
+  },
+  "checks": [
+    "native System Settings tree append preserves original child and exact title",
+    "three song actions are asynchronous and retain menu; unavailable backend disabled",
+    "read-only status does not stop; Stop/Back/reset/dialog X/other popup stop owner",
+    "original append/transition/close exceptions pass through",
+    "non-UI event post touches no native widget; registered UI receiver performs status refresh",
+    "wrong title/pins/branch/queue/install-stage declines extension",
+    "each detached-tree allocation failure retains original menu and makes no audio request",
+    "atomic UI quiesce blocks late worker posts; explicit new selection on exact still-registered UI owner rearms status event"
+  ],
+  "not_tested": [
+    "device UI entry/touch/physical keys",
+    "real buzzer acoustic tuning or audibility",
+    "full firmware installation and camera capture compatibility"
+  ]
+}

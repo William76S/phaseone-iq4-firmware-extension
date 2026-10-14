@@ -24,14 +24,20 @@ static void u32(void *p,size_t o,uint32_t v) {put(p,o,v);}
 static uint32_t branch_word(uintptr_t p,uintptr_t target) {return 0x94000000|((uint32_t)((target-p)/4)&0x03ffffff);}
 extern "C" uintptr_t delay98_ui_hook_target(unsigned i) {return 0xa00000+0x100*i;}
 extern "C" int delay98_ui_read(uintptr_t p,void *out,size_t n) {
-    const uintptr_t sites[]={0x4eeb50,0x4f3bec,0x4e12f8};
-    for(unsigned i=0;i<3;++i)if(p==sites[i]&&n==4) {
+    const uintptr_t sites[]={0x4eeb50,0x4f3bec,0x4e12f8,0x4e1350};
+    for(unsigned i=0;i<4;++i)if(p==sites[i]&&n==4) {
         uint32_t b=branch_word(p,delay98_ui_hook_target(i));if(hook_failure==i+1)b^=1;
         memcpy(out,&b,4);return 1;
     }
     for(auto b:blocks)if(p>=b.p&&p+n>=p&&p+n<=b.p+b.n) {memcpy(out,(void*)p,n);return 1;}
     for(const auto &b:delay_ui_pins98)if(p>=b.va&&p+n>=p&&p+n<=b.va+b.size) {
-        memcpy(out,b.bytes+p-b.va,n);if(!pins_ok&&p==delay_ui_pins98[0].va)((char*)out)[0]^=1;return 1;
+        memcpy(out,b.bytes+p-b.va,n);
+        if(p<=0x4e1350&&p+n>=0x4e1354){
+            uint32_t code=branch_word(0x4e1350,delay98_ui_hook_target(3));
+            if(hook_failure==4)code^=1;
+            memcpy((char*)out+0x4e1350-p,&code,4);
+        }
+        if(!pins_ok&&p==delay_ui_pins98[0].va)((char*)out)[0]^=1;return 1;
     }
     return 0;
 }
@@ -184,7 +190,7 @@ int main() {
     reset();void *invalid=make_leaf(0,0,false);assert(at<uintptr_t>(invalid)==0xb8fd40);
     reset();bind_ok=false;invalid=make_leaf(0);assert(at<uintptr_t>(invalid)==0xb8fd40);
     reset();pins_ok=false;invalid=make_leaf(0);assert(at<uintptr_t>(invalid)==0xb8fd40);
-    for(unsigned i=1;i<=3;++i) {reset();hook_failure=i;invalid=make_leaf(0);assert(at<uintptr_t>(invalid)==0xb8fd40);}
+    for(unsigned i=1;i<=4;++i) {reset();hook_failure=i;invalid=make_leaf(0);assert(at<uintptr_t>(invalid)==0xb8fd40);}
     reset();lv=make_leaf(0,31);open(lv);assert(!shows&&!allocations&&menu_text(lv)=="Unavailable");
     reset();lv=make_leaf(0);fail_allocation=3;open(lv);assert(!shows&&editor.blocked);
     allocated=allocations;open(lv);assert(allocations==allocated&&!shows);

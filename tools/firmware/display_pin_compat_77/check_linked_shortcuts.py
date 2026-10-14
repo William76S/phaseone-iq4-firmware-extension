@@ -46,14 +46,15 @@ def main():
     elf = elfmod.Elf(args.user.read_bytes(), 2)
     syms = report['own_symbols']
     grid, capture = syms['iq4_ratio_grid_dispatch_wrapper_77'], syms['iq4_capture_mode_show_79']
+    close = syms['iq4_melody_dialog_close_99']
     header = ROOT / 'tools/firmware/display_pin_compat_77/pins_compat.h'
     before = identity(header)
     source = '''#include "pins_compat.h"
-int current(uintptr_t va,const void*a,const unsigned char*s,size_t n,uintptr_t g,uintptr_t c){
- return iq4_display_quick_pin_targets_77(va,a,s,n,g,c);
+int current(uintptr_t va,const void*a,const unsigned char*s,size_t n,uintptr_t g,uintptr_t c,uintptr_t close){
+ return iq4_display_quick_pin_targets_77(va,a,s,n,g,c,close);
 }
-int previous(uintptr_t va,const void*a,const unsigned char*s,size_t n,uintptr_t g,uintptr_t c){
- (void)c;return iq4_display_pin_match_77(va,a,s,n,0x4abf7c,0xd63f0260,g);
+int previous(uintptr_t va,const void*a,const unsigned char*s,size_t n,uintptr_t g,uintptr_t c,uintptr_t close){
+ (void)c;(void)close;return iq4_display_pin_match_77(va,a,s,n,0x4abf7c,0xd63f0260,g);
 }
 '''
     rows = []
@@ -68,18 +69,18 @@ int previous(uintptr_t va,const void*a,const unsigned char*s,size_t n,uintptr_t 
         for name in ('current', 'previous'):
             fn = getattr(dll, name)
             fn.argtypes = [ctypes.c_size_t, ctypes.c_void_p, ctypes.c_void_p,
-                           ctypes.c_size_t, ctypes.c_size_t, ctypes.c_size_t]
+                           ctypes.c_size_t, ctypes.c_size_t, ctypes.c_size_t, ctypes.c_size_t]
             fn.restype = ctypes.c_int
         for va, expected in parser.parse(ROOT/'src/display/ratio_mask_quick_button_pins.h'):
             off = elf.va_offset(va, len(expected))
             actual = bytes(elf.data[off:off+len(expected)])
-            args_ = (va, actual, bytes(expected), len(expected), grid, capture)
+            args_ = (va, actual, bytes(expected), len(expected), grid, capture, close)
             ok, old = bool(dll.current(*args_)), bool(dll.previous(*args_))
             assert ok, f'current runtime quick pin rejected {va:#x}'
             # Prove strict acceptance with a foreign single-bit mutation.
             changed = bytearray(actual)
             changed[0] ^= 1
-            assert not dll.current(va, bytes(changed), bytes(expected), len(expected), grid, capture)
+            assert not dll.current(va, bytes(changed), bytes(expected), len(expected), grid, capture, close)
             rows.append({'va': hex(va), 'bytes': len(expected), 'current': ok,
                          'previous': old, 'foreign_mutation_rejected': True})
     assert before == identity(header), 'source changed during check'
@@ -92,7 +93,7 @@ int previous(uintptr_t va,const void*a,const unsigned char*s,size_t n,uintptr_t 
         perspective.append({'va': hex(va), 'bytes': len(expected), 'matches': ok})
     result = {'schema': 'iq4_linked_shortcut_runtime_pins_v1', 'User': user,
               'source': before, 'predicate_execution': 'actual C source, host compiled',
-              'linked_branch_targets': {'grid': hex(grid), 'capture_mode': hex(capture)},
+              'linked_branch_targets': {'grid': hex(grid), 'capture_mode': hex(capture), 'melody_close': hex(close)},
               'quick_windows': rows, 'perspective_windows': perspective,
               'all_current_runtime_pins_pass': True,
               'previous_runtime_rejects_its_own_capture_mode_hook': True,

@@ -17,6 +17,7 @@ static size_t queue_index,snapshot_index;
 static uintptr_t iface,cm,settings,production,lv,db,manager,tool,sequence,dual,flush_observer,virtual_observer;
 static uintptr_t current_thread;
 static unsigned camera_type,remote_starts,plan_calls,body_calls,body_result,arm_calls,bool_writes,resume_calls,last_body_stage;
+static unsigned camera_type_reads;
 static bool good_pins,run_capture,queue_photo,throw_plan,throw_body,off_after_arm;
 static bool periodic_queue;
 static unsigned queue_clock,producer_next,producer_events;
@@ -34,7 +35,7 @@ extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void *out,size_t n) {
 extern "C" int standby96_host_pins(){return good_pins;}
 static uintptr_t reply(std::vector<Response>& replies,size_t& index,unsigned timeout){
     assert(index<replies.size());const Response r=replies[index++];assert(r.timeout==timeout);
-    if(r.off)iq4_standby_set_mode_96(0);
+    if(r.off){iq4_standby_set_mode_96(0);assert(!iq4_standby_waiting_96());}
     if(r.reenable){iq4_standby_set_mode_96(1);assert(mode==0);}
     if(r.asserted_request)write<unsigned char>(r.asserted_request,1);
     return r.result;
@@ -43,7 +44,7 @@ extern "C" uintptr_t standby96_host_call(uintptr_t f,uintptr_t a,uintptr_t b,uin
     switch(f){
     case 0x41497c:assert(word(a)==0x9f18e0);return byte(a+0xc0);
     case 0x4149b0:assert(word(a)==0x9f18e0&&b<=1);++bool_writes;write<unsigned char>(a+0xc0,b);if(a==lv+0xe0&&b)++remote_starts;return 0;
-    case 0x495448:assert(a==settings+0x748);return camera_type;
+    case 0x495448:assert(a==settings+0x748);++camera_type_reads;return camera_type;
     case 0x71384c:
         assert(a==iface);
         if(periodic_queue){
@@ -70,11 +71,13 @@ extern "C" uintptr_t standby96_host_call(uintptr_t f,uintptr_t a,uintptr_t b,uin
         if(throw_body)throw std::runtime_error("native body");
         if(run_capture){
             assert(b==1||b==6);
+            assert(iq4_standby_waiting_96()==(unsigned)(get(&mode)==1&&get(&transaction)==2&&get(&body_cm)==cm));
             void *ready=iq4_standby_snapshot_wait_96((void*)cm,0,(void*)virtual_observer,(void*)(cm+0xb48),1,(void*)(cm+0x2278),0);
             if(ready){
                 assert(ready==(void*)virtual_observer);
                 iq4_standby_arm_96((void*)word(cm+0x20a8),0,1000,0,1);
-                iq4_standby_snapshot_wait_96((void*)cm,2000,(void*)flush_observer,(void*)(cm+0xb48),1,(void*)(cm+0x2278),1);
+                void *flushed=iq4_standby_snapshot_wait_96((void*)cm,2000,(void*)flush_observer,(void*)(cm+0xb48),1,(void*)(cm+0x2278),1);
+                if(flushed==(void*)flush_observer)assert(!iq4_standby_waiting_96());
             }
         }
         return body_result;
@@ -85,7 +88,7 @@ static void reset(){
     for(const auto &m:memory)free((void*)m.p);memory.clear();queue_replies.clear();snapshot_replies.clear();
     queue_index=snapshot_index=0;mode=halt=dispatch_state=touched=transaction=0;epoch=1;
     requested_cm=requested_interface=requested_db=body_cm=0;requested_epoch=queued_epoch=done_epoch=body_epoch=body_waited=body_canceled=0;
-    checked=power_request=power_deferred=signal_deferred=0;
+    checked=power_request=power_deferred=signal_deferred=waiting_epoch=0;
     stop_record=scope_failure=0;diagnostic_lock=0;diagnostic={};diagnostic_clock=0;
     trace_arms=trace_owned_arms=0;
     diagnostic_dropped=diagnostic_lifecycle_loss=diagnostic_rejection_loss=0;
@@ -113,6 +116,7 @@ static void reset(){
     write<uintptr_t>(flush_observer,0xc23c90);write<uintptr_t>(flush_observer+8,cm+0x12c8);write<uintptr_t>(flush_observer+0x30,cm);
     write<uintptr_t>(virtual_observer,0xc23c90);write<uintptr_t>(virtual_observer+8,cm+0x1b10);write<uintptr_t>(virtual_observer+0x30,cm);
     assert(environment(iface)&&idle(iface)&&ordinary_plan(cm));
+    camera_type_reads=0;
 }
 static void request_only(){
     iq4_standby_set_mode_96(1);assert(iq4_standby_mode_96()==1);
@@ -140,7 +144,7 @@ static void ordinary_frame(bool queued=true){
     snapshot_replies={{100,0,false},{100,virtual_observer,false},{100,0,false},{100,0,false},{100,flush_observer,false}};
     iq4_standby_capture_plan_96((void*)cm);
     assert(snapshot_index==5&&plan_calls==1&&body_calls==1&&arm_calls==1&&transaction==3&&mode==1&&body_cm==0);
-    assert(body_waited==1&&!body_canceled); // Native result1 must preserve Black Ref.
+    assert(body_waited==1&&!body_canceled&&!iq4_standby_waiting_96()); // Native result1 preserves Black Ref.
     completed_idle();
 }
 static iq4_standby_diagnostics96 diagnostics(){
@@ -664,7 +668,88 @@ static void ready_rejection_recovery(){
         assert(body_calls==3);
     }
 }
+static void original_cleanup_isolation(){
+    const uintptr_t event=0x51001000;
+    // Original must return native events without reading capture admission or
+    // mutating settings. The bounded wait remains necessary to notice enable.
+    reset();write<unsigned char>(settings+0x670+0xc0,1);
+    queue_replies={{500,0,false},{500,event,false}};
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+    assert(!camera_type_reads&&!bool_writes&&!remote_starts&&!transaction);
+
+    // Completed/canceled and rejected owned requests must retire after native
+    // cleanup even if the user selects a configuration excluded by Always On.
+    // Previously the admission gate held the old ownership into Original.
+    for(unsigned outcome=0;outcome<3;++outcome)for(unsigned excluded=0;excluded<6;++excluded){
+        reset();
+        if(outcome==2){
+            request_only();write<unsigned char>(db+0xc0,1);current_thread=manager;
+            iq4_standby_request_rejected_96((void*)manager);assert(transaction==4);
+            write<unsigned char>(db+0xc0,0);write<unsigned char>(lv+0xe0+0xc0,0);
+        }else if(outcome==1){
+            enable_and_request();run_capture=true;snapshot_replies={{100,0,true}};
+            iq4_standby_capture_plan_96((void*)cm);
+            assert(body_canceled&&!body_waited&&!iq4_standby_waiting_96());completed_idle();
+        }else{ordinary_frame();done_event();}
+        iq4_standby_set_mode_96(0);current_thread=iface;
+        if(excluded==0)write<unsigned char>(settings+0x670+0xc0,1);
+        if(excluded==1)write<unsigned char>(lv+0x1520+0xc0,1);
+        if(excluded==2)write<uint32_t>(settings+0x28c0,2000);
+        if(excluded==3)write<uint32_t>(settings+0xf08,3);
+        if(excluded==4)write<unsigned char>(tool+0xc0,1);
+        if(excluded==5)write<unsigned char>(production+0xe0+0xc0,1);
+        const unsigned writes=bool_writes,reads=camera_type_reads;
+        queue_replies={{1,event,false},{1,0,false},{500,event,false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event&&transaction);
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event&&!transaction);
+        assert(!mode&&remote_starts==1&&bool_writes==writes&&camera_type_reads==reads);
+        const auto before=diagnostics();
+        // A later factory capture is independent, including its 10s wait and
+        // Done/LV completion. Old ownership must not swallow or count either.
+        run_capture=false;iq4_standby_capture_plan_96((void*)cm);
+        snapshot_replies={{10000,flush_observer,false}};snapshot_index=0;
+        assert(iq4_standby_snapshot_wait_96((void*)cm,10000,(void*)flush_observer,
+            (void*)(cm+0xb48),1,(void*)(cm+0x2278),1)==(void*)flush_observer);
+        iq4_standby_raw_queued_96(cm,43);
+        queue_replies={{500,word(iface+0x728),false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)word(iface+0x728));
+        iq4_standby_resume_lv_96((void*)cm);
+        const auto after=diagnostics();
+        assert(resume_calls==1&&!transaction&&!mode&&bool_writes==writes&&remote_starts==1);
+        assert(after.raw_queued_count==before.raw_queued_count&&after.done_count==before.done_count&&
+            after.flush_count==before.flush_count&&after.request_count==before.request_count);
+    }
+    // Removing the configuration gate must not retire while any native Ready
+    // or request-cleanup condition still says the old operation is pending.
+    for(unsigned pending=0;pending<4;++pending){
+        reset();ordinary_frame();done_event();iq4_standby_set_mode_96(0);
+        write<unsigned char>(settings+0x670+0xc0,1);
+        const uintptr_t fields[]={cm+0x7e8+0xc0,db+0xd8+0xc0,lv+0xe0+0xc0,iface+0x390};
+        write<unsigned char>(fields[pending],pending<2?0:1);
+        queue_replies={{500,0,false},{500,event,false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+        assert(transaction==3&&!mode&&remote_starts==1);
+    }
+    // Deterministic native-owner handoffs between the interface phase sample
+    // and its retirement decision. The late phase must not skip idle checks
+    // or infer a missing Done receipt before native cleanup has even run.
+    for(unsigned rejected=0;rejected<2;++rejected){
+        reset();enable_and_request();current_thread=iface;
+        transaction=rejected?1:2;const unsigned sampled=transaction;
+        transaction=rejected?4:3; // Manager/CM publishes after the sample.
+        const unsigned generation=epoch,writes=bool_writes;
+        assert(!retire_completed(iface,sampled));
+        assert(transaction==(rejected?4u:3u)&&mode==1&&epoch==generation&&bool_writes==writes);
+        assert_stop(IQ4_STANDBY_STOP_NONE96,0);
+        // A fresh completion sample also waits for actual native idle.
+        assert(!retire_completed(iface,transaction));
+        assert(transaction==(rejected?4u:3u)&&mode==1&&epoch==generation);
+        completed_idle();queued_epoch=done_epoch=requested_epoch;
+        assert(retire_completed(iface,transaction)&&!transaction&&mode==1&&remote_starts==1);
+    }
+}
 int main(){
+    original_cleanup_isolation();
     assert(iq4_standby_diagnostics_96(nullptr)==0);rejection_diagnostics();cold_capture_settings();ordinary_sensor_modes();ordinary_stage_six();ready_rejection_recovery();last_stop_diagnostics();
     reset();good_pins=false;iq4_standby_set_mode_96(1);assert(mode==0);
     queue_replies={{700,0x12345678,false}};assert(iq4_standby_interface_wait_96((void*)iface,700)==(void*)0x12345678);

@@ -40,7 +40,7 @@ IQ4 后背运行 Linux。原厂 **User 应用**负责菜单、显示、拍摄协
 
 历史 7.0 源码构建修订将旧 OpenH264 对象中的个人调试目录映射为相对路径。该版新旧 User 已核实仅扩展校验区域内 59 字节不同，macOS arm64 的三个独立源码目录重编译全部 166 个对象，逐对象、User 和 FWP 一致；记录保存在 `docs/verification_7.0/`。
 
-当前发布身份以[release.json](../tools/repro/release.json)和[STATUS](../STATUS.md)为准，版本证据从STATUS进入。7.1.3完成184对象双构建、122 hooks与1260原件窗口检查，以及45组正式主机回归、61项工具检查；[本版记录](verification_7.1.3/README.md)区分原厂指令模拟、主机替身与待设备确认项。同一源码根双构建不是独立克隆或Linux验证。Dual EXP长帧边界沿用7.0.25修正，见[依据](../analysis/firmware/dual_exposure_limits_93/README.md)；7.0.24用户JPEG拉正成功仍记为历史反馈。
+当前发布身份以[release.json](../tools/repro/release.json)和[STATUS](../STATUS.md)为准，版本证据从STATUS进入。7.1.4完成185对象双构建、123 hooks与1272原件窗口检查，以及46组正式主机回归、61项工具检查；[本版记录](verification_7.1.4/README.md)区分原厂指令模拟、主机替身与待设备确认项。同一源码根双构建不是独立克隆或Linux验证。Dual EXP长帧边界沿用7.0.25修正，见[依据](../analysis/firmware/dual_exposure_limits_93/README.md)；7.0.24用户JPEG拉正成功仍记为历史反馈。
 
 冷启动补扫的原厂文件枚举合同是目录而非通配符路径：FindFirst先stat/opendir，不能传`目录/*.*`。扩展负责候选扩展名筛选。检查不能再用默许通配符的替身；应在真实目录或严格目录替身上验证旧调用失败、当前调用成功。补扫仍在原厂JPEG线程空闲时运行，卡忙/目录未就绪保留重试，只扫描当前照片目录。搜索句柄不存在时即使FindFirst返回非零也保留重试；只比较有效目录字符串及终止NUL，不依赖其后内存。实现由`double_exposure_gallery_78/gallery.cpp`接入`stock_jpeg_gallery_55/cold_scan.inc`，原厂与负对照依据见[jpeg_cold_scan_83](../analysis/firmware/jpeg_cold_scan_83/README.md)。中英文模式限制提示复用原厂800×480逻辑canvas，重新定位既有panel／label／128×128确认目标，显式换行并隐藏空错误编号；不重复attach、不改变RAW模式准入和原关闭事件。
 

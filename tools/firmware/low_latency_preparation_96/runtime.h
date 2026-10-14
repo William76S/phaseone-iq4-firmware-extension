@@ -5,6 +5,10 @@
 extern "C" {
 #endif
 unsigned iq4_standby_mode_96(void);
+/* Atomic software phase only: this generation owns an ordinary capture body
+ * whose matching DoneFlushing has not returned. Includes native preparation;
+ * does not assert sensor readiness or observe the electrical shutter edge. */
+unsigned iq4_standby_waiting_96(void);
 void iq4_standby_set_mode_96(unsigned);
 void *iq4_standby_interface_wait_96(void *, unsigned);
 void iq4_standby_request_rejected_96(void *);

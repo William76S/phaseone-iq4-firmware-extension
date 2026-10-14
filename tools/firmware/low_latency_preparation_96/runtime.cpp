@@ -14,6 +14,7 @@ static uintptr_t requested_cm,requested_interface,requested_db;
 static unsigned requested_epoch,queued_epoch,done_epoch;
 static uintptr_t body_cm; // accessed on CM thread; identity read atomically
 static unsigned body_epoch,body_waited,body_canceled;
+static unsigned waiting_epoch; // Published phase only; never sensor readiness.
 [[maybe_unused]] static unsigned checked;
 static unsigned power_request, power_deferred, signal_deferred;
 static uint64_t stop_record,scope_failure;
@@ -145,6 +146,7 @@ static bool ordinary_sensor(uintptr_t settings,bool observe){
 }
 static bool live(unsigned generation){return get(&mode)==1&&!get(&halt)&&get(&epoch)==generation;}
 static void cancel(unsigned reason,unsigned field=0,unsigned detail=0){
+    put(&waiting_epoch,0u);
     if(get(&mode)||get(&transaction)){
         if(!field&&!detail&&(reason==IQ4_STANDBY_STOP_NATIVE_ABORT96||reason==IQ4_STANDBY_STOP_NO_SYNC96||
                 reason==IQ4_STANDBY_STOP_BODY_CANCELED96)){
@@ -225,6 +227,27 @@ static bool idle(uintptr_t i){
     if(accepted)reject(IQ4_STANDBY_REJECT_NONE96,IQ4_STANDBY_FIELD_NONE96);
     return accepted;
 }
+static bool retire_completed(uintptr_t i,unsigned completed){
+    /* Use the caller's one phase snapshot throughout. CM may publish 2->3,
+     * or the manager 1->4, after that sample. A late completion must reach a
+     * later checked idle probe, not bypass these barriers on a second read. */
+    if(completed!=3&&completed!=4)return false;
+    if(get(&requested_interface)!=i||get(&requested_cm)!=word(i+0x670)||
+       get(&requested_db)!=word(i+0x3a8)||!object(word(i+0x670),0xd73008)||
+       !object(word(i+0x618),0xbd5758)||!idle(i))return false;
+    if(completed==3){
+        const unsigned generation=get(&requested_epoch);
+        if(get(&queued_epoch)!=generation||get(&done_epoch)!=generation)
+            cancel(IQ4_STANDBY_STOP_RECEIPT96,0,(get(&queued_epoch)!=generation?1u:0u)|(get(&done_epoch)!=generation?2u:0u));
+        put(&transaction,0u);return true;
+    }
+    /* Rejected requests have no RAW/Done receipt. Their native false/timer
+     * notifications still have to drain on the original interface owner. */
+    if(call(0x710b0c)!=i)return false;
+    const bool retry=live(get(&requested_epoch));
+    unsigned expected=4;
+    return __atomic_compare_exchange_n(&transaction,&expected,0u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)&&retry;
+}
 static bool ordinary_plan(uintptr_t cm,unsigned *field=nullptr,unsigned *detail=nullptr,unsigned *outer_stage=nullptr){
     const auto failed=[&](unsigned f,unsigned value){
         if(field)*field=f;if(detail)*detail=value;return false;
@@ -269,6 +292,12 @@ static void dispatch_leave(unsigned bit){__atomic_fetch_and(&dispatch_state,~bit
 }
 
 extern "C" unsigned iq4_standby_mode_96(){return get(&mode);}
+extern "C" unsigned iq4_standby_waiting_96(){
+    const unsigned generation=get(&waiting_epoch);
+    const uintptr_t cm=get(&body_cm);
+    return generation&&cm&&live(generation)&&get(&transaction)==2&&
+        get(&requested_epoch)==generation&&get(&requested_cm)==cm;
+}
 extern "C" int iq4_standby_diagnostics_96(iq4_standby_diagnostics96 *out){
     if(!out)return 0;
     {
@@ -297,6 +326,7 @@ extern "C" void iq4_standby_set_mode_96(unsigned wanted){
      * is accepted. Otherwise its abort cleanup can clear the newer mode. */
     if(wanted&&(get(&transaction)||get(&body_cm)))return;
     if(wanted){put(&stop_record,UINT64_C(0));put(&scope_failure,UINT64_C(0));put(&touched,1u);}
+    else put(&waiting_epoch,0u);
     __atomic_add_fetch(&epoch,1u,__ATOMIC_ACQ_REL);put(&mode,wanted);
 }
 
@@ -314,16 +344,18 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
         /* Consume no native observer here: non-NULL returns to the original
          * dispatcher, including Done and the RemoteCapture=false it enqueues. */
         const unsigned phase=get(&transaction);
-        const bool may_request=!get(&halt)&&((get(&mode)==1&&phase==0)||phase==3||
-            (phase==4&&get(&requested_interface)==i))&&environment(i)&&idle(i);
+        const bool cleanup=(phase==3||phase==4)&&get(&requested_interface)==i;
+        const bool may_request=!get(&halt)&&
+            ((get(&mode)==1&&phase==0&&environment(i))||cleanup)&&idle(i);
         /* Periodic native events can prevent a 500-ms quiet interval forever.
          * Probe briefly only for an otherwise-ready request; NULL below still
          * requires fresh environment, idle, receipt and generation checks.
          * Completed or explicitly rejected work also drains in Original. */
         void *event=(void*)call(0x71384c,i,may_request?1:500);
         if(event){
+            if(!get(&mode)&&!get(&transaction))return event;
             const uintptr_t cm=word(i+0x670);
-            if(get(&transaction)==3&&get(&requested_cm)==cm&&
+            if(get(&transaction)==3&&get(&requested_interface)==i&&get(&requested_cm)==cm&&
                (uintptr_t)event==word(i+0x728)&&boolean(cm+0xa70)==1){
                 put(&done_epoch,get(&requested_epoch));
                 diagnostic_count(&diagnostic.done_count);
@@ -333,31 +365,18 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
             return event;
         }
         if(get(&halt))continue;
-        if(!environment(i)){
+        if(get(&mode)&&!environment(i)){
             if(get(&transaction)&&get(&mode))cancel_environment();
-            continue;
         }
-        if(!idle(i))continue;
-        if(get(&transaction)==3){
-            /* Idle is observed only after native Done/false and queue drain.
-             * A stale generation may finish but cannot grant a new request. */
-            const unsigned generation=get(&requested_epoch);
-            if(get(&queued_epoch)!=generation||get(&done_epoch)!=generation)
-                cancel(IQ4_STANDBY_STOP_RECEIPT96,0,(get(&queued_epoch)!=generation?1u:0u)|(get(&done_epoch)!=generation?2u:0u));
-            put(&transaction,0u);
+        const unsigned completed=get(&transaction);
+        if(completed==3||completed==4){
+            /* Retirement belongs to the old native request, not admission of
+             * a new one. ES/LV/delay/format changes after Off must not retain
+             * that token and misattribute later factory captures to it. Keep
+             * native Ready/false cleanup and the drained-queue requirement. */
+            if(!retire_completed(i,completed))continue;
         }
-        if(get(&transaction)==4){
-            /* The manager only marks rejection. Its native DoCapture=false
-             * and interface RemoteCapture=false must finish, and all queued
-             * observers must return to the native dispatcher, before reuse.
-             * No RAW/Done receipt exists for a request never admitted. */
-            if(get(&requested_interface)!=i||call(0x710b0c)!=i||
-               get(&requested_cm)!=word(i+0x670)||get(&requested_db)!=word(i+0x3a8))continue;
-            const bool retry=live(get(&requested_epoch));
-            unsigned expected=4;
-            if(!__atomic_compare_exchange_n(&transaction,&expected,0u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)||!retry)continue;
-        }
-        if(get(&mode)!=1||get(&transaction))continue;
+        if(get(&mode)!=1||get(&transaction)||!environment(i)||!idle(i))continue;
         const unsigned generation=get(&epoch);
         put(&scope_failure,UINT64_C(0));
         put(&queued_epoch,0u);put(&done_epoch,0u);
@@ -425,10 +444,12 @@ extern "C" unsigned iq4_standby_capture_body_96(void *owner,unsigned stage){
         note_scope_failure(32,stage);
         return (unsigned)call(0x799b78,cm,stage);
     }
-    body_epoch=get(&requested_epoch);body_waited=0;body_canceled=0;put(&body_cm,cm);
+    body_epoch=get(&requested_epoch);body_waited=0;body_canceled=0;
+    put(&waiting_epoch,body_epoch);put(&body_cm,cm);
     unsigned result;
     try{result=(unsigned)call(0x799b78,cm,stage);}
-    catch(...){put(&body_cm,(uintptr_t)0);cancel(IQ4_STANDBY_STOP_BODY_EXCEPTION96);throw;}
+    catch(...){put(&waiting_epoch,0u);put(&body_cm,(uintptr_t)0);cancel(IQ4_STANDBY_STOP_BODY_EXCEPTION96);throw;}
+    put(&waiting_epoch,0u);
     put(&body_cm,(uintptr_t)0);
     /* The return flag requests a following native Black Ref; it is not an
      * error code. Never cancel that stage because the photo needs a black. */
@@ -457,11 +478,11 @@ extern "C" void *iq4_standby_snapshot_wait_96(void *thread,unsigned timeout,void
         if(canceled(cm)){
             /* A real already-arrived sync wins an Off race. No fabricated
              * completion: drain only this exact native observer once. */
-            if(flush){void *r=(void*)call(0x713a18,cm,1,o);if(r==observer){body_waited=1;diagnostic_flush();return r;}}
+            if(flush){void *r=(void*)call(0x713a18,cm,1,o);if(r==observer){put(&waiting_epoch,0u);body_waited=1;diagnostic_flush();return r;}}
             abort_owned(cm);return nullptr;
         }
         void *result=(void*)call(0x713a18,cm,100,o);
-        if(result==observer){if(flush){body_waited=1;diagnostic_flush();}return result;}
+        if(result==observer){if(flush){put(&waiting_epoch,0u);body_waited=1;diagnostic_flush();}return result;}
         if(canceled(cm)){abort_owned(cm);return nullptr;}
         if(result){cancel(IQ4_STANDBY_STOP_WAIT_EVENT96);return result;}
     }

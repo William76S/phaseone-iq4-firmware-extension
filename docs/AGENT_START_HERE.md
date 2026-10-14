@@ -17,7 +17,7 @@
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
 
-当前待测重点是Always On冷启动首张与持续机械待命，先读[7.1.3说明](RELEASE_7.1.3.md)和[模块](../tools/firmware/low_latency_preparation_96/README.md)。7.1.2的停止原因已定位为扩展误拒原厂另一种普通拍摄计划，7.1.3修正这一检查；当前设备结果仍待确认。JPEG、白平衡和其他历史验收不得从构建通过推断为本版设备验证。
+当前待测重点为Original退出隔离与Always On等待显示，先读[7.1.4说明](RELEASE_7.1.4.md)和[模块](../tools/firmware/low_latency_preparation_96/README.md)。上一版用户反馈Always On已能工作，但Original行为及等待计时异常；本版静态／主机修正不等于完整现场因果或实机验收。
 
 先读[手动白平衡合同](features/manual-white-balance.md)：原Custom3枚举7显示Manual／手动，当前WB图标显示K。LV已有WB入口与IQ Settings各持有独立原厂菜单树，共用草稿／后端。色温2500–10000 K、步进10／50／100 K；色调−30至+30、步进0.1／0.5／1，按原厂内部−1000位移尺度映射，不承诺其他软件刻度等价。加减和长按不写设置，Apply经原厂SettingsHandlers队列执行，待设置事务完成并核对当前WB及Custom3的RAM读回。正在应用、已应用和失败要区分；已应用没有存储确认或重启持久化证明。写入前必须成功创建不可覆盖的私有原值快照。单色、未知或表不可用显示不可用，保留原厂WB控件。实现为 `tools/firmware/manual_white_balance_84/`，实际生产连接须用recipes、spec与本版链接收据交叉核对。
 

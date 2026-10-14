@@ -1,0 +1,79 @@
+{
+  "source_frozen": true,
+  "objects": [
+    {
+      "source": "tools/firmware/low_latency_preparation_96/timer_ui.cpp",
+      "seed_object": "build/standby96-timer-seed/timer_ui.o",
+      "argv_template": [
+        "${ZIG}",
+        "c++",
+        "-target",
+        "aarch64-linux-gnu.2.28",
+        "-std=c++17",
+        "-O2",
+        "-g0",
+        "-DIQ4_JPEG_API_VERSION=82",
+        "-ffp-contract=off",
+        "-fno-strict-aliasing",
+        "-ffreestanding",
+        "-fno-stack-protector",
+        "-mno-outline-atomics",
+        "-funwind-tables",
+        "-fno-asynchronous-unwind-tables",
+        "-fno-omit-frame-pointer",
+        "-fno-optimize-sibling-calls",
+        "-ffunction-sections",
+        "-fdata-sections",
+        "-fPIC",
+        "-fexceptions",
+        "-fno-rtti",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-MMD",
+        "-MF",
+        "${OUT}/deps/174.d",
+        "-c",
+        "${ROOT}/tools/firmware/low_latency_preparation_96/timer_ui.cpp",
+        "-o",
+        "${OBJECT}"
+      ],
+      "dependencies": [
+        "tools/firmware/low_latency_preparation_96/timer_ui.cpp",
+        "tools/firmware/low_latency_preparation_96/timer_ui.h",
+        "tools/firmware/low_latency_preparation_96/timer_pins.h",
+        "tools/firmware/low_latency_preparation_96/runtime.h",
+        "tools/firmware/native_runtime_01/self_read.h"
+      ]
+    }
+  ],
+  "BL_hooks": [
+    {
+      "va": 5694304,
+      "original_hex": "f46efa97",
+      "symbol": "iq4_standby_timer_text_96",
+      "native_target": 4235056
+    }
+  ],
+  "host_case": {
+    "name": "standby_timer_ui",
+    "cxx": true,
+    "defines": [
+      "-DIQ4_STANDBY_TIMER_HOST96"
+    ],
+    "sources": [
+      "tools/firmware/low_latency_preparation_96/timer_ui.cpp",
+      "tools/firmware/low_latency_preparation_96/test_timer_ui.cpp"
+    ]
+  },
+  "native_check": {
+    "script": "analysis/firmware/low_latency_preparation_96/check_timer_ui_714.py",
+    "evidence": "analysis/firmware/low_latency_preparation_96/TIMER_UI_714.json"
+  },
+  "pin_header": "tools/firmware/low_latency_preparation_96/timer_pins.h",
+  "notes": [
+    "Clone runtime96 flags with fresh object ID/dependency output. Fixed native snprintf0x409f30 and locked StateTime getter0x58661c; no aliases.",
+    "Suppression is exactly native CaptureExposing1 + owned pre-wait-receipt predicate; no sensor-ready/electrical-edge timing assertion.",
+    "Only repeated elapsed seconds text; native static shutter icon remains, independent spinner not claimed."
+  ]
+}

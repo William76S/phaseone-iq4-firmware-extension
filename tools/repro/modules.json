@@ -87,7 +87,7 @@
         "python3 tests/run_current.py"
       ],
       "limitations": [
-        "Prior 7.0.9 user reports 24MP success/9781ms, not current hardware acceptance. 24MP requires source long edge >=11320; Sensor+ and historical file-loader refused. New ordinary JPEG IQP transfer is host-verified only; real Capture One save is untested.",
+        "Prior 7.0.9 user reports 24MP success/9781ms, not current hardware acceptance. 24MP requires source long edge >=11320; Sensor+ and historical file-loader refused. One 7.0.28 empty-template 4K IIQ+JPEG capture saved/displayed in Capture One; other combinations and current-version transfer still need device tests.",
         "Cold replay recovery scans the current native photo directory, with bounded candidates and batches; large libraries and busy cards may be delayed.",
         "Host mocks do not establish actual card, cold-start, Black Ref or RAW dynamic-range acceptance.",
         "Composite two-photo JPEG follows the selected 4K/24MP size. Complete a pair without switching JPEG size; source/render failures preserve RAW.",
@@ -537,7 +537,7 @@
       ],
       "limitations": [
         "Test firmware, no current camera acceptance. Default Original each boot; RAM-only setting.",
-        "Technical-camera type 3, electronic shutter off, native ordinary [1,9] plan only. No XF, LV, FA, Dual EXP, tool/production or unsupported native plan.",
+        "Technical-camera type 3, electronic shutter off; exact ordinary BlackControl 0-3 / [1,9,0,0] / stage1 or BlackControl 4 / [6,9,0,0] / stage6. No XF, LV, FA, Dual EXP, tool/production or unsupported native plan.",
         "Readout/Black Ref/writing and native preparation can create busy intervals. No guarantee for sync during these intervals or electrical equivalence to IQ3 Zero Latency.",
         "Thermal and direct quit retain immediate factory behavior.",
         "Always On consumes recognized back/XT human capture buttons; IQP host capture commands remain native and mixed remote triggering is not validated."

@@ -1,6 +1,6 @@
 # 图像、任务与存储资源的生命周期
 
-本页面向要修改 JPEG、两张叠加或录像的新开发者。它描述 **7.0.26当前源码**中的资源所有权和完成顺序，帮助判断一个指针能保存多久、失败后能否重试、什么时候可以释放或删除。它不是原厂完整架构图，也不是相机运行或恢复验收。
+本页面向要修改 JPEG、两张叠加或录像的新开发者。它描述当前生产模块的资源所有权和完成顺序；当前版本由[发布清单](../tools/repro/release.json)确定，帮助判断一个指针能保存多久、失败后能否重试、什么时候可以释放或删除。它不是原厂完整架构图，也不是相机运行或恢复验收。
 
 先用 [开发指南](DEVELOPMENT.md) 找到功能，再用 [recipes.json](../tools/repro/recipes.json) 确认实际编译成员。目录编号和函数后缀沿用研究阶段标识；不能据此推断旧目录里的同名实现仍生效。例如当前 H.264 实现是 `f4_video_clean_77/encoder.cpp`，虽然其接口仍名为 `iq4_h264_*_67`。
 
@@ -80,7 +80,7 @@ JPEG 工作使用保存于收据的格式与策略，而不是拍摄后重新猜
 
 4K耗时通过准确新拍普通收据与匹配原厂job只读跟踪producer、dequeue、consumer及完成边界；不改Request、Settings、原厂像素/结果或引用。回放/foreign/不匹配任务排除，最近普通4K/24MP测量冻结mode。13行新增RGB/灰度转换（RGB/mono packing），属于渲染子项；原厂4K打包未独立观测的零值不证明无打包。
 
-原厂小倍率合同见[原件分析](../analysis/firmware/jpeg_24_native_81/README.md)；本版精确静态、链接ABI与主机结果查[7.0.10验证](verification_7.0.10/README.md)。主机覆盖完成矩形、四旋转、预算、OOM、失败fence、晚到、packing字节/边界及4K计时身份，但不执行原厂像素算法。7.0.9用户报告24MP能跑属于旧版；本版图像、速度与持久验收仍待设备确认。
+原厂小倍率合同见[原件分析](../analysis/firmware/jpeg_24_native_81/README.md)；上述优化的历史静态、链接ABI与主机结果见[7.0.10验证](verification_7.0.10/README.md)，当前验证入口见[STATUS](../STATUS.md)。主机覆盖完成矩形、四旋转、预算、OOM、失败fence、晚到、packing字节/边界及4K计时身份，但不执行原厂像素算法。7.0.9用户报告24MP能跑属于旧版；本版图像、速度与持久验收仍待设备确认。
 
 ### 4. 只有一类繁忙可以重试
 
@@ -203,11 +203,13 @@ Black Ref、校准、未知拍摄类型和取消节点不得进入普通 JPEG On
 
 原厂 Frame Averaging／Dual EXP 与 JPEG Only 的联动使用稳定输出快照，覆盖已定位的机内页面与开始事件，Black Ref 保留原厂派发。未知／无卡不能推断 JPEG Only；未知外部 SDK 或维修通道也不在已覆盖声明内。
 
-**当前存储格式选择控制 XQD／SD 写卡。新增普通和合成 JPEG 没有接入 Capture One 的联机通知、下载与接收流程；无卡 JPEG／IIQ+JPEG 输出未实现。** 原厂 IIQ 联机路径保留，不等于电脑会同时收到扩展 JPEG。以后实现联机时必须另建传输所有权和完成收据，不能把“写卡发布成功”当成“主机收到成功”，也不能据此扩大现有 RAW 删除条件。
+普通新拍JPEG自7.0.28起接入原厂IQP联机路径。卡与联机复用拍摄入队时冻结的格式／尺寸／透视快照；联机渲染持有准确RAW缓存，不要求先写出卡上的IIQ。它使用独立编码器并与卡渲染串行取得原厂IFM，输出和传输上下文有各自生命周期。有效快照缺失时停止该照片传输，JPEG Only失败不擅自改发IIQ。具体资源、异常和ACK边界见[tether_jpeg_97](../tools/firmware/tether_jpeg_97/README.md)。
+
+IQP ACK仅证明原厂队列接收；卡发布和Capture One实际保存必须分别确认，联机结果不能扩大临时RAW删除条件。7.0.28一次空命名模板的4K IIQ+JPEG自动保存／显示通过，原非空模板仍错误改后缀。JPEG Only、24MP、无卡、连续传输和断线恢复尚未实机验收；未传出的无卡照片可能仅在RAM中。独立DE合成图联机发送与相机USB枚举历史单独JPG仍未接入。
 
 ## 改动时需要哪些证明
 
-先运行 [当前主机入口](../tests/run_current.py)，用 [current_host_cases.json](../tests/current_host_cases.json) 找到 JPEG worker、receipt、叠加争用、格式门控、Black Ref 和图库场景。当前34组正式主机清单及[7.0.26生成结果](verification_7.0.26/CURRENT_HOST_TESTS.json)包含24MP打包/工作/失败、4K只读计时、旧配置只读归一和后续保存场景，只证明本版所列源码与替身端口；7.0.2的[18组历史结果](verification_7.0.2/CURRENT_HOST_TESTS.json)不代替当前检查。录像模块还保留 `f4_video_clean_77/test_session.c`、`test_control.c`、`test_worker.cpp` 等专门用例，不能据当前入口的通过数量推断它们全部运行；改录像时应检查并补入需要的用例。
+先运行 [当前主机入口](../tests/run_current.py)，用 [current_host_cases.json](../tests/current_host_cases.json) 找到 JPEG worker、receipt、叠加争用、格式门控、Black Ref 和图库场景。7.1.3的45组正式主机清单及[对应生成结果](verification_7.1.3/CURRENT_HOST_TESTS.json)包含24MP打包/工作/失败、4K只读计时、旧配置只读归一和后续保存场景，只证明本版所列源码与替身端口；7.0.2的[18组历史结果](verification_7.0.2/CURRENT_HOST_TESTS.json)不代替当前检查。录像模块还保留 `f4_video_clean_77/test_session.c`、`test_control.c`、`test_worker.cpp` 等专门用例，不能据当前入口的通过数量推断它们全部运行；改录像时应检查并补入需要的用例。
 
 每个新增资源都应能回答五件事：谁创建、谁借用、谁归还、失败后是谁持有、哪个证据允许重试或释放。测试至少区分卡忙与卡失效、编码前忙与部分发布、buffer复制与原指针借用、普通照片与Black Ref、正常停止与清理未知；精确版本的设备测试仍是独立阶段。
 

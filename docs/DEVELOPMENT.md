@@ -16,6 +16,9 @@ IQ4 后背运行 Linux。原厂 **User 应用**负责菜单、显示、拍摄协
 
 | 功能 | 源码入口 | 关注点 |
 | --- | --- | --- |
+| 机械快门待命 | `tools/firmware/low_latency_preparation_96/`、`tools/firmware/standby_trace_99/` | 模式准入、原厂计划与曝光阶段配对、外部同步等待、RAW+Done完成收据、取消和停止原因。 |
+| 延迟拍摄 | `tools/firmware/delay_capture_98/` | 关／1–30秒草稿编辑、Apply提交、原厂计时与取消。 |
+| JPEG联机 | `tools/firmware/tether_jpeg_97/`、`tools/firmware/jpeg_metadata_97/` | 卡与联机共享拍摄快照、独立渲染/编码资源、IQP发送及ACK；主机保存必须单独确认。 |
 | JPEG俯仰校正 | `tools/firmware/perspective_90/`、`tools/firmware/jpeg_only_retire_75/receipt.cpp`、`tools/firmware/capture_capacity_70/storage_runtime.cpp` | 拍摄角度/开关/焦距冻结、独立RGB重采样、原厂JPEG编码前接入；RAW和滚转不改。 |
 | 手动白平衡与吸管读数 | `tools/firmware/manual_white_balance_84/`、`analysis/firmware/wb_pick_readout_88/` | 原厂Custom3后端、两处菜单、步进、Apply队列及实际取样记录。 |
 | 比例遮罩 | `tools/firmware/ratio_landscape_78/`、`tools/firmware/ratio_grid_77/`、`src/runtime/ratio_mask_settings.c` | 有效构图区域、LV 放大和配置保存；只修改显示。 |
@@ -33,17 +36,17 @@ IQ4 后背运行 Linux。原厂 **User 应用**负责菜单、显示、拍摄协
 
 部分入口依赖相邻模块；不要把上表当作可以单独复制的完整文件列表。`src/core/` 和 `src/display/` 是可在主机运行的基础组件，不是原厂 RAW 解码器或完整相机替代实现。
 
-其中 `.cube` 解析/插值在 `src/core` 主机原型中，未进入当前生产 recipes。当前录像入口只接受640×480和1024×764/768；4K延时需要新的、经验证的离线编码接入。卡上 IIQ+JPEG 不代表 Capture One 同时收到两者：JPEG 还未接到主机通知/下载/确认链。未知接口保持未实现，不用现有控件或显示 API 代替早期开机动画、提示音、RAW回放色温或镜头对焦接口。
+其中 `.cube` 解析/插值在 `src/core` 主机原型中，未进入当前生产 recipes。当前录像入口只接受640×480和1024×764/768；4K延时需要新的、经验证的离线编码接入。普通新拍JPEG已接原厂IQP联机链，但卡发布、IQP ACK与Capture One实际保存是不同事件。7.0.28仅一次空命名模板的4K IIQ+JPEG自动收片通过；其他组合及当前版本仍待测。[联机接口与限制](../tools/firmware/tether_jpeg_97/README.md)。未知接口保持未实现，不用现有控件或显示 API 代替早期开机动画、提示音、RAW回放色温或镜头对焦接口。
 
 历史 7.0 源码构建修订将旧 OpenH264 对象中的个人调试目录映射为相对路径。该版新旧 User 已核实仅扩展校验区域内 59 字节不同，macOS arm64 的三个独立源码目录重编译全部 166 个对象，逐对象、User 和 FWP 一致；记录保存在 `docs/verification_7.0/`。
 
-当前版本 **7.0.25**，P1Linux/IQ7.00.25、System9.00.25，2026-10-12。Dual EXP初始帧服从原厂readout边界，长帧允许超过1秒并使用原厂量化；修正依据见[研究](../analysis/firmware/dual_exposure_limits_93/README.md)。34组正式主机、57项工具检查通过；双构建各174对象、101 hooks，逐对象/User/FWP一致，见[构建](verification_7.0.25/SOURCE_BUILD.json)与[检查](verification_7.0.25/CURRENT_HOST_TESTS.json)。本版未实机，7.0.24用户JPEG拉正成功仍记为历史反馈。同一源码根双构建不是独立克隆或Linux验证。
+当前发布身份以[release.json](../tools/repro/release.json)和[STATUS](../STATUS.md)为准，版本证据从STATUS进入。7.1.3完成184对象双构建、122 hooks与1260原件窗口检查，以及45组正式主机回归、61项工具检查；[本版记录](verification_7.1.3/README.md)区分原厂指令模拟、主机替身与待设备确认项。同一源码根双构建不是独立克隆或Linux验证。Dual EXP长帧边界沿用7.0.25修正，见[依据](../analysis/firmware/dual_exposure_limits_93/README.md)；7.0.24用户JPEG拉正成功仍记为历史反馈。
 
 冷启动补扫的原厂文件枚举合同是目录而非通配符路径：FindFirst先stat/opendir，不能传`目录/*.*`。扩展负责候选扩展名筛选。检查不能再用默许通配符的替身；应在真实目录或严格目录替身上验证旧调用失败、当前调用成功。补扫仍在原厂JPEG线程空闲时运行，卡忙/目录未就绪保留重试，只扫描当前照片目录。搜索句柄不存在时即使FindFirst返回非零也保留重试；只比较有效目录字符串及终止NUL，不依赖其后内存。实现由`double_exposure_gallery_78/gallery.cpp`接入`stock_jpeg_gallery_55/cold_scan.inc`，原厂与负对照依据见[jpeg_cold_scan_83](../analysis/firmware/jpeg_cold_scan_83/README.md)。中英文模式限制提示复用原厂800×480逻辑canvas，重新定位既有panel／label／128×128确认目标，显式换行并隐藏空错误编号；不重复attach、不改变RAW模式准入和原关闭事件。
 
 普通JPEG生产尺寸只接受0=4K和2=24MP；旧v1合法值1只读归一为4K，启动不重写，后续成功setter才原子保存并备份。24MP一次完整RAW ROI走原厂≤0.5小倍率，14204×10652目标5660×4245，源长边至少11320，Sensor+和历史IIQ加载不支持。私有请求、原厂完成反算尺寸、独立RGB/mono和源引用共同校验；失败保RAW、超时晚到保留资源到完整consumer退出。
 
-7.0.10仅在24MP优化有界RGBA字节1/2/3提取、mono行复制及完整fence后无旋转RGB描述符交换；旋转不走交换，RAW解码/校准/Black Ref/native processing/质量100不变，原厂4Kpacker不替换。JPEG耗时13行含RGB/灰度转换，最近普通4K/24MP结果冻结mode；4K只读观测准确新拍收据和原厂job，foreign/replay排除。原件合同见[jpeg_24_native_81](../analysis/firmware/jpeg_24_native_81/README.md)，所有权见[RESOURCE_LIFECYCLES](RESOURCE_LIFECYCLES.md)。DE合成继续固定4K，24MP使用独立缩小副本。
+7.0.10仅在24MP优化有界RGBA字节1/2/3提取、mono行复制及完整fence后无旋转RGB描述符交换；旋转不走交换，RAW解码/校准/Black Ref/native processing/质量100不变，原厂4Kpacker不替换。JPEG耗时13行含RGB/灰度转换，最近普通4K/24MP结果冻结mode；4K只读观测准确新拍收据和原厂job，foreign/replay排除。原件合同见[jpeg_24_native_81](../analysis/firmware/jpeg_24_native_81/README.md)，所有权见[RESOURCE_LIFECYCLES](RESOURCE_LIFECYCLES.md)。DE合成自7.0.26起跟随4K/24MP选择，使用两张同尺寸RGB；尺寸不符或失败不输出合成图，不能放大4K冒充24MP。
 
 7.0.2 的 JPEG 重试只接受原厂 4K 在进入 RGB 编码前返回的 7，且要求未发布、JPEG任务的原厂source/output租用已释放、拍摄/目录身份仍相同。原厂后台定时任务会重新发现保留的 pending 项；不要自行加线程、忙等或把所有错误当成可重试。RAW 删除仍由独立的成功发布收据决定。
 
@@ -81,7 +84,7 @@ IQ4 接 XF 的后背应用与机身 UI 是不同组件。本包可以描述它�
 
 运行 `python3 tests/run_current.py` 检查当前模块的主机回归；使用 Python 3.12+。结果保存在 `build/current-host-tests/RESULTS.json`，主机模拟端口不能当作设备验收。
 
-隐私清理已重写 Git 历史。已有克隆保存自有改动后重新克隆，不要把旧历史或旧个人路径合并回来。当前版本为7.0.25；旧版本的发布身份、设备反馈与验证记录作为历史保留，不应重写为当前验收。
+隐私清理曾重写 Git 历史。持有清理前克隆的开发者先保存自有改动再重新克隆，不要把旧历史或旧个人路径合并回来。旧版本的发布身份、设备反馈与验证记录作为历史保留，不应重写为当前验收。
 
 ## 设备与发布
 

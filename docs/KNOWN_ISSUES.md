@@ -8,9 +8,9 @@
 
 一次新拍的IIQ/JPG已按各自类型自动保存、入库并显示；结果仅限空模板与4K IIQ+JPEG。JPEG Only、24MP联机、无卡和失败恢复尚未通过。没有更换固件，既有7.0.28构建身份不变。
 
-## Standby Mode：旧版超时，7.0.31修复待实机
+## Standby Mode：7.1.3修正拍摄计划误拒，持续待命待实机
 
-7.0.30用户报告主页与LV快门仍会启动10秒等待，未触发则CamIf abort并退回Original。7.0.31屏蔽Always On下这些人为请求；直接机械同步未测。快速切回Original再启用须先等旧事务完成。[定位](../analysis/firmware/low_latency_preparation_96/IQ4_COMPATIBILITY_REVIEW_7031.md)
+7.1.1修正普通传感器模式误拒后，用户报告第一下机械触发已能拍摄，但仅开启并静置也会自动回Original。7.1.2保留的停止原因“拍摄计划不符合，2/2/6”定位到原厂另一种普通拍摄计划被扩展误拒。7.1.3按原厂黑参考类别严格匹配两套普通计划及曝光阶段，修正该检查；冷启动首张、长时间待命和连续机械同步仍待实机确认。[本版步骤](RELEASE_7.1.3.md)。快速切回Original再启用须先等旧事务完成；旧版人为快门误触修正继续保留。
 
 Camera → Standby Mode 提供 Original／原版和 Always On／总是待命，每次开机默认 Original。Always On 面向非 XF、电子快门关闭的普通外接机械快门同步；LV、Dual EXP、Frame Averaging、特殊拍摄工具及未识别的原厂阶段不准入。菜单选择不证明后背已就绪；首次准备、真实同步信号及再次准备间隔均待测。[实现范围](../tools/firmware/low_latency_preparation_96/README.md)
 
@@ -24,7 +24,7 @@ Camera → Standby Mode 提供 Original／原版和 Always On／总是待命，�
 
 ## 原厂 8.03.3 尚未成为生产基线
 
-实际原厂包比较确认：IQ4 的 Boot／FPGA／资源等18个非User组件和XF固件与8.02.0字节相同；User从6.03.21变为6.04.4，XShutter Code从1.01.6变为1.02.1。现有7.0.x完整替换User，不保留新版User改动。覆盖安装后与新版XShutter及持久设置的组合未验证；不能因底层组件一致就宣称兼容。构建仍严格绑定8.02.0，移植需重新定位与核对原厂接口。[组件证据](../analysis/firmware/baseline_803_95/README.md)
+实际原厂包比较确认：IQ4 的 Boot／FPGA／资源等18个非User组件和XF固件与8.02.0字节相同；User从6.03.21变为6.04.4，XShutter Code从1.01.6变为1.02.1。现有7.x完整替换User，不保留新版User改动。覆盖安装后与新版XShutter及持久设置的组合未验证；不能因底层组件一致就宣称兼容。构建仍严格绑定8.02.0，移植需重新定位与核对原厂接口。[组件证据](../analysis/firmware/baseline_803_95/README.md)
 
 ## Dual EXP：7.0.25长曝光范围修正待实机
 
@@ -48,7 +48,7 @@ Camera → Standby Mode 提供 Original／原版和 Always On／总是待命，�
 7.0.13设备反馈：手动WB父页已出现，但数字页为空；吸管仍提供Manual目标。7.0.14修复字体/触屏控件、隔离吸管目标，并让JPEG Only限制提示可短按返回。实际机内效果仍待本版验收。
 
 
-当前测试版为 **7.0.31**，P1Linux/IQ **7.00.31**、System **9.00.31**，2026-10-13。[当前证据](verification_7.0.31/README.md)仅静态、主机及双构建，Always On持续机械同步及关机未实机。Delay Capture显示、实际时序与保存仍待验收。原厂≤1000ms分支保持，不能以参数读回替代延迟测量。7.0.28一次空模板4K IIQ+JPEG自动收片通过、7.0.24拉正与7.0.9大尺寸JPEG成功均仍属各自历史反馈。
+当前测试版为 **7.1.3**，P1Linux/IQ **7.01.3**、System **9.01.3**，2026-10-14。[当前证据](verification_7.1.3/README.md)仅静态、主机及双构建，Always On持续机械同步及关机未实机。Delay Capture显示、实际时序与保存仍待验收。原厂≤1000ms分支保持，不能以参数读回替代延迟测量。7.0.28一次空模板4K IIQ+JPEG自动收片通过、7.0.24拉正与7.0.9大尺寸JPEG成功均仍属各自历史反馈。
 
 ## 手动白平衡
 

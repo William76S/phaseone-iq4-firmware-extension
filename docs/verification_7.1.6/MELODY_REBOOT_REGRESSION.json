@@ -1,0 +1,55 @@
+{
+  "schema": "iq4_melody_native_thread_fix_v1",
+  "release": {
+    "schema": "iq4_clean_source_release_v1",
+    "project_version": "7.1.6",
+    "revision": "melody-native-thread",
+    "app_version": "7.01.6",
+    "system_version": "9.01.6",
+    "date": "2026-10-15",
+    "User_bytes": 14748408,
+    "User_sha256": "5cb8b3822893c559d239c531c233fbde8575f4d627eb583a954f472121e26d7d",
+    "FWP_bytes": 14749476,
+    "FWP_sha256": "f869c91d47c388649728c50385abefe68690faa7e85437e17ad2c7498cf5800f",
+    "compiled_objects": 189,
+    "hardware_acceptance": false
+  },
+  "inputs": [
+    {
+      "path": "tools/firmware/melody_99/native_backend.cpp",
+      "bytes": 17698,
+      "sha256": "d206a888a61d702c8f158f6669856b031314a6683893ead68500346120df2c8b"
+    },
+    {
+      "path": "tools/firmware/melody_99/runtime.h",
+      "bytes": 2236,
+      "sha256": "dbfb253b561e8f75b1a037ea748de2ca31b4df6471ac5a17d29720a00cbdc778"
+    },
+    {
+      "path": "tools/firmware/melody_99/test_backend.cpp",
+      "bytes": 15674,
+      "sha256": "d90483eedc425bc3653eeda16ad2015e3bccbcd3a6ecc0c56c2d0f951b584990"
+    },
+    {
+      "path": "analysis/firmware/melody_99/native_check.py",
+      "bytes": 8483,
+      "sha256": "4b81aadeb253d50551e26149b8e0b3934e298bb1dccba488a6fe7cdb1716de6b"
+    },
+    {
+      "path": "analysis/firmware/melody_99/fault_check.py",
+      "bytes": 11040,
+      "sha256": "3d8ba35de1ebac42ce699d9e2b4c619653f186fe32e440ce88c2064bf4b89bfa"
+    },
+    {
+      "path": "analysis/firmware/melody_99/fault_evidence.json",
+      "bytes": 5376,
+      "sha256": "a4295fc58f488055473a37b0209fc358832e24447325f8103b690f14f1886bb2"
+    }
+  ],
+  "stock_User_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "original_instruction_cases": 6,
+  "scope": "Original TLS/lock/event instructions with POSIX and hardware ports intercepted; generic-pthread null TLS regression plus native consumer controls. Host backend tests use a simulated original event queue.",
+  "old_device_failure": "analysis/firmware/melody_99/DEVICE_REPORT_715.json",
+  "camera_accessed": false,
+  "hardware_acceptance": false
+}

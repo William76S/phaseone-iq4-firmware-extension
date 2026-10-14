@@ -583,7 +583,7 @@
       "id": "melody",
       "title": "Single-tone melody test",
       "scope": "production",
-      "summary": "Three finite note sequences through the original buzzer; lazy worker, native warning priority, menu exit/close and power cancellation.",
+      "summary": "Finite note sequences scheduled by a lazy worker and executed on the existing original Buzzer event thread; native warning priority and cancellation.",
       "sources": [
         "tools/firmware/melody_99/runtime.cpp",
         "tools/firmware/melody_99/score.cpp",
@@ -611,11 +611,13 @@
       "host_commands": [
         "python3 tests/run_current.py",
         "build/native-audit-env/bin/python analysis/firmware/melody_99/native_check.py",
+        "build/native-audit-env/bin/python analysis/firmware/melody_99/fault_check.py",
         "python3 analysis/firmware/melody_99/ui_check.py"
       ],
       "limitations": [
         "Single-voice public-domain melody excerpts; no decoded audio or PCM. Actual pitch, continuity, acoustics, real input/stop/shutdown need device validation.",
-        "Uses the unchanged stock tone helper; no kernel, FPGA or SPI configuration changes."
+        "Uses the unchanged stock tone helper; no kernel, FPGA or SPI configuration changes.",
+        "Stock Igloo tone writes require a registered CThread context. A generic pthread must only post the resident event and wait for its receipt; it must never call the tone helper."
       ]
     }
   ]

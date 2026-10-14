@@ -4,23 +4,43 @@
 #include <string.h>
 extern "C" int iq4_f4_thread_create_02(uint64_t *,void *(*)(void *),void *,int *);
 extern "C" int iq4_f4_thread_join_02(uint64_t,void **,int *);
+extern "C" int iq4_f4_native_queue_lock_05(uintptr_t);
+extern "C" int iq4_f4_native_mutex_unlock_02(uintptr_t,int *);
 namespace {
 struct Binding {
-    uintptr_t object,igloo,retired;
+    uintptr_t object,igloo,retired,receiver;
     unsigned closing,borrowers,warnings,tone_lock,lifecycle_lock,retire_lock,created;
+    unsigned event_constructed,subscribed,request_state,cancel_request,request_result;
+    uint32_t request_pitch,request_ms,request_epoch;
     uint64_t thread;
 };
 static Binding binding;
+alignas(16) static unsigned char tone_event_storage[0xb8],tone_observer_storage[0x20];
+static void tone_notification(void *,void *);
+static void static_observer_dtor(void *){}
+static const uintptr_t tone_observer_vtable[5]={0,0xc23ab0,
+    (uintptr_t)&static_observer_dtor,(uintptr_t)&static_observer_dtor,
+    (uintptr_t)&tone_notification};
 [[maybe_unused]] static unsigned checked;
 #ifdef IQ4_MELODY_NATIVE_HOST99
 extern "C" int iq4_melody_test_pins_99(void);
 extern "C" void iq4_melody_test_ctor_99(void *,void *,void *);
 extern "C" void iq4_melody_test_call_99(uintptr_t,void *,uint32_t,uint32_t);
 extern "C" void iq4_melody_test_sleep_99(uint32_t);
+extern "C" uintptr_t iq4_melody_test_current_99(void);
+extern "C" void iq4_melody_test_event_ctor_99(void *,const char *);
+extern "C" void iq4_melody_test_observer_ctor_99(void *,const char *,void *);
+extern "C" void iq4_melody_test_subscribe_99(void *,void *,int);
+extern "C" void iq4_melody_test_notify_99(void *);
 static int pins(){return iq4_melody_test_pins_99();}
 static void native_ctor(void *p,void *db,void *igloo){iq4_melody_test_ctor_99(p,db,igloo);}
 static void native_call(uintptr_t fn,void *p,uint32_t a=0,uint32_t b=0){iq4_melody_test_call_99(fn,p,a,b);}
 static int sleep_ms(uint32_t ms){try{iq4_melody_test_sleep_99(ms);return 1;}catch(...){return 0;}}
+static uintptr_t current(){return iq4_melody_test_current_99();}
+static void event_ctor(){iq4_melody_test_event_ctor_99(tone_event_storage,"Melody tone");}
+static void observer_ctor(uintptr_t q){iq4_melody_test_observer_ctor_99(tone_observer_storage,"Melody tone",(void*)q);}
+static void subscribe(bool on){iq4_melody_test_subscribe_99(tone_observer_storage,tone_event_storage,on);}
+static void notify(){iq4_melody_test_notify_99(tone_event_storage);}
 #else
 #include "native_pins.h"
 static int pins(){
@@ -39,6 +59,11 @@ static void native_call(uintptr_t fn,void *p,uint32_t a=0,uint32_t b=0){
     else ((void(*)(void*))fn)(p);
 }
 static int sleep_ms(uint32_t ms){try{((void(*)(unsigned))0x710a38)(ms);return 1;}catch(...){return 0;}}
+static uintptr_t current(){return (uintptr_t)((void*(*)())0x710b0c)();}
+static void event_ctor(){((void(*)(void*,const char*))0x70f12c)(tone_event_storage,"Melody tone");}
+static void observer_ctor(uintptr_t q){((void(*)(void*,const char*,void*))0x70fe3c)(tone_observer_storage,"Melody tone",(void*)q);}
+static void subscribe(bool on){((void(*)(void*,void*))(uintptr_t)(on?0x70fed8:0x70ff08))(tone_observer_storage,tone_event_storage);}
+static void notify(){((void(*)(void*))0x70f2f8)(tone_event_storage);}
 #endif
 template<class T>static T load(const T *p){return __atomic_load_n(p,__ATOMIC_ACQUIRE);}
 template<class T>static void store(T *p,T v){__atomic_store_n(p,v,__ATOMIC_RELEASE);}
@@ -52,10 +77,11 @@ static bool read(uintptr_t p,void *out,size_t n){
 static bool word(uintptr_t p,uintptr_t *v){return read(p,v,8);}
 static bool object(uintptr_t p,uintptr_t vt){uintptr_t value;return word(p,&value)&&value==vt;}
 static bool identity(uintptr_t p,uintptr_t igloo){
-    uintptr_t actual,wrapper,table,transport,spi,fields,path;
+    uintptr_t actual,wrapper,table,transport,spi,fields,path,receiver;
     uint32_t count,speed;int32_t fd;uint8_t mode,bits;
     return p<=UINTPTR_MAX-0x28&&igloo>=4096&&igloo<=UINTPTR_MAX-0xa8&&
         object(p,0xdbdb50)&&word(p+0x20,&actual)&&actual==igloo&&
+        word(p+8,&receiver)&&receiver>=4096&&object(receiver,0xc23b98)&&
         word(igloo+0x18,&wrapper)&&wrapper<=UINTPTR_MAX-16&&object(wrapper,0xc43948)&&
         word(wrapper+8,&table)&&table<=UINTPTR_MAX-0x50&&object(table,0x9f13d8)&&
         word(table+0x20,&fields)&&fields==0xf589d8&&
@@ -79,25 +105,106 @@ static void release(bool warning=false){
     if(warning)__atomic_fetch_sub(&binding.warnings,1,__ATOMIC_ACQ_REL);
     __atomic_fetch_sub(&binding.borrowers,1,__ATOMIC_ACQ_REL);
 }
+/* Prove the subscription really belongs to this resident observer and the
+ * already-running native buzzer queue; a void subscribe return is no receipt. */
+static int registered(){
+    uintptr_t p,tail,prev,next,back,vt,entry,event,q,observer,engine;
+    uint32_t kind;unsigned count=0,found=0;int result=-1,rc;
+    const uintptr_t receiver=load(&binding.receiver),head=receiver+0x78;
+    if(!receiver||receiver>UINTPTR_MAX-0x90||!object(receiver,0xc23b98)||
+       !read(0xf553d0,&kind,4)||kind!=1||!word(0xf553a8,&engine)||!engine||
+       !iq4_f4_native_queue_lock_05(0xf553c0))return -1;
+    prev=head;
+    if(!word(head+8,&p)||!word(head+16,&tail))goto done;
+    while(p!=head){
+        if(++count>4096||p>UINTPTR_MAX-32||!word(p,&vt)||vt!=0xc23cb8||
+           !word(p+8,&next)||!word(p+16,&back)||back!=prev||
+           !word(p+24,&entry)||entry>UINTPTR_MAX-0x88||p!=entry+0x68||
+           !word(entry,&vt)||vt!=0xc23c90||!word(next+16,&back)||back!=p||
+           !word(entry+8,&event)||!word(entry+0x30,&q)||q!=receiver||
+           !word(entry+0x40,&observer))goto done;
+        if(event==(uintptr_t)tone_event_storage&&observer==(uintptr_t)tone_observer_storage&&++found>1)goto done;
+        prev=p;p=next;
+    }
+    if(prev==tail)result=found?1:0;
+done:
+    if(!iq4_f4_native_mutex_unlock_02(0xf553c0,&rc)||rc)result=-1;
+    return result;
+}
 static int ready(void *){
     if(!borrow())return 0;
-    int ok=0;try{ok=!load(&binding.warnings)&&pins()&&identity(load(&binding.object),load(&binding.igloo));}catch(...){ok=0;}
+    int ok=0;try{ok=load(&binding.subscribed)&&!load(&binding.warnings)&&pins()&&identity(load(&binding.object),load(&binding.igloo))&&registered()==1;}catch(...){ok=0;}
     release();return ok;
+}
+/* This callback runs on the existing native buzzer event thread. The generic
+ * worker never enters the Igloo CMutex, which requires real CThread TLS. */
+static void tone_notification(void *observer,void *event){
+    if(observer!=tone_observer_storage||event!=tone_event_storage)return;
+    unsigned queued=1;
+    if(!__atomic_compare_exchange_n(&binding.request_state,&queued,2u,false,
+                                   __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
+    int ok=0;
+    const uint32_t pitch=binding.request_pitch,ms=binding.request_ms,epoch=binding.request_epoch;
+    if(!load(&binding.cancel_request)&&!load(&binding.closing)&&
+       current()==load(&binding.receiver)&&borrow()){
+        if(wait_lock(&binding.tone_lock)){
+            try{if(!load(&binding.closing)&&!load(&binding.cancel_request)&&
+                !load(&binding.warnings)&&iq4_melody_active_99(epoch)&&
+                current()==load(&binding.receiver)&&
+                identity(load(&binding.object),load(&binding.igloo))){
+                native_call(0x8e54c8,(void*)load(&binding.object),pitch,ms);ok=1;
+            }}catch(...){
+                try{native_call(0x8e54c8,(void*)load(&binding.object),0,0);}catch(...){}
+            }
+            store(&binding.tone_lock,0u);
+        }
+        release();
+    }
+    store(&binding.request_result,(unsigned)ok);
+    store(&binding.request_state,3u);
 }
 static int tone(void *,uint32_t pitch,uint32_t ms,uint32_t epoch){
     if(!ms||ms>20||pitch<100||pitch>4000||!borrow())return 0;
-    if(!wait_lock(&binding.tone_lock)){release();return 0;}
-    int ok=0;
-    try{if(!load(&binding.closing)&&!load(&binding.warnings)&&iq4_melody_active_99(epoch)&&
-        identity(load(&binding.object),load(&binding.igloo))){
-        native_call(0x8e54c8,(void*)load(&binding.object),pitch,ms);ok=1;
-    }}catch(...){
-        /* Native tone's final disable may not have run if an exception
-         * interrupted the call. Reuse its proven zero-duration stop path. */
-        try{native_call(0x8e54c8,(void*)load(&binding.object),0,0);}catch(...){}
-        ok=0;
+    /* Stop or a new song can cancel the previous generation while its native
+     * callback is still running. The single scheduler must wait for that real
+     * receipt before admitting the next generation; a busy cancelled slot is
+     * not a failure of the newly selected song. Never hold the tone/lifecycle
+     * lock here, and never replace a still-queued payload after a timeout. */
+    if(load(&binding.cancel_request))for(unsigned elapsed=0;elapsed<500;++elapsed){
+        const unsigned pending=load(&binding.request_state);
+        if(!pending||pending==3)break;
+        if(!iq4_melody_active_99(epoch)||load(&binding.closing)||!sleep_ms(1)){
+            release();return 0;
+        }
     }
-    store(&binding.tone_lock,0u);release();return ok;
+    /* A timed-out request keeps its slot until its actual native callback has
+     * acknowledged it. A subsequent request cannot overwrite queued payload. */
+    if(load(&binding.request_state)==3&&load(&binding.cancel_request)){
+        unsigned done=3;__atomic_compare_exchange_n(&binding.request_state,&done,0u,false,
+                                                  __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
+    }
+    unsigned idle=0;
+    if(!load(&binding.subscribed)||!__atomic_compare_exchange_n(&binding.request_state,&idle,4u,false,
+                               __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){release();return 0;}
+    binding.request_pitch=pitch;binding.request_ms=ms;binding.request_epoch=epoch;
+    store(&binding.cancel_request,0u);store(&binding.request_result,0u);
+    store(&binding.request_state,1u);
+    bool sent=true;try{notify();}catch(...){sent=false;store(&binding.cancel_request,1u);}
+    /* No tone or lifecycle lock is held while waiting for the native queue.
+     * 500 ms is a scheduling failure bound, not an audio duration. */
+    for(unsigned elapsed=0;elapsed<500;++elapsed){
+        if(load(&binding.request_state)==3){
+            const int result=sent?(int)load(&binding.request_result):0;
+            store(&binding.request_state,0u);release();return result;
+        }
+        if(!iq4_melody_active_99(epoch)||load(&binding.closing)){
+            store(&binding.cancel_request,1u);
+            // Leave the resident queued slot intact for its late receipt.
+            release();return 0;
+        }
+        if(!sleep_ms(1))break;
+    }
+    store(&binding.cancel_request,1u);release();return 0;
 }
 static int rest(void *,uint32_t ms){return ms&&ms<=20?sleep_ms(ms):0;}
 static int launch(void *,void *(*entry)(void*),void *arg){
@@ -121,10 +228,22 @@ static bool retire_impl(uintptr_t p){
     if(load(&binding.object)!=p){store(&binding.lifecycle_lock,0u);return true;}
     store(&binding.closing,1u);store(&binding.lifecycle_lock,0u);
     if(!iq4_melody_shutdown_99())return false;
+    store(&binding.cancel_request,1u);
+    for(unsigned wait=0;load(&binding.request_state)!=0&&load(&binding.request_state)!=3;++wait){
+        if(wait>=500||!sleep_ms(1))return false;
+    }
     while(load(&binding.borrowers))if(!sleep_ms(1))return false;
+    if(load(&binding.subscribed)){
+        const int observed=registered();
+        if(observed<0)return false;
+        if(observed==1){try{subscribe(false);}catch(...){return false;}}
+        if(registered()!=0)return false;
+        store(&binding.subscribed,0u);
+    }
     /* The join and every warning/tone borrow have returned before releasing
      * the sole object binding. Join failure retains it, including delete. */
     if(!wait_lock(&binding.lifecycle_lock))return false;
+    store(&binding.request_state,0u);
     store(&binding.retired,p);store(&binding.object,(uintptr_t)0);store(&binding.igloo,(uintptr_t)0);
     store(&binding.lifecycle_lock,0u);return true;
 }
@@ -140,9 +259,24 @@ extern "C" void iq4_melody_buzzer_ctor_99(void *p,void *db,void *igloo){
         if(!pins()||!identity((uintptr_t)p,(uintptr_t)igloo)||!wait_lock(&binding.lifecycle_lock))return;
         if(load(&binding.object)){store(&binding.lifecycle_lock,0u);return;}
         store(&binding.igloo,(uintptr_t)igloo);store(&binding.object,(uintptr_t)p);store(&binding.retired,(uintptr_t)0);
+        uintptr_t receiver=0;
+        if(!word((uintptr_t)p+8,&receiver)){store(&binding.lifecycle_lock,0u);return;}
+        store(&binding.receiver,receiver);
         store(&binding.closing,0u);store(&binding.lifecycle_lock,0u);
+        if(!load(&binding.event_constructed)){event_ctor();store(&binding.event_constructed,1u);}
+        observer_ctor(receiver);
+        const uintptr_t vt=(uintptr_t)(tone_observer_vtable+2),ctx=(uintptr_t)&binding;
+        memcpy(tone_observer_storage,&vt,8);memcpy(tone_observer_storage+0x18,&ctx,8);
+        uintptr_t observer_queue=0,event_vt=0;
+        if(!word((uintptr_t)tone_observer_storage+8,&observer_queue)||observer_queue!=receiver||
+           !word((uintptr_t)tone_event_storage,&event_vt)||event_vt!=0xc237a0||registered()!=0)return;
+        // If subscribe throws after partial registration, retirement still
+        // queries and drains the resident subscription before native free.
+        store(&binding.subscribed,1u);
+        subscribe(true);
+        if(registered()!=1)return;
         if(!iq4_melody_bind_99(&backend)){
-            if(wait_lock(&binding.lifecycle_lock)){store(&binding.closing,1u);store(&binding.object,(uintptr_t)0);store(&binding.igloo,(uintptr_t)0);store(&binding.lifecycle_lock,0u);}
+            if(wait_lock(&binding.lifecycle_lock)){store(&binding.closing,1u);store(&binding.lifecycle_lock,0u);}
         }
     }catch(...){/* Original construction remains intact; music unavailable. */}
 }

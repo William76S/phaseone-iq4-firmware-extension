@@ -1,0 +1,165 @@
+{
+  "stock_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "device_access": false,
+  "source_ranges": [
+    {
+      "name": "CMutex_lock",
+      "start": "0x712130",
+      "end_exclusive": "0x712204",
+      "sha256": "26279d10ed43cec2a585a55e7dda32036dabdf3b5af36f6d931f03cec10d6254"
+    },
+    {
+      "name": "CThread_current",
+      "start": "0x710b0c",
+      "end_exclusive": "0x710b20",
+      "sha256": "f191f7a68c1e344f66b91638320bcf0ea29fc3c3e70f49027ab634ab43d9c89e"
+    },
+    {
+      "name": "CThread_TLS_getter",
+      "start": "0x713f60",
+      "end_exclusive": "0x713f74",
+      "sha256": "b1c8a10f8f74da354865e66cd2bfe2f2306606c340d039da00da7e58803b3592"
+    },
+    {
+      "name": "Igloo_mutex_adapter",
+      "start": "0x77d658",
+      "end_exclusive": "0x77d67c",
+      "sha256": "dafdded9576bc8b307e8125dbe7134731a44bfda44ad1bbd375d40a527803ef7"
+    },
+    {
+      "name": "Igloo_audio_register_cached_write",
+      "start": "0x77c764",
+      "end_exclusive": "0x77c7ec",
+      "sha256": "a45c8ef482ca0d39639f375ef240ace68e009998a739fec7a5a651d3d86bd446"
+    },
+    {
+      "name": "original_event_loop",
+      "start": "0x70ff84",
+      "end_exclusive": "0x710060",
+      "sha256": "80dd7d79c38ac56b2731c806b12f4fba2727c1a6c2ad16a586eec31f335a3e5d"
+    },
+    {
+      "name": "observer_binding",
+      "start": "0x70fe3c",
+      "end_exclusive": "0x70fe80",
+      "sha256": "72cfbbaf527d3af31de90471f5f3e273bde3eadfe0eac12ddd32ad802276242b"
+    },
+    {
+      "name": "native_next_event",
+      "start": "0x71384c",
+      "end_exclusive": "0x7139ac",
+      "sha256": "3d643f9b67f536cf428adad341847bca9882403290f92ca6ef628a1f11ede1fe"
+    },
+    {
+      "name": "notify",
+      "start": "0x70f2f8",
+      "end_exclusive": "0x70f4e4",
+      "sha256": "7db1f330436f386b3106e11bfc1ed7e2be8142964eb008176454b273011613ae"
+    },
+    {
+      "name": "unsubscribe",
+      "start": "0x71015c",
+      "end_exclusive": "0x710304",
+      "sha256": "5b5dab44fe3c2fa2a6d40f8e22ceddd07c1207a037673e40f43ea32048c64a25"
+    }
+  ],
+  "null_tls_lock": {
+    "native_thread_tls_nonnull": false,
+    "events": [
+      {
+        "stub": "resource history check"
+      }
+    ],
+    "fault": [
+      {
+        "pc": "0x712164",
+        "address": "0xb4",
+        "size": 4,
+        "value": 2
+      }
+    ],
+    "error": "Invalid memory write (UC_ERR_WRITE_UNMAPPED)",
+    "scope": "Original lock and getter instructions; resource-history and actual POSIX mutex operation intercepted."
+  },
+  "nonnull_tls_lock": {
+    "native_thread_tls_nonnull": true,
+    "events": [
+      {
+        "stub": "resource history check"
+      },
+      {
+        "native_thread_state_write": 2
+      },
+      {
+        "stub": "POSIX mutex lock",
+        "address": "0x2002018"
+      },
+      {
+        "native_thread_state_write": 1
+      }
+    ],
+    "fault": [],
+    "error": null,
+    "scope": "Original lock and getter instructions; resource-history and actual POSIX mutex operation intercepted."
+  },
+  "generic_pthread_event_post": {
+    "level": "Original notify, listener, queue insertion and list instructions; only POSIX calls and weak-pthread availability stubbed",
+    "native_tls_pointer": 0,
+    "tls_getter_calls": 0,
+    "queued_entry_matches": true,
+    "pending_byte": 1,
+    "operations": [
+      {
+        "operation": "pthread_mutex_lock",
+        "address": "0x5002028"
+      },
+      {
+        "operation": "pthread_mutex_lock",
+        "address": "0x50010f8"
+      },
+      {
+        "operation": "pthread_mutex_unlock",
+        "address": "0x50010f8"
+      },
+      {
+        "operation": "pthread_cond_signal",
+        "address": "0x50010c8"
+      },
+      {
+        "operation": "pthread_mutex_unlock",
+        "address": "0x5002028"
+      }
+    ]
+  },
+  "original_buzzer_callback_context": {
+    "scope": "Actual original event-loop dispatch and original mutex/TLS code; event wait and custom callback entry substituted",
+    "callback_arguments": [
+      {
+        "observer": "0x5004000",
+        "event": "0x5002000"
+      }
+    ],
+    "native_mutex_owner_is_buzzer_thread": true,
+    "native_thread_state_after_lock": 1
+  },
+  "consumer_repost_contract": {
+    "scope": "Actual original GetNextEvent and notify instructions, only external POSIX primitives substituted",
+    "entry_pending_cleared_before_observer_dispatch": true,
+    "repost_in_callback_ack_window_is_queued": true,
+    "same_entry_delivered_twice": true
+  },
+  "unsubscribe_pending_contract": {
+    "scope": "Actual original unsubscribe/list detach instructions; only external POSIX primitives substituted",
+    "event_listener_detached": true,
+    "receiver_subscription_detached": true,
+    "ready_queue_node_still_present": true,
+    "entry_pending_still_set": true,
+    "implication": "Unsubscribe is not a pending-delivery drain. Require acknowledgement before unsubscribe/free/rebind."
+  },
+  "conclusion": "Generic pthread may enqueue this stock event using POSIX locks; stock Igloo tone must execute on the existing registered native Buzzer thread.",
+  "limits": [
+    "No real audio or device scheduler observed.",
+    "Fixture nonnull native-thread structure is only a contract control, never a fake-TLS deployment suggestion.",
+    "Observer/event backing memory must remain resident until actual callback acknowledgement and active borrowers drain."
+  ]
+}

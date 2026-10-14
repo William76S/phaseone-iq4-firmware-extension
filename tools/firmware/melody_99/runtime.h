@@ -22,8 +22,10 @@ enum Iq4MelodySong99 {
  * return 1 on success, 0 on cancellation/unavailable, and must not throw.
  * ready only checks immutable code and live object identity; it performs no
  * hardware control and must not block. tone must serialize with original warning tones and recheck active(epoch)
- * after acquiring that lock. It may block for at most the requested duration.
- * This interface does not imply that a native audio backend has been found. */
+ * after acquiring that lock on a registered native thread. A plain worker may
+ * wait for a bounded event-queue receipt; it must never execute Igloo writes.
+ * Queue delay is additional to the requested duration. A timeout must keep any
+ * in-flight request immutable until its late callback has retired. */
 typedef struct Iq4MelodyBackend99 {
     void *context;
     int (*ready)(void *context);

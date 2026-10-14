@@ -96,7 +96,7 @@ static char *detail(void *p,char *out) {
 static uint32_t select(void *p) {return ((uint32_t(*)(void*))((uintptr_t*)value(p))[10])(p);}
 int main() {
     reset();void *p=parent(),*o=original();iq4_standby_camera_append_96(p,o);
-    assert(stock_appends==1&&extension_appends==16&&present(p,o)==1&&present(p,mode_menu)==1);
+    assert(stock_appends==1&&extension_appends==18&&present(p,o)==1&&present(p,mode_menu)==1);
     assert(parent_bound==p&&value32(mode_menu,0x14)==1267&&backend_mode==0&&backend_writes==0);
     char b[64];assert(!strcmp(name(mode_menu,b),"Standby Mode"));
     assert(!strcmp(detail(mode_menu,b),"Original"));
@@ -115,17 +115,36 @@ int main() {
     assert(!strcmp(detail(diagnostic_items[3],b),"123.456 ms"));
     trace_samples[IQ4_TRACE99_XTRIG_START].count=3;
     assert(!strcmp(detail(diagnostic_items[6],b),"3 / --"));
+    assert(!strcmp(name(diagnostic_items[12],b),"Last Stop"));
+    assert(!strcmp(name(diagnostic_items[13],b),"Stop Detail"));
+    assert(!strcmp(detail(diagnostic_items[12],b),"No Stop Recorded"));
+    assert(!strcmp(detail(diagnostic_items[13],b),"Not Measured"));
+    const char *const stop_names[]={"No Stop Recorded","Native Abort","Environment Changed",
+        "Missing Capture Receipt","Request Canceled","Capture Plan Rejected","Capture Plan Exception",
+        "Capture Body Exception","Sync Wait Not Matched","Capture Body Canceled",
+        "Unexpected Wait Event","Power Shutdown","Thermal Shutdown"};
+    for(unsigned reason=0;reason<sizeof stop_names/sizeof *stop_names;++reason){
+        diagnostic_sample.stop_reason=reason;
+        assert(!strcmp(detail(diagnostic_items[12],b),stop_names[reason]));
+    }
+    diagnostic_sample.stop_reason=IQ4_STANDBY_STOP_PLAN96;
+    diagnostic_sample.stop_phase=2;diagnostic_sample.stop_field=7;diagnostic_sample.stop_detail=4;
+    assert(!strcmp(detail(diagnostic_items[13],b),"2 / 7 / 4"));
+    diagnostic_sample.phase=0;diagnostic_sample.reject_reason=IQ4_STANDBY_REJECT_NONE96;
+    assert(!strcmp(detail(diagnostic_items[12],b),"Capture Plan Rejected"));
+    assert(!strcmp(detail(diagnostic_items[13],b),"2 / 7 / 4"));
+    diagnostic_sample.stop_reason=99;assert(!strcmp(detail(diagnostic_items[12],b),"Unavailable"));
     unsigned unchanged=backend_writes;
     for(auto item:diagnostic_items)assert(select(item)==0);
     assert(backend_writes==unchanged);
     reject_mode=true;assert(select(mode_items[1])==0&&backend_mode==0);
     assert(!strcmp(detail(mode_items[0],b),"Selected"));
     no_thread=true;unsigned writes=backend_writes;assert(select(mode_items[1])==0&&backend_writes==writes);no_thread=false;
-    iq4_standby_camera_append_96(p,o);assert(stock_appends==2&&extension_appends==16);
-    void *another=parent();iq4_standby_camera_append_96(another,original());assert(extension_appends==16&&parent_bound==p);
+    iq4_standby_camera_append_96(p,o);assert(stock_appends==2&&extension_appends==18);
+    void *another=parent();iq4_standby_camera_append_96(another,original());assert(extension_appends==18&&parent_bound==p);
     throw_original=true;bool threw=false;
     try {iq4_standby_camera_append_96(p,o);}catch(const std::runtime_error&){threw=true;}
-    assert(threw&&extension_appends==16);
+    assert(threw&&extension_appends==18);
     for(unsigned failure=0;failure<7;++failure) {
         reset();p=parent();o=original();
         switch(failure) {
@@ -143,7 +162,7 @@ int main() {
         iq4_standby_camera_append_96(p,o);
         assert(stock_appends==1&&extension_appends==0&&!parent_bound&&!backend_writes);
     }
-    for(unsigned failure=1;failure<=16;++failure) {
+    for(unsigned failure=1;failure<=18;++failure) {
         reset();p=parent();o=original();fail_allocation=failure;
         iq4_standby_camera_append_96(p,o);
         assert(held&&!building&&!parent_bound&&present(p,mode_menu)==0&&present(p,o)==1);

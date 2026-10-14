@@ -2,9 +2,9 @@
 
 本项目为 Phase One IQ4 数码后背增加外接机械快门待命模式、手动白平衡、构图遮罩、JPEG 保存、原厂 Dual EXP 曝光差调节、两张叠加和机内录像，复用后背原厂菜单、Live View 与存储服务。
 
-**当前测试版：7.1.1 · 2026-10-14**，P1Linux/IQ **7.01.1**、System **9.01.1**。修复Always On误拒绝IIQ16 Extended／Sensor+的问题，以及同步诊断始终不可用的问题。7.1的“请求／准备0/0”已证实扩展没有自动准备；此次按原厂模式表修正准入，保留RAW、Black Ref和特殊模式保护。主机验证及双构建通过，首次触发与空闲后单次触发仍待实机验收。持续待命要求退出LV。[测试范围与步骤](docs/RELEASE_7.1.1.md)。
+**当前定位版：7.1.2 · 2026-10-14**，P1Linux/IQ **7.01.2**、System **9.01.2**。7.1.1用户已报告首次单次触发可拍，但Always On会自动退出，甚至不拍摄也会发生。本版保留第一次停止原因及具体检查字段，修复失败现场被空闲检查覆盖的问题；**持续待命仍未修复或验收**。不改变RAW、Black Ref、准入或供电保护。持续待命要求退出LV。[测试范围与步骤](docs/RELEASE_7.1.2.md)。
 
-[English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.1.1.md) · [安装与恢复](deploy/iq4_7.1.1/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [手动白平衡](docs/features/manual-white-balance.md) · [JPEG使用与限制](docs/features/jpeg-8k.md) · [耗时测量](docs/JPEG_8K_TIMING.md)
+[English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.1.2.md) · [安装与恢复](deploy/iq4_7.1.2/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [手动白平衡](docs/features/manual-white-balance.md) · [JPEG使用与限制](docs/features/jpeg-8k.md) · [耗时测量](docs/JPEG_8K_TIMING.md)
 
 新开发者或 agent 从[接入指南](docs/AGENT_START_HERE.md)开始，用 `python3 tools/repro/navigate.py --feature jpeg` 查实际源码、连接点与测试。仓库包含自行编写的扩展源码；**原厂应用只有经过版本检查的二进制输入，没有原厂完整源码**。匹配基线是 XFSystem8.02.0 中的 P1Linux6.03.21。安装包仅替换 Linux User 应用，不替换内核、FPGA或XF/XT机身固件；7.x是本项目版本。
 

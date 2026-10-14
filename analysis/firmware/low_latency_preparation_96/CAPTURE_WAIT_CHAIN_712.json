@@ -1,0 +1,251 @@
+{
+  "verification_level": "host-native-instruction",
+  "input_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "windows": {
+    "capture_plan": {
+      "start": "0x79c3c8",
+      "end": "0x79c748",
+      "sha256": "42b381dcf41e5305ad4f0482b50abbc24d72b072f71e01ff980ffcd13bda070b"
+    },
+    "capture_body": {
+      "start": "0x799b78",
+      "end": "0x79af00",
+      "sha256": "a5cbcd3fb2721595b33c5b84f813fa55b98696936e774bf1dec9c0138c045ccd"
+    },
+    "capture_wait_setup": {
+      "start": "0x788d98",
+      "end": "0x789360",
+      "sha256": "e0078b92011e51671222b99e2ccadd3459aeaab237a4b6fdd755742f72f111a9"
+    },
+    "snapshot_constructor": {
+      "start": "0x710524",
+      "end": "0x710614",
+      "sha256": "6bd451f6230345d756ab780aebd26054e34b8dae1a3c0222f68ada730646b72d"
+    },
+    "observer_base_constructor": {
+      "start": "0x4e5e5c",
+      "end": "0x4e5eb0",
+      "sha256": "92951e0e13f6bed36348826b8e65e960e8c753c3f4f3157fbfb19d6d5a0e6e6c"
+    },
+    "snapshot_wait_contract": {
+      "start": "0x713a18",
+      "end": "0x713bb0",
+      "sha256": "d4637e2f6d441c8c822de1f5124d09ac6b2a0c913de01288f321f478ab216121"
+    },
+    "cm_constructor_thread_base": {
+      "start": "0x7988e0",
+      "end": "0x798960",
+      "sha256": "8d769ef06268007a56b915b7911c2bcee4d95eb3aee11bc6e9272ffe38f4638c"
+    },
+    "os_thread_constructor": {
+      "start": "0x7131d8",
+      "end": "0x713500",
+      "sha256": "74e2cca44f8f21ff732e75cb2175542acef75982fe96f5387774fb5756971f43"
+    },
+    "thread_bootstrap": {
+      "start": "0x713e40",
+      "end": "0x713f60",
+      "sha256": "5c2253d7dfd44fa5650552f62a7bd1aeb76b4735a9a6401451cb61da3d41cfe9"
+    },
+    "thread_getter": {
+      "start": "0x713f60",
+      "end": "0x713fa0",
+      "sha256": "8e438fb28d659d5dd04f523ab78b0fcbd40454b775488ab9c2fb8aab63383ad5"
+    },
+    "cm_run_dispatch": {
+      "start": "0x792d20",
+      "end": "0x792d58",
+      "sha256": "710e44f422d2ff65caa9ff0533c6dc8aee8b443563790fa89fe3e2302416d52b"
+    }
+  },
+  "capture_chain": [
+    {
+      "virtual_ready_at_start": 0,
+      "native_instructions": 1018,
+      "body_entries": [
+        {
+          "owner": "CM",
+          "stage": 1
+        }
+      ],
+      "arm_calls": [
+        {
+          "site": "0x788ec8",
+          "receiver": "PL",
+          "external": 1
+        }
+      ],
+      "waits": [
+        {
+          "site": "0x788eb0",
+          "thread": "CM",
+          "props": "CM+0x2278",
+          "abort_dto": "CM+0xb48",
+          "external": 1,
+          "observer_vtable": "0xc23c90",
+          "observer_receiver": "CM",
+          "observer_source": "CM+0x1b10",
+          "original_timeout_ms": 0
+        },
+        {
+          "site": "0x788f58",
+          "thread": "CM",
+          "props": "CM+0x2278",
+          "abort_dto": "CM+0xb48",
+          "external": 1,
+          "observer_vtable": "0xc23c90",
+          "observer_receiver": "CM",
+          "observer_source": "CM+0x12c8",
+          "original_timeout_ms": 10000
+        }
+      ],
+      "service_call_count": 109,
+      "service_boundaries": [
+        "0x44e0e0",
+        "0x4e6168",
+        "0x4e61f8",
+        "0x70f2f8",
+        "0x71068c",
+        "0x710864",
+        "0x710954",
+        "0x7109e4",
+        "0x710a64",
+        "0x710b0c",
+        "0x71724c",
+        "0x717284",
+        "0x74649c",
+        "0x77c324",
+        "0x77cee0",
+        "0x77d350",
+        "0x780468",
+        "0x7807d0",
+        "0x7812c0",
+        "0x7813a8",
+        "0x781558",
+        "0x781898",
+        "0x7821e0",
+        "0x785378",
+        "0x7856b8",
+        "0x785bd8",
+        "0x785e80",
+        "0x785ef0",
+        "0x785fb0",
+        "0x786230",
+        "0x80d5f8",
+        "virtual@0x799d28",
+        "virtual@0x799d3c",
+        "virtual@0x799d58"
+      ]
+    },
+    {
+      "virtual_ready_at_start": 1,
+      "native_instructions": 1014,
+      "body_entries": [
+        {
+          "owner": "CM",
+          "stage": 1
+        }
+      ],
+      "arm_calls": [
+        {
+          "site": "0x78928c",
+          "receiver": "PL",
+          "external": 1
+        }
+      ],
+      "waits": [
+        {
+          "site": "0x788f58",
+          "thread": "CM",
+          "props": "CM+0x2278",
+          "abort_dto": "CM+0xb48",
+          "external": 1,
+          "observer_vtable": "0xc23c90",
+          "observer_receiver": "CM",
+          "observer_source": "CM+0x12c8",
+          "original_timeout_ms": 10000
+        }
+      ],
+      "service_call_count": 108,
+      "service_boundaries": [
+        "0x44e0e0",
+        "0x4e6168",
+        "0x4e61f8",
+        "0x70f2f8",
+        "0x71068c",
+        "0x710864",
+        "0x710954",
+        "0x7109e4",
+        "0x710a64",
+        "0x710b0c",
+        "0x71724c",
+        "0x717284",
+        "0x74649c",
+        "0x77c324",
+        "0x77cee0",
+        "0x77d350",
+        "0x780468",
+        "0x7807d0",
+        "0x7812c0",
+        "0x7813a8",
+        "0x781558",
+        "0x781898",
+        "0x7821e0",
+        "0x785378",
+        "0x7856b8",
+        "0x785bd8",
+        "0x785e80",
+        "0x785ef0",
+        "0x785fb0",
+        "0x786230",
+        "0x80d5f8",
+        "virtual@0x799d28",
+        "virtual@0x799d3c",
+        "virtual@0x799d58"
+      ]
+    }
+  ],
+  "stock_snapshot_wait_contract": {
+    "cases": [
+      {
+        "case": "timeout",
+        "completed": false,
+        "target_cleared": true,
+        "consumed": 0
+      },
+      {
+        "case": "second_timeout_same_snapshot",
+        "completed": false,
+        "target_cleared": true,
+        "consumed": 0
+      },
+      {
+        "case": "completion_between_polls",
+        "completed": true,
+        "target_cleared": true,
+        "consumed": 1
+      },
+      {
+        "case": "completion_during_wait",
+        "completed": true,
+        "target_cleared": true,
+        "consumed": 1
+      },
+      {
+        "case": "no_duplicate_completion",
+        "completed": false,
+        "target_cleared": true,
+        "consumed": 0
+      }
+    ],
+    "instructions": 353,
+    "limitation": "OS timing and snapshot counter service are explicit stubs; no real thread race or hardware simulated"
+  },
+  "conclusion": "Native argument construction matches the existing scope guards in both VirtualReady states.",
+  "limitations": [
+    "Synthetic ordinary technical-camera input; actual device state is not measured.",
+    "Hardware, OS/event, logger, buffer and current-thread services are explicit stubs.",
+    "Current-thread CM identity requires the separate native constructor/TLS dispatch inspection.",
+    "No extension lifecycle, real timeout, sensor readiness, electrical sync or device fix is verified."
+  ]
+}

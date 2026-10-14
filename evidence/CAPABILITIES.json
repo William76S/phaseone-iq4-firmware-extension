@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.1.1",
-    "revision": "standby-sensor-mode",
-    "app_version": "7.01.1",
-    "system_version": "9.01.1",
+    "project_version": "7.1.2",
+    "revision": "standby-stop-diagnostics",
+    "app_version": "7.01.2",
+    "system_version": "9.01.2",
     "date": "2026-10-14",
-    "User_bytes": 14654016,
-    "User_sha256": "2111ab1939d83b62326c6e04b2cf20b620da934ca36663e9d1b928a3e3307ba4",
-    "FWP_bytes": 14655084,
-    "FWP_sha256": "79643c3c8e7313f2e0b73d52a527c533dcb6e1a0022aa76cd1810fb0f08ed931",
+    "User_bytes": 14654456,
+    "User_sha256": "725f9341e18ce5a053f5e3f351efd3b22ad38c4d7822ba87dba085e2393d58ae",
+    "FWP_bytes": 14655524,
+    "FWP_sha256": "9216c8a7b613ac67b3e98fecb6962aba72d013e08bdc158637672620470f4e5e",
     "compiled_objects": 184,
     "hardware_acceptance": false
   },
@@ -20,7 +20,7 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.1.1/SOURCE_BUILD.json",
+    "record": "docs/verification_7.1.2/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
     "validation_status": "Two complete macOS arm64 builds, same source root, 184 objects/User/FWP identical; no current-release device, independent clone or Linux acceptance",
@@ -531,7 +531,7 @@
     "mechanical_standby": {
       "implementation": "linked test firmware",
       "static_and_host": "verified within documented fixtures",
-      "current_release_hardware_acceptance": "7.1.1 pending; previous 7.1 device report failed before automatic preparation (Idle / RAW Mode / Request-Arm 0/0)",
+      "current_release_hardware_acceptance": "7.1.2 diagnostic only, pending; 7.1.1 user reports first single trigger works but mode automatically disables, even with no photograph",
       "entry": "Main > Camera > Standby Mode",
       "options": [
         "Original",
@@ -549,7 +549,7 @@
         "Not a measured IQ3 Zero Latency equivalent; busy gaps remain",
         "No actual card/sensor/thermal/continuous sync acceptance"
       ],
-      "record": "docs/verification_7.1.1/README.md",
+      "record": "docs/verification_7.1.2/README.md",
       "source": "tools/firmware/low_latency_preparation_96/README.md",
       "admission_repair": "Use type-validated initialized LV/XT capture request DTO payloads instead of uninitialized I+0x6ac notification cache; retain I+0x698 active flag. Original final DbReady and exact native rejection phase4 recovery remain required; no cache writes, blind retries or timeout-based rejection guesses.",
       "native_done_resume": "Owned completed capture on matching interface thread with LV still off skips historical LV restore; no native history byte modification; others delegate",
@@ -584,9 +584,32 @@
         "timing": "monotonic software observation only; not electrical edge, hardware Ready or end-to-end shutter latency",
         "failure": "No-wait observation; dropped/clock errors exposed; missing lifecycle observation invalidates the timing; original native call still delivered",
         "scope": "MultiConn publications include values 0 and 1; native events may also belong to non-owned captures",
-        "runtime_initialization_fix": "Exclude exactly native-initialized 8-byte register pointer and 4-byte shift from XTrig descriptor pin; immutable descriptor and code remain checked. Stock initializer executed offline."
+        "runtime_initialization_fix": "Exclude exactly native-initialized 8-byte register pointer and 4-byte shift from XTrig descriptor pin; immutable descriptor and code remain checked. Stock initializer executed offline.",
+        "retained_stop": "7.1.2 adds first automatic cancellation reason/phase/field/value; atomic first-record retention until accepted explicit re-enable; no change to admission or wait behavior",
+        "original_chain_audit": "analysis/firmware/low_latency_preparation_96/CAPTURE_WAIT_CHAIN_712.json"
       },
-      "latest_device_report": {
+      "primary_acceptance": "First mechanical shutter after cold boot produces a valid image; no sacrificial trigger or warmup photo",
+      "idle_power_review": {
+        "record": "analysis/firmware/low_latency_preparation_96/IQ4_NATIVE_IDLE_POWER_REVIEW_711.md",
+        "level": "static original power lifecycle review; does not prove device sleep cause",
+        "cause_proven": false
+      },
+      "sensor_mode_admission": {
+        "values": [
+          0,
+          1,
+          2
+        ],
+        "names": [
+          "Normal",
+          "Low Noise / IIQ16 Extended",
+          "Binning / IIQ14 Sensor+"
+        ],
+        "type_validation": "SensorOperationMode DTO vtable 0xbb33f8; two consistent reads required",
+        "excluded": "Dual Exposure (3), LiveView (4), unknown values, invalid reads; ordinary native plan/FA/ES/LV/BlackRef guards preserved",
+        "record": "analysis/firmware/low_latency_preparation_96/SENSOR_MODE_ADMISSION_711.md"
+      },
+      "previous_validation_device_report_71": {
         "record": "analysis/firmware/low_latency_preparation_96/DEVICE_REPORT_71.json",
         "installed_version": "7.1",
         "installed_hash_read_back": false,
@@ -609,26 +632,21 @@
           "trace": "Unavailable"
         }
       },
-      "primary_acceptance": "First mechanical shutter after cold boot produces a valid image; no sacrificial trigger or warmup photo",
-      "idle_power_review": {
-        "record": "analysis/firmware/low_latency_preparation_96/IQ4_NATIVE_IDLE_POWER_REVIEW_711.md",
-        "level": "static original power lifecycle review; does not prove device sleep cause",
-        "cause_proven": false
-      },
-      "sensor_mode_admission": {
-        "values": [
-          0,
+      "latest_device_report": {
+        "record": "analysis/firmware/low_latency_preparation_96/DEVICE_REPORT_711.json",
+        "associated_delivery": "7.1.1",
+        "installed_identity_read_back": false,
+        "first_single_trigger": "user reports success",
+        "sustained_standby": "failed: automatic Original even without shooting",
+        "automatic_stop_cause": "unknown",
+        "request_arm": [
           1,
-          2
+          0
         ],
-        "names": [
-          "Normal",
-          "Low Noise / IIQ16 Extended",
-          "Binning / IIQ14 Sensor+"
-        ],
-        "type_validation": "SensorOperationMode DTO vtable 0xbb33f8; two consistent reads required",
-        "excluded": "Dual Exposure (3), LiveView (4), unknown values, invalid reads; ordinary native plan/FA/ES/LV/BlackRef guards preserved",
-        "record": "analysis/firmware/low_latency_preparation_96/SENSOR_MODE_ADMISSION_711.md"
+        "raw_done": [
+          0,
+          1
+        ]
       }
     },
     "ordinary_JPEG_tether": {
@@ -786,7 +804,7 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "static_host_reproduced_standby_sensor_admission_fix_device_pending",
+    "status": "standby_stop_diagnostics_host_verified_device_cause_unresolved",
     "host_groups": 45,
     "tool_tests": 61,
     "production_objects": 184,
@@ -798,14 +816,16 @@
       "delay_UI_windows": 42,
       "delay_backend_runtime_windows": 5
     },
-    "record": "docs/verification_7.1.1/README.md",
+    "record": "docs/verification_7.1.2/README.md",
     "prior_tether_device_record": "docs/verification_7.0.28/TETHER_DEVICE_OBSERVATION.json",
     "native_wrapper_ABI_cases": 8,
     "original_constructor_emulation_cases": 8,
     "cold_gate_negative_control": "analysis/firmware/low_latency_preparation_96/COLD_GATE_NEGATIVE_CONTROL.json",
     "sensor_mode_native_execution_cases": 5,
     "trace_descriptor_native_initializer_cases": 2,
-    "trace_wrapper_ABI_cases": 6
+    "trace_wrapper_ABI_cases": 6,
+    "original_plan_body_wait_cases": 2,
+    "original_wait_return_cases": 5
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {
@@ -1016,7 +1036,7 @@
     "camera_accessed": false
   },
   "camera_accessed_during_build_phase": false,
-  "camera_access_during_this_revision_note": "7.1 user-supplied readings; 7.1.1 built offline, no camera connection or flash",
+  "camera_access_during_this_revision_note": "7.1.1 delivery-associated user report;7.1.2 built offline,no camera connection or flash",
   "host_naming_compatibility_candidate": {
     "date": "2026-10-13",
     "application": "Capture One 16.7.7.19",

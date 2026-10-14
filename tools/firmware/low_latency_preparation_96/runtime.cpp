@@ -16,6 +16,7 @@ static uintptr_t body_cm; // accessed on CM thread; identity read atomically
 static unsigned body_epoch,body_waited,body_canceled;
 [[maybe_unused]] static unsigned checked;
 static unsigned power_request, power_deferred, signal_deferred;
+static uint64_t stop_record,scope_failure;
 template<class T> static T get(const T *p){return __atomic_load_n(p,__ATOMIC_ACQUIRE);}
 template<class T> static void put(T *p,T v){__atomic_store_n(p,v,__ATOMIC_RELEASE);}
 /* Every producer and reader makes one attempt only. Diagnostics must never
@@ -143,7 +144,32 @@ static bool ordinary_sensor(uintptr_t settings,bool observe){
     return require(valid&&value<=2,reason,IQ4_STANDBY_FIELD_SENSOR_MODE96,observe);
 }
 static bool live(unsigned generation){return get(&mode)==1&&!get(&halt)&&get(&epoch)==generation;}
-static void cancel(){put(&mode,0u);__atomic_add_fetch(&epoch,1u,__ATOMIC_ACQ_REL);}
+static void cancel(unsigned reason,unsigned field=0,unsigned detail=0){
+    if(get(&mode)||get(&transaction)){
+        if(!field&&!detail&&(reason==IQ4_STANDBY_STOP_NATIVE_ABORT96||reason==IQ4_STANDBY_STOP_NO_SYNC96||
+                reason==IQ4_STANDBY_STOP_BODY_CANCELED96)){
+            const uint64_t scope=get(&scope_failure);field=(unsigned)scope;detail=(unsigned)(scope>>32);
+        }
+        const uint64_t record=(uint64_t)(reason&255u)|((uint64_t)(get(&transaction)&255u)<<8)|
+            ((uint64_t)(field&65535u)<<16)|((uint64_t)detail<<32);
+        uint64_t expected=0;
+        __atomic_compare_exchange_n(&stop_record,&expected,record,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
+    }
+    put(&mode,0u);__atomic_add_fetch(&epoch,1u,__ATOMIC_ACQ_REL);
+}
+static void note_scope_failure(unsigned field,unsigned detail=0){
+    uint64_t expected=0,record=(uint64_t)field|((uint64_t)detail<<32);
+    __atomic_compare_exchange_n(&scope_failure,&expected,record,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
+}
+static void cancel_environment(){
+    unsigned field=0,reason=IQ4_STANDBY_REJECT_INVALID96;
+    { DiagnosticGuard lock;
+      if(lock&&diagnostic_rejection_generation==get(&diagnostic_rejection_loss)){
+          field=diagnostic.reject_field;reason=diagnostic.reject_reason;
+      }
+    }
+    cancel(IQ4_STANDBY_STOP_ENVIRONMENT96,field,reason);
+}
 /* Only native ordinary sensor mode and production-disabled configuration.
  * All checks are repeated at native plan entry, before extending any wait. */
 static bool ordinary_config(uintptr_t settings,uintptr_t production,bool observe=false){
@@ -199,16 +225,30 @@ static bool idle(uintptr_t i){
     if(accepted)reject(IQ4_STANDBY_REJECT_NONE96,IQ4_STANDBY_FIELD_NONE96);
     return accepted;
 }
-static bool ordinary_plan(uintptr_t cm){
+static bool ordinary_plan(uintptr_t cm,unsigned *field=nullptr,unsigned *detail=nullptr){
+    const auto failed=[&](unsigned f,unsigned value){
+        if(field)*field=f;if(detail)*detail=value;return false;
+    };
+    if(!object(cm,0xd73008))return failed(1,0);
     uint32_t plan[4];const uint32_t wanted[4]={1,9,0,0};
-    return object(cm,0xd73008)&&read(cm+0x2718,plan,sizeof plan)&&!memcmp(plan,wanted,sizeof plan)&&
-        byte(cm+0x26aa)==0&&number(cm+0x26fc)<=3&&byte(cm+0x2708)==0&&
-        byte(cm+0x270b)==0&&byte(cm+0x270c)==1&&
-        ordinary_config(word(cm+0x80f0),word(cm+0x80f8));
+    if(!read(cm+0x2718,plan,sizeof plan))return failed(2,~0u);
+    for(unsigned n=0;n<4;++n)if(plan[n]!=wanted[n])return failed(2+n,plan[n]);
+    const unsigned values[]={byte(cm+0x26aa),number(cm+0x26fc),byte(cm+0x2708),
+        byte(cm+0x270b),byte(cm+0x270c)};
+    const bool accepted[]={values[0]==0,values[1]<=3,values[2]==0,values[3]==0,values[4]==1};
+    for(unsigned n=0;n<5;++n)if(!accepted[n])return failed(6+n,values[n]);
+    if(!ordinary_config(word(cm+0x80f0),word(cm+0x80f8)))return failed(11,0);
+    return true;
 }
 static bool scoped(uintptr_t thread){return thread&&get(&body_cm)==thread;}
 static bool canceled(uintptr_t cm){
-    return !live(body_epoch)||boolean(cm+0xb48)!=0||boolean(cm+0x560)!=0||boolean(cm+0x488)!=0;
+    if(!live(body_epoch)){note_scope_failure(51);return true;}
+    const uintptr_t offsets[]={0xb48,0x560,0x488};
+    for(unsigned n=0;n<3;++n){
+        const int value=boolean(cm+offsets[n]);
+        if(value!=0){note_scope_failure(52+n,(unsigned)value);return true;}
+    }
+    return false;
 }
 static void abort_owned(uintptr_t cm){body_canceled=1;setbool(cm+0xb48,true);}
 /* CM (1) and interface Done (4) can overlap as in native dispatch. Closing
@@ -237,7 +277,10 @@ extern "C" int iq4_standby_diagnostics_96(iq4_standby_diagnostics96 *out){
             out->reject_reason=IQ4_STANDBY_REJECT_INVALID96;out->reject_field=IQ4_STANDBY_FIELD_NONE96;
         }
     }
-    out->size=sizeof *out;out->version=1;
+    const uint64_t stop=get(&stop_record);
+    out->stop_reason=stop&255u;out->stop_phase=(stop>>8)&255u;
+    out->stop_field=(stop>>16)&65535u;out->stop_detail=(uint32_t)(stop>>32);
+    out->size=sizeof *out;out->version=2;
     out->mode=get(&mode);out->phase=get(&transaction);out->halt=get(&halt);out->epoch=get(&epoch);
     return 1;
 }
@@ -248,7 +291,7 @@ extern "C" void iq4_standby_set_mode_96(unsigned wanted){
     /* An old canceled native transaction must finish before a new selection
      * is accepted. Otherwise its abort cleanup can clear the newer mode. */
     if(wanted&&(get(&transaction)||get(&body_cm)))return;
-    if(wanted)put(&touched,1u);
+    if(wanted){put(&stop_record,UINT64_C(0));put(&scope_failure,UINT64_C(0));put(&touched,1u);}
     __atomic_add_fetch(&epoch,1u,__ATOMIC_ACQ_REL);put(&mode,wanted);
 }
 
@@ -280,13 +323,13 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
                 put(&done_epoch,get(&requested_epoch));
                 diagnostic_count(&diagnostic.done_count);
             }
-            if((uintptr_t)event==word(i+0x790)&&get(&mode))cancel();
-            if(get(&mode)&&get(&transaction)&&!environment(i))cancel();
+            if((uintptr_t)event==word(i+0x790)&&get(&mode))cancel(IQ4_STANDBY_STOP_NATIVE_ABORT96);
+            if(get(&mode)&&get(&transaction)&&!environment(i))cancel_environment();
             return event;
         }
         if(get(&halt))continue;
         if(!environment(i)){
-            if(get(&transaction)&&get(&mode))cancel();
+            if(get(&transaction)&&get(&mode))cancel_environment();
             continue;
         }
         if(!idle(i))continue;
@@ -294,7 +337,8 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
             /* Idle is observed only after native Done/false and queue drain.
              * A stale generation may finish but cannot grant a new request. */
             const unsigned generation=get(&requested_epoch);
-            if(get(&queued_epoch)!=generation||get(&done_epoch)!=generation)cancel();
+            if(get(&queued_epoch)!=generation||get(&done_epoch)!=generation)
+                cancel(IQ4_STANDBY_STOP_RECEIPT96,0,(get(&queued_epoch)!=generation?1u:0u)|(get(&done_epoch)!=generation?2u:0u));
             put(&transaction,0u);
         }
         if(get(&transaction)==4){
@@ -310,6 +354,7 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
         }
         if(get(&mode)!=1||get(&transaction))continue;
         const unsigned generation=get(&epoch);
+        put(&scope_failure,UINT64_C(0));
         put(&queued_epoch,0u);put(&done_epoch,0u);
         put(&requested_cm,word(i+0x670));put(&requested_interface,i);
         put(&requested_db,word(i+0x3a8));put(&requested_epoch,generation);
@@ -352,33 +397,53 @@ extern "C" void iq4_standby_capture_plan_96(void *owner){
     const bool owned=get(&requested_cm)==cm&&__atomic_compare_exchange_n(&transaction,&expected,2u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
     if(!owned){call(0x79c3c8,cm);return;}
     try{
-        if(!live(get(&requested_epoch))||!ordinary_plan(cm)){cancel();setbool(cm+0xb48,true);}
+        if(!live(get(&requested_epoch))){cancel(IQ4_STANDBY_STOP_GENERATION96);setbool(cm+0xb48,true);}
+        else {
+            unsigned field=0,detail=0;
+            if(!ordinary_plan(cm,&field,&detail)){cancel(IQ4_STANDBY_STOP_PLAN96,field,detail);setbool(cm+0xb48,true);}
+        }
         call(0x79c3c8,cm);
-    }catch(...){cancel();put(&transaction,3u);throw;}
+    }catch(...){cancel(IQ4_STANDBY_STOP_PLAN_EXCEPTION96);put(&transaction,3u);throw;}
     put(&transaction,3u);
 }
 
 extern "C" unsigned iq4_standby_capture_body_96(void *owner,unsigned stage){
     const uintptr_t cm=(uintptr_t)owner;
-    if(get(&transaction)!=2||get(&requested_cm)!=cm||stage!=1||!ordinary_plan(cm))
+    if(get(&transaction)!=2||get(&requested_cm)!=cm||stage!=1)
         return (unsigned)call(0x799b78,cm,stage);
+    unsigned field=0,detail=0;
+    if(!ordinary_plan(cm,&field,&detail)){
+        note_scope_failure(20+field,detail);
+        return (unsigned)call(0x799b78,cm,stage);
+    }
     body_epoch=get(&requested_epoch);body_waited=0;body_canceled=0;put(&body_cm,cm);
     unsigned result;
     try{result=(unsigned)call(0x799b78,cm,stage);}
-    catch(...){put(&body_cm,(uintptr_t)0);cancel();throw;}
+    catch(...){put(&body_cm,(uintptr_t)0);cancel(IQ4_STANDBY_STOP_BODY_EXCEPTION96);throw;}
     put(&body_cm,(uintptr_t)0);
     /* The return flag requests a following native Black Ref; it is not an
      * error code. Never cancel that stage because the photo needs a black. */
-    if(!body_waited||body_canceled)cancel();
+    if(!body_waited||body_canceled)cancel(body_canceled?IQ4_STANDBY_STOP_BODY_CANCELED96:IQ4_STANDBY_STOP_NO_SYNC96);
     return result;
 }
 
 extern "C" void *iq4_standby_snapshot_wait_96(void *thread,unsigned timeout,void *observer,void *abort_dto,unsigned external,void *props,unsigned flush){
     const uintptr_t cm=(uintptr_t)thread,o=(uintptr_t)observer;
-    if(!external||!scoped(cm)||(uintptr_t)abort_dto!=cm+0xb48||(uintptr_t)props!=cm+0x2278||
-       !object(o,0xc23c90)||word(o+0x30)!=cm||
-       word(o+8)!=(flush?cm+0x12c8:cm+0x1b10))
+    unsigned mismatch=0;
+    if(!external)mismatch=1;
+    else if(!scoped(cm))mismatch=2;
+    else if((uintptr_t)abort_dto!=cm+0xb48)mismatch=3;
+    else if((uintptr_t)props!=cm+0x2278)mismatch=4;
+    else if(!object(o,0xc23c90))mismatch=5;
+    else if(word(o+0x30)!=cm)mismatch=6;
+    else if(word(o+8)!=(flush?cm+0x12c8:cm+0x1b10))mismatch=7;
+    if(mismatch){
+        // Observe only this owned CM body. Foreign captures/Black Ref neither
+        // extend a wait nor overwrite the stop evidence of an ordinary frame.
+        if(get(&transaction)==2&&get(&requested_cm)==cm&&get(&body_cm)==cm)
+            note_scope_failure(40+mismatch,flush);
         return (void*)call(0x713a18,cm,timeout,o);
+    }
     for(;;){
         if(canceled(cm)){
             /* A real already-arrived sync wins an Off race. No fabricated
@@ -389,7 +454,7 @@ extern "C" void *iq4_standby_snapshot_wait_96(void *thread,unsigned timeout,void
         void *result=(void*)call(0x713a18,cm,100,o);
         if(result==observer){if(flush){body_waited=1;diagnostic_flush();}return result;}
         if(canceled(cm)){abort_owned(cm);return nullptr;}
-        if(result){cancel();return result;}
+        if(result){cancel(IQ4_STANDBY_STOP_WAIT_EVENT96);return result;}
     }
 }
 
@@ -435,7 +500,7 @@ extern "C" void iq4_standby_resume_lv_96(void *owner){
 }
 extern "C" unsigned iq4_standby_power_request_96(unsigned request){
     if(request>=1&&request<=3){
-        cancel();
+        cancel(IQ4_STANDBY_STOP_POWER96,0,request);
         /* The native pending dialog can retry with request 2 even when the
          * deferred caller requested signal shutdown (3). Preserve that first
          * accepted intent in both our retry and the native entry's w1. */
@@ -446,11 +511,11 @@ extern "C" unsigned iq4_standby_power_request_96(unsigned request){
 }
 extern "C" unsigned iq4_standby_power_gate_96(){
     if(!get(&touched))return 1;
-    cancel();put(&halt,1u);
+    cancel(IQ4_STANDBY_STOP_POWER96);put(&halt,1u);
     const unsigned quiet=(__atomic_fetch_or(&dispatch_state,2u,__ATOMIC_ACQ_REL)&5u)==0;
     put(&power_deferred,quiet?0u:1u);return quiet;
 }
-extern "C" void iq4_standby_emergency_96(){cancel();put(&halt,1u);}
+extern "C" void iq4_standby_emergency_96(){cancel(IQ4_STANDBY_STOP_THERMAL96);put(&halt,1u);}
 
 /* Manager-thread retry; keep servicing native events, particularly thermal
  * shutdown, instead of blocking that thread waiting for the CM callback. */

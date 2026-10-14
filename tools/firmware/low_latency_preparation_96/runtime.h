@@ -52,6 +52,15 @@ enum iq4_standby_field96 {
     IQ4_STANDBY_FIELD_DB_DO_CAPTURE96, IQ4_STANDBY_FIELD_REMOTE_CAPTURE96,
     IQ4_STANDBY_FIELD_DB_READY96
 };
+enum iq4_standby_stop96 {
+    IQ4_STANDBY_STOP_NONE96=0, IQ4_STANDBY_STOP_NATIVE_ABORT96,
+    IQ4_STANDBY_STOP_ENVIRONMENT96, IQ4_STANDBY_STOP_RECEIPT96,
+    IQ4_STANDBY_STOP_GENERATION96, IQ4_STANDBY_STOP_PLAN96,
+    IQ4_STANDBY_STOP_PLAN_EXCEPTION96, IQ4_STANDBY_STOP_BODY_EXCEPTION96,
+    IQ4_STANDBY_STOP_NO_SYNC96, IQ4_STANDBY_STOP_BODY_CANCELED96,
+    IQ4_STANDBY_STOP_WAIT_EVENT96, IQ4_STANDBY_STOP_POWER96,
+    IQ4_STANDBY_STOP_THERMAL96
+};
 /* Counts include owned standby transactions only and persist across Off/On.
  * Times describe software request/arm calls and the real flush observer,
  * never sensor readiness or the electrical sync edge. timing_valid bits:
@@ -68,6 +77,10 @@ typedef struct iq4_standby_diagnostics96 {
     uint32_t timing_valid,reserved;
     uint64_t request_count,arm_count,flush_count,raw_queued_count,done_count;
     uint64_t request_ns,arm_ns,flush_ns,request_to_arm_ns,arm_to_flush_ns;
+    /* First automatic stop since the last explicit enable. Kept independently
+     * of the latest admission check so native cleanup cannot erase it.
+     * Detail is a source-specific numeric value, never a pointer. */
+    uint32_t stop_reason,stop_phase,stop_detail,stop_field;
 } iq4_standby_diagnostics96;
 /* One nonblocking attempt. Returns 0 for NULL or busy, leaving output untouched. */
 int iq4_standby_diagnostics_96(iq4_standby_diagnostics96 *out);

@@ -38,7 +38,7 @@ static void reset(){
     blocks.clear();
     mode=halt=dispatch_state=touched=transaction=power_request=power_deferred=signal_deferred=0;
     epoch=1;requested_cm=requested_interface=body_cm=0;
-    diagnostic_lock=0;diagnostic={};
+    stop_record=scope_failure=0;diagnostic_lock=0;diagnostic={};
     diagnostic_dropped=diagnostic_lifecycle_loss=diagnostic_rejection_loss=0;
     diagnostic_timing_generation=diagnostic_rejection_generation=0;
     failed_read=manager_event=0;
@@ -79,6 +79,11 @@ static void accepted_defer(unsigned request,unsigned active_bits=1){
     assert(iq4_standby_power_request_96(request)==request);
     assert(iq4_standby_power_gate_96()==0);
     assert(get(&dispatch_state)==(active_bits|2u)&&get(&power_deferred)==1);
+}
+static void assert_stop(unsigned reason,unsigned detail=0){
+    iq4_standby_diagnostics96 d{};assert(iq4_standby_diagnostics_96(&d)==1);
+    assert(d.version==2&&d.size==sizeof d);
+    assert(d.stop_reason==reason&&d.stop_detail==detail&&!d.stop_phase&&!d.stop_field);
 }
 }
 
@@ -136,6 +141,7 @@ int main(){
     assert(get(&dispatch_state)==1);
     assert(iq4_standby_power_request_96(3)==3&&iq4_standby_power_gate_96()==1);
     assert(get(&dispatch_state)==1&&!get(&power_deferred)&&!get(&halt));
+    assert_stop(IQ4_STANDBY_STOP_NONE96);
     assert(!iq4_standby_manager_wait_96(manager,4321)&&wait_timeout==4321&&!power_calls);
     iq4_standby_signal_ack_96(signal_dto,0,setter_address);assert(ack_calls==1&&last_ack==0);
     finish_callback(original_worker);assert(get(&dispatch_state)==0);
@@ -149,6 +155,7 @@ int main(){
      * events continue to dispatch while cleanup is outstanding. */
     reset();auto active=active_callback();iq4_standby_set_mode_96(1);
     accepted_defer(3);check_ack_order=true;
+    assert_stop(IQ4_STANDBY_STOP_POWER96,3);
     iq4_standby_signal_ack_96(signal_dto,0,setter_address);
     assert(get(&signal_deferred)&&!ack_calls&&!hardware_calls);
     manager_event=0x12345678;
@@ -158,12 +165,14 @@ int main(){
     assert(iq4_standby_power_request_96(2)==3&&get(&power_request)==3);
     assert(iq4_standby_power_request_96(0)==0&&get(&power_request)==3);
     assert(iq4_standby_power_request_96(99)==99&&get(&power_request)==3);
+    assert_stop(IQ4_STANDBY_STOP_POWER96,3);
     finish_callback(active);assert(get(&dispatch_state)==2);
     iq4_standby_cm_event_96((void*)0x20000000,nullptr,0x79cb08); // Closed: no re-entry.
     iq4_standby_cm_event_96(nullptr,nullptr,other_callback);assert(other_calls==1);
     assert(!iq4_standby_manager_wait_96(manager,0));
     assert(power_calls==1&&hardware_calls==1&&last_request==3&&ack_calls==1);
     assert(!get(&power_deferred)&&!get(&signal_deferred));
+    assert_stop(IQ4_STANDBY_STOP_POWER96,3);
     assert(!iq4_standby_manager_wait_96(manager,71)&&wait_timeout==71&&power_calls==1);
 
     /* Failed checked reads cannot acknowledge signal exit or call NULL. Ack
@@ -184,9 +193,15 @@ int main(){
     auto exception_worker=active_callback(&threw);accepted_defer(1);
     const unsigned calls=wait_calls;
     iq4_standby_emergency_96();assert(get(&halt)&&!iq4_standby_mode_96()&&wait_calls==calls&&!power_calls);
+    assert_stop(IQ4_STANDBY_STOP_POWER96,1); // Thermal cleanup cannot replace the first accepted request.
     finish_callback(exception_worker);assert(threw&&get(&dispatch_state)==2);
     assert(!iq4_standby_manager_wait_96(manager,0)&&power_calls==1&&last_request==1);
     iq4_standby_set_mode_96(1);assert(!iq4_standby_mode_96());
+    assert_stop(IQ4_STANDBY_STOP_POWER96,1); // A refused re-enable retains the cause.
+
+    reset();iq4_standby_set_mode_96(1);iq4_standby_emergency_96();
+    assert_stop(IQ4_STANDBY_STOP_THERMAL96);
+    iq4_standby_power_request_96(1);assert_stop(IQ4_STANDBY_STOP_THERMAL96);
 
     /* Interface work that began before enabling is tracked too. A closed
      * gate cannot start a second native resume; retry waits for its release. */
@@ -239,7 +254,7 @@ int main(){
     std::thread poller([&]{
         while(!finish_polling.load()){
             iq4_standby_diagnostics96 d{};assert(iq4_standby_diagnostics_96(&d)==1);
-            assert(d.version==1&&d.size==sizeof d&&d.mode<=1&&d.phase==0);
+            assert(d.version==2&&d.size==sizeof d&&d.mode<=1&&d.phase==0);
             assert(!d.request_count&&!d.arm_count&&!d.flush_count&&!d.raw_queued_count&&!d.done_count);
             ++snapshots;
         }
@@ -252,6 +267,7 @@ int main(){
     finish_polling=true;poller.join();
     iq4_standby_diagnostics96 final_snapshot{};assert(iq4_standby_diagnostics_96(&final_snapshot)==1);
     assert(final_snapshot.halt==1&&final_snapshot.mode==0&&get(&dispatch_state)==2);
+    assert_stop(IQ4_STANDBY_STOP_POWER96,2);
 
     reset();
     puts("standby shutdown CM/interface overlap, startup race, unwind, nonblocking defer, signal ack/read failure, Original and thermal cases pass");

@@ -85,7 +85,7 @@ static void reset(){
     queue_index=snapshot_index=0;mode=halt=dispatch_state=touched=transaction=0;epoch=1;
     requested_cm=requested_interface=requested_db=body_cm=0;requested_epoch=queued_epoch=done_epoch=body_epoch=body_waited=body_canceled=0;
     checked=power_request=power_deferred=signal_deferred=0;
-    diagnostic_lock=0;diagnostic={};diagnostic_clock=0;
+    stop_record=scope_failure=0;diagnostic_lock=0;diagnostic={};diagnostic_clock=0;
     trace_arms=trace_owned_arms=0;
     diagnostic_dropped=diagnostic_lifecycle_loss=diagnostic_rejection_loss=0;
     diagnostic_timing_generation=diagnostic_rejection_generation=0;
@@ -144,8 +144,112 @@ static void ordinary_frame(bool queued=true){
 }
 static iq4_standby_diagnostics96 diagnostics(){
     iq4_standby_diagnostics96 result{};assert(iq4_standby_diagnostics_96(&result)==1);
-    assert(result.version==1&&result.size==sizeof result);
+    assert(result.version==2&&result.size==sizeof result);
     return result;
+}
+static void assert_stop(unsigned reason,unsigned phase,unsigned field=0,unsigned detail=0){
+    const auto d=diagnostics();
+    assert(d.stop_reason==reason&&d.stop_phase==phase&&d.stop_field==field&&d.stop_detail==detail);
+}
+static void last_stop_diagnostics(){
+    const uintptr_t event=0x31005000;
+    reset();enable_and_request();
+    write<unsigned char>(settings+0x670+0xc0,1);
+    queue_replies={{500,event,false}};queue_index=0;
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+    assert(!mode&&transaction==1);
+    assert_stop(IQ4_STANDBY_STOP_ENVIRONMENT96,1,IQ4_STANDBY_FIELD_ES96,IQ4_STANDBY_REJECT_ES96);
+
+    // Native cleanup reports Abort after the actual environment rejection.
+    // Restoring native readiness also overwrites the live admission display;
+    // neither action may replace the cause that made Always On turn off.
+    queue_replies={{500,word(iface+0x790),false}};queue_index=0;
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)word(iface+0x790));
+    write<unsigned char>(settings+0x670+0xc0,0);completed_idle();
+    assert(environment(iface)&&idle(iface));
+    assert(diagnostics().reject_reason==IQ4_STANDBY_REJECT_NONE96);
+    assert_stop(IQ4_STANDBY_STOP_ENVIRONMENT96,1,IQ4_STANDBY_FIELD_ES96,IQ4_STANDBY_REJECT_ES96);
+    iq4_standby_set_mode_96(0);iq4_standby_set_mode_96(2);iq4_standby_set_mode_96(1);
+    assert(!mode&&transaction==1); // A pending native owner refuses re-enable.
+    assert_stop(IQ4_STANDBY_STOP_ENVIRONMENT96,1,IQ4_STANDBY_FIELD_ES96,IQ4_STANDBY_REJECT_ES96);
+
+    // The canceled generation and missing RAW receipt are secondary failures.
+    iq4_standby_capture_plan_96((void*)cm);assert(transaction==3&&plan_calls==1);
+    done_event();queue_replies={{1,0,false},{500,event,false}};queue_index=0;
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+    assert(!transaction&&!mode);
+    assert_stop(IQ4_STANDBY_STOP_ENVIRONMENT96,1,IQ4_STANDBY_FIELD_ES96,IQ4_STANDBY_REJECT_ES96);
+    iq4_standby_set_mode_96(1);assert(mode==1);assert_stop(IQ4_STANDBY_STOP_NONE96,0);
+
+    // A native abort with no earlier failure is itself a useful first cause.
+    reset();enable_and_request();queue_replies={{500,word(iface+0x790),false}};queue_index=0;
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)word(iface+0x790));
+    assert_stop(IQ4_STANDBY_STOP_NATIVE_ABORT96,1);
+    assert(iq4_standby_power_request_96(3)==3);
+    assert_stop(IQ4_STANDBY_STOP_NATIVE_ABORT96,1);
+
+    // A lost admission record must never turn a stale success into the
+    // retained stop detail after the UI reader releases the diagnostic lock.
+    reset();enable_and_request();assert(environment(iface));
+    put(&diagnostic_lock,1u);write<unsigned char>(settings+0x670+0xc0,1);
+    assert(!environment(iface));put(&diagnostic_lock,0u);cancel_environment();
+    assert_stop(IQ4_STANDBY_STOP_ENVIRONMENT96,1,0,IQ4_STANDBY_REJECT_INVALID96);
+
+    // Report actual rejected plan words/flags, not a generic unexplained
+    // idle state after the native abort and Done sequence has completed.
+    struct PlanFailure {size_t offset;uint32_t value;unsigned field;bool byte_value;};
+    const PlanFailure failures[]={
+        {0x2718,6,2,false},{0x271c,8,3,false},{0x2720,9,4,false},{0x2724,3,5,false},
+        {0x26aa,1,6,true},{0x26fc,4,7,false},{0x2708,1,8,true},
+        {0x270b,1,9,true},{0x270c,0,10,true}
+    };
+    for(const auto &failure:failures){
+        reset();enable_and_request();
+        if(failure.byte_value)write<unsigned char>(cm+failure.offset,failure.value);
+        else write<uint32_t>(cm+failure.offset,failure.value);
+        iq4_standby_capture_plan_96((void*)cm);
+        assert(!mode&&transaction==3&&plan_calls==1&&!body_calls&&!arm_calls&&boolean(cm+0xb48)==1);
+        assert_stop(IQ4_STANDBY_STOP_PLAN96,2,failure.field,failure.value);
+        queue_replies={{500,word(iface+0x790),false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)word(iface+0x790));
+        assert_stop(IQ4_STANDBY_STOP_PLAN96,2,failure.field,failure.value);
+    }
+    reset();enable_and_request();write<uint32_t>(settings+0xf08,3);
+    iq4_standby_capture_plan_96((void*)cm);
+    assert_stop(IQ4_STANDBY_STOP_PLAN96,2,11,0);
+
+    // Native pause/abort/LV state can cancel before any wait or arm. Preserve
+    // the exact DTO that first rejected continuation through body cleanup.
+    for(unsigned n=0;n<3;++n){
+        reset();enable_and_request();run_capture=true;
+        const uintptr_t offsets[]={0xb48,0x560,0x488};
+        write<unsigned char>(cm+offsets[n]+0xc0,1);
+        iq4_standby_capture_plan_96((void*)cm);
+        assert(!mode&&body_canceled&&!snapshot_index&&!arm_calls&&transaction==3);
+        assert_stop(IQ4_STANDBY_STOP_BODY_CANCELED96,2,52+n,1);
+    }
+    reset();enable_and_request();run_capture=true;write<uintptr_t>(cm+0x560,0);
+    iq4_standby_capture_plan_96((void*)cm);
+    assert_stop(IQ4_STANDBY_STOP_BODY_CANCELED96,2,53,~0u);
+
+    // An unmatched observer delegates to the unmodified native timeout.
+    // The eventual no-sync stop must retain why the extended wait was skipped.
+    for(unsigned n=0;n<3;++n){
+        reset();enable_and_request();run_capture=true;
+        if(n==0)write<uintptr_t>(virtual_observer,0);
+        if(n==1)write<uintptr_t>(virtual_observer+0x30,cm+8);
+        if(n==2)write<uintptr_t>(virtual_observer+8,cm+0x12c8);
+        snapshot_replies={{0,0,false}};
+        iq4_standby_capture_plan_96((void*)cm);
+        assert(!mode&&snapshot_index==1&&!arm_calls&&!body_canceled&&transaction==3);
+        assert_stop(IQ4_STANDBY_STOP_NO_SYNC96,2,45+n,0);
+        completed_idle();done_event();
+        queue_replies={{1,0,false},{500,event,false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+        assert_stop(IQ4_STANDBY_STOP_NO_SYNC96,2,45+n,0);
+        iq4_standby_set_mode_96(1);assert(mode==1&&!scope_failure);
+        assert_stop(IQ4_STANDBY_STOP_NONE96,0);
+    }
 }
 static void rejection_diagnostics(){
     struct Rejection {unsigned reason,field;};
@@ -442,7 +546,7 @@ static void ready_rejection_recovery(){
     }
 }
 int main(){
-    assert(iq4_standby_diagnostics_96(nullptr)==0);rejection_diagnostics();cold_capture_settings();ordinary_sensor_modes();ready_rejection_recovery();
+    assert(iq4_standby_diagnostics_96(nullptr)==0);rejection_diagnostics();cold_capture_settings();ordinary_sensor_modes();ready_rejection_recovery();last_stop_diagnostics();
     reset();good_pins=false;iq4_standby_set_mode_96(1);assert(mode==0);
     queue_replies={{700,0x12345678,false}};assert(iq4_standby_interface_wait_96((void*)iface,700)==(void*)0x12345678);
     reset();iq4_standby_set_mode_96(2);assert(mode==0);iq4_standby_set_mode_96(1);unsigned generation=epoch;
@@ -494,6 +598,7 @@ int main(){
         assert(arm_calls==at);
         assert(trace_arms==at&&trace_owned_arms==at);
         d=diagnostics();assert(d.request_count==1&&d.arm_count==at&&!d.flush_count&&!d.raw_queued_count&&!d.done_count);
+        assert_stop(IQ4_STANDBY_STOP_BODY_CANCELED96,2,51,0);
     }
     reset();enable_and_request();run_capture=true;
     /* Switch Original just after native arm; an already queued physical

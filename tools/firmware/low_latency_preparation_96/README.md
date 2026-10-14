@@ -122,3 +122,29 @@ For the 7.0.34 cold-start test, record the exact installed version/package hash 
 5. Select Original and check normal manual operation. Shut down normally, restart and confirm the Original default. Do not mix Capture One/IQP remote capture into this mechanical-sync test.
 
 No camera was connected or operated for this revision. This version does not implement continuously updating LV with full-RAW external capture, and does not guarantee uninterrupted all-day readiness. Storage failures, thermal/battery behavior and wider mode combinations remain separate device tests. Follow the repository's existing installation/backup limits; normal-menu rollback while the application runs is not proof of recovery when it cannot start. See the [7.0.34 handoff](../../../docs/RELEASE_7.0.34.md).
+
+## 7.1.2: retained stop diagnostics
+
+This revision adds observation only. The 7.1.1 user reports a working first trigger followed by automatic Original, including when no photograph is taken. Sustained standby remains broken. Do not interpret a preserved `NONE` admission value as proof that the capture plan was admitted: normal cleanup overwrites that live field.
+
+`Last Stop` is the first automatic cancellation since an accepted explicit enable. It uses one atomic compare/exchange, without waiting for a UI lock, and persists through later abort/Done/idle cleanup. `Stop Detail` is `phase / field / value`. The two UI rows are bilingual. Missing admission observation reports Invalid/None rather than retaining a stale success. There are no additional native setters, changed deadlines or relaxed guards.
+
+The field namespace depends on the stop reason:
+
+| Reason or field | Meaning |
+| --- | --- |
+| Environment Changed | Field is `iq4_standby_field96`; value is `iq4_standby_reject96`. |
+| Missing Capture Receipt | Field 0; value bit 1 = missing RAW, bit 2 = missing Done. |
+| Capture Plan Rejected, field 1 | CM object type could not be verified; value 0. |
+| Plan fields 2–5 | First differing word of native plan `[1,9,0,0]`; value is the actual word. Field 2/value UINT32_MAX also denotes unreadable plan. |
+| Plan fields 6–10 | Captured manual flag `26aa`, black class `26fc`, special first flag `2708`, flag `270b`, external flag `270c`, respectively. |
+| Plan field 11 | Ordinary settings validation failed; value 0, not the specific settings value. |
+| Fields 21–31 | Same plan checks repeated at owned stage-1 body entry, encoded as 20 + plan field. |
+| Wait fields 41–47 | External flag, owner scope, abort pointer, properties pointer, observer type, receiver, source, respectively. Value 0 = virtual-ready wait; 1 = flush wait. |
+| Field 51 | Owned generation no longer live. |
+| Fields 52–54 | Native CM Abort, Pause or LV DTO respectively; value is Boolean readout, UINT32_MAX means unreadable/type mismatch. |
+| Power Shutdown | Value 1–3 is original accepted request when observed at its entry; 0 means later gate. |
+
+A body/wait scope hint can accompany a later native-abort/no-sync/body-canceled stop. It records a prior guard mismatch, not proof that the mismatch caused a subsequent abort. Native trace counts remain application-lifetime totals and can include unrelated captures. `phase` is a sampled software phase, not sensor hardware state. Concurrent stop producers preserve the first recorded cause, not a guarantee of electrical ordering.
+
+Original plan→body→wait instructions were executed with explicit hardware/OS stubs; both VirtualReady branches produce the expected ABI. See [audit](../../../analysis/firmware/low_latency_preparation_96/CAPTURE_WAIT_CHAIN_712.md). No device tests or firmware deployment are performed by that script.

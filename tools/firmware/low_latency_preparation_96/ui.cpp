@@ -17,7 +17,7 @@ extern "C" void iq4_standby_camera_append_96(void*,void*);
 
 namespace {
 static void *parent_bound,*mode_menu,*mode_items[2];
-static void *diagnostic_menu,*diagnostic_items[12];
+static void *diagnostic_menu,*diagnostic_items[14];
 static uintptr_t diagnostic_table[24],diagnostic_item_table[22];
 static uintptr_t queue,manager,menu_table[24],item_table[22];
 static unsigned building,held;
@@ -114,21 +114,34 @@ static uint32_t activate(void *p) {
     return iq4_standby_mode_96()==wanted?1:0;
 }
 static unsigned diagnostic_index(void *p) {
-    for(unsigned i=0;i<12;++i)if(p&&p==diagnostic_items[i])return i;
-    return 12;
+    for(unsigned i=0;i<14;++i)if(p&&p==diagnostic_items[i])return i;
+    return 14;
 }
 static char *diagnostic_name(void*,char *b,int32_t n) {return copy(b,n,"Sync Diagnostics");}
 static char *empty_value(void*,char *b,int32_t n) {return copy(b,n,"");}
 static char *diagnostic_item_name(void *p,char *b,int32_t n) {
     static const char *const names[]={"Capture Phase","Admission","Request / Arm",
         "Request to Arm","Arm to Sync","RAW / Done","Sensor Sync Start",
-        "Sensor Sync End","Connector Sync","Flush Events","Native Arm Call","Observation Losses"};
-    const unsigned i=diagnostic_index(p);return copy(b,n,i<12?names[i]:"");
+        "Sensor Sync End","Connector Sync","Flush Events","Native Arm Call","Observation Losses",
+        "Last Stop","Stop Detail"};
+    const unsigned i=diagnostic_index(p);return copy(b,n,i<14?names[i]:"");
 }
 static char *diagnostic_item_value(void *p,char *b,int32_t n) {
     const unsigned i=diagnostic_index(p);char value[64];
     iq4_standby_diagnostics96 d{};
-    if(i>=12||!iq4_standby_diagnostics_96(&d))return copy(b,n,"Unavailable");
+    if(i>=14||!iq4_standby_diagnostics_96(&d))return copy(b,n,"Unavailable");
+    if(i==12) {
+        static const char *const reasons[]={"No Stop Recorded","Native Abort","Environment Changed",
+            "Missing Capture Receipt","Request Canceled","Capture Plan Rejected","Capture Plan Exception",
+            "Capture Body Exception","Sync Wait Not Matched","Capture Body Canceled",
+            "Unexpected Wait Event","Power Shutdown","Thermal Shutdown"};
+        return copy(b,n,d.stop_reason<sizeof reasons/sizeof *reasons?reasons[d.stop_reason]:"Unavailable");
+    }
+    if(i==13) {
+        if(!d.stop_reason)return copy(b,n,"Not Measured");
+        snprintf(value,sizeof value,"%u / %u / %u",d.stop_phase,d.stop_field,d.stop_detail);
+        return copy(b,n,value);
+    }
     if(i==0) {
         static const char *const stages[]={"Idle","Request Sent","Native Capture","Finishing","Request Declined"};
         return copy(b,n,d.halt?"Stopping":d.phase<5?stages[d.phase]:"Unavailable");
@@ -173,7 +186,7 @@ static char *diagnostic_item_value(void *p,char *b,int32_t n) {
     }
     return copy(b,n,value);
 }
-static uint32_t diagnostic_enabled(void *p) {return !held&&diagnostic_index(p)<12&&on_ui();}
+static uint32_t diagnostic_enabled(void *p) {return !held&&diagnostic_index(p)<14&&on_ui();}
 static uint32_t diagnostic_activate(void*) {return 0;}
 static bool construct(void **out,size_t bytes,uintptr_t ctor,uintptr_t *table) {
     if(!iq4_f4_menu_new_03(bytes,out)||!*out||!iq4_f4_menu_ctor_03(ctor,*out))return false;
@@ -203,7 +216,7 @@ static void add(void *parent,void *original) {
     diagnostic_item_table[14]=(uintptr_t)diagnostic_enabled;
     if(!construct(&diagnostic_menu,0x118,0x4e5744,diagnostic_table))goto fail;
     iq4_l10n_title_bind_70(diagnostic_menu,IQ4_L10N_STANDBY_TRACE99);
-    for(unsigned i=0;i<12;++i)if(!construct(diagnostic_items+i,0x38,0x4e9d30,diagnostic_item_table)||
+    for(unsigned i=0;i<14;++i)if(!construct(diagnostic_items+i,0x38,0x4e9d30,diagnostic_item_table)||
         !iq4_f4_menu_append_03(diagnostic_menu,diagnostic_items[i]))goto fail;
     if(!iq4_f4_menu_append_03(mode_menu,diagnostic_menu))goto fail;
     if(!iq4_f4_menu_append_03(parent,mode_menu)||present(parent,mode_menu)!=1)goto fail;

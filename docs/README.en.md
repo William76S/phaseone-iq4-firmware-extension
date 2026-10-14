@@ -2,9 +2,9 @@
 
 Source-built extensions add external mechanical shutter standby, manual white balance, composition masks, JPEG card storage, native Dual EXP adjustment, two-shot overlay/compositing and internal H.264/MP4 recording. This repository does not contain the proprietary camera source. Extensions link into the exact User binary from XFSystem 8.02.0 / P1Linux 6.03.21; the package replaces User only.
 
-**Current diagnostic build: 7.1.2 · 2026-10-14**, P1Linux/IQ 7.01.2 / System 9.01.2. After7.1.1 delivery the user reports that a first single trigger works, but Always On later switches itself off, even without taking a photograph. This build retains the first automatic stop reason and exact failed-check detail instead of losing them during idle cleanup. **Sustained standby remains unresolved and unaccepted.** RAW, Black Ref, admission and power protections are unchanged. Standby requires LV off. [Diagnostic procedure](RELEASE_7.1.2.md).
+**Current test build: 7.1.3 · 2026-10-14**, P1Linux/IQ 7.01.3 / System 9.01.3. Fixes an Always On admission defect identified by the 7.1.2 device report: `Capture Plan Rejected`, `2/2/6`. A second native ordinary-photo plan had been excluded. Both exact class/plan/stage combinations now enter the owned external wait; native RAW, Black Ref and RAW+Done receipt requirements are preserved. **Cold first-shot and sustained standby on 7.1.3 still require device validation.** Standby requires LV off. [Test procedure](RELEASE_7.1.3.md).
 
-[Release](RELEASE_7.1.2.md) · [Installation and recovery](../deploy/iq4_7.1.2/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Manual WB guide](features/manual-white-balance.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
+[Release](RELEASE_7.1.3.md) · [Installation and recovery](../deploy/iq4_7.1.3/README.md) · [Build](../BUILD.md) · [Contributor entry](AGENT_START_HERE.md) · [Manual WB guide](features/manual-white-balance.md) · [JPEG guide](features/jpeg-8k.md) · [Timing guide](JPEG_8K_TIMING.md) · [Known limits](KNOWN_ISSUES.md)
 
 ## Features
 

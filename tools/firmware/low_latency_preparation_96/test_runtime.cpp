@@ -16,8 +16,8 @@ static std::vector<Response> queue_replies,snapshot_replies;
 static size_t queue_index,snapshot_index;
 static uintptr_t iface,cm,settings,production,lv,db,manager,tool,sequence,dual,flush_observer,virtual_observer;
 static uintptr_t current_thread;
-static unsigned camera_type,remote_starts,plan_calls,body_calls,body_result,arm_calls,bool_writes,resume_calls;
-static bool good_pins,run_capture,queue_photo,throw_plan,off_after_arm;
+static unsigned camera_type,remote_starts,plan_calls,body_calls,body_result,arm_calls,bool_writes,resume_calls,last_body_stage;
+static bool good_pins,run_capture,queue_photo,throw_plan,throw_body,off_after_arm;
 static bool periodic_queue;
 static unsigned queue_clock,producer_next,producer_events;
 static uint64_t diagnostic_clock;
@@ -61,14 +61,15 @@ extern "C" uintptr_t standby96_host_call(uintptr_t f,uintptr_t a,uintptr_t b,uin
     case 0x79c3c8:
         assert(a==cm);++plan_calls;if(throw_plan)throw std::runtime_error("native plan");
         if(run_capture){
-            const unsigned result=iq4_standby_capture_body_96((void*)cm,1);assert(result==body_result);
+            const unsigned result=iq4_standby_capture_body_96((void*)cm,number(cm+0x2718));assert(result==body_result);
             if(queue_photo)iq4_standby_raw_queued_96(cm,42);
         }
         return 0;
     case 0x799b78:
-        assert(a==cm);++body_calls;
+        assert(a==cm);++body_calls;last_body_stage=(unsigned)b;
+        if(throw_body)throw std::runtime_error("native body");
         if(run_capture){
-            assert(b==1);
+            assert(b==1||b==6);
             void *ready=iq4_standby_snapshot_wait_96((void*)cm,0,(void*)virtual_observer,(void*)(cm+0xb48),1,(void*)(cm+0x2278),0);
             if(ready){
                 assert(ready==(void*)virtual_observer);
@@ -89,8 +90,8 @@ static void reset(){
     trace_arms=trace_owned_arms=0;
     diagnostic_dropped=diagnostic_lifecycle_loss=diagnostic_rejection_loss=0;
     diagnostic_timing_generation=diagnostic_rejection_generation=0;
-    camera_type=3;remote_starts=plan_calls=body_calls=body_result=arm_calls=bool_writes=resume_calls=0;
-    good_pins=true;run_capture=queue_photo=throw_plan=off_after_arm=false;
+    camera_type=3;remote_starts=plan_calls=body_calls=body_result=arm_calls=bool_writes=resume_calls=last_body_stage=0;
+    good_pins=true;run_capture=queue_photo=throw_plan=throw_body=off_after_arm=false;
     periodic_queue=false;queue_clock=producer_events=0;producer_next=100;
     iface=make(0x900);cm=make(0x8200);settings=make(0x3900);production=make(0x1600);
     current_thread=cm;
@@ -200,7 +201,7 @@ static void last_stop_diagnostics(){
     struct PlanFailure {size_t offset;uint32_t value;unsigned field;bool byte_value;};
     const PlanFailure failures[]={
         {0x2718,6,2,false},{0x271c,8,3,false},{0x2720,9,4,false},{0x2724,3,5,false},
-        {0x26aa,1,6,true},{0x26fc,4,7,false},{0x2708,1,8,true},
+        {0x26aa,1,6,true},{0x26fc,6,7,false},{0x2708,1,8,true},
         {0x270b,1,9,true},{0x270c,0,10,true}
     };
     for(const auto &failure:failures){
@@ -424,6 +425,124 @@ static void ordinary_sensor_modes(){
     assert(!transaction&&!remote_starts&&!bool_writes&&!ordinary_plan(cm));
 }
 
+static void stage_six_plan(){
+    write<uint32_t>(cm+0x26fc,4);write<uint32_t>(cm+0x2718,6);
+}
+static void ordinary_stage_six(){
+    const uintptr_t event=0x31006000;
+    // The native class-4 plan is a photo plan, with stage 6 as its outer
+    // stage. Dispatch that actual word rather than silently testing stage 1.
+    reset();stage_six_plan();enable_and_request();
+    for(unsigned frame=1;frame<=2;++frame){
+        run_capture=true;queue_photo=true;body_result=frame==1?1:0;
+        snapshot_index=0;snapshot_replies={{100,virtual_observer,false}};
+        for(unsigned n=0;n<650;++n)snapshot_replies.push_back({100,0,false});
+        snapshot_replies.push_back({100,flush_observer,false});
+        iq4_standby_capture_plan_96((void*)cm);
+        assert(last_body_stage==6&&snapshot_index==652&&mode==1&&transaction==3);
+        assert(arm_calls==frame&&body_waited&&!body_canceled&&queued_epoch==requested_epoch);
+        auto d=diagnostics();assert(d.raw_queued_count==frame&&d.flush_count==frame&&d.done_count==frame-1);
+        assert_stop(IQ4_STANDBY_STOP_NONE96,0);
+        // The native Black Ref return and unrelated stages retain their
+        // result, without adding an owned arm, flush, or photo receipt.
+        run_capture=false;
+        for(unsigned stage:{3u,5u,8u,9u}){
+            assert(iq4_standby_capture_body_96((void*)cm,stage)==body_result);
+            assert(last_body_stage==stage&&!body_cm&&mode==1);
+        }
+        assert(arm_calls==frame&&diagnostics().raw_queued_count==frame);
+        completed_idle();done_event();assert(done_epoch==requested_epoch);
+        queue_replies={{1,0,false},{500,event,false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+        assert(mode==1&&transaction==1&&remote_starts==frame+1);
+        d=diagnostics();assert(d.request_count==frame+1&&d.arm_count==frame&&d.raw_queued_count==frame&&d.done_count==frame);
+        assert(!queued_epoch&&!done_epoch); // A new request cannot reuse old receipts.
+        write<unsigned char>(iface+0x390,1);write<unsigned char>(cm+0x7e8+0xc0,0);
+        write<unsigned char>(lv+0xe0+0xc0,0);write<unsigned char>(cm+0xa70+0xc0,0);
+    }
+
+    // Sync/flush alone never invents a RAW enqueue. A false Done payload or
+    // an unrelated observer likewise cannot authorize the next request.
+    for(unsigned missing=0;missing<3;++missing){
+        reset();stage_six_plan();enable_and_request();run_capture=true;queue_photo=missing!=0;
+        snapshot_replies={{100,virtual_observer,false},{100,flush_observer,false}};
+        iq4_standby_capture_plan_96((void*)cm);
+        assert(mode==1&&body_waited&&transaction==3&&last_body_stage==6);
+        assert(diagnostics().raw_queued_count==(missing!=0?1u:0u));
+        assert((queued_epoch!=0)==(missing!=0));completed_idle();
+        if(missing==0)done_event();
+        else {
+            if(missing==1)write<unsigned char>(cm+0xa70+0xc0,0);
+            const uintptr_t observed=missing==1?word(iface+0x728):event;
+            queue_replies={{1,observed,false}};queue_index=0;
+            assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)observed);
+            assert(!done_epoch&&!diagnostics().done_count&&remote_starts==1);
+        }
+        queue_replies={{1,0,false},{500,event,false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+        assert(!mode&&!transaction&&remote_starts==1);
+        assert_stop(IQ4_STANDBY_STOP_RECEIPT96,3,0,missing==0?1:2);
+    }
+
+    // Accept a complete class/plan pair only. Class 5's black-only plan,
+    // malformed tails and every special plan flag remain native-only.
+    for(unsigned fault=0;fault<12;++fault){
+        reset();stage_six_plan();enable_and_request();unsigned field=2,detail=1;
+        switch(fault){
+        case 0:write<uint32_t>(cm+0x2718,1);break;
+        case 1:write<uint32_t>(cm+0x26fc,0);detail=6;break;
+        case 2:write<uint32_t>(cm+0x26fc,5);write<uint32_t>(cm+0x2718,8);
+               write<uint32_t>(cm+0x271c,3);write<uint32_t>(cm+0x2720,9);detail=8;break;
+        case 3:write<uint32_t>(cm+0x271c,8);field=3;detail=8;break;
+        case 4:write<uint32_t>(cm+0x2720,9);field=4;detail=9;break;
+        case 5:write<uint32_t>(cm+0x2724,1);field=5;break;
+        case 6:write<unsigned char>(cm+0x26aa,1);field=6;break;
+        case 7:write<unsigned char>(cm+0x2708,1);field=8;break;
+        case 8:write<unsigned char>(cm+0x270b,1);field=9;break;
+        case 9:write<unsigned char>(cm+0x270c,0);field=10;detail=0;break;
+        case 10:write<uint32_t>(settings+0xf08,3);field=11;detail=0;break;
+        case 11:write<unsigned char>(production+0xe0+0xc0,1);field=11;detail=0;break;
+        }
+        iq4_standby_capture_plan_96((void*)cm);
+        assert(!mode&&transaction==3&&plan_calls==1&&!body_calls&&!arm_calls&&boolean(cm+0xb48)==1);
+        assert_stop(IQ4_STANDBY_STOP_PLAN96,2,field,detail);
+    }
+
+    // A correctly shaped plan does not grant ownership to the wrong outer
+    // stage or CM. Their original wait still receives its zero timeout.
+    for(unsigned mismatch=0;mismatch<3;++mismatch){
+        reset();if(mismatch!=1)stage_six_plan();enable_and_request();transaction=2;
+        const unsigned stage=mismatch==0?1:6;
+        if(mismatch==2)requested_cm=cm+8;
+        run_capture=true;snapshot_replies={{0,0,false}};
+        assert(iq4_standby_capture_body_96((void*)cm,stage)==0);
+        assert(snapshot_index==1&&last_body_stage==stage&&!body_cm&&!body_waited&&!arm_calls&&mode==1);
+        assert(!diagnostics().raw_queued_count&&!diagnostics().flush_count);
+        if(mismatch<2)assert((uint32_t)scope_failure==32&&(uint32_t)(scope_failure>>32)==stage);
+        else assert(!scope_failure);
+        assert_stop(IQ4_STANDBY_STOP_NONE96,0);
+    }
+
+    // Cancellation is still finite before/after the stage-6 arm, and native
+    // exceptions unwind ownership without being mistaken for successful RAW.
+    for(unsigned at=0;at<2;++at){
+        reset();stage_six_plan();enable_and_request();run_capture=true;
+        snapshot_replies=at==0?std::vector<Response>{{100,0,true}}:
+            std::vector<Response>{{100,virtual_observer,false},{100,0,true}};
+        iq4_standby_capture_plan_96((void*)cm);
+        assert(last_body_stage==6&&!mode&&transaction==3&&body_canceled&&!body_cm&&arm_calls==at);
+        assert(!queued_epoch&&!diagnostics().raw_queued_count);
+        assert_stop(IQ4_STANDBY_STOP_BODY_CANCELED96,2,51,0);
+    }
+    for(unsigned body_exception=0;body_exception<2;++body_exception){
+        reset();stage_six_plan();enable_and_request();run_capture=true;
+        throw_body=body_exception;throw_plan=!body_exception;bool threw=false;
+        try{iq4_standby_capture_plan_96((void*)cm);}catch(const std::runtime_error&){threw=true;}
+        assert(threw&&!mode&&transaction==3&&!body_cm&&!arm_calls&&!queued_epoch);
+        assert_stop(body_exception?IQ4_STANDBY_STOP_BODY_EXCEPTION96:IQ4_STANDBY_STOP_PLAN_EXCEPTION96,2);
+    }
+}
+
 static void ready_rejection_recovery(){
     const uintptr_t event=0x31001000;
     // Cold manager readiness is stronger than CM readiness alone. No remote
@@ -546,7 +665,7 @@ static void ready_rejection_recovery(){
     }
 }
 int main(){
-    assert(iq4_standby_diagnostics_96(nullptr)==0);rejection_diagnostics();cold_capture_settings();ordinary_sensor_modes();ready_rejection_recovery();last_stop_diagnostics();
+    assert(iq4_standby_diagnostics_96(nullptr)==0);rejection_diagnostics();cold_capture_settings();ordinary_sensor_modes();ordinary_stage_six();ready_rejection_recovery();last_stop_diagnostics();
     reset();good_pins=false;iq4_standby_set_mode_96(1);assert(mode==0);
     queue_replies={{700,0x12345678,false}};assert(iq4_standby_interface_wait_96((void*)iface,700)==(void*)0x12345678);
     reset();iq4_standby_set_mode_96(2);assert(mode==0);iq4_standby_set_mode_96(1);unsigned generation=epoch;

@@ -225,19 +225,24 @@ static bool idle(uintptr_t i){
     if(accepted)reject(IQ4_STANDBY_REJECT_NONE96,IQ4_STANDBY_FIELD_NONE96);
     return accepted;
 }
-static bool ordinary_plan(uintptr_t cm,unsigned *field=nullptr,unsigned *detail=nullptr){
+static bool ordinary_plan(uintptr_t cm,unsigned *field=nullptr,unsigned *detail=nullptr,unsigned *outer_stage=nullptr){
     const auto failed=[&](unsigned f,unsigned value){
         if(field)*field=f;if(detail)*detail=value;return false;
     };
     if(!object(cm,0xd73008))return failed(1,0);
-    uint32_t plan[4];const uint32_t wanted[4]={1,9,0,0};
+    // Native BlackControl 4 selects ordinary stage 6, not a black-only
+    // transaction. Pair the complete plan with its captured class; class 5
+    // ([8,3,9,0]) and production/calibration plans remain native-only.
+    const unsigned black_class=number(cm+0x26fc);
+    uint32_t plan[4];const uint32_t wanted[4]={black_class==4?6u:1u,9,0,0};
     if(!read(cm+0x2718,plan,sizeof plan))return failed(2,~0u);
     for(unsigned n=0;n<4;++n)if(plan[n]!=wanted[n])return failed(2+n,plan[n]);
-    const unsigned values[]={byte(cm+0x26aa),number(cm+0x26fc),byte(cm+0x2708),
+    const unsigned values[]={byte(cm+0x26aa),black_class,byte(cm+0x2708),
         byte(cm+0x270b),byte(cm+0x270c)};
-    const bool accepted[]={values[0]==0,values[1]<=3,values[2]==0,values[3]==0,values[4]==1};
+    const bool accepted[]={values[0]==0,values[1]<=4,values[2]==0,values[3]==0,values[4]==1};
     for(unsigned n=0;n<5;++n)if(!accepted[n])return failed(6+n,values[n]);
     if(!ordinary_config(word(cm+0x80f0),word(cm+0x80f8)))return failed(11,0);
+    if(outer_stage)*outer_stage=wanted[0];
     return true;
 }
 static bool scoped(uintptr_t thread){return thread&&get(&body_cm)==thread;}
@@ -409,11 +414,15 @@ extern "C" void iq4_standby_capture_plan_96(void *owner){
 
 extern "C" unsigned iq4_standby_capture_body_96(void *owner,unsigned stage){
     const uintptr_t cm=(uintptr_t)owner;
-    if(get(&transaction)!=2||get(&requested_cm)!=cm||stage!=1)
+    if(get(&transaction)!=2||get(&requested_cm)!=cm||(stage!=1&&stage!=6))
         return (unsigned)call(0x799b78,cm,stage);
-    unsigned field=0,detail=0;
-    if(!ordinary_plan(cm,&field,&detail)){
+    unsigned field=0,detail=0,outer_stage=0;
+    if(!ordinary_plan(cm,&field,&detail,&outer_stage)){
         note_scope_failure(20+field,detail);
+        return (unsigned)call(0x799b78,cm,stage);
+    }
+    if(stage!=outer_stage){
+        note_scope_failure(32,stage);
         return (unsigned)call(0x799b78,cm,stage);
     }
     body_epoch=get(&requested_epoch);body_waited=0;body_canceled=0;put(&body_cm,cm);

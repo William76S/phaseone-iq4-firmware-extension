@@ -70,7 +70,7 @@ CM+0x8112 is a native LV resume-history flag, not a running-state gate. The curr
 
 ## Deliberate limits
 
-The admitted subset requires captured black class `0..3`, not every ordinary-photo configuration. Native class 4 has a different stage plan; explicit Black Ref/calibration, first/calibration frames, unknown classes and special shutter paths are excluded. The module never changes the user's Black Ref configuration to make admission succeed. Native Black Ref appended to an admitted ordinary capture remains intact.
+The admitted subset pairs captured black classes `0..3` with plan `[1,9,0,0]` and outer stage `1`, or class `4` with plan `[6,9,0,0]` and outer stage `6`. The latter is another ordinary photograph path, added in 7.1.3 after a device diagnostic identified its rejection. Class `5`, explicit Black Ref/calibration, first/calibration frames, unknown classes, inconsistent pairs and special shutter paths are excluded. The module never changes the user's Black Ref configuration to make admission succeed. Native Black Ref appended to an admitted ordinary capture remains intact.
 
 The interface idle interval and native preparation create a re-arm interval between photographs. This is not a guarantee that a shutter edge at any point during readout or re-arm can be accepted. A continuously armed valid wait, electrical sync timing, first-shot behavior and repeated-shot timing still require measurement on the exact built firmware. This implementation does not claim a hardware latency figure.
 
@@ -136,10 +136,11 @@ The field namespace depends on the stop reason:
 | Environment Changed | Field is `iq4_standby_field96`; value is `iq4_standby_reject96`. |
 | Missing Capture Receipt | Field 0; value bit 1 = missing RAW, bit 2 = missing Done. |
 | Capture Plan Rejected, field 1 | CM object type could not be verified; value 0. |
-| Plan fields 2–5 | First differing word of native plan `[1,9,0,0]`; value is the actual word. Field 2/value UINT32_MAX also denotes unreadable plan. |
+| Plan fields 2–5 | First differing word of the native plan paired with captured black class (`[1,9,0,0]` or, from 7.1.3, `[6,9,0,0]`); value is the actual word. Field 2/value UINT32_MAX also denotes unreadable plan. |
 | Plan fields 6–10 | Captured manual flag `26aa`, black class `26fc`, special first flag `2708`, flag `270b`, external flag `270c`, respectively. |
 | Plan field 11 | Ordinary settings validation failed; value 0, not the specific settings value. |
 | Fields 21–31 | Same plan checks repeated at owned stage-1 body entry, encoded as 20 + plan field. |
+| Field 32 (from 7.1.3) | Body stage does not match the accepted plan; value is the actual outer stage. Delegates without extending the wait. |
 | Wait fields 41–47 | External flag, owner scope, abort pointer, properties pointer, observer type, receiver, source, respectively. Value 0 = virtual-ready wait; 1 = flush wait. |
 | Field 51 | Owned generation no longer live. |
 | Fields 52–54 | Native CM Abort, Pause or LV DTO respectively; value is Boolean readout, UINT32_MAX means unreadable/type mismatch. |
@@ -148,3 +149,11 @@ The field namespace depends on the stop reason:
 A body/wait scope hint can accompany a later native-abort/no-sync/body-canceled stop. It records a prior guard mismatch, not proof that the mismatch caused a subsequent abort. Native trace counts remain application-lifetime totals and can include unrelated captures. `phase` is a sampled software phase, not sensor hardware state. Concurrent stop producers preserve the first recorded cause, not a guarantee of electrical ordering.
 
 Original plan→body→wait instructions were executed with explicit hardware/OS stubs; both VirtualReady branches produce the expected ABI. See [audit](../../../analysis/firmware/low_latency_preparation_96/CAPTURE_WAIT_CHAIN_712.md). No device tests or firmware deployment are performed by that script.
+
+## 7.1.3: ordinary stage 6 compatibility
+
+Device 7.1.2 reported `Capture Plan Rejected`, `2 / 2 / 6`: the first plan word was 6, but our guard demanded 1. The native class-4 path is a normal photograph with an external sync wait and normal RAW publication. This was an extension admission defect, not evidence of a forced sleep command.
+
+The exact class/plan/outer-stage pairs above now enter the same owned wait. Native stage 6 is passed through unchanged; no Black Ref setting, register programming, pixel processing or receipt requirement is rewritten. A request still needs matching RAW queue success and Done before re-arm. Standby does not automatically recover from a genuine abort, missing RAW, power shutdown or thermal failure.
+
+The new regressions exercise the real extension logic with host-owned native-service fixtures. Original-instruction evidence independently checks plan selection, the stage-6 arm/wait contract, ordinary publication and differing stage-program writes. [Native evidence](../../../analysis/firmware/low_latency_preparation_96/STAGE6_CAPTURE_713.md) · [7.1.2 device report](../../../analysis/firmware/low_latency_preparation_96/DEVICE_REPORT_712.json). Device acceptance of 7.1.3 remains pending.

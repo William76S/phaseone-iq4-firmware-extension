@@ -2,30 +2,30 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.1.13",
-    "revision": "standby-button-draw-layer",
-    "app_version": "7.01.13",
-    "system_version": "9.01.13",
+    "project_version": "7.1.14",
+    "revision": "delay-shortcut-tool-countdown",
+    "app_version": "7.01.14",
+    "system_version": "9.01.14",
     "date": "2026-10-15",
-    "User_bytes": 14847184,
-    "User_sha256": "57b5d721dfe335659d41e85372d8356cf52b107e788ee13059badc490f5de254",
-    "FWP_bytes": 14848259,
-    "FWP_sha256": "6b049f678c1272dfc3aa9cb3eb3feeb28c4e7a4ead88081ab6207a0075f7fe13",
-    "compiled_objects": 192,
+    "User_bytes": 14862360,
+    "User_sha256": "b21f9255cca9a488835de75884b2141a92b1a9f265f6503b98ffee1697d32eed",
+    "FWP_bytes": 14863435,
+    "FWP_sha256": "f8caa2f6f6caa4dbff6b272ef3823502f93c930b70c5dde7248e1e0e2313c7d9",
+    "compiled_objects": 194,
     "hardware_acceptance": false
   },
   "source_build": {
-    "level": "two_complete_host_source_builds",
-    "objects": 192,
+    "level": "host_verified_source_build",
+    "objects": 194,
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.1.13/SOURCE_BUILD.json",
+    "record": "docs/verification_7.1.14/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two fresh output directories from one source root match object-by-object, User and FWP; 53 current host groups, 61 tooling checks and 30 production ARM draw/2 ABI checks passed. No device accessed.",
+    "validation_status": "Two complete 194-object source builds match every object, User and FWP. 155 hooks, 1538 original windows, 55 formal host groups and 61 build-tool tests passed. Exact final linked runtime windows for Dual EXP, Manual WB and Delay editor preserve full byte checks with only registered wrapper substitutions. Native shortpress, tool UI and FA Abort/restore evidence remains offline; no device acceptance.",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
-    "hooks": 145,
+    "hooks": 155,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
     "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
   },
@@ -160,7 +160,7 @@
     "24MP_JPEG_native_small_scale": {
       "implementation": "linked_candidate",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending7.1.13; retained7.1.11 fixes, historical7.0.9 success and laterportraitfailure separately recorded",
+      "current_release_hardware_acceptance": "pending7.1.14; retained7.1.11 fixes, historicalsuccess/failure separatelyrecorded",
       "target_long_edge_px": 5660,
       "example_input": [
         14204,
@@ -313,7 +313,7 @@
       "static_and_host": "verified",
       "current_release_hardware_acceptance": "pending",
       "stock_User_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
-      "slot": "Factory Custom3 enum7; display label Manual / \u624b\u52a8; current WB and native grid icons K",
+      "slot": "Factory Custom3 enum7; display label Manual / 手动; current WB and native grid icons K",
       "entries": [
         "Original LV left WB settings",
         "Original IQ Settings WB settings"
@@ -406,7 +406,7 @@
     "last_eyedropper_readout": {
       "status": "implemented_host_verified_device_pending",
       "entry_en": "White Balance > Pick: Get current values",
-      "entry_zh": "\u767d\u5e73\u8861 > \u9009\u62e9\u65f6\uff1a\u5f53\u524d\u503c\u83b7\u53d6",
+      "entry_zh": "白平衡 > 选择时：当前值获取",
       "sources": [
         "LV completion RGB property",
         "held playback picker result"
@@ -493,7 +493,7 @@
     "saved_photo_perspective_correction": {
       "implementation": "linked_test",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending7.1.13; retained7.1.11 fixes, historical landscape success and portraitfailure recorded separately",
+      "current_release_hardware_acceptance": "pending7.1.14; retained7.1.11 fixes, historicalsuccess/failure separatelyrecorded",
       "scope": "New ordinary4K/24MP JPEG before native quality100 encoding; Rx(pitch) only. No roll, RAW, video, existing-file or DE composite transformation.",
       "pose": "Native per-photo metadata payload+0x1c; copied from CaptureManager+0x2294 and frozen with enabled/focal at RAW admission. Pixel rotation is not read from the uninitialized node at admission.",
       "identity": "Same serial/epoch/node/index and RAW/metadata identity. Canonical pixel rotation frozen once after native catalog-ready identity/lock boundary, then immutable across card and tether retries; changed live node rotation rejects use.",
@@ -505,7 +505,7 @@
       "zero_pitch": "Exact0 uses original RGB without allocation or crop",
       "record": "docs/verification_7.0.24/NATIVE_CAPTURE_METADATA.json",
       "host_record": "docs/verification_7.0.24/CURRENT_HOST_TESTS.json",
-      "status_reporting": "Capture Pitch is this photo receipt angle. Corrected save, zero pitch passthrough, disabled/no receipt, and Out of range: ordinary JPEG saved / \u8d85\u51fa\u8303\u56f4\uff1a\u5df2\u4fdd\u5b58\u666e\u901aJPEG are distinct outcomes.",
+      "status_reporting": "Capture Pitch is this photo receipt angle. Corrected save, zero pitch passthrough, disabled/no receipt, and Out of range: ordinary JPEG saved / 超出范围：已保存普通JPEG are distinct outcomes.",
       "device_user_report": "docs/verification_7.0.24/DEVICE_USER_REPORT.json",
       "portrait_record": "docs/verification_7.1.11/README.md",
       "pitch_definition": "atan2(-Az,sqrt(Ax*Ax+Ay*Ay)); invariant under roll, never swapped with roll or negated for portrait",
@@ -541,8 +541,8 @@
       "menu_contract": {
         "location": "Main Menu > Camera > Standby Mode",
         "choices": {
-          "Original": "\u539f\u7248",
-          "Always On": "\u603b\u662f\u5f85\u547d"
+          "Original": "原版",
+          "Always On": "总是待命"
         },
         "default": "Original",
         "implemented": false
@@ -553,7 +553,7 @@
     "mechanical_standby": {
       "implementation": "linked test firmware",
       "static_and_host": "verified within documented fixtures",
-      "current_release_hardware_acceptance": "pending7.1.13;7.1.12 symbol/counter repair user-reported failed; current display/capture/shutdown untested",
+      "current_release_hardware_acceptance": "pending7.1.14;7.1.13display retained with sameordinary/longoverlaytradeoff; no newcameraacceptance",
       "entry": "Main > Camera > Standby Mode",
       "options": [
         "Original",
@@ -571,7 +571,7 @@
         "Not a measured IQ3 Zero Latency equivalent; busy gaps remain",
         "No actual card/sensor/thermal/continuous sync acceptance"
       ],
-      "record": "docs/verification_7.1.13/README.md",
+      "record": "docs/verification_7.1.14/README.md",
       "source": "tools/firmware/low_latency_preparation_96/README.md",
       "admission_repair": "Use type-validated initialized LV/XT capture request DTO payloads instead of uninitialized I+0x6ac notification cache; retain I+0x698 active flag. Original final DbReady and exact native rejection phase4 recovery remain required; no cache writes, blind retries or timeout-based rejection guesses.",
       "native_done_resume": "Owned completed capture on matching interface thread with LV still off skips historical LV restore; no native history byte modification; others delegate",
@@ -759,7 +759,7 @@
           "1": "effective Always On",
           "2": "selected Always On temporarily paused in LV"
         },
-        "menu_status": "Paused in LV / \u5b9e\u65f6\u53d6\u666f\u4e2d\u6682\u505c",
+        "menu_status": "Paused in LV / 实时取景中暂停",
         "public_selection": "mode1 and mode2 both select Always On; diagnostics retain internal mode2",
         "suspension": "Only type/identity-checked positive current LV request/active fields; lone Pause/Running history or invalid reads do not create intent",
         "retirement": "Capture owner authorizes exact no-RAW exception only on prebody/preflush LV cancellation; matching real Done and native idle required. Real flush revokes exception, RAW still required for real capture. Interface phase samples cannot authorize no-RAW retirement.",
@@ -902,20 +902,20 @@
     "delay_capture_numeric_editor": {
       "implementation": "linked",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending7.1.13; retained7.1.12 editor/cancel, no fresh device acceptance",
+      "current_release_hardware_acceptance": "pending7.1.14; existing tool delay user-confirmed, new display/cancel not tested",
       "range_seconds": [
         0,
         30
       ],
       "step_seconds": 1,
-      "zero_label": "Off / \u5173\u95ed",
+      "zero_label": "Off / 关闭",
       "commit": "Apply on same page; arrows draft only; exit without Apply discards",
       "native_property": "TechCamDelayedCaptureDelayMs",
       "native_timer_changed": false,
       "independent_XShutter_delay_changed": false,
       "persistence": "Original notifications retained; RAM readback verified by backend; cold reboot pending",
       "guide": "docs/features/delay-capture.md",
-      "entries": "Native Camera/TechCam leaf and LV-property entries plus capture-screen direct Show shortcut share the same draft/editor/property; shortcut no longer opens a childless enum page",
+      "entries": "Native Camera/TechCam/LV leaves and both capture-screen short/long presses use shared numeric draft/Apply. Owned shortpress consumed before native0/cachetoggle; no savedsetting/cache write untilApply.",
       "shortcut_fix": {
         "introduced_in": "7.1.12",
         "reason": "Capture-screen embedded enum dialog directly callsShow, bypassing leafactivation replaced by numeric editor",
@@ -925,7 +925,7 @@
       },
       "countdown_cancel": {
         "introduced_in": "7.1.12",
-        "scope": "Exact native TechCam countdown2\u201330s, matching human RemoteCapture button identity and owner interface; separate XShutter unchanged",
+        "scope": "Exact native TechCam countdown2–30s, matching human RemoteCapture button identity and owner interface; separate XShutter unchanged",
         "input": "Second short press atomically requests cancellation, paired release consumed",
         "completion": "Owning native timer event arbitrates request versus expiry commit, calls originalTimer.Stop, restoresTimeToCapture to configured value and clears sameRemoteCapture input",
         "late_event": "Canceled generation tombstone consumes late ticks until a real fresh initialStart; no timerrearm or DbDoCapture write",
@@ -935,6 +935,32 @@
           "tools/firmware/delay_capture_98/cancel.cpp"
         ],
         "hardware_acceptance": false
+      },
+      "shortpress_fix": {
+        "introduced_in": "7.1.14",
+        "site": "0x5650dc",
+        "scope": "Original disabledpredicate first, exactretainedDTO and UIthread; owned event opens shared editor or safelyconsumes failedopen; foreign/disabled remainstock",
+        "record": "analysis/firmware/delay_shortpress_107/README.md",
+        "hardware_acceptance": false
+      },
+      "native_tool_countdown": {
+        "introduced_in": "7.1.14",
+        "existing_factory_delay": "User confirms alreadyactive inDualEXP andFrameAveraging; neither gets a secondtimer",
+        "display": "RealXI remainingcounter from sameprecommit owner ticket; Dual shuttertext, FA visibleprogressUILabel afterStartpanelhides",
+        "refresh": "Read-only subscription throughoriginal controlUIclient toTimeToCapture; originalevent/dirtyparent-chain wake on realnotifications",
+        "original_exposure_bindings_modified": false,
+        "new_timer_or_thread": false,
+        "cancel": "Native FAStop/Abort beforefirstframecommit binds samegeneration cancel and UI immediatelynotifies exactfrozenFAAbort; XI laterstopsTCDelay/clearsRemote/absorbsLate and canretry sameAbort",
+        "restore": "OriginalFAthread500msrestoretimer restores savedsettings; no syntheticReady/Active/Done/completion",
+        "after_commit_or_existing_frames": "OriginalStop/Abort unchanged",
+        "records": [
+          "analysis/firmware/delay_tools_107/README.md",
+          "analysis/firmware/delay_tools_107/PRODUCTION_UI_EVIDENCE.json",
+          "analysis/firmware/delay_tools_cancel_107/EVIDENCE.json",
+          "analysis/firmware/delay_tools_107/pin_compat/LINKED_PIN_COMPAT.json"
+        ],
+        "hardware_acceptance": false,
+        "runtime_pin_compatibility": "Preserve full original Dual EXP/Manual WB/Delay editor windows; only precise registered B/BL destinations accepted; partial instructions and all neighboring byte changes rejected."
       }
     },
     "local_audio_playback": {
@@ -1043,15 +1069,15 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "host_source_build_and_draw_checks_passed_device_pending",
-    "host_groups": 53,
+    "status": "delay_shortpress_native_tools_offline_verified",
+    "host_groups": 55,
     "tool_tests": 61,
-    "production_objects": 192,
-    "production_hooks": 145,
+    "production_objects": 194,
+    "production_hooks": 155,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "linked_pin_windows": 1478,
-    "record": "docs/verification_7.1.13/README.md",
+    "linked_pin_windows": 1538,
+    "record": "docs/verification_7.1.14/README.md",
     "perspective_receipt_cases": 129,
     "native_rotation_audit": "analysis/firmware/portrait_jpeg_save_104/NATIVE_ROTATION_READINESS.json",
     "fallback": "Finite captured angle outside correction range or unsafe projection saves original RGB as JPEG; identity/source/nonfinite/OOM/cancel/write failures remain failures."
@@ -1082,7 +1108,7 @@
       "source_layout_validation": "Initialized native reader metadata; 16-bit decoded view, 32-byte row alignment, checked uint64 budget and native uint32 overflow",
       "previous_user_feedback": {
         "delivery_version": "7.0.5",
-        "reported_status": "8k\u6587\u4ef6\u6765\u6e90\u672a\u63a5\u901a",
+        "reported_status": "8k文件来源未接通",
         "failure_stage": 9,
         "failure_detail": 7,
         "device_package_hash_independently_read": false,
@@ -1111,7 +1137,7 @@
         },
         {
           "delivery_version": "7.0.5",
-          "reported_status": "8k\u6587\u4ef6\u6765\u6e90\u672a\u63a5\u901a",
+          "reported_status": "8k文件来源未接通",
           "failure_stage": 9,
           "failure_detail": 7,
           "device_package_hash_independently_read": false,
@@ -1265,7 +1291,7 @@
     "camera_accessed": false
   },
   "camera_accessed_during_build_phase": false,
-  "camera_access_during_this_revision_note": "No camera, SDK, deployment or firmware write. User reports7.1.12 AlwaysOn shutter symbol/counter still present; prior display fix failed device observation.7.1.13 uses effective-mode foreground gate with explicit ordinary/long-exposure overlay tradeoff; hardware acceptance pending.",
+  "camera_access_during_this_revision_note": "Offline candidate only; no camera connection, SDK, automatic firmware write or GitHub publication. User confirms Dual/FA factorydelay already works, while the shortpress clears itssetting and their tool UI lacks countdown.7.1.14 repairs shortpress and shared-ticket display/cancel; device acceptance pending.",
   "host_naming_compatibility_candidate": {
     "date": "2026-10-13",
     "application": "Capture One 16.7.7.19",
@@ -1504,6 +1530,51 @@
       "hardware_success_claimed": false,
       "linked_pin_windows": 1471,
       "record": "docs/verification_7.1.12/README.md",
+      "perspective_receipt_cases": 129,
+      "native_rotation_audit": "analysis/firmware/portrait_jpeg_save_104/NATIVE_ROTATION_READINESS.json",
+      "fallback": "Finite captured angle outside correction range or unsafe projection saves original RGB as JPEG; identity/source/nonfinite/OOM/cancel/write failures remain failures."
+    }
+  },
+  "previous_validation_7_1_13": {
+    "release": {
+      "schema": "iq4_clean_source_release_v1",
+      "project_version": "7.1.13",
+      "revision": "standby-button-draw-layer",
+      "app_version": "7.01.13",
+      "system_version": "9.01.13",
+      "date": "2026-10-15",
+      "User_bytes": 14847184,
+      "User_sha256": "57b5d721dfe335659d41e85372d8356cf52b107e788ee13059badc490f5de254",
+      "FWP_bytes": 14848259,
+      "FWP_sha256": "6b049f678c1272dfc3aa9cb3eb3feeb28c4e7a4ead88081ab6207a0075f7fe13",
+      "compiled_objects": 192,
+      "hardware_acceptance": false
+    },
+    "source_build": {
+      "level": "two_complete_host_source_builds",
+      "objects": 192,
+      "source_directories": 1,
+      "independent_generated_output_directories": 2,
+      "exact_FWP_reproduced": true,
+      "record": "docs/verification_7.1.13/SOURCE_BUILD.json",
+      "ordinary_git_clone_current_revision_verified": false,
+      "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
+      "validation_status": "Two fresh output directories from one source root match object-by-object, User and FWP; 53 current host groups, 61 tooling checks and 30 production ARM draw/2 ABI checks passed. No device accessed.",
+      "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
+      "hooks": 145,
+      "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
+      "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
+    },
+    "current_validation": {
+      "status": "host_source_build_and_draw_checks_passed_device_pending",
+      "host_groups": 53,
+      "tool_tests": 61,
+      "production_objects": 192,
+      "production_hooks": 145,
+      "exact_release_reproduced": true,
+      "hardware_success_claimed": false,
+      "linked_pin_windows": 1478,
+      "record": "docs/verification_7.1.13/README.md",
       "perspective_receipt_cases": 129,
       "native_rotation_audit": "analysis/firmware/portrait_jpeg_save_104/NATIVE_ROTATION_READINESS.json",
       "fallback": "Finite captured angle outside correction range or unsafe projection saves original RGB as JPEG; identity/source/nonfinite/OOM/cancel/write failures remain failures."

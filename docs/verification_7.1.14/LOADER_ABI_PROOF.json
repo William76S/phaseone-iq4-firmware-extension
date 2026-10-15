@@ -1,0 +1,86 @@
+{
+  "schema": "iq4_native_COPY_RTTI_exact_static_ABI_01",
+  "runtime_verifier_symbol": "iq4_native_copy_rtti_current_01",
+  "runtime_verifier_object": {
+    "path": "build/repro7.1.14/objects/3/rtti.o",
+    "bytes": 15136,
+    "sha256": "2a700df1ff7cb45f4f9d23e87eed4608983641c001a54c2451e392bd0773e6ef"
+  },
+  "bindings": [
+    {
+      "symbol": "_ZTVN10__cxxabiv117__class_type_infoE",
+      "va": 16001480,
+      "bytes": 88,
+      "dynsym_index": 377,
+      "version_index": 8,
+      "needed_library": "libstdc++.so.6",
+      "version_name": "CXXABI_1.3"
+    },
+    {
+      "symbol": "_ZTIi",
+      "va": 16001648,
+      "bytes": 16,
+      "dynsym_index": 522,
+      "version_index": 8,
+      "needed_library": "libstdc++.so.6",
+      "version_name": "CXXABI_1.3"
+    },
+    {
+      "symbol": "_ZTVN10__cxxabiv121__vmi_class_type_infoE",
+      "va": 16001216,
+      "bytes": 88,
+      "dynsym_index": 520,
+      "version_index": 8,
+      "needed_library": "libstdc++.so.6",
+      "version_name": "CXXABI_1.3"
+    },
+    {
+      "symbol": "_ZTVN10__cxxabiv120__si_class_type_infoE",
+      "va": 16001760,
+      "bytes": 88,
+      "dynsym_index": 493,
+      "version_index": 8,
+      "needed_library": "libstdc++.so.6",
+      "version_name": "CXXABI_1.3"
+    }
+  ],
+  "actual_libstdcxx": {
+    "path": "analysis/firmware/f1_user_ui_entry_01/libstdcxx_original_ANALYSIS_ONLY.elf",
+    "bytes": 1538432,
+    "sha256": "5876c5861ffae1b3f6a5fc091be8f1d601edf602ebeed6a4aa3bf5c3cfbe11aa"
+  },
+  "original_user": {
+    "path": "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+    "bytes": 11874544,
+    "sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb"
+  },
+  "source_manifest": {
+    "path": "analysis/firmware/f4_h264_rtti_67/SOURCE_SHA256.json",
+    "bytes": 2607,
+    "sha256": "c4448f52ed8e329fac225954ff80db15e718ccf6091b1a9f3f4dd137f80ed778"
+  },
+  "static_graph": {
+    "path": "analysis/firmware/f4_h264_rtti_67/GRAPH.json",
+    "bytes": 47782,
+    "sha256": "73e333a7ba2b30087cb2f03d7604e74c680876f92ab49491364c7969af76cc9d"
+  },
+  "reader_maximum_bytes": 1420,
+  "library_bias_derived_from_actual_copy_function_slot": {
+    "user_copy_slot": 16001496,
+    "library_function_va": 585272,
+    "name": "_ZN10__cxxabiv117__class_type_infoD1Ev"
+  },
+  "base_alignment": 4096,
+  "finite_runtime_spans": 53,
+  "complete_function_bodies": 23,
+  "active_final_elf_copy_metadata_requires_root_seal": true,
+  "target_executed": false,
+  "library_loaded": false,
+  "sdk_loaded": false,
+  "ELF_PT_LOAD_p_align": 65536,
+  "bias_alignment_evidence": {
+    "path": "analysis/firmware/f3_init_repair_01/LOADER_STATIC.json",
+    "bytes": 3020,
+    "sha256": "5d8d874df931163b0687ddd8fd9681cbb370c031fe21e3f01953ddb750c624b4"
+  }
+}

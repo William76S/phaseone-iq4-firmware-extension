@@ -1,8 +1,8 @@
 # Delay Capture editor
 
-Current candidate: **7.1.13**, P1Linux7.01.13 / System9.01.13,2026-10-15. The original numeric editor was introduced in7.0.29. This revision retains the7.1.12 direct capture-screen shortcut fix and owner-scoped native countdown cancellation;7.1.13 changes only the separate Always On foreground drawing behavior. Camera UI, button behavior, cancellation timing and the next capture remain untested on this revision. [Release procedure](../../../docs/RELEASE_7.1.13.md). Replace the factory Delay Capture list (`Off`, 1, 2, 3, 4, 8 seconds) with a native numeric editor on the same page: centered value, left/right arrows, and an explicit Apply button. The range is **0–30 seconds in one-second steps**, with zero displayed as Off. English and Chinese use the camera's existing language mechanism.
+Current candidate: **7.1.14**, P1Linux7.01.14 / System9.01.14,2026-10-15. The capture-screen short and long press both open the numeric editor without clearing/toggling its saved setting. Native Dual Exposure and Frame Averaging show their existing factory countdown and share cancellation; no second delay timer is added. The0–30-second editor and explicit Apply remain. English/Chinese follow the camera language. Actual camera controls, display, cancellation and restart persistence are pending. [Release procedure](../../../docs/RELEASE_7.1.14.md).
 
-The original Delay Capture leaves—LV properties and Camera/TechCam settings—use the same editor behavior and native setting, with separate UI objects for their original parents. The capture-screen shortcut directly shows an embedded enum dialog instead of activating its leaf;7.1.12 redirects both exact Show branches to the same numeric editor after validating their dialog/navigator/manager/root-leaf identity. The intentionally childless enum page is no longer opened. They are not the independent XShutter delay control, whose original 1–60-second range is unchanged.
+The original Delay Capture leaves—LV properties and Camera/TechCam settings—use the same editor behavior and native setting, with separate UI objects for their original parents. The capture-screen shortcut directly shows an embedded enum dialog instead of activating its leaf;7.1.12 redirects both exact Show branches to the same numeric editor after validating their dialog/navigator/manager/root-leaf identity. The intentionally childless enum page is no longer opened.7.1.14 additionally consumes the exact short-press toggle before its clear/restore getter branches; both short and long press now use the shared numeric Apply editor without setting/cache writes. They are not the independent XShutter delay control, whose original 1–60-second range is unchanged.
 
 ## UI and settings contract
 
@@ -33,6 +33,20 @@ Cancellation cannot undo an exposure once native expiry has committed. Off/1-sec
 - [Shortcut investigation](../../../analysis/firmware/delay_shortcut_105/README.md) executes the two original short/long Show paths and reproduces their zero leaf-activation calls; production UI tests cover the redirected editor, draft/Apply, reopening and unrelated-dialog fallback.
 - [Timer instruction evidence](../../../analysis/firmware/delay_cancel_105/NATIVE_CHECK.json) records normal native decrement/expiry and Stop queue removal with OS doubles. `cancel.cpp`, `cancel_wrappers.S`, `test_cancel.cpp` and `test_cancel_wrappers.py` cover exact owner, second-press cancellation, expiry race, stale notification, exception and restart behavior.
 - These are source, static and host evidence. They do not prove actual camera countdown timing, display, next-photo behavior or persistent settings.
+
+## 7.1.14: native Dual Exposure / Frame Averaging coupling
+
+The tools already use the factory TechCam delay; this revision adds its UI and cancellation coupling, not a second timer or a new RAW capture sequence. “Dual Exposure” here is the original two-frame RAW feature, distinct from the extension's JPEG two-shot overlay.
+
+`tool_ui_107.cpp` registers original controls after native construction, retains their exposure property bindings, and subscribes existing native UI clients to `TimeToCapture`. The original UI event/dirty parent chain redraws them on real property updates. Drawing reads only the current owner's native XI remaining counter: Dual Exposure uses the original shutter text; Frame Averaging uses the progress UILabel that is actually visible after its Start panel hides. No UI timer, worker-thread drawing, or countdown prediction is introduced. Ticket completion/cancellation, a changed/hidden page, foreign identity or validation failure restores native drawing.
+
+For the first FA frame only, before the countdown commits, native Stop/Abort requests the same cancellation generation and immediately notifies the exact frozen native FA Abort from the UI action. XI subsequently stops its existing TCDelay timer, clears matching RemoteCapture, consumes late events and can retry the same Abort notification if needed. It is **not** a design that waits for XI Stop before sending the first FA Abort. The original FA thread and its500ms restore timer restore saved ES/shutter/settings through the native flow; no Ready/Active/Done or completed-photo state is invented. After commit, or once frames exist, the original Stop/Abort action continues unchanged.
+
+- [Short-press evidence](../../../analysis/firmware/delay_shortpress_107/README.md) reproduces the old9s→0 toggle and verifies the compiled editor redirect without property writes.
+- [Tool UI evidence](../../../analysis/firmware/delay_tools_107/README.md) separates typed registration, original UI subscription/dirty refresh and actual remaining-time draw from explicit host/emulator service boundaries.
+- [FA Abort/restore evidence](../../../analysis/firmware/delay_tools_cancel_107/EVIDENCE.json) executes the original FA abort and500ms restoration with property/timer ports. The camera, sensor, capture and RAW are not simulated by that evidence.
+
+These are offline results. Actual display cadence, input dispatch, cancellation response, restored settings and subsequent camera captures require device testing.
 
 ## Native evidence and integration
 

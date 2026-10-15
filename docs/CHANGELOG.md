@@ -1,5 +1,12 @@
 # 更新日志
 
+## 7.1.14 测试版 · 2026-10-15
+
+- 主界面Delay短按原本在Show之前切换0／缓存值，7.1.12仅重定向Show没拦住该行为。本版精确拦截已注册有效DTO的短按toggle，短按／长按都进入共用数值编辑器；不改秒数，Apply才写入。
+- 原厂Dual EXP／Frame Averaging后台延迟已存在；只读同一原厂XI计时票据的剩余时间。Dual快门绘数，帧平均改在实际可见进度label绘数；原TimeToCapture通知经原UI client和dirty父链刷新，不新增timer／线程或采集链。
+- FA首帧precommit的原Stop／Abort先绑定同代取消票据并立即通知准确nativeFAAbort；XI随后停原TCDelay、清Remote、吸收晚事件并在需要时重试Abort。原厂500ms设置恢复不伪造完成；已commit／已有帧的原Stop／Abort保持。
+- 保留7.1.13 Always On显示取舍与其他既有功能，RAW／Black Ref／Ready不改。版本7.01.14／9.01.14、日期2026-10-15，本轮离线无刷写／GitHub发布，实际入口／显示／取消／保存及关机待实机确认。[步骤](RELEASE_7.1.14.md)
+
 ## 7.1.13 测试版 · 2026-10-15
 
 - 7.1.12用户后续实测仍有Always On快门图标与计数；不把旧静态／主机通过记为设备修复。静态检查排除旧pin／hook自冲突，完整现场运行原因仍未独立确定。

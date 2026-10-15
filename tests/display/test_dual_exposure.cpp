@@ -4,18 +4,35 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <initializer_list>
+#include <vector>
 #include "dual_exposure_factory_times.h"
 static unsigned char dialog[0x500],label[0x200],core[0x100],status[0x2000],config[0x3000],manager[16],running[16];
 static unsigned char arrow_buttons[2][0xa0],arrow_labels[2][0xb0];
 static uintptr_t D=(uintptr_t)dialog,L=(uintptr_t)label,C=(uintptr_t)core,S=(uintptr_t)status,CFG=(uintptr_t)config,M=(uintptr_t)manager,R=(uintptr_t)running;
 static unsigned fail_pins,busy_sequence,sets,updates,range_sets,throw_set,wrong_set,quantizes;
+static unsigned delay_ctor_variant_107=1;
 static int32_t long_min,long_max,native_min,native_max,last_min,last_max;
 static uint32_t label_width,label_height,stepper_width,stepper_height;
 static unsigned label_flags_calls;
 static unsigned glyph_rect_calls,glyph_metadata_calls;
 static float last_seconds;
 static uintptr_t attached,stepper_value,stepper_label;
-extern "C" int dual_test_pins(void) { return !fail_pins; }
+extern "C" uintptr_t dual_test_delay_ctor_target_107(void) { return 0x1700000; }
+extern "C" int dual_test_pins(void) {
+    if(fail_pins)return 0;
+    for(const auto &p:dual_pins_03) {
+        std::vector<unsigned char> actual(p.data,p.data+p.bytes);
+        if(p.va<=0x536fac&&p.va+p.bytes>=0x536fb0&&delay_ctor_variant_107) {
+            uint32_t branch=0x94000000u|((uint32_t)((dual_test_delay_ctor_target_107()-0x536fac)/4)&0x03ffffffu);
+            if(delay_ctor_variant_107==2)branch^=1;
+            if(delay_ctor_variant_107==3)branch^=0x80000000u;
+            memcpy(actual.data()+0x536fac-p.va,&branch,4);
+            if(delay_ctor_variant_107==4)actual[0x536fac-p.va-1]^=1;
+        }
+        if(!matching_pin_107(p.va,actual.data(),p.data,p.bytes))return 0;
+    }
+    return 1;
+}
 extern "C" uintptr_t dual_test_central(uintptr_t p) { assert(p==M); return C; }
 extern "C" float dual_test_ratio_get(uintptr_t p) { assert(p==S+0x1080); return load<float>(p+0xc0); }
 extern "C" void dual_test_ratio_set(uintptr_t p,float v) { assert(p==S+0x1080); ++sets; if(throw_set) throw 1; if(!wrong_set) store<float>(p+0xc0,v); }
@@ -71,6 +88,7 @@ static void setup() {
     release(); memset(dialog,0,sizeof dialog); memset(label,0,sizeof label); memset(core,0,sizeof core); memset(status,0,sizeof status); memset(config,0,sizeof config);
     checked=admitted=changing=0; pending_label=pending_font=0; proxy.dialog=proxy.label=0;
     fail_pins=busy_sequence=sets=updates=range_sets=throw_set=wrong_set=quantizes=0;
+    delay_ctor_variant_107=1;
     native_min=4; native_max=factory_max_tick; long_min=-108; long_max=factory_max_tick; last_min=last_max=0; attached=stepper_value=stepper_label=0;
     label_flags_calls=0;
     glyph_rect_calls=glyph_metadata_calls=0;
@@ -111,6 +129,15 @@ int main(int argc,char **argv) {
         align_glyphs(proxy.stepper,0x1230,70);assert(glyph_rect_calls==2);++cases;
         setup();construct();busy_sequence=1;assert(!native_increment(1));++cases;
         release();printf("{\"glyph_cases\":%u,\"local_y\":-3,\"button_hitbox_changed\":false,\"hardware_executed\":false}\n",cases);return 0;
+    }
+    /* A real registered ctor BL no longer disables the EXP adapter. Both the
+     * unchanged instruction and exact linked target retain strict neighbours. */
+    for(unsigned variant=0;variant!=5;++variant) {
+        setup();delay_ctor_variant_107=variant;
+        iq4_dual_label_ctor_03(L,350,70,0x1230,4,0x4560,0,1,1);
+        iq4_dual_attach_03(0x7890,L,20,D);
+        assert((proxy.stepper!=0)==(variant<2));
+        assert(label_width==(variant<2?154U:350U));++cases;
     }
     setup();construct();assert(third(dual_test_ratio_get(S+0x1080))==9);++cases; // Factory +3EV default is retained.
     for(unsigned n=10;n<=ratio_count;++n) { assert(native_increment(1));assert(third(dual_test_ratio_get(S+0x1080))==n);++cases; }

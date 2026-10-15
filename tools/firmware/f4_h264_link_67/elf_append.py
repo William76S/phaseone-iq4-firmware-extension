@@ -19,6 +19,7 @@ NEW_RX_VA = 0x4240000
 ALIGN = 0x10000
 MAX_OBJECT_BYTES = 16 << 20
 MAX_APPEND_BYTES = 32 << 20
+MAX_OBJECTS = 256
 EHDR = struct.Struct('<16sHHIQQQIHHHHHH')
 PHDR = struct.Struct('<IIQQQQQQ')
 SHDR = struct.Struct('<IIQQQQIIQQ')
@@ -336,7 +337,9 @@ def fde_entries(section,executable):
 class Linker:
     def __init__(self,stock,objects):
         self.stock=bytes(stock);self.base=original_contract(stock)
-        need(0<len(objects)<=192,'requires actual finite object set (maximum 192)')
+        # Object identities and relocation maps are dynamically sized. Keep
+        # a finite input cap independently of the payload byte limits.
+        need(0<len(objects)<=MAX_OBJECTS,f'requires actual finite object set (maximum {MAX_OBJECTS})')
         self.objects=[];self.sections=[];self.lookup={};self.symtabs={};self.imports=original_imports(self.base)
         self.definitions={};self.used_imports={};self.relocations=[];self.got={};self.symbol_addresses={};self.omitted_zero_notes=[]
         for oi,(label,data) in enumerate(objects):

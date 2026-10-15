@@ -6,6 +6,10 @@ Always On requests an ordinary native capture so the back can prepare and wait f
 
 The earlier 7.0.34 repair replaced an uninitialized capture-notification cache check with checks of both initialized native current request DTOs, retaining the native active-capture byte. It also retains 7.0.33 final readiness/rejection recovery, the earlier admission/completion and input/re-enable repairs, and the RAW receipt and read-only diagnostics. Original-instruction emulation and host fixtures establish those software changes, not valid first device photographs or sustained hardware readiness.
 
+## 7.1.14: retained standby display, shared native delay
+
+This revision retains the7.1.13 effective-mode foreground gate and its explicit ordinary/long-exposure overlay tradeoff. It does not claim a new Always On device result. Dual Exposure and Frame Averaging countdown presentation now reads the existing TechCam delay ticket and uses native UI property notifications; it does not relax standby admission or add a timer. First-frame FA cancellation uses an immediate native UI Abort followed by owner XI cleanup, preserving native restoration, RAW, Black Ref and readiness. See the [delay module](../delay_capture_98/README.md) and[7.1.14 test notes](../../../docs/RELEASE_7.1.14.md).
+
 ## 7.1.13: skip the native foreground layer
 
 The user still reports the Always On symbol/counter on7.1.12. Its two formatter filters did not resolve the camera display. Original instruction/pin review did not identify a hook self-conflict; the device's exact transient-policy failure remains unproven.

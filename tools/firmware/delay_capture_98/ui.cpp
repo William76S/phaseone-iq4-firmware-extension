@@ -2,7 +2,10 @@
 #include "backend.h"
 #include "ui_pins.h"
 #include "shortcut_pins_105.h"
+#include "shortpress_pins_107.h"
 #include "../melody_99/shared_pins.h"
+#include "tool_pin_compat_107.h"
+#include "tool_ui_107.h"
 #include "../localization_70/localization.h"
 #include "../f4_native_menu_03/native_calls.h"
 #include "../f4_native_source_02/native_calls.h"
@@ -45,10 +48,15 @@ template<class T> static T native(uintptr_t p) {return (T)p;}
 static uintptr_t hook_target(unsigned i) {
     return i==0?(uintptr_t)&iq4_delay_menu_ctor_lv_98:i==1?
         (uintptr_t)&iq4_delay_menu_ctor_camera_98:i==2?(uintptr_t)&iq4_capture_mode_show_79:
-        i==3?(uintptr_t)&iq4_melody_dialog_close_99:(uintptr_t)&iq4_delay_shortcut_show_105;
+        i==3?(uintptr_t)&iq4_melody_dialog_close_99:i==4?
+        (uintptr_t)&iq4_delay_shortcut_show_105:i==5?
+        (uintptr_t)&iq4_delay_shortpress_107:(uintptr_t)&iq4_delay_tool_label_wrapper_107;
 }
 #endif
 static bool matching_pin(uintptr_t va,const void *actual,const unsigned char *stock,size_t n){
+    if(va<0x4ad4f0&&n<=UINTPTR_MAX-va&&va+n>0x4ad4ec)
+        return iq4_delay_tool_pin_compat_107(va,actual,stock,n,0x4ad4ec,0xf9410fe0,
+                                            hook_target(6),0x14000000u)!=0;
 #ifdef IQ4_DELAY_UI_HOST98
     const Iq4UiPinHook99 hooks[]={{0x4e12f8,hook_target(2),0xd63f0040},
         {0x4e1350,hook_target(3),0xd63f0040}};
@@ -85,9 +93,17 @@ static bool pins() {
                 if(!rd(p.va+o,b,n)||memcmp(b,p.bytes+o,n)) {allowed=0;break;}
             }
         }
+        for(const auto &p:delay_shortpress_pins107) {
+            if(!allowed)break;
+            for(size_t o=0;o<p.size;o+=sizeof b) {
+                size_t n=p.size-o;if(n>sizeof b)n=sizeof b;
+                if(!rd(p.va+o,b,n)||memcmp(b,p.bytes+o,n)) {allowed=0;break;}
+            }
+        }
         if(allowed&&(!bridge(0x4eeb50,hook_target(0))||!bridge(0x4f3bec,hook_target(1))||
                      !bridge(0x4e12f8,hook_target(2))||
-                     !bridge(0x5651cc,hook_target(4))||!bridge(0x565290,hook_target(4))))allowed=0;
+                     !bridge(0x5651cc,hook_target(4))||!bridge(0x565290,hook_target(4))||
+                     !bridge(0x5650dc,hook_target(5))))allowed=0;
     }
     return allowed!=0;
 }
@@ -270,6 +286,25 @@ static void constructor(unsigned index,void *p,void *dto) {
 }
 extern "C" void iq4_delay_menu_ctor_lv_98(void *p,void *dto) {constructor(0,p,dto);}
 extern "C" void iq4_delay_menu_ctor_camera_98(void *p,void *dto) {constructor(1,p,dto);}
+extern "C" uint32_t iq4_delay_shortpress_107(void *dto) {
+    /* This one call is the first guard in tag-8 short-press dispatch. In
+     * stock, an enabled nonzero delay is cleared immediately; an enabled
+     * zero delay restores control+848 before the Show calls can be reached.
+     * Consume the supported setting's shortcut here, using the caller's
+     * early-return predicate only locally. Never set the property disabled,
+     * change seconds or touch the shortcut's cached restore value. */
+    const uint32_t disabled=native<uint32_t(*)(void*)>(0x565be0)(dto);
+    if(disabled)return disabled;
+    try {
+        if(dto&&pins()&&on_ui())for(auto &l:leaves) {
+            if(l.object&&l.dto==(uintptr_t)dto) {
+                open_editor(l.object);
+                return 1; // Consume even if the owned editor is already open/unavailable.
+            }
+        }
+    } catch(...) { /* Unknown identities keep the native shortcut behavior. */ }
+    return disabled;
+}
 extern "C" void iq4_delay_shortcut_show_105(void *p) {
     try {
         uintptr_t v,back,navigator,root;

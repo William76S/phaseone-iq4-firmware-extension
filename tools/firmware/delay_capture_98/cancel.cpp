@@ -2,6 +2,7 @@
 #include "../native_runtime_01/self_read.h"
 #include <stddef.h>
 #include <string.h>
+#include "../melody_99/shared_pins.h"
 #if !defined(IQ4_DELAY_CANCEL_HOST105) && (!defined(__aarch64__) || !defined(__linux__))
 #error "Delay cancellation requires exact AArch64 Linux or explicit host ports."
 #endif
@@ -15,6 +16,8 @@ static unsigned stage(uint64_t value){return (unsigned)(value&7u);}
 static uint64_t with_stage(uint64_t value,unsigned phase){return (value&~UINT64_C(7))|phase;}
 static uintptr_t owner_interface,remote_identity;
 static uint32_t configured_ms;
+static uintptr_t fa_abort_identity;
+static uint64_t fa_abort_notified;
 #ifdef IQ4_DELAY_CANCEL_HOST105
 extern "C" uintptr_t delay105_host_target(uintptr_t);
 extern "C" int delay105_host_pins(void);
@@ -80,6 +83,74 @@ static bool identity(uintptr_t self,Identity *out){
 static bool same(const Identity &id){
  return load(&owner_interface)==id.self&&load(&remote_identity)==id.remote;
 }
+static uintptr_t first_fa_abort(const Identity &id){
+ uintptr_t progress=0;
+ if(id.settings>UINTPTR_MAX-0x3970||!get(id.self+0x3e0,&progress)||progress<0x1000+0xe0)return 0;
+ const uintptr_t group=progress-0xe0;
+ if(group>UINTPTR_MAX-0x520||!equal<uintptr_t>(group,0xbf8660)||
+  !equal<uintptr_t>(progress,0x9f18e0)||!equal<uintptr_t>(progress+0x10,0xbf8400)||
+  !equal<uintptr_t>(group+0x440,0x9f18e0)||!equal<uintptr_t>(group+0x448,0x9f1920)||
+  !equal<uintptr_t>(group+0x450,0xbf8468)||
+  !equal<uintptr_t>(id.settings+0x36d8,0xbb1d38)||
+  !equal<uintptr_t>(id.settings+0x36e0,0xbb1de0)||
+  !equal<uintptr_t>(id.settings+0x36e8,0xbb17d0)||
+  !equal<uintptr_t>(id.settings+0x3890,0x9f1c50)||
+  !equal<uintptr_t>(id.settings+0x38a0,0xbb1810)||
+  !native<bool(*)(uintptr_t)>(0x41497c)(progress)||
+  native<uint32_t(*)(uintptr_t)>(0x584d54)(id.settings+0x36d8)!=1||
+  native<uint32_t(*)(uintptr_t)>(0x414b28)(id.settings+0x3890)!=0)return 0;
+ return group+0x440;
+}
+static bool fa_pins(){
+#ifdef IQ4_DELAY_CANCEL_HOST105
+ return delay105_host_pins()==1;
+#else
+ #include "fa_cancel_pins_107.h"
+ unsigned char b[64];
+ const Iq4UiPinHook99 hooks[]={
+  {0x534d3c,(uintptr_t)&iq4_delay_fa_control_107,0x97fb7f1d},
+  {0x534d6c,(uintptr_t)&iq4_delay_fa_control_107,0x97fb7f11},
+  {0x5351f8,(uintptr_t)&iq4_delay_fa_control_107,0x97fb7dee}};
+ for(const auto &p:fa107_pins)for(size_t o=0;o<p.size;o+=sizeof b){
+  size_t n=p.size-o;if(n>sizeof b)n=sizeof b;
+  if(!read(p.va+o,b,n)||!iq4_ui_pin_targets_99(p.va+o,b,p.bytes+o,n,hooks,3))return false;
+ }
+ return true;
+#endif
+}
+static void notify_fa_abort(const Identity &id,uint64_t value){
+ const uintptr_t abort=load(&fa_abort_identity);
+ const uint64_t generation=value&~UINT64_C(7);
+ if(!abort||!generation)return;
+ try{
+  if(!fa_pins()||first_fa_abort(id)!=abort||
+   (load(&ticket)&~UINT64_C(7))!=generation||load(&owner_interface)!=id.self)return;
+  uint64_t previous=load(&fa_abort_notified);
+  for(;;){
+   if((previous&~UINT64_C(7))==generation&&(stage(previous)==1||stage(previous)==2))return;
+   const bool retry=(previous&~UINT64_C(7))==generation&&stage(previous)==3;
+   const uint64_t sending=generation|1u;
+   if(__atomic_compare_exchange_n(&fa_abort_notified,&previous,sending,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){
+    try{
+     // A setter can write true before notification throws. Retrying that
+     // setter may suppress unchanged-value notifications; publish the same
+     // original event on retry only when its true payload is still verified.
+     // Duplicate partial delivery is harmless to the original serialized FA
+     // phase-2/3 handler, never an assertion that restoration completed.
+     if(retry&&native<bool(*)(uintptr_t)>(0x41497c)(abort))
+      native<void(*)(uintptr_t)>(0x70f2f8)(abort+8);
+     else native<void(*)(uintptr_t,bool)>(0x4149b0)(abort,true);
+     uint64_t expected=sending;
+     (void)__atomic_compare_exchange_n(&fa_abort_notified,&expected,generation|2u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
+    }catch(...){
+     uint64_t expected=sending;
+     (void)__atomic_compare_exchange_n(&fa_abort_notified,&expected,generation|3u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
+    }
+    return;
+   }
+  }
+ }catch(...){/* Native FA restoration remains asynchronous/unconfirmed. */}
+}
 /* Cancellation is serialized with the original expiry branch. Timer Ready
  * and queue removal belong to the native Stop operation. The dequeued event
  * is consumed once, and no timer rearm nor DbDoCapture write is performed. */
@@ -97,6 +168,11 @@ static int stop(const Identity &id,uint64_t value){
    * rearm or Ready/Active/Done/RAW mutation is needed. Keep the canceled
    * tombstone even when Stop or a display notification failed. */
  }
+ // FA has already entered its sequence before issuing RemoteCapture. Its
+ // native Stop cannot retire the unstarted first frame; after cancellation
+ // wins, request the original Abort notification and let the FA owner restore
+ // its saved ES/shutter settings. Never synthesize sequence/RAW completion.
+ notify_fa_abort(id,value);
  uint64_t expected=stopping;
  (void)__atomic_compare_exchange_n(&ticket,&expected,with_stage(stopping,Canceled),false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
  return 1;
@@ -112,6 +188,9 @@ extern "C" void iq4_delay_timer_arm_105(void *timer,uint32_t milliseconds){
    (configured=native<uint32_t(*)(uintptr_t)>(0x414b28)(id.settings+0x2800))==remaining){
    /* Publication precedes the native arm so a human edge cannot escape once
     * the first timer exists. Only this exact initial TechCam call owns it. */
+   uintptr_t fa_abort=0;
+   try{if(fa_pins())fa_abort=first_fa_abort(id);}catch(...){}
+   store(&fa_abort_identity,fa_abort);
    store(&owner_interface,id.self);store(&remote_identity,id.remote);
    store(&configured_ms,configured);
    const uint64_t generation=++next_generation;
@@ -147,8 +226,7 @@ extern "C" uint32_t iq4_delay_capture_start_105(void *raw_delay,void *interface_
  }
  return milliseconds;
 }
-extern "C" int iq4_delay_cancel_request_105(uintptr_t remote_capture){
- const uint64_t value=load(&ticket);
+static int request_cancel_exact(uintptr_t remote_capture,uint64_t value){
  if(!remote_capture||stage(value)==Idle||load(&remote_identity)!=remote_capture||load(&ticket)!=value)return 0;
  if(stage(value)==Requested||stage(value)==Stopping)return 1;
  if(stage(value)!=Waiting)return 0; // Canceled/direct/new intent may start a fresh shot.
@@ -162,6 +240,9 @@ extern "C" int iq4_delay_cancel_request_105(uintptr_t remote_capture){
   * only for that same generation; never cancel Committed or a new Start. */
  return (expected&~UINT64_C(7))==(value&~UINT64_C(7))&&
   (stage(expected)==Requested||stage(expected)==Stopping||stage(expected)==Canceled)?1:0;
+}
+extern "C" int iq4_delay_cancel_request_105(uintptr_t remote_capture){
+ return request_cancel_exact(remote_capture,load(&ticket));
 }
 extern "C" int iq4_delay_tick_gate_105(void *interface_object){
  const uintptr_t self=(uintptr_t)interface_object;
@@ -196,4 +277,47 @@ extern "C" int iq4_delay_tick_gate_105(void *interface_object){
   return 0;
  }
  return 0;
+}
+
+extern "C" int iq4_delay_countdown_107(uintptr_t remote_capture,uint32_t *remaining_ms){
+ if(!remaining_ms||!remote_capture)return 0;
+ const uint64_t value=load(&ticket);
+ const unsigned phase=stage(value);
+ if((phase!=Waiting&&phase!=Requested&&phase!=Stopping)||
+  load(&remote_identity)!=remote_capture)return 0;
+ const uintptr_t self=load(&owner_interface);
+ uint32_t remaining=0;
+ uintptr_t group=0;
+ /* UI may sample this snapshot: no current-thread requirement, TLS call,
+  * native getter, notification or object write occurs here. */
+ if(!equal<uintptr_t>(self,0xdc2400)||!get(self+0x618,&group)||
+  !equal<uintptr_t>(group,0xbd5758)||group>UINTPTR_MAX-0xe0||
+  remote_capture!=group+0xe0||!equal<uintptr_t>(remote_capture,0x9f18e0)||
+  !get(self+0x5e0,&remaining)||remaining<1000||remaining>30000||remaining%1000||
+  load(&ticket)!=value||load(&remote_identity)!=remote_capture||load(&owner_interface)!=self)return 0;
+ *remaining_ms=remaining;return 1;
+}
+
+extern "C" void iq4_delay_fa_control_107(void *property,bool value){
+ const uintptr_t p=(uintptr_t)property;
+ bool consumed=false;
+ try{
+  const uint64_t old=load(&ticket);
+  const uintptr_t abort=load(&fa_abort_identity),self=load(&owner_interface),remote=load(&remote_identity);
+  if(value&&abort>=0x1000+0x440&&self&&remote&&
+   (p==abort||p==abort-0x440+0x368)&&fa_pins()&&
+   equal<uintptr_t>(p,0x9f18e0)&&
+   equal<uintptr_t>(p+0x10,p==abort?0xbf8468:0xbf8450)&&
+   load(&ticket)==old&&load(&fa_abort_identity)==abort&&
+   (stage(old)==Waiting||stage(old)==Requested||stage(old)==Stopping))
+    consumed=request_cancel_exact(remote,old)==1;
+  if(consumed){
+   Identity id{};id.self=self;id.remote=remote;
+   if(get(self+0x608,&id.settings))notify_fa_abort(id,old);
+   // Keep the native Close/Abort notification timely even if the screen or
+   // shutdown stops delivering the next one-second XI observer. That owner
+   // still owns Timer.Stop and swallowing any late canceled expiry.
+  }
+ }catch(...){/* Unknown bindings retain the original action. */}
+ if(!consumed)native<void(*)(uintptr_t,bool)>(0x4149b0)(p,value);
 }

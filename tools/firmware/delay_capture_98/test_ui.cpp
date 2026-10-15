@@ -16,8 +16,11 @@ static void *q,*m,*style_data,*font,*images,*bound,*observer,*observed;
 static void *last_shown;
 static unsigned ctors,dtors,shows,allocations,fail_allocation,applies,repeats;
 static bool thread_ok=true,pins_ok=true,shortcut_pins_ok=true,bind_ok=true,get_ok=true,apply_ok=true;
+static bool shortpress_pins_ok=true,native_disabled=false,throw_disabled=false;
+static unsigned disabled_calls;
 static bool throw_ctor,throw_apply,chinese;
 static unsigned hook_failure;
+static unsigned delay_label_variant_107=1;
 static void *make(size_t n) {void *p=calloc(1,n);assert(p);blocks.push_back({(uintptr_t)p,n});return p;}
 template<class T> static T at(void *p,size_t o=0) {T v;memcpy(&v,(char*)p+o,sizeof v);return v;}
 static void mem(void *p,size_t o,uintptr_t v) {put(p,o,v);}
@@ -25,9 +28,9 @@ static void u32(void *p,size_t o,uint32_t v) {put(p,o,v);}
 static uint32_t branch_word(uintptr_t p,uintptr_t target) {return 0x94000000|((uint32_t)((target-p)/4)&0x03ffffff);}
 extern "C" uintptr_t delay98_ui_hook_target(unsigned i) {return 0xa00000+0x100*i;}
 extern "C" int delay98_ui_read(uintptr_t p,void *out,size_t n) {
-    const uintptr_t sites[]={0x4eeb50,0x4f3bec,0x4e12f8,0x4e1350,0x5651cc,0x565290};
-    const unsigned targets[]={0,1,2,3,4,4};
-    for(unsigned i=0;i<6;++i)if(p==sites[i]&&n==4) {
+    const uintptr_t sites[]={0x4eeb50,0x4f3bec,0x4e12f8,0x4e1350,0x5651cc,0x565290,0x5650dc};
+    const unsigned targets[]={0,1,2,3,4,4,5};
+    for(unsigned i=0;i<7;++i)if(p==sites[i]&&n==4) {
         uint32_t b=branch_word(p,delay98_ui_hook_target(targets[i]));if(hook_failure==i+1)b^=1;
         memcpy(out,&b,4);return 1;
     }
@@ -39,11 +42,23 @@ extern "C" int delay98_ui_read(uintptr_t p,void *out,size_t n) {
             if(hook_failure==4)code^=1;
             memcpy((char*)out+0x4e1350-p,&code,4);
         }
+        if(p<=0x4ad4ec&&p+n>=0x4ad4f0&&delay_label_variant_107) {
+            uint32_t code=branch_word(0x4ad4ec,delay98_ui_hook_target(6))&~0x80000000u;
+            if(delay_label_variant_107==2)code^=1;
+            if(delay_label_variant_107==3)code^=0x80000000u;
+            memcpy((char*)out+0x4ad4ec-p,&code,4);
+            if(delay_label_variant_107==4)((char*)out)[0x4ad4ec-p-1]^=1;
+        }
         if(!pins_ok&&p==delay_ui_pins98[0].va)((char*)out)[0]^=1;return 1;
     }
     for(const auto &b:delay_shortcut_pins105)if(p>=b.va&&p+n>=p&&p+n<=b.va+b.size) {
         memcpy(out,b.bytes+p-b.va,n);
         if(!shortcut_pins_ok&&p==delay_shortcut_pins105[0].va)((char*)out)[0]^=1;
+        return 1;
+    }
+    for(const auto &b:delay_shortpress_pins107)if(p>=b.va&&p+n>=p&&p+n<=b.va+b.size) {
+        memcpy(out,b.bytes+p-b.va,n);
+        if(!shortpress_pins_ok&&p==delay_shortpress_pins107[0].va)((char*)out)[0]^=1;
         return 1;
     }
     return 0;
@@ -115,6 +130,10 @@ static void show(void *p) {
     ++shows;last_shown=p;void *node=(char*)p+0x88;mem(node,8,(uintptr_t)m+0x78);mem(node,16,(uintptr_t)m+0x78);
     mem(node,24,(uintptr_t)p);mem(m,0x80,(uintptr_t)node);mem(m,0x88,(uintptr_t)node);
 }
+static uint32_t disabled(void*) {
+    ++disabled_calls;if(throw_disabled)throw std::runtime_error("native disabled");
+    return native_disabled?1:0;
+}
 extern "C" uintptr_t delay98_ui_target(uintptr_t p) {
     switch(p) {
     case 0x4e6560:return (uintptr_t)leaf_ctor;
@@ -130,6 +149,7 @@ extern "C" uintptr_t delay98_ui_target(uintptr_t p) {
     case 0x4ac6a0:return (uintptr_t)observer_bind;
     case 0x4ab898:return (uintptr_t)add;
     case 0x4e12c8:return (uintptr_t)show;
+    case 0x565be0:return (uintptr_t)disabled;
     default:assert(false);return 0;
     }
 }
@@ -138,7 +158,9 @@ static void reset() {
     for(auto &l:leaves)l={};editor={};queue=manager=0;checked=allowed=tables_ready=0;
     memset(leaf_table,0,sizeof leaf_table);memset(stepper_table,0,sizeof stepper_table);
     ctors=dtors=shows=allocations=fail_allocation=applies=repeats=hook_failure=0;
+    delay_label_variant_107=1;
     thread_ok=pins_ok=shortcut_pins_ok=bind_ok=get_ok=apply_ok=true;throw_ctor=throw_apply=chinese=false;
+    shortpress_pins_ok=true;native_disabled=throw_disabled=false;disabled_calls=0;
     bound=observer=observed=last_shown=nullptr;
     q=make(0xa00);m=make(0x858);style_data=make(0x200);font=make(8);images=make(8);
     mem(q,0,0xb91f48);mem(q,0x1c8,(uintptr_t)m);mem(m,0,0xb8f358);mem(m,8,(uintptr_t)q);
@@ -209,7 +231,41 @@ static void shortcut_tests() {
     assert(at<uintptr_t>(lv)==0xb8fd40);
     iq4_delay_shortcut_show_105(shortcut);assert(last_shown==shortcut); // New ABI windows fail closed too.
 }
+static void shortpress_tests() {
+    for(uint32_t seconds: {0U,1U,8U,30U}) {
+        reset();void *lv=make_leaf(0,seconds),*camera=make_leaf(1,seconds);
+        void *dto=(void*)leaves[0].dto;
+        assert(iq4_delay_shortpress_107(dto)==1&&disabled_calls==1&&shows==1);
+        assert(last_shown==editor.dialog&&editor.draft==seconds&&applies==0);
+        assert(at<uint32_t>((void*)leaves[0].raw,0xc0)==seconds);
+        unsigned count=shows;assert(iq4_delay_shortpress_107(dto)==1&&shows==count);
+        touch(true);close_page(); // Discard the unapplied draft.
+        assert(iq4_delay_shortpress_107(dto)==1&&editor.draft==seconds&&applies==0);
+        close_page();assert(iq4_delay_shortpress_107((void*)leaves[1].dto)==1);
+        assert(editor.leaf==&leaves[1]&&editor.draft==seconds&&applies==0);
+        (void)lv;(void)camera;
+    }
+    reset();make_leaf(0,7);void *dto=(void*)leaves[0].dto;
+    native_disabled=true;assert(iq4_delay_shortpress_107(dto)==1&&!shows&&!applies);
+    native_disabled=false;void *foreign=make(0x48);
+    assert(iq4_delay_shortpress_107(foreign)==0&&!shows&&!applies);
+    thread_ok=false;assert(iq4_delay_shortpress_107(dto)==0&&!shows&&!applies);
+    thread_ok=true;bind_ok=false;assert(iq4_delay_shortpress_107(dto)==1&&!shows&&!applies);
+    // An owned failed binding is consumed: it must not fall through to clear 7s.
+    bind_ok=true;fail_allocation=1;assert(iq4_delay_shortpress_107(dto)==1&&!shows&&!applies);
+    throw_disabled=true;bool threw=false;
+    try {iq4_delay_shortpress_107(dto);}catch(const std::runtime_error&){threw=true;}
+    assert(threw); // Original predicate exceptions still propagate.
+    reset();shortpress_pins_ok=false;void *p=make_leaf(0,7);
+    assert(at<uintptr_t>(p)==0xb8fd40);
+    assert(iq4_delay_shortpress_107((void*)at<uintptr_t>(p,0x18))==0);
+}
 int main() {
+    for(unsigned variant=0;variant!=5;++variant) {
+        reset();delay_label_variant_107=variant;void *leaf=make_leaf(0,7);
+        assert((at<uintptr_t>(leaf)!=0xb8fd40)==(variant<2));
+        assert(applies==0);
+    }
     reset();void *lv=make_leaf(0),*camera=make_leaf(1,8);assert(ctors==2&&allocations==0);
     assert(at<uint32_t>(lv,0x40)==0x12345678&&at<uintptr_t>(lv,0x20)==0xc22908);
     assert(!slot<void*(*)(void*)>(lv,0x40)(lv)&&!slot<void*(*)(void*)>(camera,0x48)(camera));
@@ -238,14 +294,15 @@ int main() {
     assert(text_of(editor.label)=="关闭"&&text_of(editor.button_label)=="应用");
     slot<void(*)(void*)>(lv,0x80)(lv);tap();assert(dtors==1&&applies==5&&!editor.valid);
     shortcut_tests();
+    shortpress_tests();
     reset();void *invalid=make_leaf(0,0,false);assert(at<uintptr_t>(invalid)==0xb8fd40);
     reset();bind_ok=false;invalid=make_leaf(0);assert(at<uintptr_t>(invalid)==0xb8fd40);
     reset();pins_ok=false;invalid=make_leaf(0);assert(at<uintptr_t>(invalid)==0xb8fd40);
-    for(unsigned i=1;i<=6;++i) {reset();hook_failure=i;invalid=make_leaf(0);assert(at<uintptr_t>(invalid)==0xb8fd40);}
+    for(unsigned i=1;i<=7;++i) {reset();hook_failure=i;invalid=make_leaf(0);assert(at<uintptr_t>(invalid)==0xb8fd40);}
     reset();lv=make_leaf(0,31);open(lv);assert(!shows&&!allocations&&menu_text(lv)=="Unavailable");
     reset();lv=make_leaf(0);fail_allocation=3;open(lv);assert(!shows&&editor.blocked);
     allocated=allocations;open(lv);assert(allocations==allocated&&!shows);
     reset();throw_ctor=true;bool threw=false;try {make_leaf(0);}catch(const std::runtime_error&){threw=true;}
     assert(threw&&ctors==1);for(auto b:blocks)free((void*)b.p);blocks.clear();
-    puts("delay_capture_ui: native leaves and direct capture shortcut, draft/stepper/apply/cancel/reopen/failure/pins PASS");
+    puts("delay_capture_ui: shared editor, short-press keeps configured seconds, draft/apply/reopen/failure/pins PASS");
 }

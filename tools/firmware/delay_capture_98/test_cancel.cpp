@@ -4,17 +4,20 @@
 #include <stdio.h>
 #include <string.h>
 namespace {
-alignas(16) unsigned char interface_a[0x900],interface_b[0x900],settings[0x2a00],group[0x300],db[0xe0];
+alignas(16) unsigned char interface_a[0x900],interface_b[0x900],settings[0x4000],group[0x300],db[0xe0],fa_group[0x600];
 uintptr_t thread;
 unsigned arms,stops,uint_sets,bool_sets;
-int pins_ok=1,throw_arm,throw_stop,throw_notify,throw_get,cas_cut;
+int pins_ok=1,throw_arm,throw_stop,throw_notify,throw_get,cas_cut,throw_fa_bool;
+unsigned fa_event_notifies;
 template<class T> void put(void *p,size_t o,T v){memcpy((char*)p+o,&v,sizeof v);}
 template<class T> T val(uintptr_t p,size_t o){T v;memcpy(&v,(void*)(p+o),sizeof v);return v;}
 bool inside(uintptr_t p,size_t n,void *base,size_t size){return p>=(uintptr_t)base&&p<=(uintptr_t)base+size&&n<=(uintptr_t)base+size-p;}
 uintptr_t current(){return thread;}
+bool get_bool(uintptr_t p){return val<uint8_t>(p,0xc0)!=0;}
 uint32_t get(uintptr_t p){if(throw_get)throw 4;return val<uint32_t>(p,0xc0);}
 void set_uint(uintptr_t p,uint32_t v){++uint_sets;put<uint32_t>((void*)p,0xc0,v);if(throw_notify)throw 2;}
-void set_bool(uintptr_t p,bool v){++bool_sets;put<uint8_t>((void*)p,0xc0,v);}
+void set_bool(uintptr_t p,bool v){++bool_sets;put<uint8_t>((void*)p,0xc0,v);if(p==(uintptr_t)fa_group+0x440&&throw_fa_bool)throw 9;}
+void notify_event(uintptr_t p){assert(p==(uintptr_t)fa_group+0x448);++fa_event_notifies;}
 void arm(uintptr_t p,uint32_t ms){++arms;assert(ms==1000);put<uint32_t>((void*)p,0xe8,1);if(throw_arm)throw 1;}
 void stop(uintptr_t p){++stops;if(throw_stop)throw 3;put<uint32_t>((void*)p,0xe8,0);}
 uintptr_t remote(){return (uintptr_t)group+0xe0;}
@@ -29,18 +32,33 @@ void setup(void *self=interface_a,uint32_t ms=30000){
  put<uint32_t>(settings,0x28e0+0xc0,ms);put<uint32_t>(settings,0x2800+0xc0,ms);
  put<uint32_t>(self,0x5e0,ms);put<uint8_t>(group,0xe0+0xc0,1);thread=(uintptr_t)self;
 }
+void fa_first(unsigned count=0){
+ memset(fa_group,0,sizeof fa_group);put<uintptr_t>(fa_group,0,0xbf8660);
+ put<uintptr_t>(interface_a,0x3e0,(uintptr_t)fa_group+0xe0);
+ const size_t fa_offsets[]={0xe0,0x290,0x368,0x440};
+ for(size_t o:fa_offsets){put<uintptr_t>(fa_group,o,0x9f18e0);put<uintptr_t>(fa_group,o+8,0x9f1920);put<uint32_t>(fa_group,o+0xc4,1);}
+ put<uintptr_t>(fa_group,0xf0,0xbf8400);put<uintptr_t>(fa_group,0x2a0,0xbf8438);
+ put<uintptr_t>(fa_group,0x378,0xbf8450);put<uintptr_t>(fa_group,0x450,0xbf8468);
+ put<uint8_t>(fa_group,0x1a0,1);
+ put<uintptr_t>(settings,0x36d8,0xbb1d38);put<uintptr_t>(settings,0x36e0,0xbb1de0);
+ put<uintptr_t>(settings,0x36e8,0xbb17d0);put<uint32_t>(settings,0x3798,1);
+ put<uintptr_t>(settings,0x3890,0x9f1c50);put<uintptr_t>(settings,0x38a0,0xbb1810);
+ put<uint32_t>(settings,0x3950,count);
+}
 void begin(void *self=interface_a){iq4_delay_timer_arm_105((char*)self+0x4f0,1000);}
 void expire(void *self,uint32_t ms){put<uint32_t>(self,0x5e0,ms);put<uint32_t>(self,0x4f0+0xe8,0);}
 }
 extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void *out,size_t n){
  if(!inside(p,n,interface_a,sizeof interface_a)&&!inside(p,n,interface_b,sizeof interface_b)&&
-  !inside(p,n,settings,sizeof settings)&&!inside(p,n,group,sizeof group)&&!inside(p,n,db,sizeof db))return 0;
+  !inside(p,n,settings,sizeof settings)&&!inside(p,n,group,sizeof group)&&!inside(p,n,db,sizeof db)&&!inside(p,n,fa_group,sizeof fa_group))return 0;
  memcpy(out,(void*)p,n);return 1;
 }
 extern "C" int delay105_host_pins(){return pins_ok;}
 extern "C" uintptr_t delay105_host_target(uintptr_t p){
  switch(p){case 0x710b0c:return (uintptr_t)&current;case 0x414b28:return (uintptr_t)&get;
+ case 0x584d54:return (uintptr_t)&get;case 0x41497c:return (uintptr_t)&get_bool;
  case 0x4175a8:return (uintptr_t)&set_uint;case 0x4149b0:return (uintptr_t)&set_bool;
+ case 0x70f2f8:return (uintptr_t)&notify_event;
  case 0x715948:return (uintptr_t)&arm;case 0x715974:return (uintptr_t)&stop;default:assert(false);return 0;}
 }
 extern "C" void delay105_host_before_cancel_cas(){
@@ -139,5 +157,62 @@ int main(){
  // commitment; neither a stale completed ticket nor error holds the next.
  setup(interface_a,8000);begin();expire(interface_a,8000);assert(!iq4_delay_tick_gate_105(interface_a));
  expire(interface_a,1000);assert(!iq4_delay_tick_gate_105(interface_a));assert(!iq4_delay_cancel_request_105(remote()));
- puts("delay_cancel105: native timer owner, finite cancellation, expiry boundary, old notification, error and restart PASS");
+ // Read-only UI snapshots share the native counter even on a different
+ // thread. Expiry/retirement, unknown values and foreign sources are absent.
+ setup(interface_a,8000);begin();uint32_t ms=777;
+ thread=0;const unsigned old_getters=uint_sets+bool_sets;
+ assert(iq4_delay_countdown_107(remote(),&ms)==1&&ms==8000);
+ assert(uint_sets+bool_sets==old_getters);ms=777;
+ assert(!iq4_delay_countdown_107(remote()+8,&ms)&&ms==777);
+ assert(!iq4_delay_countdown_107(remote(),nullptr));
+ put<uint32_t>(interface_a,0x5e0,7500);assert(!iq4_delay_countdown_107(remote(),&ms));
+ put<uint32_t>(interface_a,0x5e0,7000);assert(iq4_delay_countdown_107(remote(),&ms)&&ms==7000);
+ thread=(uintptr_t)interface_a;expire(interface_a,1000);assert(!iq4_delay_tick_gate_105(interface_a));
+ assert(!iq4_delay_countdown_107(remote(),&ms));
+ // FA first-frame Stop and Abort requests cancel the *same* native delay.
+ // No Stop/Abort is delivered until the XI timer owner consumes the request;
+ // then exactly the frozen native Abort is notified, with no synthetic state.
+ const bool abort_actions[]={false,true};
+ for(bool abort_action:abort_actions){
+  setup(interface_a,8000);fa_first();begin();const unsigned old_bools=bool_sets,old_stops=stops;
+  iq4_delay_fa_control_107(fa_group+(abort_action?0x440:0x368),true);
+  assert(bool_sets==old_bools+1&&stops==old_stops);
+  assert(val<uint8_t>((uintptr_t)fa_group,0x500)==1);
+  assert(iq4_delay_countdown_107(remote(),&ms)&&ms==8000);
+  expire(interface_a,8000);assert(iq4_delay_tick_gate_105(interface_a));
+  assert(stops==old_stops+1&&bool_sets==old_bools+2);
+  assert(val<uint8_t>((uintptr_t)fa_group,0x500)==1&&val<uint8_t>((uintptr_t)fa_group,0x428)==0);
+  assert(!iq4_delay_countdown_107(remote(),&ms));
+  assert(iq4_delay_tick_gate_105(interface_a)&&bool_sets==old_bools+2);
+ }
+ // Committed FA preserves both original Stop and Abort; later collected
+ // frames / invalid identities must not turn a normal Stop into an Abort.
+ setup(interface_a,2000);fa_first();begin();expire(interface_a,1000);assert(!iq4_delay_tick_gate_105(interface_a));
+ unsigned old_bools=bool_sets;iq4_delay_fa_control_107(fa_group+0x368,true);
+ assert(bool_sets==old_bools+1&&val<uint8_t>((uintptr_t)fa_group,0x428)==1&&!val<uint8_t>((uintptr_t)fa_group,0x500));
+ iq4_delay_fa_control_107(fa_group+0x440,true);assert(bool_sets==old_bools+2);
+ setup();fa_first(1);begin();old_bools=bool_sets;iq4_delay_fa_control_107(fa_group+0x368,true);
+ assert(bool_sets==old_bools+1&&!val<uint8_t>((uintptr_t)fa_group,0x500));
+ setup();fa_first();put<uintptr_t>(fa_group,0x450,0);begin();old_bools=bool_sets;
+ iq4_delay_fa_control_107(fa_group+0x368,true);assert(bool_sets==old_bools+1);
+ setup();fa_first();begin();old_bools=bool_sets;iq4_delay_fa_control_107(fa_group+0x368,false);assert(bool_sets==old_bools+1);
+ // Touch/XT cancellation while FA is waiting gets the same safe retirement.
+ setup();fa_first();begin();old_bools=bool_sets;assert(iq4_delay_cancel_request_105(remote()));
+ expire(interface_a,30000);assert(iq4_delay_tick_gate_105(interface_a));assert(bool_sets==old_bools+2);
+ // FA action must not borrow a new ticket after its old snapshot. A
+ // competing fresh arm keeps its countdown and receives the original Stop.
+ setup();fa_first();begin();cas_cut=4;old_bools=bool_sets;
+ iq4_delay_fa_control_107(fa_group+0x368,true);
+ assert(bool_sets==old_bools+1&&!val<uint8_t>((uintptr_t)fa_group,0x500));
+ assert(iq4_delay_countdown_107(remote(),&ms));
+ // Native setter payload-before-notification failure is not acknowledged as
+ // sent. The timer owner retries the same original event, without resetting
+ // the Bool or fabricating completion of FA restoration.
+ setup();fa_first();begin();throw_fa_bool=1;
+ iq4_delay_fa_control_107(fa_group+0x440,true);throw_fa_bool=0;
+ const unsigned before_retry=fa_event_notifies;
+ expire(interface_a,30000);assert(iq4_delay_tick_gate_105(interface_a));
+ assert(fa_event_notifies==before_retry+1&&val<uint8_t>((uintptr_t)fa_group,0x500));
+ assert(iq4_delay_tick_gate_105(interface_a)&&fa_event_notifies==before_retry+1);
+ puts("delay_cancel105/107: native timer owner, finite cancellation, expiry boundary, old notification, error and restart PASS");
 }

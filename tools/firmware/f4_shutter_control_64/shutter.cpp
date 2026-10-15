@@ -1,6 +1,7 @@
 #include "shutter.h"
 #include "../native_runtime_01/self_read.h"
 #include "../delay_capture_98/cancel.h"
+#include "../delay_capture_98/tool_ui_107.h"
 #include <stddef.h>
 #include <string.h>
 
@@ -66,7 +67,7 @@ static uintptr_t consumed_lv,consumed_button,consumed_property;
  * The same native BoolButton serves the main technical-camera pages and LV.
  * Validate its bound RemoteCapture without depending on the current LV page. */
 static uintptr_t standby_button,standby_property,native_button,native_property;
-static uintptr_t delay_button,delay_property;
+static uintptr_t delay_button,delay_property,delay_remote;
 static uintptr_t safe_word(uintptr_t p) {
     uintptr_t v=0;
     return pointer(p)&&p<=UINTPTR_MAX-sizeof(v)&&
@@ -109,11 +110,11 @@ extern "C" int iq4_f4_touch_edge_62(uintptr_t property,uint32_t edge,uintptr_t b
             return 1;
         }
         if(delay_button==button&&delay_property==property&&delay_button){
-            if(!edge){delay_button=delay_property=0;return 1;}
-            if(iq4_delay_cancel_request_105(property)==1)return 1;
+            if(!edge){delay_button=delay_property=delay_remote=0;return 1;}
+            if(iq4_delay_cancel_request_105(delay_remote)==1)return 1;
             // A page can lose its release. Once this countdown has retired,
             // the next new press must reach normal still/video admission.
-            delay_button=delay_property=0;
+            delay_button=delay_property=delay_remote=0;
         }
         const bool standby=iq4_standby_active_103()==1;
         if(standby_button==button&&standby_property==property&&standby_button) {
@@ -129,9 +130,14 @@ extern "C" int iq4_f4_touch_edge_62(uintptr_t property,uint32_t edge,uintptr_t b
             if(!edge)return 0;
         }
         if(!edge)return 0;
+        uintptr_t tool_remote=0,tool_abort=0;
+        if(iq4_delay_tool_input_107(property,button,&tool_remote,&tool_abort)==1&&
+           iq4_delay_cancel_request_105(tool_remote)==1){
+            delay_button=button;delay_property=property;delay_remote=tool_remote;return 1;
+        }
         const bool human_capture=remote_button(property,button);
         if(human_capture&&iq4_delay_cancel_request_105(property)==1){
-            delay_button=button;delay_property=property;return 1;
+            delay_button=button;delay_property=property;delay_remote=property;return 1;
         }
         if(standby&&human_capture) {
             standby_button=button;standby_property=property;return 1;

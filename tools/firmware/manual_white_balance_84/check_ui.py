@@ -22,6 +22,10 @@ LEGACY_USER=ROOT/'build/repro7.0.12/linked/P1Linux_RatioMask_JPEG_7.00.12.bin'
 LEGACY_REPORT=ROOT/'build/repro7.0.12/linked/LINK_REPORT.json'
 LEGACY_SHA='74193065393ab7d9337cfb7145ddd81f464736e171f7ecf504f04d591d2dc337'
 SHOW_BRIDGE=(0x4e12f8,'40003fd6','iq4_capture_mode_show_79')
+# The shared native UILabel renderer is also used by Delay Capture tools.
+# Runtime accepts its exact original instruction or this precisely linked B;
+# a final image that registers the hook must contain the registered target.
+SHARED_LABEL_BRANCH=(0x4ad4ec,'e00f41f9','iq4_delay_tool_label_wrapper_107')
 # Hook sites are verified offline, excluded from runtime pins because the
 # authorized loader replaces exactly these instructions before menu creation.
 HOOKS=[('lv_append',0x4ee924,'e5dbff97',0x4e58b8,'iq4_manual_wb_append_lv_84',2),
@@ -76,9 +80,10 @@ def span(b,segments,address,size):
     if len(offsets)!=1:raise ValueError(f'no unique file span at {address:#x}')
     return b[offsets[0]:offsets[0]+size]
 
-def branch(address,b):
+def branch(address,b,kind='BL'):
     w=struct.unpack('<I',b)[0]
-    if w&0xfc000000!=0x94000000:raise ValueError('expected BL')
+    opcode={'BL':0x94000000,'B':0x14000000}[kind]
+    if w&0xfc000000!=opcode:raise ValueError('expected '+kind)
     n=w&0x3ffffff
     if n&0x2000000:n-=0x4000000
     return address+4*n
@@ -165,10 +170,27 @@ def linked_audit(user,report,require_hooks=False):
     if not require_hooks and digest==LEGACY_SHA:
         windows=[(p.get('name','legacy'),int(p['va'],16),p['size'])
                  for p in json.loads(LEGACY_AUDIT.read_text())['audited_runtime_pins']]
+    shared=[]
     for name,va,size in windows:
         collisions=[h for h in hooks if va<h['va']+4 and h['va']<va+size]
-        assert not collisions, (name,'runtime pin overlaps a registered hook',collisions)
-        assert span(b,s,va,size)==span(*load(),va,size), (name,'patched runtime window differs')
+        actual=span(b,s,va,size);original=span(*load(),va,size)
+        if not collisions:
+            assert actual==original, (name,'patched runtime window differs')
+            continue
+        # Preserve every byte in the old window, substituting only the one
+        # complete declared B to this build's own symbol. No broad exclusion.
+        site,old,symbol=SHARED_LABEL_BRANCH
+        assert len(collisions)==1 and name=='text_draw', (name,'unexpected runtime hook overlap',collisions)
+        h=collisions[0]
+        assert h['va']==site and va<=site and site+4<=va+size, (name,'partial/foreign runtime hook')
+        assert h['symbol']==symbol and h['old_bytes']==old and h.get('branch_kind','BL')=='B'
+        at=site-va;instruction=actual[at:at+4]
+        assert original[at:at+4].hex()==old and h['new_bytes']==instruction.hex()
+        target=branch(site,instruction,'B')
+        assert target==h['new_target']==j['own_symbols'][symbol], (name,'shared B target mismatch')
+        assert actual[:at]==original[:at] and actual[at+4:]==original[at+4:], (name,'shared B neighbour mismatch')
+        shared.append(dict(window=name,va=hex(site),kind='B',symbol=symbol,
+                           original=old,actual=instruction.hex(),target=hex(target)))
     va,old,symbol=SHOW_BRIDGE
     registered=[h for h in hooks if h['va']==va]
     assert len(registered)==1
@@ -187,11 +209,12 @@ def linked_audit(user,report,require_hooks=False):
         h=rows[0];actual=span(b,s,site,4)
         assert h['symbol']==sym and h['old_bytes']==original and actual.hex()==h['new_bytes']
         assert branch(site,actual)==j['own_symbols'][sym]==h['new_target']
-    return dict(user_sha256=digest,user_bytes=len(b),registered_hooks=len(hooks),
-        strict_runtime_pins=len(windows),runtime_pin_hook_intersections=[],
+    result=dict(user_sha256=digest,user_bytes=len(b),registered_hooks=len(hooks),
+        strict_runtime_pins=len(windows),runtime_pin_hook_intersections=shared,
         bridge_va=hex(va),bridge_bytes=data.hex(),bridge_target=hex(target),bridge_symbol=symbol,
         legacy_stock_window_would_reject=True,legacy_mismatch_addresses=mismatches,
-        runtime_contract_passed=True),new_window,target
+        runtime_contract_passed=True)
+    return result,new_window,target
 
 def frozen_legacy():
     """Keep a real prior image audit usable without retaining the entire ELF."""

@@ -70,7 +70,9 @@ def main():
   commands.append(dict(argv=argv,exit=q.returncode,stdout=q.stdout,stderr=q.stderr))
   (out/'COMMANDS.json').write_text(json.dumps(commands,indent=2)+'\n');assert q.returncode==0,q.stderr
   objects.append((str(obj.relative_to(ROOT)),obj.read_bytes()));compiled.append(dict(source=source['source'],object=row(obj)))
- assert len(objects)<=192
+ # Every linker input must belong to the checked manifest. The append
+ # backend sizes sections and relocation maps from this list dynamically.
+ assert len(objects)==len(spec['objects'])+len(spec['compile'])
  loader=importlib.util.spec_from_file_location('exact_F1_F3_F4_backend',BACKEND)
  m=importlib.util.module_from_spec(loader);sys.modules[loader.name]=m;loader.loader.exec_module(m)
  stock=verify(spec['stock']);original=m.original_contract(stock.read_bytes())

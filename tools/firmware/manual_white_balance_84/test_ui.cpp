@@ -18,6 +18,7 @@ static unsigned grid_constructs;
 static std::vector<void*> notified;
 static bool current_ok=true,throw_append=false,bad_pins=false;
 static unsigned bridge_failure;
+static unsigned delay_label_variant_107=1;
 static int get_result=1,apply_result=1,available_result=1,backend_status=1;
 static int pick_result;static Iq4WbReadout88 pick_value={5355,-3};static uint32_t pick_origin=1;
 static int32_t camera_k=5500,camera_t=-20,last_k,last_t;
@@ -46,9 +47,18 @@ extern "C" int ui84_host_read(uintptr_t p,void *out,size_t n) {
         memcpy(out,actual+p-0x4e12c8,n);return 1;
     }
     for(const auto &b:manual_wb_ui_pins84)if(p>=b.va&&p+n>=p&&p+n<=b.va+b.size) {
-        memcpy(out,b.bytes+(p-b.va),n);if(bad_pins&&p==manual_wb_ui_pins84[0].va)((char*)out)[0]^=1;return 1;}
+        memcpy(out,b.bytes+(p-b.va),n);
+        if(p<=0x4ad4ec&&p+n>=0x4ad4f0&&delay_label_variant_107) {
+            uint32_t code=0x14000000u|((uint32_t)((ui84_host_delay_label_target_107()-0x4ad4ec)/4)&0x03ffffffu);
+            if(delay_label_variant_107==2)code^=1;
+            if(delay_label_variant_107==3)code^=0x80000000u;
+            memcpy((char*)out+0x4ad4ec-p,&code,4);
+            if(delay_label_variant_107==4)((char*)out)[0x4ad4ec-p-1]^=1;
+        }
+        if(bad_pins&&p==manual_wb_ui_pins84[0].va)((char*)out)[0]^=1;return 1;}
     return 0;
 }
+extern "C" uintptr_t ui84_host_delay_label_target_107(void) { return 0x1700100; }
 static void list_append(void *p,void *c) {
     const uintptr_t h=(uintptr_t)p+0x28;void *node=make(0x28);memory(node,0,0xb8f958);
     uintptr_t last=at(p,0x38);memory(node,8,h);memory(node,16,last);memory(node,24,(uintptr_t)c);
@@ -318,6 +328,20 @@ int main(int argc,char **argv) {
     assert(memcmp(ui84_fixture_show_window+0x30,old_show,4)!=0);
     if(argc>1) {
         void *o,*p=parent(&o);
+        if(!strncmp(argv[1],"delay-label-",12)) {
+            if(!strcmp(argv[1],"delay-label-stock"))delay_label_variant_107=0;
+            else if(!strcmp(argv[1],"delay-label-linked"))delay_label_variant_107=1;
+            else if(!strcmp(argv[1],"delay-label-target"))delay_label_variant_107=2;
+            else if(!strcmp(argv[1],"delay-label-kind"))delay_label_variant_107=3;
+            else if(!strcmp(argv[1],"delay-label-neighbor"))delay_label_variant_107=4;
+            else return 2;
+            iq4_manual_wb_append_lv_84(p,o);
+            assert(stock_appends==1&&backend_applies==0);
+            assert((trees[0].parent==p)==(delay_label_variant_107<2));
+            assert((own_appends!=0)==(delay_label_variant_107<2));
+            puts("Manual WB exact delay-label hook compatibility passed");
+            for(auto b:blocks)free((void*)b.address);return 0;
+        }
         if(!strcmp(argv[1],"numeric-allocation")) {
             iq4_manual_wb_append_lv_84(p,o);assert(trees[0].parent==p&&refresh_draft());
             fail_allocation=allocations+2;action(trees[0].items[Temperature]);

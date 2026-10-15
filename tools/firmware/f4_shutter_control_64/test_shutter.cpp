@@ -5,14 +5,14 @@
 namespace {
 alignas(8) unsigned char lv[0xb00],manager[0x800],control[0x300],button[0x100],group[0x6000],ready[0xd8],busy[0xd8],sequence[0xd8],tool[0xd8],xt[0x900],self[0x900];
 unsigned standby_mode;
-unsigned delay_phase,delay_requests;
+unsigned delay_phase,delay_requests,tool_alias;
 uintptr_t current_lv,current_manager;int allowed_pins=1,is_current=1,admission=1,requests,last_source,ui_reads;
 template<class T> void put(void *p,size_t o,T v) {memcpy((char*)p+o,&v,sizeof v);}
 void binit(void *p,unsigned v) {put<uintptr_t>(p,0,0x9f18e0);put<uint8_t>(p,0xc0,v);}
 void reset() {
  memset(lv,0,sizeof lv);memset(manager,0,sizeof manager);memset(control,0,sizeof control);memset(button,0,sizeof button);memset(group,0,sizeof group);memset(self,0,sizeof self);memset(xt,0,sizeof xt);
- standby_mode=0;standby_button=standby_property=native_button=native_property=delay_button=delay_property=0;
- delay_phase=delay_requests=0;
+ standby_mode=0;standby_button=standby_property=native_button=native_property=delay_button=delay_property=delay_remote=0;
+ delay_phase=delay_requests=tool_alias=0;
  current_lv=(uintptr_t)lv;current_manager=(uintptr_t)manager;allowed_pins=is_current=admission=1;requests=last_source=ui_reads=0;
  put<uintptr_t>(lv,0,0xb9a9d8);put<uintptr_t>(lv,0xb0,(uintptr_t)manager);put<uintptr_t>(manager,0,0xb8f358);put<uintptr_t>(lv,0xaa0,(uintptr_t)control);
  put<uintptr_t>(control,0,0xbadbb0);put<uintptr_t>(control,0x98,(uintptr_t)button);put<uintptr_t>(button,0,0xba6ef8);put<uintptr_t>(group,0,0xbd5758);
@@ -27,6 +27,10 @@ extern "C" unsigned iq4_standby_active_103(void) {return standby_mode==1;}
 extern "C" int iq4_delay_cancel_request_105(uintptr_t p){
  if(p!=(uintptr_t)group+0xe0||!delay_phase)return 0;
  ++delay_requests;return 1;
+}
+extern "C" int iq4_delay_tool_input_107(uintptr_t p,uintptr_t b,uintptr_t *remote,uintptr_t *abort){
+ if(!tool_alias||p!=(uintptr_t)group+0x290||b!=(uintptr_t)button)return 0;
+ *remote=(uintptr_t)group+0xe0;*abort=(uintptr_t)group+0x440;return 1;
 }
 extern "C" int iq4_native_self_read_01(void *,uintptr_t p,void *out,size_t n) {
  struct Area{unsigned char *p;size_t n;};
@@ -109,5 +113,15 @@ int main() {
  reset();delay_phase=1;admission=0;
  assert(iq4_f4_xt_forward_62((uintptr_t)group+0xe0,1,(uintptr_t)self)==1&&delay_requests==1&&!requests&&!ui_reads);++cases;
  reset();delay_phase=1;assert(edge(1,(uintptr_t)ready)==0&&!delay_requests&&!requests);++cases;
+ /* An FA tool Start is not the global RemoteCapture property. Resolve its
+  * current exact tool alias, swallow cancel/release and preserve the next
+  * native Start even when the old page lost its release. */
+ reset();current_lv=0;tool_alias=1;delay_phase=1;
+ assert(edge(1,(uintptr_t)group+0x290)==1&&delay_requests==1&&!requests);
+ assert(edge(1,(uintptr_t)group+0x290)==1&&delay_requests==2);
+ delay_phase=0;assert(edge(0,(uintptr_t)group+0x290)==1);++cases;
+ reset();current_lv=0;tool_alias=1;delay_phase=1;assert(edge(1,(uintptr_t)group+0x290)==1);
+ delay_phase=0;assert(edge(1,(uintptr_t)group+0x290)==0&&edge(0,(uintptr_t)group+0x290)==0);++cases;
+ reset();current_lv=0;tool_alias=0;delay_phase=1;assert(edge(1,(uintptr_t)group+0x290)==0&&!delay_requests);++cases;
  printf("%u focused shutter cases passed; native getters/controller admission are boundary fixtures\n",cases);
 }

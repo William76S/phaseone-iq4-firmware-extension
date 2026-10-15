@@ -562,14 +562,17 @@
     },
     {
       "id": "delay-capture",
-      "title": "Delay Capture draft editor and native 30-second timer",
+      "title": "Delay Capture editor, native countdown and cancellation",
       "scope": "production",
-      "summary": "Original camera Delay Capture leaves open one centered native arrow/value/Apply editor; Off or 1\u201330 seconds, commit only on Apply, original UInt property and capture timer retained.",
+      "summary": "Capture-screen short/long presses and native camera leaves share the draft/Apply editor. Original Dual Exposure and Frame Averaging display their existing native countdown and couple pre-commit cancellation without another timer.",
       "sources": [
         "tools/firmware/delay_capture_98/backend.cpp",
         "tools/firmware/delay_capture_98/ui.cpp",
         "tools/firmware/delay_capture_98/cancel.cpp",
-        "tools/firmware/delay_capture_98/cancel_wrappers.S"
+        "tools/firmware/delay_capture_98/cancel_wrappers.S",
+        "tools/firmware/delay_capture_98/tool_ui_107.cpp",
+        "tools/firmware/delay_capture_98/tool_ui_107.h",
+        "tools/firmware/delay_capture_98/tool_ui_wrappers_107.S"
       ],
       "headers": [
         "tools/firmware/delay_capture_98/backend.h",
@@ -578,13 +581,23 @@
         "tools/firmware/delay_capture_98/ui_pins.h",
         "tools/firmware/delay_capture_98/shortcut_pins_105.h",
         "tools/firmware/delay_capture_98/cancel.h",
-        "tools/firmware/delay_capture_98/cancel_pins.h"
+        "tools/firmware/delay_capture_98/cancel_pins.h",
+        "tools/firmware/delay_capture_98/tool_ui_pins_107.h",
+        "tools/firmware/delay_capture_98/shortpress_pins_107.h",
+        "tools/firmware/delay_capture_98/fa_cancel_pins_107.h",
+        "tools/firmware/delay_capture_98/tool_pin_compat_107.h"
       ],
       "tests": [
         "tools/firmware/delay_capture_98/test_backend.cpp",
         "tools/firmware/delay_capture_98/test_ui.cpp",
         "tools/firmware/delay_capture_98/test_cancel.cpp",
-        "tools/firmware/delay_capture_98/test_cancel_wrappers.py"
+        "tools/firmware/delay_capture_98/test_cancel_wrappers.py",
+        "tools/firmware/delay_capture_98/test_tool_ui_107.cpp",
+        "analysis/firmware/delay_tools_107/check_production_ui.py",
+        "analysis/firmware/delay_shortpress_107/check_native.py",
+        "analysis/firmware/delay_tools_cancel_107/check_native.py",
+        "tools/firmware/delay_capture_98/test_tool_pin_compat_107.cpp",
+        "analysis/firmware/delay_tools_107/pin_compat/check.py"
       ],
       "symbol_prefixes": [
         "iq4_delay_"

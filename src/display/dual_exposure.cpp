@@ -3,6 +3,8 @@
 #include <string.h>
 #include <new>
 #include "dual_exposure_pins.h"
+#include "../../tools/firmware/delay_capture_98/tool_pin_compat_107.h"
+#include "../../tools/firmware/delay_capture_98/tool_ui_107.h"
 
 /* Exact P1Linux 6.03.21 native adapter. A factory UiDataObjectStepperControl
  * owns the arrow buttons and original EXP label. The numeric adapter selects
@@ -64,6 +66,7 @@ static unsigned checked, admitted, changing;
 
 #ifdef IQ4_DUAL_HOST
 extern "C" int dual_test_pins(void);
+extern "C" uintptr_t dual_test_delay_ctor_target_107(void);
 extern "C" uintptr_t dual_test_central(uintptr_t);
 extern "C" float dual_test_ratio_get(uintptr_t);
 extern "C" void dual_test_ratio_set(uintptr_t, float);
@@ -113,6 +116,15 @@ static void label_flags(uintptr_t label,uint32_t flags) { ((void(*)(uintptr_t,ui
 static void rect_ctor(uintptr_t rect,int32_t x,int32_t y,int32_t w,int32_t h) { ((void(*)(uintptr_t,int32_t,int32_t,int32_t,int32_t))0x457cf0)(rect,x,y,w,h); }
 static void metadata(uintptr_t label,int32_t x,int32_t y,uint32_t flags,int32_t inset) { ((void(*)(uintptr_t,int32_t,int32_t,uint32_t,int32_t))0x4ab984)(label,x,y,flags,inset); }
 #endif
+static bool matching_pin_107(uintptr_t va,const void *actual,const unsigned char *stock,size_t n) {
+#ifdef IQ4_DUAL_HOST
+    const uintptr_t target=dual_test_delay_ctor_target_107();
+#else
+    const uintptr_t target=(uintptr_t)&iq4_delay_tool_dual_ctor_wrapper_107;
+#endif
+    return iq4_delay_tool_pin_compat_107(va,actual,stock,n,0x536fac,0x9400d979,
+                                        target,0x94000000u)!=0;
+}
 static bool pins() {
     if (checked) return admitted;
     checked = 1;
@@ -123,7 +135,7 @@ static bool pins() {
      * self-read syscall, project actor, or guessed queue layout is required. */
     admitted = 1;
     for (const auto &pin : dual_pins_03)
-        if (memcmp((const void *)pin.va,pin.data,pin.bytes)) { admitted = 0; break; }
+        if (!matching_pin_107(pin.va,(const void *)pin.va,pin.data,pin.bytes)) { admitted = 0; break; }
 #endif
     return admitted;
 }

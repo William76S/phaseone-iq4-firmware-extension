@@ -11,6 +11,9 @@ void iq4_delay_menu_ctor_camera_98(void *leaf,void *dto);
  * bypassing the leaf's activation callback. Redirect that native show only
  * when its bound root is one of our exact retained Delay Capture leaves. */
 void iq4_delay_shortcut_show_105(void *dialog);
+/* Tag-8 short-press guard only: opens the exact owned property's numeric
+ * editor and returns a local consume result before stock toggle/restore. */
+unsigned iq4_delay_shortpress_107(void *delay_dto);
 #ifdef __cplusplus
 }
 #endif

@@ -1,0 +1,286 @@
+{
+  "level": "host production helpers and UI protocols",
+  "source_identities": {
+    "src/display/dual_exposure.cpp": {
+      "bytes": 21074,
+      "sha256": "8eb7d0f5ea5f2b0fd46b022dd18851cf51f120af53b80d74df023d27af12c8ca"
+    },
+    "src/display/dual_exposure_pins.h": {
+      "bytes": 114480,
+      "sha256": "9e68d39e90bee531e7454ac7812c02c09747c3278aaedb7d9e1838649adf86f2"
+    },
+    "tests/display/test_dual_exposure.cpp": {
+      "bytes": 15957,
+      "sha256": "7335b0fe1683f7d7edf18721566659e7a181245403092dd3ce15544973af404f"
+    },
+    "tests/display/dual_exposure_factory_times.h": {
+      "bytes": 5950,
+      "sha256": "f6ee647c633de5a2e14bc14c2b9df7cc379ab8d73ff4e987d1c135da31016d74"
+    },
+    "tools/firmware/manual_white_balance_84/ui.cpp": {
+      "bytes": 31784,
+      "sha256": "f32ce9a60fef00fec020af3d51f002b78fc9b7d8315abf80a9dbc903189d6201"
+    },
+    "tools/firmware/manual_white_balance_84/ui_pins.h": {
+      "bytes": 57584,
+      "sha256": "8cfb237d0b473ee36b07db1ca5afc762790e3eb483e36bf175486ce4b206ceb0"
+    },
+    "tools/firmware/manual_white_balance_84/test_ui.cpp": {
+      "bytes": 29319,
+      "sha256": "9bbed91c885d8ec007d70d7a4264f0ee335a2e90cb1f73f1c641bb7776385a21"
+    },
+    "tools/firmware/manual_white_balance_84/check_ui.py": {
+      "bytes": 20195,
+      "sha256": "6bf8ffc4e9200d1db4048913a973963bf79011cd7ff6d4e3bf244f5a515e9c3a"
+    },
+    "tools/firmware/delay_capture_98/ui.cpp": {
+      "bytes": 16164,
+      "sha256": "6985e1188044e39d4eb5998904b9a1b7cad75edafb58b774f83340daa16e5946"
+    },
+    "tools/firmware/delay_capture_98/ui_pins.h": {
+      "bytes": 49017,
+      "sha256": "33e5365ac52115bead232fc5d9e7a9eafc53dc1c0b7132c9ffdb560695b0a6c6"
+    },
+    "tools/firmware/delay_capture_98/test_ui.cpp": {
+      "bytes": 18676,
+      "sha256": "fc030f5ecd0565699dc63a1cb8955f1ab03f19c0931bf3e5e9381e9133cf46e1"
+    },
+    "tools/firmware/delay_capture_98/tool_pin_compat_107.h": {
+      "bytes": 1510,
+      "sha256": "507c4faaf44752188212ab60d3cc9561bf784642e6b9b7fad4069320c9dcceb8"
+    },
+    "tools/firmware/delay_capture_98/tool_ui_107.h": {
+      "bytes": 1646,
+      "sha256": "aa9d2d660c734c3d6a5170608b8d45a1530a435ecbc44182aa5476e7607eeef4"
+    },
+    "tools/firmware/delay_capture_98/test_tool_pin_compat_107.cpp": {
+      "bytes": 5991,
+      "sha256": "b5f6a174261e102e514b5b6f2c91653c9d0b3c734f3acf5fa3c95c17b9708dfb"
+    },
+    "tools/firmware/melody_99/shared_pins.h": {
+      "bytes": 2324,
+      "sha256": "74961a52e761246e96f3073e10a921c7487678a6f68a352b05c19e430529587a"
+    },
+    "analysis/firmware/delay_tools_107/pin_compat/check.py": {
+      "bytes": 9496,
+      "sha256": "04292e55801f78e399181e6d108402fb5239ffd2656917900e3e1fbb6804361d"
+    }
+  },
+  "checks": [
+    {
+      "name": "dual",
+      "source": "tests/display/test_dual_exposure.cpp",
+      "compile_exit": 0,
+      "runs": [
+        {
+          "args": [],
+          "exit": 0,
+          "stdout": "{\"cases\":146,\"adapters\":\"native arrow numeric VT+60, ratio setter, physical shutter limits, post-native base clamp, original quantizer and requested EV\",\"hardware_executed\":false}\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "--glyph-only"
+          ],
+          "exit": 0,
+          "stdout": "{\"glyph_cases\":6,\"local_y\":-3,\"button_hitbox_changed\":false,\"hardware_executed\":false}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "name": "manual_wb",
+      "source": "tools/firmware/manual_white_balance_84/test_ui.cpp",
+      "compile_exit": 0,
+      "runs": [
+        {
+          "args": [],
+          "exit": 0,
+          "stdout": "Manual WB UI host protocol passed\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "pins"
+          ],
+          "exit": 0,
+          "stdout": "Manual WB UI host protocol passed\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "bridge-stock"
+          ],
+          "exit": 0,
+          "stdout": "Manual WB UI host protocol passed\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "bridge-wrong"
+          ],
+          "exit": 0,
+          "stdout": "Manual WB UI host protocol passed\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "bridge-kind"
+          ],
+          "exit": 0,
+          "stdout": "Manual WB UI host protocol passed\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "show-neighbor"
+          ],
+          "exit": 0,
+          "stdout": "Manual WB UI host protocol passed\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "allocation"
+          ],
+          "exit": 0,
+          "stdout": "Manual WB UI host protocol passed\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "numeric-allocation"
+          ],
+          "exit": 0,
+          "stdout": "Manual WB UI host numeric allocation failure passed\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "foreign"
+          ],
+          "exit": 0,
+          "stdout": "Manual WB UI host protocol passed\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "legacy-list-layout"
+          ],
+          "exit": 0,
+          "stdout": "Manual WB UI host protocol passed\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "dto-old-id-offset"
+          ],
+          "exit": 0,
+          "stdout": "Manual WB UI host protocol passed\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "manager-uninitialized"
+          ],
+          "exit": 0,
+          "stdout": "Manual WB UI host protocol passed\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "manager-wrong-back"
+          ],
+          "exit": 0,
+          "stdout": "Manual WB UI host protocol passed\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "thread"
+          ],
+          "exit": 0,
+          "stdout": "Manual WB UI host protocol passed\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "stage"
+          ],
+          "exit": 0,
+          "stdout": "Manual WB UI host protocol passed\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "delay-label-stock"
+          ],
+          "exit": 0,
+          "stdout": "Manual WB exact delay-label hook compatibility passed\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "delay-label-linked"
+          ],
+          "exit": 0,
+          "stdout": "Manual WB exact delay-label hook compatibility passed\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "delay-label-target"
+          ],
+          "exit": 0,
+          "stdout": "Manual WB exact delay-label hook compatibility passed\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "delay-label-kind"
+          ],
+          "exit": 0,
+          "stdout": "Manual WB exact delay-label hook compatibility passed\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "delay-label-neighbor"
+          ],
+          "exit": 0,
+          "stdout": "Manual WB exact delay-label hook compatibility passed\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "name": "delay",
+      "source": "tools/firmware/delay_capture_98/test_ui.cpp",
+      "compile_exit": 0,
+      "runs": [
+        {
+          "args": [],
+          "exit": 0,
+          "stdout": "delay_capture_ui: shared editor, short-press keeps configured seconds, draft/apply/reopen/failure/pins PASS\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "name": "pin_mutations",
+      "source": "tools/firmware/delay_capture_98/test_tool_pin_compat_107.cpp",
+      "compile_exit": 0,
+      "runs": [
+        {
+          "args": [],
+          "exit": 0,
+          "stdout": "PASS tool shared pins: 127 stock windows, 3 hook overlaps, 4384 byte mutations, 71 exact reader chunks, 0 actual linked windows\n",
+          "stderr": ""
+        }
+      ]
+    }
+  ],
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "all_passed": true
+}

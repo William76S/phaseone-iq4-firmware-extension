@@ -1,0 +1,63 @@
+{
+  "level": "host fixture",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "all_passed": true,
+  "sources": [
+    {
+      "path": "tools/firmware/tether_jpeg_97/router.cpp",
+      "bytes": 11355,
+      "sha256": "c2a0a3284d9a28ff05bb5b30fe93f4fae79ab60a5d078363811131de67e80e2e"
+    },
+    {
+      "path": "tools/firmware/tether_jpeg_97/test_router.cpp",
+      "bytes": 10487,
+      "sha256": "3c9fca71d65ea3aec77a1ff58e848a40ec141938c592f15458474521f4dddcd1"
+    },
+    {
+      "path": "tools/firmware/perspective_90/capture.h",
+      "bytes": 1460,
+      "sha256": "6291a820b47c9ad90cc3713f2227268ef5ad879695b2f6f0b6221b3b96b42771"
+    },
+    {
+      "path": "tools/firmware/perspective_90/geometry.h",
+      "bytes": 4772,
+      "sha256": "96f8b6b72c16e27dfa33a10d07636f31bc19c756dbdeac91b7f728ce4de27aa9"
+    },
+    {
+      "path": "tools/firmware/perspective_90/orientation.h",
+      "bytes": 1038,
+      "sha256": "d78eb3e7ee1fe5b1709a366ac9d42d10af10a45866a66eee8546b8a3bfe08a53"
+    },
+    {
+      "path": "tools/firmware/perspective_90/resample.h",
+      "bytes": 2167,
+      "sha256": "9e81d1ecc1bc362c882d2079394fcb31fcd3f051930ee30e466544cad85cd4cd"
+    },
+    {
+      "path": "tools/firmware/perspective_90/capture_ready_pins104.h",
+      "bytes": 1404,
+      "sha256": "3be4e2388b60a0906b50e8c46bf39d3c9b69ed199987cf21694523e3ae54b756"
+    }
+  ],
+  "executable": {
+    "path": "build/portrait_jpeg_router104",
+    "bytes": 73144,
+    "sha256": "afc790c424f6bdd4e7ac5b03d304a720cf5cc49cac6bbf0b39b47cac095f306d"
+  },
+  "stdout": "tether router: policy/phase ACK/no-card/busy/failure/identity/perspective, late native pixel-angle freeze/retry/range fallback OK\n",
+  "compiler": "clang++ C++17 -O2 -Wall -Wextra -Werror -UNDEBUG; explicit macOS SDK libc++ headers",
+  "test_contracts": [
+    "16 stale capture admission/native ready angle pairs",
+    "native -90 canonicalization",
+    "unsupported ready angle refusal/retry",
+    "one-time rotation freeze across failed ACK and retry",
+    "6 finite out-of-range angle fallbacks with real JPEG ACK",
+    "fallback refusal for metadata/source/lens/memory/cancel/nonfinite"
+  ],
+  "boundaries": [
+    "native RAW processing and RGB renderer are doubles",
+    "native IQP send/ACK simulated",
+    "ordinary RGB input immutable"
+  ]
+}

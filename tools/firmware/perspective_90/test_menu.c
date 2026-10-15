@@ -36,6 +36,8 @@ int main(void){char b[128];void*r=iq4_pc_menu_root_90();assert(r&&r==iq4_pc_menu
  capture_pitch=0;assert(!strcmp(pc90_value(pc90_rows[3],b,sizeof b),"0.0 deg"));
  assert(!strcmp(pc90_name(pc90_rows[3],b,sizeof b),"拍摄俯仰角"));
  for(unsigned i=0;i<=PC90_READY;++i){view.status=i;pc90_value(pc90_rows[1],b,32);assert(strlen(b)<32&&strlen(b)==strlen(iq4_l10n_text_70(pc90_status_text(i))));}
- for(unsigned i=0;i<=PC92_NO_CAPTURE;++i){photo_status=i;pc90_value(pc90_rows[2],b,sizeof b);assert(b[0]);}
+ for(unsigned i=0;i<=PC104_UNCORRECTED_SAVED;++i){photo_status=i;pc90_value(pc90_rows[2],b,sizeof b);assert(b[0]);}
  photo_status=PC92_LEVEL_SAVED;assert(!strcmp(pc90_value(pc90_rows[2],b,sizeof b),"零俯仰：已保存原图"));
+ photo_status=PC104_UNCORRECTED_SAVED;assert(!strcmp(pc90_value(pc90_rows[2],b,sizeof b),"超出范围：已保存普通JPEG"));
+ chinese=0;assert(!strcmp(pc90_value(pc90_rows[2],b,sizeof b),"Outside Range: Original JPEG Saved"));
  puts("PASS private popup menu, native titles, all focal choices, enabled state and bilingual bounded status");return 0;}

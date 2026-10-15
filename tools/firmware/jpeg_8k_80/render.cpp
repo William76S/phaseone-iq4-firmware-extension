@@ -516,6 +516,19 @@ extern "C" uint32_t iq4_jpeg8k_end_80(uint32_t result){
         while(__atomic_load_n(&job.terminal,__ATOMIC_ACQUIRE)==2){}
         Lock l;if(job.terminal==2)continue;
         clean=!job.submitted||job.terminal==1;
+        /* Stock8e17c8 also returns7 after a successful render when its later
+         * photo lookup or outer notification fails. This is not the null IFM
+         * try-lock branch: the private24 request has completed and supplied
+         * all output pixels. Retrying that exact capture indefinitely keeps
+         * pending256 alive without reaching the RGB callback. Only this
+         * positively completed card-render owner becomes terminal failure;
+         * pre-borrow busy and unknown/late consumer cleanup retain their own
+         * existing contracts. No source, card client or pending flag is reset. */
+        if(!f&&result==7&&job.mode==2&&!job.cached_network&&clean&&
+           job.borrowed&&job.submitted&&job.terminal==1&&job.published&&
+           job.rendered&&!job.abort&&job.covered==(uint64_t)job.ow*job.oh){
+            failure(11);f=iq4_jpeg8k_failure_80();
+        }
         __atomic_store_n(&job.busy,clean?3:2,__ATOMIC_RELEASE);
         if(!clean){__atomic_store_n(&job.abort,1,__ATOMIC_RELEASE);
             final_pixels=job.output.pixels;job.output.pixels=0;}

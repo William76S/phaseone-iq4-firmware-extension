@@ -11,6 +11,9 @@
 extern "C" void iq4_new_raw_enqueue_thunk_55(){}
 static std::vector<unsigned char> cm(0x8200),pool(0x400),node(0x200),meta(0x60),payload(0x2500),production(0x1500),raw(0x60),xqd(0x600),sd(0x600),fsx(0x220),fss(0x220);
 static unsigned pc_config=0;
+static bool catalogUpdatesRotation=false,catalogRecyclesPhoto=false,denyNodeRotation=false;
+static bool catalogHoldsReceiptLock=false,catalogThrowsAfterLock=false;
+static int32_t catalogRotation=0;
 static Iq4PcCapture91 tetherPerspective{};
 extern "C" unsigned iq4_pc_config_91(){return pc_config;}
 static unsigned enqueues=0,events=0,removes=0,groups=0,backupEnqueues=0;static int backupBusy=0,policyThrows=0,lockAfterCatalog=0;static uint32_t nativeflags=6,failAfterClose=0,closeFailure=0,leaseBusy=0,identityMismatch=0,raceRename=0,denyRename=0;
@@ -43,11 +46,25 @@ extern "C" void iq4_standby_raw_queued_96(uintptr_t owner,uint32_t number){
  if(expectReceiptLockBusy)assert(!enter());else{assert(enter());leave();}
  ++standbyReceipts;standbyNumber=number;if(standbyThrows)throw 96;
 }
-static Iq4NewRawPolicy55 requested{1,0,4,0,0,1};static std::string rootDir,currentPath;static int nativeFd=-1;static void*currentFs=nullptr;static unsigned char fakeFile[24];static int catalog(void*,uintptr_t p,uint32_t i,const char*b,uint32_t flags,int after){if(after&&lockAfterCatalog){lockAfterCatalog=0;assert(enter());}return !identityMismatch&&p==uintptr_t(node.data())&&i==3&&!std::strcmp(b,"CAPTURE")&&(nativeflags&flags)==flags&&(!after||!leaseBusy);}
+static Iq4NewRawPolicy55 requested{1,0,4,0,0,1};static std::string rootDir,currentPath;static int nativeFd=-1;static void*currentFs=nullptr;static unsigned char fakeFile[24];static int catalog(void*,uintptr_t p,uint32_t i,const char*b,uint32_t flags,int after){
+ if(after&&lockAfterCatalog){lockAfterCatalog=0;assert(enter());}
+ const int matched=!identityMismatch&&p==uintptr_t(node.data())&&i==3&&!std::strcmp(b,"CAPTURE")&&(nativeflags&flags)==flags&&(!after||!leaseBusy);
+ // The native catalog consumer installs the node before it writes its angle.
+ // Its locked match completes after that write. Admission must not have
+ // frozen this recycled node's earlier orientation before this callback.
+ if(matched&&!after&&catalogUpdatesRotation){std::memcpy(node.data()+0x70,&catalogRotation,4);catalogUpdatesRotation=false;}
+ if(matched&&!after&&catalogRecyclesPhoto){const uint32_t later=9;std::memcpy(payload.data()+0xb8,&later,4);catalogRecyclesPhoto=false;}
+ // Deterministic handoff to another receipt owner after the catalog match.
+ // The acquisition caller must retain its ticket while this lock is busy.
+ if(!after&&catalogHoldsReceiptLock){catalogHoldsReceiptLock=false;assert(enter());
+  if(catalogThrowsAfterLock)throw 104;
+ }
+ return matched;
+}
 static int removed(void*,uintptr_t p,uint32_t i,uint32_t mask){assert(p==uintptr_t(node.data())&&i==3);nativeflags&=~mask;removes++;return 1;}
 static int policy(void*,Iq4NewRawPolicy55*p){++policyCalls;if(policyThrows)throw 1;*p=requested;return policyReturn;}
 static int backupQuiet(void*,uintptr_t ifm,uintptr_t p,uint32_t i){return ifm==0xabc000&&p==uintptr_t(node.data())&&i==3&&nativeflags==2&&!backupBusy;}
-static int memory(void*,uintptr_t p,void*out,size_t n){for(const auto&q:Iq4JpegCapturePins97)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:Pc91CapturePins)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:NewRawPins55)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(auto*v:{&cm,&pool,&node,&meta,&payload,&production,&raw,&xqd,&sd,&fsx,&fss})if(p>=uintptr_t(v->data())&&p+n<=uintptr_t(v->data())+v->size()){std::memcpy(out,(void*)p,n);return 1;}if(p>=uintptr_t(fakeFile)&&p+n<=uintptr_t(fakeFile)+sizeof fakeFile){std::memcpy(out,(void*)p,n);return 1;}return 0;}
+static int memory(void*,uintptr_t p,void*out,size_t n){if(denyNodeRotation&&p==uintptr_t(node.data())+0x70)return 0;for(const auto&q:Iq4JpegCapturePins97)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:Pc91CapturePins)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:Pc104ReadyPins)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:NewRawPins55)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(auto*v:{&cm,&pool,&node,&meta,&payload,&production,&raw,&xqd,&sd,&fsx,&fss})if(p>=uintptr_t(v->data())&&p+n<=uintptr_t(v->data())+v->size()){std::memcpy(out,(void*)p,n);return 1;}if(p>=uintptr_t(fakeFile)&&p+n<=uintptr_t(fakeFile)+sizeof fakeFile){std::memcpy(out,(void*)p,n);return 1;}return 0;}
 template<class T>static void put(std::vector<unsigned char>&v,size_t off,T n){std::memcpy(v.data()+off,&n,sizeof n);}
 extern "C" long iq4_new_raw_syscall_55(long n,...){va_list ap;va_start(ap,n);long a[6]{};if(n==SYS_gettid){va_end(ap);return long(pthread_self());}for(auto&i:a)i=va_arg(ap,long);va_end(ap);
  switch(n){case SYS_close:return close(int(a[0]));case SYS_fcntl:return fcntl(int(a[0]),int(a[1]),a[2]);case SYS_fstat:return fstat(int(a[0]),(struct stat*)a[1]);case SYS_openat:return openat(int(a[0]),(const char*)a[1],int(a[2]),int(a[3]));case SYS_newfstatat:return fstatat(int(a[0]),(const char*)a[1],(struct stat*)a[2],int(a[3]));case SYS_unlinkat:return unlinkat(int(a[0]),(const char*)a[1],int(a[2]));case SYS_fsync:return fsync(int(a[0]));case SYS_renameat2:{if(denyRename){errno=ENOSYS;return -1;}if(raceRename){raceRename=0;unlinkat(int(a[0]),(const char*)a[1],0);int f=openat(int(a[0]),(const char*)a[1],O_WRONLY|O_CREAT|O_EXCL,0600);assert(f>=0&&write(f,"foreign",7)==7&&!close(f));}
@@ -74,26 +91,29 @@ static bool create(const char*path,bool isXqd){nativeFd=iq4_new_raw_open_55(path
  if(isXqd){assert(!close(nativeFd));nativeFd=iq4_new_raw_open_55(path,O_RDWR|O_CLOEXEC,0);if(nativeFd<0)return false;assert(pwrite(nativeFd,"IIQfull",7,0)==7);std::memset(fakeFile,0,sizeof fakeFile);std::memcpy(fakeFile+8,&currentFs,8);std::memcpy(fakeFile+16,&nativeFd,4);fakeFile[20]=1;iq4_new_raw_xqd_dtor_55(fakeFile);nativeFd=-1;}else iq4_new_raw_sd_close_55(nullptr);return !failAfterClose;}
 extern "C" bool iq4_new_raw_original_xqd_store_55(void*,void*,const char*p){currentFs=fsx.data();return create(p,true);}
 extern "C" bool iq4_new_raw_original_sd_store_55(void*,void*,void*,void*,void*,void*,const char*p){currentFs=fss.data();return create(p,false);}
-static void init(){assert(!iq4_new_raw_active_55());pc_config=0;de_submits=de_invalidations=de_at_enqueue=0;de_policies=de_expected=policyCalls=policyAtEnqueue=0;policyReturn=1;policyCallbackThrows=false;queueThrows=false;queueResult=1;standbyReceipts=standbyNumber=0;queueReturned=queueRecycles=standbyThrows=false;for(auto*v:{&cm,&pool,&node,&meta,&payload,&production,&raw,&xqd,&sd,&fsx,&fss})std::fill(v->begin(),v->end(),0);requested={1,0,4,0,0,1};nativeflags=6;failAfterClose=closeFailure=leaseBusy=identityMismatch=raceRename=denyRename=backupBusy=policyThrows=lockAfterCatalog=0;
+static void init(){assert(!iq4_new_raw_active_55());pc_config=0;catalogUpdatesRotation=catalogRecyclesPhoto=denyNodeRotation=false;catalogHoldsReceiptLock=catalogThrowsAfterLock=false;catalogRotation=0;de_submits=de_invalidations=de_at_enqueue=0;de_policies=de_expected=policyCalls=policyAtEnqueue=0;policyReturn=1;policyCallbackThrows=false;queueThrows=false;queueResult=1;standbyReceipts=standbyNumber=0;queueReturned=queueRecycles=standbyThrows=false;for(auto*v:{&cm,&pool,&node,&meta,&payload,&production,&raw,&xqd,&sd,&fsx,&fss})std::fill(v->begin(),v->end(),0);requested={1,0,4,0,0,1};nativeflags=6;failAfterClose=closeFailure=leaseBusy=identityMismatch=raceRename=denyRename=backupBusy=policyThrows=lockAfterCatalog=0;
  put(pool,0,uint64_t(0xdb4980));put(cm,0x2090,uintptr_t(pool.data()));put(cm,0x2098,uintptr_t(node.data()));put(cm,0x80f8,uintptr_t(production.data()));put(cm,0x2330,uint32_t(0));put(node,0x88,uintptr_t(raw.data()));put(node,0x90,uintptr_t(meta.data()));put(node,0xd8,uint32_t(3));put(meta,0x40,uintptr_t(payload.data()));put(payload,0xb8,uint32_t(0));put(xqd,0,uint64_t(0xdbc280));put(xqd,0x2c0,uintptr_t(fsx.data()));put(sd,0,uint64_t(0xdbc6b8));put(sd,0x2c0,uintptr_t(fss.data()));put(fsx,0,uint64_t(0xd91450));put(fss,0,uint64_t(0xd91450));Iq4NewRawOps55 a{nullptr,memory,policy,catalog,removed,uintptr_t(fsx.data()),uintptr_t(fss.data()),backupQuiet};assert(iq4_new_raw_bind_55(&a));char t[]="/tmp/IQ4-owned55-XXXXXX";assert(mkdtemp(t));rootDir=t;assert(!mkdir((rootDir+"/xqd").c_str(),0700)&&!mkdir((rootDir+"/sd").c_str(),0700));}
 static void capture(uint32_t mask){nativeflags=mask;std::memcpy(node.data()+0x25,"CAPTURE",8);iq4_new_raw_enqueue_55(pool.data(),node.data(),cm.data());iq4_new_raw_refs_55(pool.data(),node.data(),uint8_t(mask));}
 static bool store(uint32_t card){currentPath=rootDir+(card==2?"/xqd/":"/sd/")+"CAPTURE.IIQ";if(card==2)return iq4_new_raw_xqd_store_55(xqd.data(),node.data(),currentPath.c_str());return iq4_new_raw_sd_store_55(sd.data(),node.data(),fss.data(),nullptr,nullptr,nullptr,currentPath.c_str(),uintptr_t(iq4_new_raw_original_sd_store_55));}
 static Iq4NewRawTicket55 acquire(uint32_t mask,uint32_t jpg=2){Iq4NewRawTicket55 t{};assert(iq4_new_raw_acquire_55(uintptr_t(node.data()),3,&requested,mask,jpg,&t)==1&&t.serial);return t;}
 static void cleanup(){if(iq4_new_raw_active_55())iq4_new_raw_node_event_55(node.data());for(auto&e:entries)if(e.state)releaseEntry(e);for(auto c:{"xqd","sd"}){std::string p=rootDir+"/"+c;unlink((p+"/CAPTURE.IIQ").c_str());for(uint64_t n=1;n<=nextSerial;n++){char name[80];std::snprintf(name,sizeof name,".IQ4-JPEG-%016llx-%u.IIQ",(unsigned long long)n,c[0]=='x'?2:4);unlink((p+"/"+name).c_str());}assert(!rmdir(p.c_str()));}assert(!rmdir(rootDir.c_str()));groups++;}
 static void perspective_tests(){
- for(unsigned format:{1u,2u})for(int32_t rotation:{0,90,180,270,-90}){
+ for(unsigned format:{1u,2u})for(int32_t rotation:{0,90,180,270,-90})for(int32_t old:{0,90,0x5a5a5a5a}){
   init();requested.format=format;pc_config=(105u<<1)|1;
   put(cm,0x2294,12.5f);put(payload,0x1c,12.5f);put(payload,0x20,-25.0f);
-  put(node,0x70,rotation);
-  capture(2);assert(store(2));auto t=acquire(2);Iq4PcCapture91 shot{};
+  // RAW admission precedes the catalog consumer's node angle write. A node
+  // reused from either orientation, or uninitialized garbage, is not the new
+  // photograph's orientation. Model the native locked consumer publication.
+  put(node,0x70,old);catalogRotation=rotation;catalogUpdatesRotation=true;
+  capture(2);assert(tetherPerspective.enabled&&tetherPerspective.pitch==12.5f&&
+         tetherPerspective.rotation==INT32_MIN&&!tetherPerspective.error);
+  assert(store(2));auto t=acquire(2);Iq4PcCapture91 shot{};
   const int32_t canonical=rotation==-90?270:rotation;
-  assert(tetherPerspective.enabled&&tetherPerspective.pitch==12.5f&&
-         tetherPerspective.rotation==canonical&&!tetherPerspective.error);
-  // UI/live angles, focal and node orientation may change while this exact
-  // capture waits in Replay. Neither retry nor reacquisition rewrites the
-  // frozen photograph pose; the pixel transform separately checks its node.
+  int32_t native_rotation=0;std::memcpy(&native_rotation,node.data()+0x70,4);
+  assert(!catalogUpdatesRotation&&native_rotation==rotation);
+  // UI/live pitch and focal may change while this exact capture waits in
+  // Replay. Neither retry nor reacquisition uses those later camera values.
   pc_config=(23u<<1);put(cm,0x2294,-31.0f);
-  put(node,0x70,int32_t(canonical==90?270:90));
   for(unsigned attempt=0;attempt<3;++attempt){
    assert(iq4_new_raw_perspective_91(t.serial,uintptr_t(node.data()),3,&shot));
    assert(shot.enabled&&shot.focal==105&&shot.pitch==12.5f&&shot.rotation==canonical&&!shot.error);
@@ -101,9 +121,15 @@ static void perspective_tests(){
    assert(!iq4_new_raw_perspective_91(t.serial+1,uintptr_t(node.data()),3,&shot));
    assert(iq4_new_raw_retry_55(t));t=acquire(2);
   }
+  // A later native orientation mismatch cannot silently re-freeze this photo
+  // with new axes. This is a failed JPEG source, with the original RAW kept.
+  put(node,0x70,int32_t(canonical==90?270:90));
+  assert(iq4_new_raw_retry_55(t));t=acquire(2);
+  assert(iq4_new_raw_perspective_91(t.serial,uintptr_t(node.data()),3,&shot));
+  assert(shot.rotation==canonical&&shot.error==PC91_SOURCE);
   // Changed capture identity can never acquire an earlier photo's angle.
   put(payload,0xb8,uint32_t(9));assert(!iq4_new_raw_perspective_91(t.serial,uintptr_t(node.data()),3,&shot));
-  assert(iq4_new_raw_end_55(t,0)==IQ4_NEW_RAW_KEPT55&&!access(currentPath.c_str(),F_OK));cleanup();
+  assert(iq4_new_raw_end_55(t,0)==IQ4_NEW_RAW_KEPT55&&!access(currentPath.c_str(),F_OK)&&!iq4_new_raw_active_55());cleanup();
  }
  for(unsigned invalid=0;invalid<5;++invalid){
   init();pc_config=(105u<<1)|1;put(cm,0x2294,12.f);put(payload,0x1c,12.f);
@@ -115,10 +141,57 @@ static void perspective_tests(){
   capture(2);assert(store(2));auto t=acquire(2);Iq4PcCapture91 shot{};
   assert(iq4_new_raw_perspective_91(t.serial,uintptr_t(node.data()),3,&shot));
   assert(shot.error==(invalid==0?PC91_METADATA:invalid==1?PC91_RANGE:invalid==2?PC91_LENS:invalid==4?PC91_SOURCE:PC91_NONE));
-  assert(iq4_new_raw_end_55(t,0)==IQ4_NEW_RAW_KEPT55&&!access(currentPath.c_str(),F_OK));cleanup();
+  assert(iq4_new_raw_end_55(t,0)==IQ4_NEW_RAW_KEPT55&&!access(currentPath.c_str(),F_OK)&&!iq4_new_raw_active_55());cleanup();
+ }
+ // Unavailable late angle, catalog rejection and recycled metadata fail
+ // closed. Their ticket/descriptor ownership retires without RAW deletion.
+ for(unsigned failure=0;failure<3;++failure){
+  init();pc_config=(105u<<1)|1;put(cm,0x2294,12.f);put(payload,0x1c,12.f);
+  const unsigned removed_before=removes;
+  put(node,0x70,int32_t(0x5a5a5a5a));capture(2);assert(store(2));
+  assert(tetherPerspective.rotation==INT32_MIN&&!tetherPerspective.error);
+  if(failure==0)denyNodeRotation=true;
+  if(failure==1)identityMismatch=1;
+  if(failure==2)catalogRecyclesPhoto=true;
+  Iq4NewRawTicket55 t{};
+  const int acquired=iq4_new_raw_acquire_55(uintptr_t(node.data()),3,&requested,2,2,&t);
+  if(failure!=1){
+   assert(acquired==1&&t.serial);Iq4PcCapture91 shot{};
+   const int got=iq4_new_raw_perspective_91(t.serial,uintptr_t(node.data()),3,&shot);
+   if(failure==0)assert(got&&shot.error==PC91_SOURCE);
+   else assert(!got); // Recycled identity invalidates the acquired worker ticket.
+   assert(iq4_new_raw_end_55(t,0)==IQ4_NEW_RAW_KEPT55);
+  }else assert(!acquired&&!t.serial);
+  assert(!iq4_new_raw_active_55()&&!access(currentPath.c_str(),F_OK)&&removes==removed_before);
+  cleanup();
+ }
+ // A catalog success, refusal or exception can return while an independent
+ // receipt owner holds the mutex. State2 already owns file descriptors at
+ // this point: returning zero without its serial would strand those owners.
+ // Retain an invalidated ticket, reject pixels, then retire it after the true
+ // mutex owner releases; never report deletion or lose the RAW file.
+ for(unsigned result=0;result<3;++result){
+  init();pc_config=(105u<<1)|1;put(cm,0x2294,12.f);put(payload,0x1c,12.f);
+  put(node,0x70,int32_t(0x5a5a5a5a));capture(2);assert(store(2));
+  const unsigned removed_before=removes;
+  catalogRotation=90;catalogUpdatesRotation=true;catalogHoldsReceiptLock=true;
+  if(result==1)identityMismatch=1;
+  if(result==2)catalogThrowsAfterLock=true;
+  Iq4NewRawTicket55 t{};
+  assert(iq4_new_raw_acquire_55(uintptr_t(node.data()),3,&requested,2,2,&t)==1&&t.serial);
+  assert(!enter()&&iq4_new_raw_active_55()==1&&!access(currentPath.c_str(),F_OK));
+  Iq4PcCapture91 shot{};
+  assert(!iq4_new_raw_perspective_91(t.serial,uintptr_t(node.data()),3,&shot));
+  assert(iq4_new_raw_end_55(t,0)==0&&iq4_new_raw_active_55()==1);
+  leave(); // Only the modeled competing mutex owner releases its lock.
+  assert(!iq4_new_raw_perspective_91(t.serial,uintptr_t(node.data()),3,&shot));
+  assert(iq4_new_raw_end_55(t,0)==IQ4_NEW_RAW_KEPT55);
+  assert(!iq4_new_raw_active_55()&&!access(currentPath.c_str(),F_OK)&&removes==removed_before);
+  cleanup();
  }
  init();pc_config=(105u<<1)|1;put(cm,0x2708,uint8_t(1));capture(2);
  assert(!iq4_new_raw_active_55());cleanup();
+ puts("PASS perspective receipt: late native catalog orientation, recycled nodes, frozen retry pose and failed-source RAW preservation");
 }
 static void standby_receipt_tests(){
  // RAW-only remains eligible. Freeze the ordinary number before the consumer

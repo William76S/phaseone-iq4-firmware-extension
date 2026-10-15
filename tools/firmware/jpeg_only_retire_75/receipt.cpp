@@ -7,6 +7,7 @@ extern "C" void iq4_de_capture_policy_native_74(uintptr_t,uint32_t,unsigned);
 extern "C" void iq4_standby_raw_queued_96(uintptr_t,uint32_t);
 #include "../perspective_90/capture.h"
 #include "../perspective_90/capture_pins.h"
+#include "../perspective_90/capture_ready_pins104.h"
 #include "../jpeg_metadata_97/capture_pins.h"
 #include "../tether_jpeg_97/router.h"
 #include <cstring>
@@ -74,14 +75,16 @@ static Iq4PcCapture91 perspectiveSnapshot(uintptr_t cm,const Identity&id){
  out.error=PC91_METADATA;
  unsigned char bytes[64];for(const auto&p:Pc91CapturePins)
   if(p.bytes>sizeof bytes||!read(p.va,bytes,p.bytes)||std::memcmp(bytes,p.data,p.bytes))return out;
+ for(const auto&p:Pc104ReadyPins)
+  if(p.bytes>sizeof bytes||!read(p.va,bytes,p.bytes)||std::memcmp(bytes,p.data,p.bytes))return out;
  float original=0;
  if(!read(id.payload+0x1c,&out.pitch,4)||!read(cm+0x2294,&original,4)||
     std::memcmp(&out.pitch,&original,4))return out;
- int32_t degrees=0;
- if(!read(id.node+0x70,&degrees,4)||!pc90_rotation_101(degrees,&out.rotation)){
-  out.error=PC91_SOURCE;return out;
- }
+ // Capture enqueue precedes PhotoManager's locked node+70 initialization.
+ // Freeze angle/config now; defer pixel direction until catalog admission.
+ out.rotation=INT32_MIN;
  if(out.focal<20||out.focal>250){out.error=PC91_LENS;return out;}
+ if(!__builtin_isfinite(out.pitch)){out.error=PC91_METADATA;return out;}
  if(!(out.pitch>=-35&&out.pitch<=35)){out.error=PC91_RANGE;return out;}
  out.error=PC91_NONE;return out;
 }
@@ -250,7 +253,33 @@ extern "C" int iq4_new_raw_acquire_55(uintptr_t node,uint32_t index,const Iq4New
  }
  leave();if(!n)return 0;char*dot=std::strrchr(base,'.');if(dot)*dot=0;
  int matched=0;try{matched=ops.catalog(ops.context,node,index,base,raw,0);}catch(...){matched=0;}
- if(matched!=1){if(enter()){if(auto*e=bySerial(n))releaseEntry(*e);leave();}else __atomic_add_fetch(&epoch,1,__ATOMIC_RELEASE);return 0;}out->serial=n;return 1;}
+ if(matched!=1){
+  if(enter()){if(auto*e=bySerial(n))releaseEntry(*e);leave();return 0;}
+  // This entry already owns descriptors in state2. Invalidate its snapshot,
+  // but return the ticket so the worker can end(0) once the lock is released.
+  // Dropping the serial here strands state5 owners and the unsaved item.
+  __atomic_add_fetch(&epoch,1,__ATOMIC_RELEASE);out->serial=n;return 1;
+ }
+ // ops.catalog takes the native catalog+1c0 lock: its consumer writes dims
+ // and int32 rotation before releasing this lock and publishing ready work.
+ // Keep the ticket even on contention/invalidation so normal end retains RAW
+ // and retires its actual owners instead of silently losing the receipt.
+ if(enter()){
+  Identity live{};uint32_t actual=UINT32_MAX;auto*e=bySerial(n);
+  if(e&&e->state==2&&e->epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&
+     e->id.node==node&&e->index==index&&inspect(e->id.pool,node,live)&&same(live,e->id)&&
+     read(node+0xd8,&actual,4)&&actual==index){
+   auto&pc=e->perspective;
+   if(pc.enabled&&(pc.error==PC91_NONE||pc.error==PC91_RANGE)){
+    int32_t degrees=0,canonical=INT32_MIN;
+    if(!read(node+0x70,&degrees,4)||!pc90_rotation_101(degrees,&canonical)||
+       (pc.rotation!=INT32_MIN&&pc.rotation!=canonical))pc.error=PC91_SOURCE;
+    else if(pc.rotation==INT32_MIN)pc.rotation=canonical;
+   }
+  }else if(e)e->state=5;
+  leave();
+ }else __atomic_add_fetch(&epoch,1,__ATOMIC_RELEASE);
+ out->serial=n;return 1;}
 extern "C" int iq4_new_raw_perspective_91(uint64_t serial,uintptr_t node,uint32_t index,Iq4PcCapture91*out){
  if(!out||!serial||!enter())return 0;int ok=0;Identity live{};uint32_t actual=UINT32_MAX;
  auto*e=bySerial(serial);

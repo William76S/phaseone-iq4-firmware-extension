@@ -36,8 +36,8 @@ static char *pc90_value(void *p,char *b,int32_t n){
  if(p==pc90_rows[2]){
   static const char *const results[]={"No Corrected JPEG Yet","Correcting JPEG","Corrected JPEG Saved",
    "Capture Tilt Unavailable","Select Lens Focal Length","Tilt Outside Correction Range",
-   "Use 150MP Landscape Capture","Correction Buffer Unavailable","Correction Interrupted","Corrected JPEG Save Failed",
-   "Zero Pitch: Original Saved","Correction Was Off","No Capture Angle: Unchanged"};
+   "Correction Source Unsupported","Correction Buffer Unavailable","Correction Interrupted","Corrected JPEG Save Failed",
+   "Zero Pitch: Original Saved","Correction Was Off","No Capture Angle: Unchanged","Outside Range: Original JPEG Saved"};
   unsigned status=iq4_pc_photo_status_91();
   return text(b,n,status<sizeof results/sizeof *results?results[status]:"Unavailable");
  }

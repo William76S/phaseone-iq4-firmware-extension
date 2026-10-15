@@ -10,6 +10,8 @@
 alignas(16) static unsigned char node[0x100],raw[32],meta[0x80],payload[0x500],device[0x400],handler[0xa00],container[0x400],manager[0x100],group[0x1400],array[16],ifm[16];
 static unsigned raw_calls,jpeg_calls,render_calls,free_calls,sleeps,render_mode,transform_calls;
 static uint32_t render_width=16,render_height=12;
+static unsigned perspective_status;
+static bool transformed_pixels;
 static bool ack=true,pinned=true,raw_ok=true,throw_render=false;static uint32_t render_result,stock_retry=2;
 static uintptr_t u(void*p){return (uintptr_t)p;}
 template<class T>void set(unsigned char*p,size_t o,T v){memcpy(p+o,&v,sizeof v);}
@@ -17,6 +19,7 @@ static Iq4NewRawPolicy55 policy{1,0,0,0,0,1};static Iq4PcCapture91 pc{};
 static void admit(){iq4_tether_admit_97(u(node),u(raw),u(meta),u(payload),123,&policy,&pc,1700000000);}
 extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void*out,size_t n){memcpy(out,(void*)p,n);return 1;}
 extern "C" int tether97_router_pins(){return pinned;}
+extern "C" void iq4_pc_photo_report_91(unsigned value){perspective_status=value;}
 extern "C" uintptr_t tether97_router_call(uintptr_t f,uintptr_t a,uintptr_t b,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t){
  if(f==0x8dcf98){assert(a==u(device)&&b==u(node));++raw_calls;return raw_ok;}
  if(f==0x8dbbac){assert(a==u(manager)&&b==0);return stock_retry;}
@@ -29,6 +32,7 @@ extern "C" uint32_t iq4_tether_jpeg_render_97(uintptr_t a,uintptr_t b,uint32_t i
  unsigned char rgb[3*16*12],before[sizeof rgb];for(unsigned i=0;i<sizeof rgb;++i)rgb[i]=(unsigned char)i;
  memcpy(before,rgb,sizeof rgb);const uint8_t*changed=nullptr;++transform_calls;
  const int transformed=transform(ctx,rgb,render_width,render_height,&changed);
+ transformed_pixels=changed&&changed!=rgb;
  assert(!memcmp(rgb,before,sizeof rgb)); // Ordinary native RGB is never rewritten.
  if(!transformed)return IQ4_TETHER_RENDER_TRANSFORM97;
  assert(changed);out->data=(uint8_t*)malloc(100);out->capacity=100;out->bytes=4;out->width=render_width;out->height=render_height;
@@ -38,7 +42,7 @@ extern "C" void iq4_tether_jpeg_free_97(Iq4TetherJpeg97*p){if(p->data){++free_ca
 extern "C" uint32_t iq4_jpeg_metadata_add_97(uint8_t*,uint32_t n,uint32_t cap,uint32_t seconds,uint32_t w,uint32_t h){assert(n==4&&cap==100&&seconds==1700000000&&w==render_width&&h==render_height);return n;}
 extern "C" int iq4_tether_send_jpeg_97(uintptr_t fs,const char*name,const void*,uint32_t bytes){assert(fs==u(handler)+0x6c0&&strcmp(name,"P0000123.JPG")==0&&bytes==4);++jpeg_calls;return ack;}
 static int store(){return iq4_tether_store_97(u(device),u(node),u(handler)+0x6c0,0,0,0,"P%07u.IIQ");}
-static void reset(){iq4_tether_invalidate_97(u(node));raw_calls=jpeg_calls=render_calls=free_calls=sleeps=transform_calls=0;policy={1,0,0,0,0,1};pc={};render_width=16;render_height=12;ack=pinned=raw_ok=true;throw_render=false;render_result=0;stock_retry=2;set(payload,0xb8,123u);set(device,0x1d0,u(node));set(node,0x70,0u);}
+static void reset(){iq4_tether_invalidate_97(u(node));raw_calls=jpeg_calls=render_calls=free_calls=sleeps=transform_calls=0;policy={1,0,0,0,0,1};pc={};render_width=16;render_height=12;ack=pinned=raw_ok=true;throw_render=false;render_result=0;stock_retry=2;perspective_status=~0u;transformed_pixels=false;set(payload,0xb8,123u);set(device,0x1d0,u(node));set(node,0x70,0u);}
 int main(){
  set(node,0x88,u(raw));set(node,0x90,u(meta));set(meta,0x40,u(payload));set(node,0xd8,7u);set(node,0x38,14204u);set(node,0x3c,10652u);set(node,0x70,0u);
  set(device,0,(uintptr_t)0xdbb8f0);set(device,0x1a8,u(group));set(handler,0,(uintptr_t)0xda37c0);set(handler,0x6c0,(uintptr_t)0xda3988);set(handler,0x710,u(container));set(container,0x328,u(ifm));
@@ -75,6 +79,45 @@ int main(){
  }
  reset();pc.enabled=1;pc.pitch=8;pc.focal=105;pc.rotation=90;set(node,0x70,int32_t(45));admit();
  assert(!store()&&transform_calls==1&&!jpeg_calls&&!raw_calls);
+ // Admission precedes original catalog geometry/rotation publication. The
+ // old pooled field is neither a legal-orientation gate nor the frozen angle.
+ for(int32_t old:{0,90,270,12345})for(int32_t ready:{0,90,270,-90}){
+  reset();pc.enabled=1;pc.pitch=8;pc.focal=105;pc.rotation=INT32_MIN;
+  set(node,0x70,old);admit();
+  set(node,0x70,ready);if(ready==90||ready==270||ready==-90){render_width=12;render_height=16;}
+  pc.pitch=-30;pc.rotation=0; // A changed UI fixture cannot change capture pose.
+  assert(store()==1&&jpeg_calls==1&&transformed_pixels&&perspective_status==PC91_SAVED);
+ }
+ // No late angle is invented. A genuinely unsupported ready-node angle is
+ // rejected before borrowing RGB; the same admitted source can be retried.
+ reset();pc.enabled=1;pc.pitch=8;pc.focal=105;pc.rotation=INT32_MIN;admit();set(node,0x70,int32_t(45));
+ assert(!store()&&!transform_calls&&!jpeg_calls&&!raw_calls);
+ set(node,0x70,int32_t(90));render_width=12;render_height=16;assert(store()==1&&jpeg_calls==1);
+ // The first ready worker freezes the angle once, including when transfer
+ // fails. A retry with a different ready angle is a source refusal.
+ reset();policy.format=2;pc.enabled=1;pc.pitch=8;pc.focal=105;pc.rotation=INT32_MIN;admit();
+ set(node,0x70,int32_t(90));render_width=12;render_height=16;ack=false;
+ assert(!store()&&raw_calls==1&&jpeg_calls==1&&free_calls==1);
+ ack=true;set(node,0x70,int32_t(270));assert(!store()&&raw_calls==1&&jpeg_calls==1);
+ set(node,0x70,int32_t(90));assert(store()==1&&raw_calls==1&&jpeg_calls==2);
+ // Safe tilt-range rejection retains a real uncorrected JPEG. Success is
+ // reported only after the real ACK, not after generating bytes.
+ for(float tilt:{-40.f,40.f})for(int32_t ready:{0,90,270}){
+  reset();pc.enabled=1;pc.pitch=tilt;pc.focal=105;pc.error=PC91_RANGE;pc.rotation=INT32_MIN;
+  admit();set(node,0x70,ready);if(ready){render_width=12;render_height=16;}
+  assert(store()==1&&jpeg_calls==1&&!transformed_pixels&&perspective_status==PC104_UNCORRECTED_SAVED);
+ }
+ reset();pc.enabled=1;pc.pitch=40;pc.focal=105;pc.rotation=INT32_MIN;admit();ack=false;
+ assert(!store()&&jpeg_calls==1&&!transformed_pixels&&perspective_status==~0u);
+ ack=true;assert(store()==1&&jpeg_calls==2&&perspective_status==PC104_UNCORRECTED_SAVED);
+ // Metadata, source, lens and nonfinite values still fail; plain fallback
+ // must not disguise a corrupt identity or failed correction allocation.
+ for(unsigned error:{PC91_METADATA,PC91_SOURCE,PC91_LENS,PC91_MEMORY,PC91_CANCELLED}){
+  reset();pc.enabled=1;pc.pitch=40;pc.focal=105;pc.error=error;pc.rotation=INT32_MIN;admit();
+  assert(!store()&&transform_calls==1&&!jpeg_calls&&!raw_calls&&!transformed_pixels);
+ }
+ reset();pc.enabled=1;pc.pitch=__builtin_nanf("");pc.focal=105;pc.error=PC91_RANGE;pc.rotation=INT32_MIN;admit();
+ assert(!store()&&!jpeg_calls&&!raw_calls&&!transformed_pixels);
  reset();admit();iq4_tether_invalidate_97(u(node));assert(store()==1&&raw_calls==1&&!render_calls);
  reset();std::atomic<bool> stop{false};
  alignas(16) unsigned char other_node[0x100]{};
@@ -86,5 +129,5 @@ int main(){
  });
  for(unsigned i=0;i<2000;++i){iq4_tether_invalidate_97(u(node));admit();assert(store()==1);}
  stop.store(true);producer.join();assert(raw_calls==0&&jpeg_calls==2000);
- puts("tether router: policy/phase ACK/no-card/busy/failure/identity/perspective OK");
+ puts("tether router: policy/phase ACK/no-card/busy/failure/identity/perspective, late native pixel-angle freeze/retry/range fallback OK");
 }

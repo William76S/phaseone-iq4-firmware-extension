@@ -45,11 +45,16 @@ static bool pins(){return tether97_router_pins()==1;}
 static uintptr_t call(uintptr_t f,uintptr_t a=0,uintptr_t b=0,uintptr_t c=0,uintptr_t d=0,uintptr_t e=0,uintptr_t g=0,uintptr_t h=0){return tether97_router_call(f,a,b,c,d,e,g,h);}
 #else
 #include "router_pins.h"
+#include "../perspective_90/capture_ready_pins104.h"
 static bool pins(){
  static uint32_t checked=0;if(__atomic_load_n(&checked,__ATOMIC_ACQUIRE))return true;
  unsigned char b[64];for(const auto&p:tether_router_pins97)for(size_t i=0;i<p.size;i+=sizeof b){
   const size_t n=p.size-i<sizeof b?p.size-i:sizeof b;
   if(iq4_native_self_read_01(nullptr,p.va+i,b,n)!=1||memcmp(b,p.bytes+i,n))return false;
+ }
+ for(const auto&p:Pc104ReadyPins){
+  if(p.bytes>sizeof b||iq4_native_self_read_01(nullptr,p.va,b,p.bytes)!=1||
+     memcmp(b,p.data,p.bytes))return false;
  }
  const uintptr_t site[]={0x8de4b8,0x8dbfa8};
  const uintptr_t target[]={(uintptr_t)iq4_tether_store_97,(uintptr_t)iq4_tether_retry_status_97};
@@ -77,19 +82,28 @@ static bool ifm_for(uintptr_t fs,uintptr_t&ifm){
   scalar(fs-0x6c0+0x710,container)&&container&&scalar(container+0x328,ifm)&&ifm>=4096;
 }
 struct PixelTransform {
- Shot shot;uint8_t*owned=nullptr;
+ Shot shot;uint8_t*owned=nullptr;unsigned success_status=PC91_SAVED;
  ~PixelTransform(){free(owned);}
  static int guard(){return 1;} // private synchronous pixels; source fenced by render97
  static int run(void*ctx,const uint8_t*rgb,uint32_t w,uint32_t h,const uint8_t**out){
   auto&t=*(PixelTransform*)ctx;*out=rgb;const auto&p=t.shot.perspective;
-  if(!p.enabled)return 1;if(p.error||!live(t.shot))return 0;
+  if(!p.enabled)return 1;
+  /* A range refusal describes an uncorrectable pose, not damaged RGB. Keep
+   * the admitted photograph and report an uncorrected success only after
+   * its real JPEG ACK. Unknown identity/source/memory stays a failure. */
+  if(!live(t.shot)||(p.error&&p.error!=PC91_RANGE))return 0;
   uint32_t sw=0,sh=0;int32_t rotation=-1,canonical=-1;
   if(!scalar(t.shot.node+0x38,sw)||!scalar(t.shot.node+0x3c,sh)||!scalar(t.shot.node+0x70,rotation)||
      sw!=14204||sh!=10652||!pc90_rotation_101(rotation,&canonical)||canonical!=p.rotation)return 0;
-  if(!(p.pitch>=-35&&p.pitch<=35)||p.focal<20||p.focal>250)return 0;
-  if(p.pitch==0)return 1;
-  Pc90Plan plan;if(!pc90_plan_oriented(p.rotation,p.pitch,(float)p.focal,53.4f,40.f,&plan)||
+  if(!pc90_finite(p.pitch)||p.focal<20||p.focal>250||
       w<2||h<2||w>5660||h>5660||(uint64_t)w*h>24026700)return 0;
+  if(p.error==PC91_RANGE||p.pitch<-35||p.pitch>35){
+   t.success_status=PC104_UNCORRECTED_SAVED;return 1;
+  }
+  if(p.pitch==0){t.success_status=PC92_LEVEL_SAVED;return 1;}
+  Pc90Plan plan;if(!pc90_plan_oriented(p.rotation,p.pitch,(float)p.focal,53.4f,40.f,&plan)){
+   t.success_status=PC104_UNCORRECTED_SAVED;return 1;
+  }
   t.owned=(uint8_t*)malloc((size_t)w*h*3);if(!t.owned)return 0;
   if(!pc91_resample(rgb,t.owned,w,h,&plan,guard))return 0;*out=t.owned;return 1;
  }
@@ -125,6 +139,17 @@ extern "C" int iq4_tether_store_97(uintptr_t device,uintptr_t node,uintptr_t fs,
     !live(shot)||!ifm_for(fs,ifm)||!scalar(node+0xd8,index)||index==~0u)return fail();
   if(!enter())return fail();auto*p=find(node);
   if(!p||p->serial!=shot.serial){leave();return fail();}
+  /* The original ready-node storage handoff follows catalog geometry/angle
+   * publication and mutex release (Pc104ReadyPins). Capture admission saw
+   * a pooled node before those fields were filled. Freeze its pixel angle
+   * here once; retries never replace it with a newer UI/rotation value. */
+  if(p->perspective.enabled&&p->perspective.rotation==INT32_MIN){
+   int32_t angle=0,canonical=0;
+   if(!scalar(node+0x70,angle)||!pc90_rotation_101(angle,&canonical)){
+    leave();return fail();
+   }
+   p->perspective.rotation=canonical;
+  }
   // Changing physical IQP destination starts a separate receipt. Retrying the
   // same destination must not send an already acknowledged IIQ a second time.
   if(p->fs!=fs){p->fs=fs;p->raw_ack=p->jpeg_ack=0;}
@@ -150,6 +175,7 @@ extern "C" int iq4_tether_store_97(uintptr_t device,uintptr_t node,uintptr_t fs,
   if(n<0||(unsigned)n>=sizeof name)return fail();
   report(IQ4_TETHER_JPEG97);
   if(iq4_tether_send_jpeg_97(fs,name,jpeg.value.data,jpeg.value.bytes)!=1||!update(shot,2,false))return fail();
+  if(shot.perspective.enabled)iq4_pc_photo_report_91(transform.success_status);
   report(IQ4_TETHER_ACK97);return 1;
  }catch(...){return fail();}
 }

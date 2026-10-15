@@ -2,28 +2,28 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.1.10",
-    "revision": "standby-lv-auto-resume",
-    "app_version": "7.01.10",
-    "system_version": "9.01.10",
+    "project_version": "7.1.11",
+    "revision": "portrait-jpeg-save",
+    "app_version": "7.01.11",
+    "system_version": "9.01.11",
     "date": "2026-10-15",
-    "User_bytes": 14771456,
-    "User_sha256": "10756f2246c807d086b190a2873c207ad9817293d2c7c66454a7ce18877a7306",
-    "FWP_bytes": 14772531,
-    "FWP_sha256": "ecaea27e47521442655aa697938da099a6366baab4405e3be7554c20b79e147b",
+    "User_bytes": 14772272,
+    "User_sha256": "ffc0a7412f506c3b9418aef85628623dc15b5250bd00b0f36d598c3271b736f2",
+    "FWP_bytes": 14773347,
+    "FWP_sha256": "cdecea9061094af790df9ebf2548a227ca834dbea2ca5d2848bcc10c19137fac",
     "compiled_objects": 190,
     "hardware_acceptance": false
   },
   "source_build": {
-    "level": "host_verified",
+    "level": "host_source_build",
     "objects": 190,
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.1.10/SOURCE_BUILD.json",
+    "record": "docs/verification_7.1.11/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two complete macOS arm64 builds, same source root, 190 objects/User/FWP identical; 51 formal host groups, 61 tool tests, 140 hooks, 1439 original windows. Verified-LV suspension/resume, request ownership, true native cleanup and input fixtures; no physical LV transition or first mechanical shot acceptance.",
+    "validation_status": "Two complete builds recompiled all190 objects and match object/User/FWP bytes.51 formal host groups and61 tool tests passed; no camera accessed.",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
     "hooks": 140,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
@@ -127,7 +127,7 @@
       "implementation": "linked",
       "static_and_host": "verified",
       "current_release_hardware_acceptance": "pending",
-      "scope": "Original 4K pre-RGB result 7 only; same receipt/inode, no partial publication, released JPEG-task tokens; native timer retries",
+      "scope": "Stock pre-RGB IFM contention retains same receipt/inode with no publication and released JPEG-task tokens. For privately completed card24 render, later native7 is terminal failure11, not contention; known cleanup clears only its exact pending item.",
       "records": [
         "docs/verification_7.0.16/CURRENT_HOST_TESTS.json"
       ]
@@ -160,7 +160,7 @@
     "24MP_JPEG_native_small_scale": {
       "implementation": "linked_candidate",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending7.0.16; unchanged7.0.10 optimization; previous7.0.9 user success recorded separately",
+      "current_release_hardware_acceptance": "pending7.1.11; previous7.0.9 user success and subsequent portraitPC failure recorded separately",
       "target_long_edge_px": 5660,
       "example_input": [
         14204,
@@ -225,7 +225,8 @@
         "Nonrotated independentpackedRGBpixelpointers exchanged after fullconsumercompletion fence; descriptoraddress and bothcleanupownerspreserved.",
         "Rotatedimages useblockedbytecopy ratherthan per-pixel out-of-linememcpy."
       ],
-      "performance_change_measured": false
+      "performance_change_measured": false,
+      "completed_render_failure": "7.1.11 positively complete owned card24 render plus laternative7 is terminal11 rather than IFMbusy retry; true nullborrow busy remains7; lateconsumer quarantine unchanged"
     },
     "JPEG_stage_timing": {
       "implementation": "linked",
@@ -468,7 +469,7 @@
       "left_UI_adapter_record": "docs/verification_7.0.24/NATIVE_LEFT_SHORTCUT.json",
       "left_UI_negative_control": "docs/verification_7.0.21/PREVIOUS_LEFT_REJECTION.json",
       "live_image_warp": false,
-      "portrait_record": "docs/verification_7.1.8/README.md"
+      "portrait_record": "docs/verification_7.1.11/README.md"
     },
     "LV_shortcut_runtime_pins": {
       "implementation": "linked",
@@ -492,24 +493,40 @@
     "saved_photo_perspective_correction": {
       "implementation": "linked_test",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending 7.1.10; earlier 7.0.24 user reports landscape straightening works",
+      "current_release_hardware_acceptance": "pending7.1.11; previous7.0.24 landscape straightening user success and subsequent portrait24MP failure retained separately",
       "scope": "New ordinary4K/24MP JPEG before native quality100 encoding; Rx(pitch) only. No roll, RAW, video, existing-file or DE composite transformation.",
-      "pose": "Native per-photo metadata payload+0x1c; copied from CaptureManager+0x2294 before existing raw enqueue; compared with native snapshot at admission.",
-      "identity": "Enabled/focal atomically captured; per-photo pitch and canonical native rotation frozen with serial/epoch/node/index for card and tether; current rotation identity must match.",
+      "pose": "Native per-photo metadata payload+0x1c; copied from CaptureManager+0x2294 and frozen with enabled/focal at RAW admission. Pixel rotation is not read from the uninitialized node at admission.",
+      "identity": "Same serial/epoch/node/index and RAW/metadata identity. Canonical pixel rotation frozen once after native catalog-ready identity/lock boundary, then immutable across card and tether retries; changed live node rotation rejects use.",
       "source": "14204x10652, native0/90/180/270(-90=270); sensor axes swap for portrait; nominal53.4x40.0mm; focal20..250; pitch +/-35; zero-shift",
       "resample": "Independent tightly-packed RGB24, bilinear fixed-point per pixel, projection per row; same output width/height; inscribed crop",
       "max_extra_RGB_bytes": 72080100,
       "lifetime": "Synchronous RAII; cancellation every16rows; no additional threads or card leases",
-      "failure": "No partial corrected JPEG; finite existing pending cleanup; JPEG Only retains exact RAW unless all required JPEGs published",
+      "failure": "Exact known owner retirement preserves RAW on true identity/source/memory/cancellation/save failure. Valid finite pitch outside correction range or safe projection rejection saves ordinary RGB with explicitly uncorrected status; unknown ownership never becomes fake success.",
       "zero_pitch": "Exact0 uses original RGB without allocation or crop",
       "record": "docs/verification_7.0.24/NATIVE_CAPTURE_METADATA.json",
       "host_record": "docs/verification_7.0.24/CURRENT_HOST_TESTS.json",
-      "status_reporting": "Capture Pitch is the actual JPEG-worker receipt angle; zero passthrough, disabled at capture and no receipt have distinct outcomes",
+      "status_reporting": "Capture Pitch is this photo receipt angle. Corrected save, zero pitch passthrough, disabled/no receipt, and Out of range: ordinary JPEG saved / 超出范围：已保存普通JPEG are distinct outcomes.",
       "device_user_report": "docs/verification_7.0.24/DEVICE_USER_REPORT.json",
-      "portrait_record": "docs/verification_7.1.8/README.md",
+      "portrait_record": "docs/verification_7.1.11/README.md",
       "pitch_definition": "atan2(-Az,sqrt(Ax*Ax+Ay*Ay)); invariant under roll, never swapped with roll or negated for portrait",
       "native_rotated_RGB": true,
-      "post_RGB_failure": "Verified owned cleanup and exact pending retirement convert native7 to terminal5; preserve RAW and uncertain resource ownership; pre-RGB retry unchanged"
+      "post_RGB_failure": "Verified owned cleanup and exact pending retirement convert native7 to terminal5; preserve RAW and uncertain resource ownership; pre-RGB retry unchanged",
+      "native_readiness_fix": {
+        "introduced_in": "7.1.11",
+        "initialized_after_RAW_enqueue": "PhotoManager fills node dimensions/rotation under native catalog lock before publishing ready work; earlier raw enqueue may see stale/uninitialized node+0x70",
+        "new_snapshot_order": "Freeze enabled/focal/pitch at ordinary RAW admission; freeze canonical rotation once after catalog readiness; do not use later LV pose",
+        "record": "analysis/firmware/portrait_jpeg_save_104/",
+        "hardware_acceptance": false
+      },
+      "completed_24MP_native7": "Owned card24 job only: clean consumer terminal fence, buffer borrowed, request submitted, result published/rendered, abortfalse and exact full coverage. Later native7 becomes terminal render11; source/pending retirement stays with existing exact owners. True preborrow IFMbusy remains7; late consumers keep their resources.",
+      "previous_portrait_device_report": {
+        "validation_level": "user_reported_device_failure",
+        "installed_version_independently_read": false,
+        "JPEG_size_user_confirmed": "24MP",
+        "portrait_Perspective_Control": "JPEG not published; redactivitylight stayson",
+        "camera_accessed_by_agent": false,
+        "record": "analysis/firmware/portrait_jpeg_save_104/"
+      }
     },
     "external_shutter_continuous_ready_research": {
       "implementation": "not_connected",
@@ -957,15 +974,18 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "standby_lv_auto_resume_device_pending",
+    "status": "portrait_jpeg_save_host_verified_device_pending",
     "host_groups": 51,
     "tool_tests": 61,
     "production_objects": 190,
     "production_hooks": 140,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "linked_pin_windows": 1439,
-    "record": "docs/verification_7.1.10/README.md"
+    "linked_pin_windows": 1444,
+    "record": "docs/verification_7.1.11/README.md",
+    "perspective_receipt_cases": 129,
+    "native_rotation_audit": "analysis/firmware/portrait_jpeg_save_104/NATIVE_ROTATION_READINESS.json",
+    "fallback": "Finite captured angle outside correction range or unsafe projection saves original RGB as JPEG; identity/source/nonfinite/OOM/cancel/write failures remain failures."
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {
@@ -1176,7 +1196,7 @@
     "camera_accessed": false
   },
   "camera_accessed_during_build_phase": false,
-  "camera_access_during_this_revision_note": "No camera access, SDK, deployment or firmware write. User reports Always On is lost after entering/leaving LV; 7.1.10 is a host-verified restore candidate, physical transition and first mechanical capture pending.",
+  "camera_access_during_this_revision_note": "No camera, SDK, deployment or firmware write. User reports portrait Perspective Control with24MP JPEG still fails to save and keeps the red activity light on.7.1.11 fixes direction snapshot readiness and completed-render retry semantics offline; camera saving and shutdown pending.",
   "host_naming_compatibility_candidate": {
     "date": "2026-10-13",
     "application": "Capture One 16.7.7.19",
@@ -1287,5 +1307,47 @@
     "stage6_native_plan_cases": 6,
     "stage6_native_publication_cases": 24,
     "stage6_native_program_cases": 6
+  },
+  "previous_validation_7_1_10": {
+    "release": {
+      "schema": "iq4_clean_source_release_v1",
+      "project_version": "7.1.10",
+      "revision": "standby-lv-auto-resume",
+      "app_version": "7.01.10",
+      "system_version": "9.01.10",
+      "date": "2026-10-15",
+      "User_bytes": 14771456,
+      "User_sha256": "10756f2246c807d086b190a2873c207ad9817293d2c7c66454a7ce18877a7306",
+      "FWP_bytes": 14772531,
+      "FWP_sha256": "ecaea27e47521442655aa697938da099a6366baab4405e3be7554c20b79e147b",
+      "compiled_objects": 190,
+      "hardware_acceptance": false
+    },
+    "source_build": {
+      "level": "host_verified",
+      "objects": 190,
+      "source_directories": 1,
+      "independent_generated_output_directories": 2,
+      "exact_FWP_reproduced": true,
+      "record": "docs/verification_7.1.10/SOURCE_BUILD.json",
+      "ordinary_git_clone_current_revision_verified": false,
+      "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
+      "validation_status": "Two complete macOS arm64 builds, same source root, 190 objects/User/FWP identical; 51 formal host groups, 61 tool tests, 140 hooks, 1439 original windows. Verified-LV suspension/resume, request ownership, true native cleanup and input fixtures; no physical LV transition or first mechanical shot acceptance.",
+      "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
+      "hooks": 140,
+      "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
+      "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
+    },
+    "current_validation": {
+      "status": "standby_lv_auto_resume_device_pending",
+      "host_groups": 51,
+      "tool_tests": 61,
+      "production_objects": 190,
+      "production_hooks": 140,
+      "exact_release_reproduced": true,
+      "hardware_success_claimed": false,
+      "linked_pin_windows": 1439,
+      "record": "docs/verification_7.1.10/README.md"
+    }
   }
 }

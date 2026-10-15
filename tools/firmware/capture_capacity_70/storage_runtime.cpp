@@ -860,6 +860,7 @@ struct PerspectivePixels91 {
  uint8_t *owned=nullptr;const void *pixels=nullptr;unsigned enabled=0,success_status=PC91_SAVED;
  ~PerspectivePixels91(){free(owned);}
  int reject(unsigned why){iq4_pc_photo_report_91(why);failure(IQ4_JPEG_FAILURE_PERSPECTIVE91,why);return 0;}
+ int uncorrected(){success_status=PC104_UNCORRECTED_SAVED;return 1;}
  int prepare(const void*rgb,uint32_t w,uint32_t h){
   iq4_pc_photo_start_92(0,0);
   pixels=rgb;if(!raw_ticket.serial){iq4_pc_photo_report_91(PC92_NO_CAPTURE);return 1;} // Historical/manual export has no capture pose.
@@ -867,18 +868,21 @@ struct PerspectivePixels91 {
   if(!iq4_new_raw_perspective_91(raw_ticket.serial,job_node,job_index,&shot))return reject(PC91_METADATA);
   if(!shot.enabled){iq4_pc_photo_report_91(PC92_DISABLED);return 1;}
   iq4_pc_photo_start_92(shot.pitch,shot.error!=PC91_METADATA);
-  enabled=1;if(shot.error)return reject(shot.error);
+  enabled=1;if(shot.error&&shot.error!=PC91_RANGE)return reject(shot.error);
   uint32_t sw=0,sh=0;int32_t rotation=-1,canonical=-1;
   if(!scalar(job_node+0x38,&sw)||!scalar(job_node+0x3c,&sh)||!rd(job_node+0x70,&rotation,4)||
      sw!=14204||sh!=10652||!pc90_rotation_101(rotation,&canonical)||canonical!=shot.rotation)
    return reject(PC91_SOURCE);
-  if(!(shot.pitch>=-35&&shot.pitch<=35))return reject(PC91_RANGE);
+  if(!__builtin_isfinite(shot.pitch))return reject(PC91_METADATA);
   if(shot.focal<20||shot.focal>250)return reject(PC91_LENS);
+  if(w<2||h<2||w>5660||h>5660||(uint64_t)w*h>24026700u)return reject(PC91_SOURCE);
+  // Verified source + a finite captured angle outside the correction domain:
+  // encode the original RGB normally. This is not a corrected-success claim.
+  if(shot.error==PC91_RANGE||!(shot.pitch>=-35&&shot.pitch<=35))return uncorrected();
   iq4_pc_photo_report_91(PC91_WORKING);
   if(shot.pitch==0){success_status=PC92_LEVEL_SAVED;return 1;} // Do not label unmodified pixels as corrected.
   Pc90Plan plan;
-  if(!pc90_plan_oriented(shot.rotation,shot.pitch,(float)shot.focal,53.4f,40.0f,&plan))return reject(PC91_RANGE);
-  if(w<2||h<2||w>5660||h>5660||(uint64_t)w*h>24026700u)return reject(PC91_SOURCE);
+  if(!pc90_plan_oriented(shot.rotation,shot.pitch,(float)shot.focal,53.4f,40.0f,&plan))return uncorrected();
 #ifdef IQ4_STOCK_JPEG_TEST
   extern void *iq4_pc_test_allocate_91(size_t);
   owned=(uint8_t*)iq4_pc_test_allocate_91((size_t)w*h*3);

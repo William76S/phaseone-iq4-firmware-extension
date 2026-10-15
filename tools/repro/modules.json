@@ -455,7 +455,7 @@
       "id": "perspective-guide",
       "title": "Pitch-only JPEG perspective correction and left LV guide",
       "scope": "production",
-      "summary": "Automatic pitch-only correction in the native rotated RGB coordinates; per-photo pitch/focal/rotation frozen for card and tether paths, portrait-aware LV guide, no roll or RAW changes.",
+      "summary": "Pitch and settings frozen at capture admission, native rotation frozen after catalog-ready handoff; portrait-aware card/tether correction, original JPEG fallback outside the safe correction range, no roll or RAW changes.",
       "sources": [
         "tools/firmware/ratio_landscape_78/display.c",
         "tools/firmware/display_pin_compat_77/ratio_quick.cpp",
@@ -475,7 +475,8 @@
         "tools/firmware/perspective_90/capture.h",
         "tools/firmware/perspective_90/capture_pins.h",
         "tools/firmware/perspective_90/resample.h",
-        "tools/firmware/perspective_90/orientation.h"
+        "tools/firmware/perspective_90/orientation.h",
+        "tools/firmware/perspective_90/capture_ready_pins104.h"
       ],
       "tests": [
         "tools/firmware/perspective_90/test_display.c",

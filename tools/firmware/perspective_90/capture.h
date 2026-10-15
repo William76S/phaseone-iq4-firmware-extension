@@ -5,12 +5,14 @@
 /* Frozen at ordinary-capture admission, before enqueue can wake the JPEG
  * worker. Pitch is from THIS photo's native metadata, never a live LV sample.
  * Configuration is RAM-only. Optical-axis pitch is invariant under portrait
- * rotation. Freeze the native pixel rotation with this photo, independently
- * of later LV/UI pose; roll is still not corrected. */
+ * rotation. The native catalog consumer initializes pixel rotation later:
+ * INT32_MIN is deferred until that consumer's locked ready handoff, then the
+ * rotation is frozen once for this job. Never substitute current LV/UI pose;
+ * roll is still not corrected. */
 typedef struct {unsigned enabled,focal,error;float pitch;int32_t rotation;} Iq4PcCapture91;
 enum {PC91_NONE,PC91_WORKING,PC91_SAVED,PC91_METADATA,PC91_LENS,
       PC91_RANGE,PC91_SOURCE,PC91_MEMORY,PC91_CANCELLED,PC91_SAVE_FAILED,
-      PC92_LEVEL_SAVED,PC92_DISABLED,PC92_NO_CAPTURE};
+      PC92_LEVEL_SAVED,PC92_DISABLED,PC92_NO_CAPTURE,PC104_UNCORRECTED_SAVED};
 #ifdef __cplusplus
 extern "C" {
 #endif

@@ -2,9 +2,9 @@
 
 本项目为 Phase One IQ4 数码后背增加外接机械快门待命模式、手动白平衡、构图遮罩、JPEG 保存、原厂 Dual EXP 曝光差调节、两张叠加和机内录像，复用后背原厂菜单、Live View 与存储服务。
 
-**当前测试版：7.1.10 · 2026-10-15**，P1Linux/IQ **7.01.10**、System **9.01.10**。Always On在进入LV时暂停待命并保留选择；LV期间可以使用原厂快门／录像，退出LV并完成原厂清理后自动重新准备，无须再次选菜单。主动改为Original或中止、关机或非LV故障会取消恢复。LV与机械同步待命仍顺序切换，实机恢复待测。[本版步骤](docs/RELEASE_7.1.10.md)。保留待命秒数、竖拍透视、卡维护及其他既有修复。
+**当前测试版：7.1.11 · 2026-10-15**，P1Linux/IQ **7.01.11**、System **9.01.11**。修正竖拍透视校正读取尚未初始化的照片方向，改为RAW入队冻结俯仰／配置、目录节点准备完成后冻结方向一次。24MP完整渲染后的终止失败不再误当繁忙无限重试；超出可校正范围保存明确标记未校正的普通JPEG。保留LV退出自动恢复Always On等既有功能。本版实际竖拍保存和正常关机待确认。[本版步骤](docs/RELEASE_7.1.11.md)。
 
-[7.1.10固件](deploy/iq4_7.1.10/IQ4_7.1.10.fwp) · [English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.1.10.md) · [安装与恢复](deploy/iq4_7.1.10/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [手动白平衡](docs/features/manual-white-balance.md) · [JPEG使用与限制](docs/features/jpeg-8k.md) · [耗时测量](docs/JPEG_8K_TIMING.md)
+[7.1.11固件](deploy/iq4_7.1.11/IQ4_7.1.11.fwp) · [English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.1.11.md) · [安装与恢复](deploy/iq4_7.1.11/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [手动白平衡](docs/features/manual-white-balance.md) · [JPEG使用与限制](docs/features/jpeg-8k.md) · [耗时测量](docs/JPEG_8K_TIMING.md)
 
 新开发者或 agent 从[接入指南](docs/AGENT_START_HERE.md)开始，用 `python3 tools/repro/navigate.py --feature jpeg` 查实际源码、连接点与测试。仓库包含自行编写的扩展源码；**原厂应用只有经过版本检查的二进制输入，没有原厂完整源码**。匹配基线是 XFSystem8.02.0 中的 P1Linux6.03.21。安装包仅替换 Linux User 应用，不替换内核、FPGA或XF/XT机身固件；7.x是本项目版本。
 
@@ -16,7 +16,7 @@
 | --- | --- |
 | Delay Capture／延迟拍摄（测试） | 原LV属性与相机／技术相机入口改为同页数值编辑：关／1–30秒，短按1秒、长按重复，Apply才应用。退出不自动写入；不改XShutter独立延迟。[操作与降级](docs/features/delay-capture.md) |
 | Standby Mode／待命模式（测试） | Camera → Standby Mode，选择 Original／原版或 Always On／总是待命；重启回到 Original。仅准入非 XF、电子快门关闭的普通外接机械快门同步；成功拍摄及原厂清理完成后自动准备下一次。进入LV暂时暂停并保留选择，退出LV并完成清理后自动恢复；LV期间仍可操作原厂快门／录像。切回 Original 停止待命及自动再准备，已触发照片继续原厂读出和所需 Black Ref。读出、黑参考或再次准备期间的触发不保证接收。[范围与接口](tools/firmware/low_latency_preparation_96/README.md) |
-| 透视校正（测试） | LV左侧建筑图标短按开关、长按设置焦距；普通新拍4K/24MP JPEG按本张照片俯仰自动拉正，不校正滚转。150MP横拍／竖拍／倒置、零移轴；原RAW及DE合成图不改。设置仅本次开机有效。[范围与接口](tools/firmware/perspective_90/README.md) |
+| 透视校正（测试） | LV左侧建筑图标短按开关、长按设置焦距；普通新拍4K/24MP JPEG按本张照片俯仰自动拉正，不校正滚转。150MP横拍／竖拍／倒置、零移轴；超出可校正范围保存未校正JPEG并显示状态，原RAW及DE合成图不改。设置仅本次开机有效。[范围与接口](tools/firmware/perspective_90/README.md) |
 | Manual／手动白平衡 | LV左侧原有WB入口或IQ Settings→White Balance→Manual／手动。Temperature／色温2500–10000 K、步进10／50／100 K；Tint／色调−30至+30、步进0.1／0.5／1。先编辑草稿，再按Apply／应用。原Custom3选项显示为手动，当前WB图标在该模式显示K。仅支持具有有效原厂转换表的彩色传感器。 |
 | 吸管数值读取 | 白平衡设置→选择时：当前值获取；显示上一次取样的近似色温、色调和来源。自动保存关闭也可读取；换预设或Manual不改该记录，重启清空。 |
 | Ratio Mask／比例遮罩 | LV右侧图标短按开关、蓝点表示开启；长按选比例和透明度。XPan65:24、16:9、3:2、1:1、横向5:4、横向7:6、21:9、17:6；辅助线适配遮罩，设置保存，支持放大。仅改变显示。 |
@@ -42,7 +42,7 @@ JPEG Only仍经过正常RAW成像流程；全部必需JPEG成功关闭并发布�
 
 已通过一次实拍的临时主机兼容设置：在 Capture One 当前会话的 Next Capture Naming 中清空 Format，Sample 显示 `EmptyName`。新照片实际生成 `EmptyName.IIQ` 和 `EmptyName.JPG`，两张缩略图自动入库，JPG可显示；用户反馈未报错。代价是基础命名变为 `EmptyName`。恢复原命名可选 `Name and Camera Counter`，但该设置下JPEG后缀覆盖问题仍未修复。未更换或重建固件；连续拍摄、JPEG Only、24MP、无卡及断线恢复尚未验收。
 
-联机传输与卡保存共用拍摄入队时冻结的格式、尺寸和透视设置；IIQ Only 保持原厂传输，JPEG Only 失败不改发 IIQ，IIQ+JPEG 分别确认两个文件。没有有效设置快照时暂停该照片的联机传输，不擅自改用 RAW。卡保存仍独立遵循原有发布与临时 RAW 清理条件。联机确认只证明原厂传输队列接收，不证明 Capture One 已解码、写入磁盘或显示；无卡未传出的照片可能只有 RAM 副本。
+联机传输与卡保存共用本张拍摄快照：入队冻结格式、尺寸、俯仰与透视配置，目录节点准备完成后只冻结一次方向；IIQ Only 保持原厂传输，JPEG Only 失败不改发 IIQ，IIQ+JPEG 分别确认两个文件。没有有效设置快照时暂停该照片的联机传输，不擅自改用 RAW。卡保存仍独立遵循原有发布与临时 RAW 清理条件。联机确认只证明原厂传输队列接收，不证明 Capture One 已解码、写入磁盘或显示；无卡未传出的照片可能只有 RAM 副本。
 
 本次桌面读卡器导入检查中，选中 JPEG 文件类型后，19 张真实 JPG 均可识别；旧样本缺少 Exif 拍摄日期，不能据此称为格式不支持。7.0.28 为普通新拍卡存及联机 JPG 增加拍摄日期、实际尺寸和方向，日期取自拍摄记录而非导出时间；旧文件不改写。独立 DE 合成图的联机发送、通过相机 USB 枚举历史单独 JPG 尚未接入，读卡器导入是另一条路径。
 
@@ -69,7 +69,7 @@ JPEG Only仍经过正常RAW成像流程；全部必需JPEG成功关闭并发布�
 
 ## 构建与验收
 
-本版[验证目录](docs/verification_7.1.10/README.md)记录完成后的静态、主机与完整源码构建结果；对象数、hooks、User/FWP大小和哈希以[release.json](tools/repro/release.json)及对应收据为准。手动白平衡检查分别覆盖转换、Custom3后端、私有快照和两个原厂UI入口，保留冷扫描真实目录负对照、中英文提示及既有功能回归。主机替身没有执行原厂RAW像素算法或相机白平衡处理，不能证明相机图像、速度、Black Ref或重启持久化。macOS同一源码根两次输出也不代表Linux或独立克隆复现。
+本版[验证目录](docs/verification_7.1.11/README.md)记录本轮冻结后的静态、主机与完整源码构建结果；对象数、hooks、User/FWP大小和哈希以[release.json](tools/repro/release.json)及对应收据为准。手动白平衡检查分别覆盖转换、Custom3后端、私有快照和两个原厂UI入口，保留冷扫描真实目录负对照、中英文提示及既有功能回归。主机替身没有执行原厂RAW像素算法或相机白平衡处理，不能证明相机图像、速度、Black Ref或重启持久化。macOS同一源码根两次输出也不代表Linux或独立克隆复现。
 
 7.1实测有首次触发进入十秒流程、闲置后再次需要两次触发的问题。7.1.1修正普通IIQ16 Extended和Sensor+被误拒；后续用户确认首次单次触发可拍，但静置会退出Always On。7.1.2新增诊断将退出定位为普通计划首项6被误拒，7.1.3补齐该精确计划，之后用户报告Always On已工作，但等待计时与Original有问题。7.1.4修正退出清理和等待显示，但7.1.8实测仍出现累加秒数；7.1.9扩大到原厂CaptureExposing持续的自有主体阶段，静态快门图标保留，实机显示待确认。**本版完整设备验证仍待完成**。没有证据证明是固定一分钟的强制休眠。
 

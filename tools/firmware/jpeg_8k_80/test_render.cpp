@@ -841,6 +841,32 @@ int main(){
     reset();poke(node,0x88,(uintptr_t)0);assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_CACHE80);
     reset();poke(node,0x38,8u);poke(node,0x3c,6u);assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_SIZE80);
     reset();poke(node,0x70,45);assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==9&&iq4_jpeg8k_detail_80()==IQ4_JPEG8K_DETAIL_ORIENTATION80);
+    /* Native8e17c8 has pre-RGB result7 exits after a successful render, too:
+     * missing-photo lookup8e1a58 or outer notification timeout8e1ce0. Execute
+     * the actual private Request/consumer/fence/pixel assembly, then model
+     * that native return. It must not claim the Replay-busy retry contract. */
+    for(int32_t degrees:{0,90,270}){
+        reset();poke(node,0x70,degrees);
+        assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==0);
+        stored_output=iq4_jpeg8k_borrow_80(ifm);assert(stored_output);
+        iq4_jpeg8k_dispatch_80(ifm+0xb58,42);
+        assert(!iq4_jpeg8k_failure_80());check_small_pixels((unsigned)degrees);
+        release_ifm(ifm);
+        assert(iq4_jpeg8k_end_80(7)==11&&iq4_jpeg8k_failure_80()==11);
+        assert(allocs==frees&&raw_refs==1&&mono_refs==1&&node_refs==1&&!refs);
+        assert(consumer_raw_acquires==consumer_raw_releases&&
+               consumer_mono_acquires==consumer_mono_releases);
+    }
+    /* Conversely a real null IFM borrow has submitted no private request and
+     * supplied no pixels. Keep7 so the storage receipt can be retried after
+     * Replay gives back its buffer. Repeated attempts release only our leases. */
+    for(unsigned attempt=0;attempt<20;++attempt){
+        reset();ifm_busy=true;
+        assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==0);
+        assert(!iq4_jpeg8k_borrow_80(ifm)&&!refs&&!render_calls&&!publishes);
+        assert(iq4_jpeg8k_end_80(7)==7&&!iq4_jpeg8k_failure_80());
+        assert(allocs==frees&&raw_refs==1&&mono_refs==1&&node_refs==1);
+    }
     reset();assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==0);refs=1;
     assert(!iq4_jpeg8k_borrow_80(ifm)&&refs==1);refs=0;assert(iq4_jpeg8k_end_80(7)==10);
     reset();throw_consumer=true;assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==0);
@@ -856,6 +882,16 @@ int main(){
     assert(consumer_caches==1&&consumer_files==0&&consumer_raw_acquires==1&&consumer_raw_releases==1&&consumer_mono_acquires==1&&consumer_mono_releases==1);
     assert(raw_refs==1&&mono_refs==1&&node_refs==1&&allocs==frees);
     foreign_consumer=true;consume_now();assert(foreign_publishes==1&&publishes==0);
+    /* A timeout followed by native7 is still an uncompleted consumer, never
+     * the completed-render case above. Keep its input/tile owners until the
+     * exact late consumer ends, without publishing or exposing another job. */
+    reset();timeout_mode=true;
+    assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==0);
+    stored_output=iq4_jpeg8k_borrow_80(ifm);assert(stored_output);
+    iq4_jpeg8k_dispatch_80(ifm+0xb58,42);release_ifm(ifm);
+    assert(iq4_jpeg8k_end_80(7)==11&&!publishes&&raw_refs==2&&mono_refs==2&&node_refs==2);
+    assert(allocs-frees==2&&iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==10);
+    consume_now();assert(!publishes&&allocs==frees&&raw_refs==1&&mono_refs==1&&node_refs==1);
     reset();timeout_mode=true;assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==0);
     stored_output=iq4_jpeg8k_borrow_80(ifm);iq4_jpeg8k_dispatch_80(ifm+0xb58,42);
     assert(iq4_jpeg8k_failure_80()==11&&allocs-frees==3);

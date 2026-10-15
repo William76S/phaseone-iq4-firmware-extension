@@ -1,0 +1,522 @@
+{
+  "schema": "iq4_portrait_rotation_readiness_native_v1",
+  "level": "static and finite original AArch64 emulation",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "stock_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "exact_instruction_checks": 28,
+  "angle_type": "signed int32 degrees: metadata+18 -> node+70 -> scvtf",
+  "finding": "Capture Node constructor does not initialize node+70; catalog consumer later publishes the completed metadata angle. Freezing node+70 before RAW queue handoff can freeze a stale angle.",
+  "cases": [
+    {
+      "old_unready_node_angle": 0,
+      "constructor_preserved_node_angle": 0,
+      "completed_metadata_angle": 90,
+      "late_published_node_angle": 90,
+      "renderer_angle_float": 90.0,
+      "early_freeze_would_match": false
+    },
+    {
+      "old_unready_node_angle": 90,
+      "constructor_preserved_node_angle": 90,
+      "completed_metadata_angle": 0,
+      "late_published_node_angle": 0,
+      "renderer_angle_float": 0.0,
+      "early_freeze_would_match": false
+    },
+    {
+      "old_unready_node_angle": 270,
+      "constructor_preserved_node_angle": 270,
+      "completed_metadata_angle": 90,
+      "late_published_node_angle": 90,
+      "renderer_angle_float": 90.0,
+      "early_freeze_would_match": false
+    },
+    {
+      "old_unready_node_angle": 90,
+      "constructor_preserved_node_angle": 90,
+      "completed_metadata_angle": 270,
+      "late_published_node_angle": 270,
+      "renderer_angle_float": 270.0,
+      "early_freeze_would_match": false
+    },
+    {
+      "old_unready_node_angle": 180,
+      "constructor_preserved_node_angle": 180,
+      "completed_metadata_angle": -90,
+      "late_published_node_angle": -90,
+      "renderer_angle_float": -90.0,
+      "early_freeze_would_match": false
+    },
+    {
+      "old_unready_node_angle": 12345,
+      "constructor_preserved_node_angle": 12345,
+      "completed_metadata_angle": 270,
+      "late_published_node_angle": 270,
+      "renderer_angle_float": 270.0,
+      "early_freeze_would_match": false
+    }
+  ],
+  "native_final_rgb_encoder_arguments": [
+    {
+      "rgb": 268632064,
+      "width": 3840,
+      "height": 2880
+    },
+    {
+      "rgb": 268632064,
+      "width": 2880,
+      "height": 3840
+    },
+    {
+      "rgb": 268632064,
+      "width": 5660,
+      "height": 4245
+    },
+    {
+      "rgb": 268632064,
+      "width": 4245,
+      "height": 5660
+    }
+  ],
+  "catalog_readiness_order": {
+    "lock_acquire": "492654..492660 on catalog+1c0",
+    "same_node_insertion": "4926c0 writes catalog_slot+20 before metadata publication, still locked",
+    "pixel_angle_publication": "4928b8 reads completed_metadata+18; 4928c0 writes same_node+70",
+    "notify": "4929cc sends IFM+2a8 index update, still locked",
+    "unlock": "4929d4 calls411bf4 after all dimensions and angle publication",
+    "storage_ready_handoff": "4929ec ->8c5958 queues same node at capture_pool+1b8 after unlock",
+    "extension_matching_reader": "catalog_photo uses CatalogLock(cat+1c0), then same slot/index/node/base; successful callback cannot observe the earlier half-populated slot"
+  },
+  "suggested_runtime_pin_windows": [
+    {
+      "address": "0x492654",
+      "bytes": 16,
+      "original_hex": "e01740f901000791e043019158fdfd97"
+    },
+    {
+      "address": "0x492864",
+      "bytes": 32,
+      "original_hex": "e03340f9016840b9e02f40f9013800b9e03340f9016c40b9e02f40f9013c00b9"
+    },
+    {
+      "address": "0x4928b4",
+      "bytes": 16,
+      "original_hex": "e03340f9011840b9e02f40f9017000b9"
+    },
+    {
+      "address": "0x4929bc",
+      "bytes": 52,
+      "original_hex": "e01740f9009441f900a00a91e17740b9bae7fd97e043019188fcfd97e02f40f9e3be1094e01740f900ec42f9e12f40f9dbcb1094"
+    },
+    {
+      "address": "0x8c5958",
+      "bytes": 56,
+      "original_hex": "fd7bbea9fd030091e00f00f9e10b00f9e00f40f902e00691e00b40f900e00191e10300aae00302aac70500941f2003d5fd7bc2a8c0035fd6"
+    }
+  ],
+  "windows": [
+    {
+      "name": "capture_node_constructor_before_first_allocation",
+      "start": "0x8c21ac",
+      "end_exclusive": "0x8c22b8",
+      "sha256": "de38e9005f54c2e1871eadc27365b74223f0dcff55d517774df45a5cc049af28",
+      "instructions": [
+        "8c21ac: stp x29, x30, [sp, #-0x30]!",
+        "8c21b0: mov x29, sp",
+        "8c21b4: stp x19, x20, [sp, #0x10]",
+        "8c21b8: str x0, [sp, #0x28]",
+        "8c21bc: ldr x0, [sp, #0x28]",
+        "8c21c0: bl #0x8c360c",
+        "8c21c4: adrp x0, #0xdb4000",
+        "8c21c8: add x1, x0, #0x128",
+        "8c21cc: ldr x0, [sp, #0x28]",
+        "8c21d0: str x1, [x0]",
+        "8c21d4: ldr x0, [sp, #0x28]",
+        "8c21d8: str wzr, [x0, #0x20]",
+        "8c21dc: ldr x0, [sp, #0x28]",
+        "8c21e0: strb wzr, [x0, #0x24]",
+        "8c21e4: ldr x0, [sp, #0x28]",
+        "8c21e8: add x0, x0, #0x78",
+        "8c21ec: ldr x1, [sp, #0x28]",
+        "8c21f0: bl #0x8c35c0",
+        "8c21f4: ldr x0, [sp, #0x28]",
+        "8c21f8: str xzr, [x0, #0x88]",
+        "8c21fc: ldr x0, [sp, #0x28]",
+        "8c2200: str xzr, [x0, #0x90]",
+        "8c2204: ldr x0, [sp, #0x28]",
+        "8c2208: str xzr, [x0, #0x98]",
+        "8c220c: ldr x0, [sp, #0x28]",
+        "8c2210: str xzr, [x0, #0xa0]",
+        "8c2214: ldr x0, [sp, #0x28]",
+        "8c2218: str xzr, [x0, #0xa8]",
+        "8c221c: ldr x0, [sp, #0x28]",
+        "8c2220: str xzr, [x0, #0xb0]",
+        "8c2224: ldr x0, [sp, #0x28]",
+        "8c2228: str xzr, [x0, #0xb8]",
+        "8c222c: ldr x0, [sp, #0x28]",
+        "8c2230: str xzr, [x0, #0xc0]",
+        "8c2234: ldr x0, [sp, #0x28]",
+        "8c2238: str xzr, [x0, #0xc8]",
+        "8c223c: ldr x0, [sp, #0x28]",
+        "8c2240: str xzr, [x0, #0xd0]",
+        "8c2244: ldr x0, [sp, #0x28]",
+        "8c2248: mov w1, #-1",
+        "8c224c: str w1, [x0, #0xd8]",
+        "8c2250: adrp x0, #0x41fc000",
+        "8c2254: add x0, x0, #0x268",
+        "8c2258: ldr x0, [x0]",
+        "8c225c: cmp x0, #0",
+        "8c2260: b.ne #0x8c2288",
+        "8c2264: mov w3, #0x10",
+        "8c2268: adrp x0, #0xdb3000",
+        "8c226c: add x2, x0, #0xea8",
+        "8c2270: adrp x0, #0xdb3000",
+        "8c2274: add x1, x0, #0xed0",
+        "8c2278: adrp x0, #0xdb3000",
+        "8c227c: add x0, x0, #0xee0",
+        "8c2280: bl #0x40a580",
+        "8c2284: bl #0x76c708",
+        "8c2288: ldr x0, [sp, #0x28]",
+        "8c228c: ldr x1, [sp, #0x28]",
+        "8c2290: bl #0x8c369c",
+        "8c2294: adrp x0, #0x41fc000",
+        "8c2298: add x0, x0, #0x270",
+        "8c229c: ldr w0, [x0]",
+        "8c22a0: add w2, w0, #1",
+        "8c22a4: adrp x1, #0x41fc000",
+        "8c22a8: add x1, x1, #0x270",
+        "8c22ac: str w2, [x1]",
+        "8c22b0: ldr x1, [sp, #0x28]",
+        "8c22b4: str w0, [x1, #0xdc]"
+      ]
+    },
+    {
+      "name": "capture_node_parent",
+      "start": "0x8c360c",
+      "end_exclusive": "0x8c3644",
+      "sha256": "922e00f5a577da24dfc95774467eb060cd96f766975748a79fbaf478d37a7e96",
+      "instructions": [
+        "8c360c: stp x29, x30, [sp, #-0x20]!",
+        "8c3610: mov x29, sp",
+        "8c3614: str x0, [sp, #0x18]",
+        "8c3618: ldr x0, [sp, #0x18]",
+        "8c361c: bl #0x70b9f0",
+        "8c3620: adrp x0, #0xdb4000",
+        "8c3624: add x1, x0, #0x198",
+        "8c3628: ldr x0, [sp, #0x18]",
+        "8c362c: str x1, [x0]",
+        "8c3630: ldr x0, [sp, #0x18]",
+        "8c3634: str xzr, [x0, #0x18]",
+        "8c3638: nop ",
+        "8c363c: ldp x29, x30, [sp], #0x20",
+        "8c3640: ret "
+      ]
+    },
+    {
+      "name": "capture_node_self_identity",
+      "start": "0x8c369c",
+      "end_exclusive": "0x8c36c0",
+      "sha256": "459df82aab8a5fe191386a47b4f60cb3fa98040e3b432db8a9e71515bd44cd0b",
+      "instructions": [
+        "8c369c: sub sp, sp, #0x10",
+        "8c36a0: str x0, [sp, #8]",
+        "8c36a4: str x1, [sp]",
+        "8c36a8: ldr x0, [sp, #8]",
+        "8c36ac: ldr x1, [sp]",
+        "8c36b0: str x1, [x0, #0x18]",
+        "8c36b4: nop ",
+        "8c36b8: add sp, sp, #0x10",
+        "8c36bc: ret "
+      ]
+    },
+    {
+      "name": "native_parent_list_initialization",
+      "start": "0x70b9f0",
+      "end_exclusive": "0x70ba2c",
+      "sha256": "105e510f78b56fa86634c7023154b1f380fa1a9104753626ab8a978249cd6c8e",
+      "instructions": [
+        "70b9f0: sub sp, sp, #0x10",
+        "70b9f4: str x0, [sp, #8]",
+        "70b9f8: adrp x0, #0xc22000",
+        "70b9fc: add x1, x0, #0x960",
+        "70ba00: ldr x0, [sp, #8]",
+        "70ba04: str x1, [x0]",
+        "70ba08: ldr x0, [sp, #8]",
+        "70ba0c: ldr x1, [sp, #8]",
+        "70ba10: str x1, [x0, #8]",
+        "70ba14: ldr x0, [sp, #8]",
+        "70ba18: ldr x1, [sp, #8]",
+        "70ba1c: str x1, [x0, #0x10]",
+        "70ba20: nop ",
+        "70ba24: add sp, sp, #0x10",
+        "70ba28: ret "
+      ]
+    },
+    {
+      "name": "capture_metadata_copy",
+      "start": "0x79ce60",
+      "end_exclusive": "0x79ce7c",
+      "sha256": "1f2a8fea12cfe966e6d85062bd939035042f63dd60af0fbc171bacaaf40ffb91",
+      "instructions": [
+        "79ce60: mov x0, x25",
+        "79ce64: bl #0x8c2750",
+        "79ce68: ldr x0, [x0, #0x40]",
+        "79ce6c: mov x7, #0x2278",
+        "79ce70: mov x2, #0x24e8",
+        "79ce74: add x1, x19, x7",
+        "79ce78: bl #0x710bb0"
+      ]
+    },
+    {
+      "name": "raw_queue_push",
+      "start": "0x8c58e8",
+      "end_exclusive": "0x8c591c",
+      "sha256": "e0fbf9bac4b3c044edc7e68d0e0fd4031aa8c5830b037c24aeb77e3913f6edd3",
+      "instructions": [
+        "8c58e8: stp x29, x30, [sp, #-0x20]!",
+        "8c58ec: mov x29, sp",
+        "8c58f0: str x0, [sp, #0x18]",
+        "8c58f4: str x1, [sp, #0x10]",
+        "8c58f8: ldr x0, [sp, #0x18]",
+        "8c58fc: add x2, x0, #0x98",
+        "8c5900: ldr x0, [sp, #0x10]",
+        "8c5904: add x0, x0, #0x78",
+        "8c5908: mov x1, x0",
+        "8c590c: mov x0, x2",
+        "8c5910: bl #0x8c709c",
+        "8c5914: nop ",
+        "8c5918: ldp x29, x30, [sp], #0x20"
+      ]
+    },
+    {
+      "name": "raw_complete_to_catalog_queue",
+      "start": "0x7b95a0",
+      "end_exclusive": "0x7b95c0",
+      "sha256": "09e63bac7eb44b9720156eae23b1c19880cd95755de2bc5570cd143e15bd9a9f",
+      "instructions": [
+        "7b95a0: ldr x0, [sp, #0x118]",
+        "7b95a4: ldr x0, [x0, #0x1a8]",
+        "7b95a8: ldr x1, [sp, #0x5f0]",
+        "7b95ac: bl #0x8c5920",
+        "7b95b0: ldr x0, [sp, #0x118]",
+        "7b95b4: ldr x0, [x0, #0x1a8]",
+        "7b95b8: add x0, x0, #0x98",
+        "7b95bc: bl #0x495324"
+      ]
+    },
+    {
+      "name": "catalog_queue_pop",
+      "start": "0x492598",
+      "end_exclusive": "0x49260c",
+      "sha256": "49ff20fe3afd4ecba03792292374b97e1c5e9ea6639c2bb0d6647f68d74e3bda",
+      "instructions": [
+        "492598: stp x29, x30, [sp, #-0x80]!",
+        "49259c: mov x29, sp",
+        "4925a0: str x19, [sp, #0x10]",
+        "4925a4: str x0, [sp, #0x28]",
+        "4925a8: ldr x0, [sp, #0x28]",
+        "4925ac: ldr x0, [x0, #0x5d8]",
+        "4925b0: add x0, x0, #0x128",
+        "4925b4: bl #0x495324",
+        "4925b8: str x0, [sp, #0x78]",
+        "4925bc: ldr x0, [sp, #0x78]",
+        "4925c0: cmp x0, #0",
+        "4925c4: b.eq #0x492a28",
+        "4925c8: ldr x0, [sp, #0x78]",
+        "4925cc: ldr x0, [x0, #8]",
+        "4925d0: str x0, [sp, #0x58]",
+        "4925d4: ldr x0, [sp, #0x58]",
+        "4925d8: cmp x0, #0",
+        "4925dc: b.ne #0x492604",
+        "4925e0: mov w3, #0x77",
+        "4925e4: adrp x0, #0xb7e000",
+        "4925e8: add x2, x0, #0x780",
+        "4925ec: adrp x0, #0xb7e000",
+        "4925f0: add x1, x0, #0x7b8",
+        "4925f4: adrp x0, #0xb7e000",
+        "4925f8: add x0, x0, #0x7c8",
+        "4925fc: bl #0x40a580",
+        "492600: bl #0x76c708",
+        "492604: ldr x0, [sp, #0x58]",
+        "492608: bl #0x8c253c"
+      ]
+    },
+    {
+      "name": "catalog_initialization_lock",
+      "start": "0x492654",
+      "end_exclusive": "0x492664",
+      "sha256": "58cd57ba9170b8586fa20e0d9ee70d392553f36a682a89fc4fc78e980d2d789b",
+      "instructions": [
+        "492654: ldr x0, [sp, #0x28]",
+        "492658: add x1, x0, #0x1c0",
+        "49265c: add x0, sp, #0x50",
+        "492660: bl #0x411bc0"
+      ]
+    },
+    {
+      "name": "catalog_early_node_install",
+      "start": "0x4926ac",
+      "end_exclusive": "0x4926c4",
+      "sha256": "4a7391c08b2073ae0f3f72126bff6f71673725adbe482057a00ea20debb8f423",
+      "instructions": [
+        "4926ac: ldr x19, [sp, #0x58]",
+        "4926b0: ldr x0, [sp, #0x28]",
+        "4926b4: ldr x0, [x0, #0x1b0]",
+        "4926b8: ldrsw x1, [sp, #0x74]",
+        "4926bc: bl #0x48f4f0",
+        "4926c0: str x19, [x0, #0x20]"
+      ]
+    },
+    {
+      "name": "catalog_metadata_geometry_angle_publication",
+      "start": "0x492864",
+      "end_exclusive": "0x4928c4",
+      "sha256": "97cc6a3a4267b87a468fdf689acf3630c43ffcda88b30f5087b82d8e3a8ca1d8",
+      "instructions": [
+        "492864: ldr x0, [sp, #0x60]",
+        "492868: ldr w1, [x0, #0x68]",
+        "49286c: ldr x0, [sp, #0x58]",
+        "492870: str w1, [x0, #0x38]",
+        "492874: ldr x0, [sp, #0x60]",
+        "492878: ldr w1, [x0, #0x6c]",
+        "49287c: ldr x0, [sp, #0x58]",
+        "492880: str w1, [x0, #0x3c]",
+        "492884: ldr x0, [sp, #0x58]",
+        "492888: ldr x1, [sp, #0x60]",
+        "49288c: ldr w1, [x1, #0xc0]",
+        "492890: str w1, [x0, #0x48]",
+        "492894: ldr x0, [sp, #0x58]",
+        "492898: ldr x1, [sp, #0x60]",
+        "49289c: ldr w1, [x1, #0xe8]",
+        "4928a0: str w1, [x0, #0x40]",
+        "4928a4: ldr x0, [sp, #0x58]",
+        "4928a8: ldr x1, [sp, #0x60]",
+        "4928ac: ldr w1, [x1, #0xe4]",
+        "4928b0: str w1, [x0, #0x44]",
+        "4928b4: ldr x0, [sp, #0x60]",
+        "4928b8: ldr w1, [x0, #0x18]",
+        "4928bc: ldr x0, [sp, #0x58]",
+        "4928c0: str w1, [x0, #0x70]"
+      ]
+    },
+    {
+      "name": "catalog_final_notification_unlock_and_storage_queue",
+      "start": "0x4929bc",
+      "end_exclusive": "0x4929f0",
+      "sha256": "de8e6af0c734e884df8082d57c67f326595690350703fb76e76211e9655260cd",
+      "instructions": [
+        "4929bc: ldr x0, [sp, #0x28]",
+        "4929c0: ldr x0, [x0, #0x328]",
+        "4929c4: add x0, x0, #0x2a8",
+        "4929c8: ldr w1, [sp, #0x74]",
+        "4929cc: bl #0x40c8b4",
+        "4929d0: add x0, sp, #0x50",
+        "4929d4: bl #0x411bf4",
+        "4929d8: ldr x0, [sp, #0x58]",
+        "4929dc: bl #0x8c2568",
+        "4929e0: ldr x0, [sp, #0x28]",
+        "4929e4: ldr x0, [x0, #0x5d8]",
+        "4929e8: ldr x1, [sp, #0x58]",
+        "4929ec: bl #0x8c5958"
+      ]
+    },
+    {
+      "name": "initialized_capture_storage_queue_push",
+      "start": "0x8c5958",
+      "end_exclusive": "0x8c5990",
+      "sha256": "fd83a4199c1f42b93fe3572f026c6098d0fc9ece8d18da54495e3d9ccaabee0f",
+      "instructions": [
+        "8c5958: stp x29, x30, [sp, #-0x20]!",
+        "8c595c: mov x29, sp",
+        "8c5960: str x0, [sp, #0x18]",
+        "8c5964: str x1, [sp, #0x10]",
+        "8c5968: ldr x0, [sp, #0x18]",
+        "8c596c: add x2, x0, #0x1b8",
+        "8c5970: ldr x0, [sp, #0x10]",
+        "8c5974: add x0, x0, #0x78",
+        "8c5978: mov x1, x0",
+        "8c597c: mov x0, x2",
+        "8c5980: bl #0x8c709c",
+        "8c5984: nop ",
+        "8c5988: ldp x29, x30, [sp], #0x20",
+        "8c598c: ret "
+      ]
+    },
+    {
+      "name": "metadata_package_pointer",
+      "start": "0x4950ac",
+      "end_exclusive": "0x4950c4",
+      "sha256": "ac22f1d65b52cb9adbf9520a654cb1b5331c4ff08b4bc523016a229b281d37ed",
+      "instructions": [
+        "4950ac: sub sp, sp, #0x10",
+        "4950b0: str x0, [sp, #8]",
+        "4950b4: ldr x0, [sp, #8]",
+        "4950b8: ldr x0, [x0, #0x40]",
+        "4950bc: add sp, sp, #0x10",
+        "4950c0: ret "
+      ]
+    },
+    {
+      "name": "renderer_signed_integer_angle",
+      "start": "0x48c888",
+      "end_exclusive": "0x48c898",
+      "sha256": "42242c861b8455bbe5adee4ea3933b143859f49c4337ab2e705cc9b38d851891",
+      "instructions": [
+        "48c888: ldr x0, [sp, #0x360]",
+        "48c88c: ldr w0, [x0, #0x70]",
+        "48c890: scvtf s0, w0",
+        "48c894: str s0, [sp, #0xcc]"
+      ]
+    },
+    {
+      "name": "encoder_completed_rgb_arguments",
+      "start": "0x8e1b40",
+      "end_exclusive": "0x8e1b7c",
+      "sha256": "ec8f7d66431e13d1ac3c2e868375e886cc99f5ebc5584d27b04d31ab569f2d3d",
+      "instructions": [
+        "8e1b40: ldr x0, [sp, #0x188]",
+        "8e1b44: ldr x1, [x0, #0x10]",
+        "8e1b48: ldr x0, [sp, #0x188]",
+        "8e1b4c: ldr w0, [x0, #4]",
+        "8e1b50: mov w2, w0",
+        "8e1b54: ldr x0, [sp, #0x188]",
+        "8e1b58: ldr w0, [x0, #8]",
+        "8e1b5c: mov w3, w0",
+        "8e1b60: add x0, sp, #0x30",
+        "8e1b64: mov w4, w3",
+        "8e1b68: mov w3, w2",
+        "8e1b6c: mov x2, x1",
+        "8e1b70: mov x1, x0",
+        "8e1b74: ldr x0, [sp, #0x28]",
+        "8e1b78: bl #0x8e1d70"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+      "sha256": "8d8c75028baa9fe4268747449e96f0dfd9bee1e8612974f494347e1eef665d1a"
+    },
+    {
+      "path": "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+      "sha256": "c3c7c6e9ec474c5d1e5c126d833d5abc29ec2a53b588a6c541c26b7b17eba7d3"
+    },
+    {
+      "path": "tools/firmware/jpeg_8k_80/render.cpp",
+      "sha256": "c81d433eb0be77961605fa81654547176ae98b9371e51a761656bab0c1eb2ef5"
+    }
+  ],
+  "boundaries": [
+    "constructor stops before first operator-new allocation",
+    "metadata values supplied explicitly at the actual catalog-copy entry",
+    "native encoder called as an argument-recording boundary; pixels not encoded"
+  ],
+  "limitations": [
+    "does not prove camera encountered this specific failure",
+    "does not prove metadata+18 is ready before RAW input queue handoff",
+    "does not emulate native RAW processing, whole RGB rendering, worker timing, card publication or shutdown",
+    "a snapshot should freeze optical pose at capture and consume pixel rotation only once its exact admitted native node is populated"
+  ],
+  "all_passed": true
+}

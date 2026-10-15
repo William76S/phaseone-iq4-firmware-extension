@@ -17,7 +17,7 @@
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
 
-当前新增测试功能为[7.1.5单音旋律试播](RELEASE_7.1.5.md)，入口System Settings→Melody Test，源码在`tools/firmware/melody_99/`。使用`navigate.py --feature melody`定位真实构建／hook／测试。三首音符表不代表音乐文件播放；音高、连贯性和设备生命周期仍待听测。音频原件证据见`analysis/firmware/melody_99/`，共享UI窗口必须精确接受本次关闭／返回分支，不能删pins来让菜单出现。
+当前测试版的主要变更为[7.1.7卡格式化兼容性](RELEASE_7.1.7.md)。从 `tools/firmware/xqd_format_100/README.md` 或 `navigate.py --feature storage-maintenance` 查原厂确认页、实际格式化线程、JPEG互斥与待命完成收据。只暂停和排空扩展自有资源，不清他人的卡 token，不用旧 FormatDone 当作完成；当前包仍需实机格式化验收。保留7.1.6的旋律线程修复，音频入口与边界见 `tools/firmware/melody_99/`。
 
 当前待测重点为Original退出隔离与Always On等待显示，先读[7.1.4说明](RELEASE_7.1.4.md)和[模块](../tools/firmware/low_latency_preparation_96/README.md)。上一版用户反馈Always On已能工作，但Original行为及等待计时异常；本版静态／主机修正不等于完整现场因果或实机验收。
 

@@ -1,0 +1,153 @@
+{
+  "evidence": "static and isolated native CPU emulation; no real card I/O",
+  "input": {
+    "name": "P1Linux_6.03.21.bin",
+    "sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb"
+  },
+  "windows": {
+    "format": {
+      "start": "0x900e18",
+      "end": "0x90129c",
+      "sha256": "6c8416fa55b4280d05c490e2e3bd205b5983fc644244208df1e7d055553400d8"
+    },
+    "xqd_dispatch": {
+      "start": "0x901ecc",
+      "end": "0x902060",
+      "sha256": "186395cd9ae4e3411c04190e5c1ffb38e2986ce7b869dc01e66f432de56cc5e5"
+    },
+    "base_dispatch": {
+      "start": "0x46ba84",
+      "end": "0x46bc14",
+      "sha256": "fe043461ad6b18ae2edd8b30982ed018144f0897178a80027e7366badecc90f7"
+    },
+    "ui_trigger": {
+      "start": "0x524a30",
+      "end": "0x524aa4",
+      "sha256": "67a9f433c7928a56ca85d50ae19bfeac4b1a425a65950adf79c2950a9bac41ef"
+    },
+    "ui_completion": {
+      "start": "0x524aa4",
+      "end": "0x524b70",
+      "sha256": "05c8cdc4060619ce6fff067e18f152ed94b70cc8859638cf5b887c64f166af3b"
+    },
+    "unmount": {
+      "start": "0x9015ec",
+      "end": "0x9016c4",
+      "sha256": "d1c5244d6c5c52f41bbbe500f8e50ddbfa90a8156abdd94da68cea6589d69ae7"
+    },
+    "xqd_menu_ctor": {
+      "start": "0x4f052c",
+      "end": "0x4f05c4",
+      "sha256": "b8b66303acf8ca3853358e9e10cc8f1471f69447f9b4e21c9bf4175714dcd931"
+    },
+    "power_disable": {
+      "start": "0x8ca9f8",
+      "end": "0x8caa50",
+      "sha256": "f032ca21aad21ee26f4aa88a6ef5b0f0bbc7450fffa682b4fee2d936044666f5"
+    },
+    "power_readiness_set": {
+      "start": "0x8cb66c",
+      "end": "0x8cb6f0",
+      "sha256": "e48000927fed7d9b0bfbcee73fb3a4e5dd053aec601d06c8f255430cc62789a9"
+    },
+    "xqd_initial_unavailable": {
+      "start": "0x901db0",
+      "end": "0x901dd0",
+      "sha256": "9c0026dcb98a7dc7aa9c83b184dc0f1735d06951d2c56fbc410d7edd0d9b3571"
+    }
+  },
+  "pins": {
+    "0x46bb1c": "bf541294",
+    "0x901f68": "acfbff97",
+    "0x524a70": "001c41f9",
+    "0x524a74": "00601f91",
+    "0x524a7c": "cdbffb97",
+    "0x524acc": "00c02291",
+    "0x900e2c": "c3020094",
+    "0x900e4c": "e8010094",
+    "0x900e8c": "40008052",
+    "0x901fa8": "c01a8052",
+    "0x901fc0": "601a8052",
+    "0x901118": "c7dcf997"
+  },
+  "scenarios": {
+    "busy_unmount": {
+      "result": 2,
+      "calls": [
+        "check-mounted",
+        "unmount"
+      ]
+    },
+    "missing_path": {
+      "result": 6,
+      "calls": [
+        "check-mounted",
+        "unmount",
+        "block-device-path"
+      ]
+    },
+    "unknown_size": {
+      "result": 6,
+      "calls": [
+        "check-mounted",
+        "unmount",
+        "block-device-path",
+        "block-device-size"
+      ]
+    },
+    "mkfs_failure": {
+      "result": 5,
+      "calls": [
+        "check-mounted",
+        "unmount",
+        "block-device-path",
+        "block-device-size",
+        "/p1/bin/xqd_cli -b",
+        "fdisk -u -b 2048 %2$s <<EEOF\np\no\nn\np\n1\n%3$d\n%4$lld\nt\nc\np\nw\nEEOF\n",
+        "mkfs.vfat -v -n PHASEONE %sp1",
+        "mkfs.vfat -v -n PHASEONE %sp1",
+        "mkfs.vfat -v -n PHASEONE %sp1",
+        "remount"
+      ]
+    },
+    "remount_failure": {
+      "result": 3,
+      "calls": [
+        "check-mounted",
+        "unmount",
+        "block-device-path",
+        "block-device-size",
+        "/p1/bin/xqd_cli -b",
+        "fdisk -u -b 2048 %2$s <<EEOF\np\no\nn\np\n1\n%3$d\n%4$lld\nt\nc\np\nw\nEEOF\n",
+        "mkfs.vfat -v -n PHASEONE %sp1",
+        "remount"
+      ]
+    },
+    "success_xqd": {
+      "result": 1,
+      "calls": [
+        "check-mounted",
+        "unmount",
+        "block-device-path",
+        "block-device-size",
+        "/p1/bin/xqd_cli -b",
+        "fdisk -u -b 2048 %2$s <<EEOF\np\no\nn\np\n1\n%3$d\n%4$lld\nt\nc\np\nw\nEEOF\n",
+        "mkfs.vfat -v -n PHASEONE %sp1",
+        "remount"
+      ]
+    },
+    "success_nvme": {
+      "result": 1,
+      "calls": [
+        "check-mounted",
+        "unmount",
+        "block-device-path",
+        "block-device-size",
+        "nvme format -l0 /dev/nvme0",
+        "fdisk -u -b 2048 %2$s <<EEOF\np\no\nn\np\n1\n%3$d\n%4$lld\nt\nc\np\nw\nEEOF\n",
+        "mkfs.vfat -v -n PHASEONE %sp1",
+        "remount"
+      ]
+    }
+  }
+}

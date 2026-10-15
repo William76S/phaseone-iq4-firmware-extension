@@ -10,6 +10,13 @@ unsigned iq4_standby_mode_96(void);
  * does not assert sensor readiness or observe the electrical shutter edge. */
 unsigned iq4_standby_waiting_96(void);
 void iq4_standby_set_mode_96(unsigned);
+/* A card-maintenance owner pauses automatic preparation without changing the
+ * user's selected mode. Zero refuses admission. Readiness is acknowledged only
+ * by the native interface owner after the real capture/Done cleanup has drained.
+ * End releases only that token; cancellation already in flight still drains. */
+uint32_t iq4_standby_maintenance_begin_100(void);
+int iq4_standby_maintenance_ready_100(uint32_t);
+void iq4_standby_maintenance_end_100(uint32_t);
 void *iq4_standby_interface_wait_96(void *, unsigned);
 void iq4_standby_request_rejected_96(void *);
 void iq4_standby_capture_plan_96(void *);

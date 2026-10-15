@@ -18,6 +18,7 @@ IQ4 后背运行 Linux。原厂 **User 应用**负责菜单、显示、拍摄协
 
 | 功能 | 源码入口 | 关注点 |
 | --- | --- | --- |
+| 卡格式化兼容 | `tools/firmware/xqd_format_100/`、`capture_capacity_70/storage_runtime.cpp`、`low_latency_preparation_96/runtime.cpp` | 原厂确认／执行两阶段、维护 gate、JPEG 原子冻结、真实待命取消／Done、失败恢复及 worker 侧媒体重置。 |
 | 机械快门待命 | `tools/firmware/low_latency_preparation_96/`、`tools/firmware/standby_trace_99/` | 模式准入、原厂计划与曝光阶段配对、外部同步等待、RAW+Done完成收据、取消和停止原因。 |
 | 延迟拍摄 | `tools/firmware/delay_capture_98/` | 关／1–30秒草稿编辑、Apply提交、原厂计时与取消。 |
 | JPEG联机 | `tools/firmware/tether_jpeg_97/`、`tools/firmware/jpeg_metadata_97/` | 卡与联机共享拍摄快照、独立渲染/编码资源、IQP发送及ACK；主机保存必须单独确认。 |

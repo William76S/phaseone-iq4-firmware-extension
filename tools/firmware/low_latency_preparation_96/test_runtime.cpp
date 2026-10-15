@@ -11,7 +11,7 @@
 
 struct Memory {uintptr_t p;size_t n;};
 static std::vector<Memory> memory;
-struct Response {unsigned timeout;uintptr_t result;bool off;bool reenable=false;uintptr_t asserted_request=0;};
+struct Response {unsigned timeout;uintptr_t result;bool off;bool reenable=false;uintptr_t asserted_request=0;bool maintenance=false;};
 static std::vector<Response> queue_replies,snapshot_replies;
 static size_t queue_index,snapshot_index;
 static uintptr_t iface,cm,settings,production,lv,db,manager,tool,sequence,dual,flush_observer,virtual_observer;
@@ -23,6 +23,7 @@ static bool periodic_queue;
 static unsigned queue_clock,producer_next,producer_events;
 static uint64_t diagnostic_clock;
 static unsigned trace_arms,trace_owned_arms;
+static uint32_t last_maintenance_token;
 extern "C" uint64_t iq4_standby_trace_clock_99(void){return __atomic_add_fetch(&diagnostic_clock,100u,__ATOMIC_RELAXED);}
 extern "C" void iq4_standby_trace_arm_99(unsigned owned){assert(owned<=1);++trace_arms;trace_owned_arms+=owned;}
 static uintptr_t make(size_t n) {void *p=calloc(1,n);assert(p);memory.push_back({(uintptr_t)p,n});return (uintptr_t)p;}
@@ -38,6 +39,7 @@ static uintptr_t reply(std::vector<Response>& replies,size_t& index,unsigned tim
     if(r.off){iq4_standby_set_mode_96(0);assert(!iq4_standby_waiting_96());}
     if(r.reenable){iq4_standby_set_mode_96(1);assert(mode==0);}
     if(r.asserted_request)write<unsigned char>(r.asserted_request,1);
+    if(r.maintenance){last_maintenance_token=iq4_standby_maintenance_begin_100();assert(last_maintenance_token&&mode==1);}
     return r.result;
 }
 extern "C" uintptr_t standby96_host_call(uintptr_t f,uintptr_t a,uintptr_t b,uintptr_t c,uintptr_t d,uintptr_t e) {
@@ -89,8 +91,10 @@ static void reset(){
     queue_index=snapshot_index=0;mode=halt=dispatch_state=touched=transaction=0;epoch=1;
     requested_cm=requested_interface=requested_db=body_cm=0;requested_epoch=queued_epoch=done_epoch=body_epoch=body_waited=body_canceled=0;
     checked=power_request=power_deferred=signal_deferred=waiting_epoch=0;
+    maintenance_serial=maintenance_token=maintenance_ack=maintenance_generation=maintenance_cancel_epoch=0;
     stop_record=scope_failure=0;diagnostic_lock=0;diagnostic={};diagnostic_clock=0;
     trace_arms=trace_owned_arms=0;
+    last_maintenance_token=0;
     diagnostic_dropped=diagnostic_lifecycle_loss=diagnostic_rejection_loss=0;
     diagnostic_timing_generation=diagnostic_rejection_generation=0;
     camera_type=3;remote_starts=plan_calls=body_calls=body_result=arm_calls=bool_writes=resume_calls=last_body_stage=0;
@@ -748,7 +752,109 @@ static void original_cleanup_isolation(){
         assert(retire_completed(iface,transaction)&&!transaction&&mode==1&&remote_starts==1);
     }
 }
+static void card_maintenance_pause(){
+    const uintptr_t event=0x51009000;
+    // Untouched Original is acknowledged by the actual interface thread,
+    // even when card maintenance makes the combined DbReady false.
+    reset();current_thread=iface;const unsigned writes=bool_writes;
+    uint32_t token=iq4_standby_maintenance_begin_100();assert(token&&!mode);
+    assert(!iq4_standby_maintenance_ready_100(token)&&!iq4_standby_maintenance_begin_100());
+    write<unsigned char>(db+0xd8+0xc0,0);
+    queue_replies={{1,0,false},{1,event,false}};queue_index=0;
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+    assert(iq4_standby_maintenance_ready_100(token)&&bool_writes==writes&&!remote_starts);
+    for(unsigned in_flight:{1u,2u,4u}){
+        put(&dispatch_state,in_flight);assert(!iq4_standby_maintenance_ready_100(token));
+    }
+    put(&dispatch_state,0u);
+    iq4_standby_maintenance_end_100(token+1);assert(iq4_standby_maintenance_ready_100(token));
+    iq4_standby_maintenance_end_100(token);assert(!iq4_standby_maintenance_ready_100(token)&&!mode);
+
+    // Every real capture barrier and the interface owner are mandatory.
+    for(unsigned blocked=0;blocked<8;++blocked){
+        reset();current_thread=iface;token=iq4_standby_maintenance_begin_100();assert(token);
+        const uintptr_t offsets[]={iface+0x390,iface+0x698,cm+0x7e8+0xc0,cm+0x8c0+0xc0,db+0xc0,lv+0xe0+0xc0};
+        if(blocked<6)write<unsigned char>(offsets[blocked],blocked==2?0:1);
+        if(blocked==6)put(&body_cm,cm);
+        if(blocked==7)current_thread=cm;
+        const unsigned timeout=blocked==7?1u:500u;
+        queue_replies={{timeout,0,false},{timeout,event,false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+        assert(!iq4_standby_maintenance_ready_100(token)&&!mode&&!remote_starts);
+    }
+
+    // A specifically canceled pre-sync request keeps Always On selected,
+    // but a fabricated idle state without the real Done cannot release it.
+    reset();enable_and_request();token=iq4_standby_maintenance_begin_100();assert(token&&mode==1);
+    iq4_standby_capture_plan_96((void*)cm);
+    assert(mode==1&&transaction==3&&boolean(cm+0xb48)==1&&!queued_epoch);
+    assert_stop(IQ4_STANDBY_STOP_NONE96,0);completed_idle();current_thread=iface;
+    write<unsigned char>(db+0xd8+0xc0,0);
+    queue_replies={{1,0,false},{1,event,false}};queue_index=0;
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+    assert(transaction==3&&!iq4_standby_maintenance_ready_100(token)&&mode==1);
+    done_event();assert(done_epoch==requested_epoch);
+    queue_replies={{1,0,false},{1,event,false}};queue_index=0;
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+    assert(!transaction&&mode==1&&iq4_standby_maintenance_ready_100(token)&&remote_starts==1);
+    iq4_standby_maintenance_end_100(token);write<unsigned char>(db+0xd8+0xc0,1);
+    write<unsigned char>(cm+0xb48+0xc0,0); // Original owner clears its abort DTO.
+    queue_replies={{1,0,false},{500,event,false}};queue_index=0;
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event&&transaction==1&&remote_starts==2&&mode==1);
+
+    // Pause may arrive after real preparation while the CM waits for sync.
+    // A sync already returned by the native observer still wins that race;
+    // it retains the frame and RAW receipt rather than inventing cancellation.
+    for(unsigned sync_wins=0;sync_wins<2;++sync_wins){
+        reset();enable_and_request();run_capture=true;queue_photo=sync_wins;
+        snapshot_replies={{100,virtual_observer,false},
+            {100,sync_wins?flush_observer:0,false,false,0,true}};
+        iq4_standby_capture_plan_96((void*)cm);
+        token=last_maintenance_token;
+        assert(token&&mode==1&&transaction==3&&arm_calls==1&&snapshot_index==2);
+        assert(body_waited==sync_wins&&body_canceled==!sync_wins);
+        assert(diagnostics().flush_count==sync_wins&&diagnostics().raw_queued_count==sync_wins);
+        completed_idle();current_thread=iface;write<unsigned char>(db+0xd8+0xc0,0);done_event();
+        queue_replies={{1,0,false},{1,event,false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+        assert(mode==1&&!transaction&&iq4_standby_maintenance_ready_100(token)&&remote_starts==1);
+        assert_stop(IQ4_STANDBY_STOP_NONE96,0);
+    }
+
+    // An early End does not abandon cancellation or restore a stale epoch.
+    reset();enable_and_request();token=iq4_standby_maintenance_begin_100();iq4_standby_maintenance_end_100(token);
+    iq4_standby_capture_plan_96((void*)cm);assert(mode==1&&transaction==3);
+    completed_idle();current_thread=iface;write<unsigned char>(db+0xd8+0xc0,0);done_event();
+    queue_replies={{1,0,false},{500,event,false}};queue_index=0;
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event&&!transaction&&mode==1&&remote_starts==1);
+    assert(!maintenance_generation&&!maintenance_cancel_epoch&&!iq4_standby_maintenance_ready_100(token));
+
+    // Explicit Original, real exceptions, power and thermal behavior win over
+    // maintenance; End never turns a user-selected or safety stop back on.
+    reset();enable_and_request();token=iq4_standby_maintenance_begin_100();iq4_standby_set_mode_96(0);
+    iq4_standby_capture_plan_96((void*)cm);completed_idle();current_thread=iface;done_event();
+    queue_replies={{1,0,false},{1,event,false}};queue_index=0;
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event&&iq4_standby_maintenance_ready_100(token));
+    iq4_standby_maintenance_end_100(token);assert(!mode&&!transaction&&remote_starts==1);
+    reset();enable_and_request();token=iq4_standby_maintenance_begin_100();throw_plan=true;
+    try{iq4_standby_capture_plan_96((void*)cm);assert(false);}catch(const std::runtime_error&){}
+    assert(!mode&&!iq4_standby_maintenance_ready_100(token));assert_stop(IQ4_STANDBY_STOP_PLAN_EXCEPTION96,2);
+    iq4_standby_maintenance_end_100(token);assert(!mode);
+    reset();enable_and_request();token=iq4_standby_maintenance_begin_100();iq4_standby_power_request_96(2);
+    assert(!mode&&!iq4_standby_maintenance_ready_100(token));iq4_standby_maintenance_end_100(token);assert(!mode);
+    reset();enable_and_request();token=iq4_standby_maintenance_begin_100();iq4_standby_emergency_96();
+    assert(!mode&&halt&&!iq4_standby_maintenance_ready_100(token));iq4_standby_maintenance_end_100(token);assert(!mode);
+
+    // A normally completed frame with no RAW queue receipt is still a real
+    // capture failure, not a maintenance cancellation exemption.
+    reset();ordinary_frame(false);token=iq4_standby_maintenance_begin_100();current_thread=iface;done_event();
+    queue_replies={{1,0,false},{1,event,false}};queue_index=0;
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event&&!mode&&!transaction);
+    assert_stop(IQ4_STANDBY_STOP_RECEIPT96,3,0,1);
+    puts("PASS card maintenance: native owner/Done drain, user intent, storage-unready, late cancellation and safety stops");
+}
 int main(){
+    card_maintenance_pause();
     original_cleanup_isolation();
     assert(iq4_standby_diagnostics_96(nullptr)==0);rejection_diagnostics();cold_capture_settings();ordinary_sensor_modes();ordinary_stage_six();ready_rejection_recovery();last_stop_diagnostics();
     reset();good_pins=false;iq4_standby_set_mode_96(1);assert(mode==0);

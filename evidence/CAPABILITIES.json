@@ -2,30 +2,30 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.1.6",
-    "revision": "melody-native-thread",
-    "app_version": "7.01.6",
-    "system_version": "9.01.6",
+    "project_version": "7.1.7",
+    "revision": "xqd-format-maintenance",
+    "app_version": "7.01.7",
+    "system_version": "9.01.7",
     "date": "2026-10-15",
-    "User_bytes": 14748408,
-    "User_sha256": "5cb8b3822893c559d239c531c233fbde8575f4d627eb583a954f472121e26d7d",
-    "FWP_bytes": 14749476,
-    "FWP_sha256": "f869c91d47c388649728c50385abefe68690faa7e85437e17ad2c7498cf5800f",
-    "compiled_objects": 189,
+    "User_bytes": 14767736,
+    "User_sha256": "f8e78d887e0df59c7e26955df8f990010489ee8a7505a7c5ec8024e9b3ef1c90",
+    "FWP_bytes": 14768804,
+    "FWP_sha256": "815d44def1a2baaefbb8c60c464e6f0c287592aa66f645b62f4e16bc4f3a93de",
+    "compiled_objects": 190,
     "hardware_acceptance": false
   },
   "source_build": {
     "level": "host_verified",
-    "objects": 189,
+    "objects": 190,
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.1.6/SOURCE_BUILD.json",
+    "record": "docs/verification_7.1.7/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two complete macOS arm64 builds, same source root, 189 objects/User/FWP identical; 50 formal host groups, 61 tool tests, 134 hooks, 1340 original windows; six original-instruction crash/event regression cases. New package not device-tested.",
+    "validation_status": "Two complete macOS arm64 builds, same source root, 190 objects/User/FWP identical; 51 formal host groups, 61 tool tests, 140 hooks, 1427 original windows; seven stock format paths emulated with all I/O substituted. No physical format acceptance.",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
-    "hooks": 134,
+    "hooks": 140,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
     "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
   },
@@ -704,7 +704,8 @@
         "current_fix_device_verified": false
       },
       "retirement_fix": "Original phase3/4 retirement requires native owner/idle/Ready/requests-false and empty queue, independently of configuration admission; same sampled phase drives validation and retirement. Not proven cause of all observed Original behavior.",
-      "waiting_display": "Owned ordinary pre-wait-receipt + native CaptureExposing1 hides repeated seconds overlay. Static shutter and native timer retained; Original/Delay/Long/Black Ref unchanged."
+      "waiting_display": "Owned ordinary pre-wait-receipt + native CaptureExposing1 hides repeated seconds overlay. Static shutter and native timer retained; Original/Delay/Long/Black Ref unchanged.",
+      "card_maintenance": "Own pre-sync generation cancels through original DTO; real Done/idle/interface queue drain acknowledges maintenance, mode intent retained. No RAW receipt exemption for unrelated captures."
     },
     "ordinary_JPEG_tether": {
       "implementation": "linked_test_firmware",
@@ -825,11 +826,33 @@
       ],
       "automatic_loop": false,
       "worker": "Lazy generic scheduler enqueues one resident event request; original Buzzer CThread validates identity before tone; cancelled/late slot retained until acknowledgement; warning priority.",
-      "current_release_hardware_acceptance": "pending; 7.1.6 not camera-tested",
+      "current_release_hardware_acceptance": "pending; current 7.1.7 and previous 7.1.6 not camera-tested",
       "record": "docs/RELEASE_7.1.6.md",
       "previous_7_1_5_hardware_result": "Selecting playback rebooted the camera; deterministic missing CThread TLS defect reproduced offline.",
       "previous_device_record": "analysis/firmware/melody_99/DEVICE_REPORT_715.json",
       "native_thread_regression": "analysis/firmware/melody_99/fault_evidence.json"
+    },
+    "card_format_maintenance": {
+      "implementation": "linked",
+      "static_and_host": "verified",
+      "current_release_hardware_acceptance": "pending; no camera accessed",
+      "modes": [
+        "Original",
+        "Always On"
+      ],
+      "cards": [
+        "XQD",
+        "SD"
+      ],
+      "record": "docs/verification_7.1.7/README.md",
+      "source": "tools/firmware/xqd_format_100/README.md",
+      "native_format_unchanged": true,
+      "forced_unmount": false,
+      "foreign_resources_released": false,
+      "pending_photos_discarded": false,
+      "stock_error_results_preserved": true,
+      "reported_device_errno": null,
+      "physical_root_cause_proven": false
     }
   },
   "unimplemented": [
@@ -888,17 +911,16 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "standby_original_cleanup_and_wait_display_device_pending",
-    "host_groups": 46,
+    "status": "card_format_maintenance_device_pending",
+    "host_groups": 51,
     "tool_tests": 61,
-    "production_objects": 185,
-    "production_hooks": 123,
+    "production_objects": 190,
+    "production_hooks": 140,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "linked_pin_windows": 1272,
-    "timer_original_windows": 12,
-    "timer_ARM_ABI_cases": 4,
-    "record": "docs/verification_7.1.4/README.md"
+    "linked_pin_windows": 1427,
+    "native_format_emulated_scenarios": 7,
+    "record": "docs/verification_7.1.7/README.md"
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {

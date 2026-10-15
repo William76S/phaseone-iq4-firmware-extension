@@ -552,7 +552,7 @@
       "id": "delay-capture",
       "title": "Delay Capture draft editor and native 30-second timer",
       "scope": "production",
-      "summary": "Original camera Delay Capture leaves open one centered native arrow/value/Apply editor; Off or 1–30 seconds, commit only on Apply, original UInt property and capture timer retained.",
+      "summary": "Original camera Delay Capture leaves open one centered native arrow/value/Apply editor; Off or 1\u201330 seconds, commit only on Apply, original UInt property and capture timer retained.",
       "sources": [
         "tools/firmware/delay_capture_98/backend.cpp",
         "tools/firmware/delay_capture_98/ui.cpp"
@@ -618,6 +618,44 @@
         "Single-voice public-domain melody excerpts; no decoded audio or PCM. Actual pitch, continuity, acoustics, real input/stop/shutdown need device validation.",
         "Uses the unchanged stock tone helper; no kernel, FPGA or SPI configuration changes.",
         "Stock Igloo tone writes require a registered CThread context. A generic pthread must only post the resident event and wait for its receipt; it must never call the tone helper."
+      ]
+    },
+    {
+      "id": "storage-maintenance",
+      "title": "Native card-format compatibility",
+      "scope": "production",
+      "summary": "Pause extension capture preparation, drain JPEG owners and exclude replay borrowers before native XQD/SD formatting; restore admission on actual completion.",
+      "sources": [
+        "tools/firmware/xqd_format_100/runtime.cpp",
+        "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+        "tools/firmware/stock_jpeg_gallery_55/cold_scan.inc",
+        "tools/firmware/low_latency_preparation_96/runtime.cpp"
+      ],
+      "headers": [
+        "tools/firmware/xqd_format_100/runtime.h",
+        "tools/firmware/xqd_format_100/pins.h",
+        "tools/firmware/stock_storage_router_55/gallery_lease.h"
+      ],
+      "tests": [
+        "tools/firmware/xqd_format_100/test_runtime.cpp",
+        "tools/firmware/double_exposure_replay_native_77/test_runtime.cpp",
+        "tools/firmware/low_latency_preparation_96/test_runtime.cpp",
+        "tools/firmware/stock_jpeg_gallery_55/test_cold_scan.cpp"
+      ],
+      "symbol_prefixes": [
+        "iq4_format_",
+        "iq4_stock_card_maintenance_",
+        "iq4_standby_maintenance_"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py",
+        "python3 tools/firmware/xqd_format_100/generate_pins.py --check",
+        "build/native-audit-env/bin/python analysis/firmware/xqd_format_100/native_check.py"
+      ],
+      "limitations": [
+        "Current firmware pending physical XQD/SD formatting acceptance in Original and Always On.",
+        "The stock formatter and its real failure results remain intact; media or filesystem errors are not bypassed.",
+        "Only owned extension resources are drained; no forced unmount, foreign token release or deletion of pending photos."
       ]
     }
   ]

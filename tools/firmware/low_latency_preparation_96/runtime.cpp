@@ -19,6 +19,11 @@ static unsigned requested_epoch,queued_epoch,done_epoch;
 static uintptr_t body_cm; // accessed on CM thread; identity read atomically
 static unsigned body_epoch,body_waited,body_canceled;
 static unsigned waiting_epoch; // Published phase only; never sensor readiness.
+static uint32_t maintenance_serial,maintenance_token,maintenance_ack;
+/* Only a specifically canceled, pre-sync owned generation may retire without
+ * a RAW receipt. It still requires the original Done notification and actual
+ * native idle cleanup. Retain this identity after End if cancellation is late. */
+static unsigned maintenance_generation,maintenance_cancel_epoch;
 [[maybe_unused]] static unsigned checked;
 static unsigned power_request, power_deferred, signal_deferred;
 static uint64_t stop_record,scope_failure;
@@ -148,9 +153,16 @@ static bool ordinary_sensor(uintptr_t settings,bool observe){
         value==3?IQ4_STANDBY_REJECT_DUAL96:IQ4_STANDBY_REJECT_RAW_MODE96;
     return require(valid&&value<=2,reason,IQ4_STANDBY_FIELD_SENSOR_MODE96,observe);
 }
-static bool live(unsigned generation){return get(&mode)==1&&!get(&halt)&&get(&epoch)==generation;}
+static bool live(unsigned generation){return get(&mode)==1&&!get(&halt)&&
+    !get(&maintenance_token)&&get(&epoch)==generation;}
 static void cancel(unsigned reason,unsigned field=0,unsigned detail=0){
     put(&waiting_epoch,0u);
+    const unsigned paused=get(&maintenance_generation);
+    const bool expected=paused&&paused==get(&requested_epoch)&&
+        (reason==IQ4_STANDBY_STOP_NATIVE_ABORT96||reason==IQ4_STANDBY_STOP_ENVIRONMENT96||
+         reason==IQ4_STANDBY_STOP_GENERATION96||reason==IQ4_STANDBY_STOP_NO_SYNC96||
+         reason==IQ4_STANDBY_STOP_BODY_CANCELED96);
+    if(expected)return; // A maintenance cancellation does not change user intent.
     if(get(&mode)||get(&transaction)){
         if(!field&&!detail&&(reason==IQ4_STANDBY_STOP_NATIVE_ABORT96||reason==IQ4_STANDBY_STOP_NO_SYNC96||
                 reason==IQ4_STANDBY_STOP_BODY_CANCELED96)){
@@ -231,6 +243,35 @@ static bool idle(uintptr_t i){
     if(accepted)reject(IQ4_STANDBY_REJECT_NONE96,IQ4_STANDBY_FIELD_NONE96);
     return accepted;
 }
+static bool maintenance_idle(uintptr_t i){
+    const uintptr_t cm=word(i+0x670),db=word(i+0x3a8),lv=word(i+0x618);
+    /* Formatting itself can make DbReady false. That combined storage/camera
+     * readiness is retained for ordinary admission, but must not deadlock the
+     * maintenance cleanup acknowledgment. These are real capture-owner states. */
+    return object(i,0xdc2400)&&object(cm,0xd73008)&&object(lv,0xbd5758)&&
+        !get(&body_cm)&&byte(i+0x390)==0&&byte(i+0x698)==0&&
+        boolean(cm+0x7e8)==1&&boolean(cm+0x8c0)==0&&boolean(db)==0&&boolean(lv+0xe0)==0;
+}
+static bool retire_maintenance(uintptr_t i,unsigned completed){
+    if((completed!=3&&completed!=4)||call(0x710b0c)!=i||
+       get(&requested_interface)!=i||get(&requested_cm)!=word(i+0x670)||
+       get(&requested_db)!=word(i+0x3a8)||!maintenance_idle(i))return false;
+    const unsigned generation=get(&requested_epoch);
+    if(completed==3){
+        /* Native CM publishes Done even when the explicitly canceled pre-sync
+         * plan exits without an image. Never manufacture that notification. */
+        if(get(&done_epoch)!=generation)return false;
+        if(get(&queued_epoch)!=generation&&get(&maintenance_cancel_epoch)!=generation)
+            cancel(IQ4_STANDBY_STOP_RECEIPT96,0,1u);
+    }
+    unsigned expected=completed;
+    if(!__atomic_compare_exchange_n(&transaction,&expected,0u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return false;
+    unsigned canceled_generation=generation;
+    (void)__atomic_compare_exchange_n(&maintenance_cancel_epoch,&canceled_generation,0u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
+    canceled_generation=generation;
+    (void)__atomic_compare_exchange_n(&maintenance_generation,&canceled_generation,0u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
+    return true;
+}
 static bool retire_completed(uintptr_t i,unsigned completed){
     /* Use the caller's one phase snapshot throughout. CM may publish 2->3,
      * or the manager 1->4, after that sample. A late completion must reach a
@@ -274,6 +315,9 @@ static bool ordinary_plan(uintptr_t cm,unsigned *field=nullptr,unsigned *detail=
 }
 static bool scoped(uintptr_t thread){return thread&&get(&body_cm)==thread;}
 static bool canceled(uintptr_t cm){
+    if(get(&maintenance_token)&&body_epoch==get(&requested_epoch)&&
+       !body_waited&&get(&waiting_epoch)==body_epoch)
+        put(&maintenance_cancel_epoch,body_epoch);
     if(!live(body_epoch)){note_scope_failure(51);return true;}
     const uintptr_t offsets[]={0xb48,0x560,0x488};
     for(unsigned n=0;n<3;++n){
@@ -296,6 +340,30 @@ static void dispatch_leave(unsigned bit){__atomic_fetch_and(&dispatch_state,~bit
 }
 
 extern "C" unsigned iq4_standby_mode_96(){return get(&mode);}
+extern "C" uint32_t iq4_standby_maintenance_begin_100(){
+    if(get(&halt)||!pins())return 0;
+    uint32_t token=__atomic_add_fetch(&maintenance_serial,1u,__ATOMIC_ACQ_REL);
+    if(!token)token=__atomic_add_fetch(&maintenance_serial,1u,__ATOMIC_ACQ_REL);
+    uint32_t empty=0;
+    if(!__atomic_compare_exchange_n(&maintenance_token,&empty,token,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return 0;
+    put(&maintenance_ack,0u);
+    const unsigned phase=get(&transaction),generation=get(&requested_epoch);
+    if(generation&&(phase==1||phase==2))put(&maintenance_generation,generation);
+    if(generation&&(phase==1||(phase==2&&get(&waiting_epoch)==generation)))
+        put(&maintenance_cancel_epoch,generation);
+    __atomic_add_fetch(&epoch,1u,__ATOMIC_ACQ_REL);
+    return token;
+}
+extern "C" int iq4_standby_maintenance_ready_100(uint32_t token){
+    return token&&get(&maintenance_token)==token&&get(&maintenance_ack)==token&&
+        !get(&halt)&&!get(&transaction)&&!get(&body_cm)&&!get(&dispatch_state)&&
+        get(&maintenance_token)==token;
+}
+extern "C" void iq4_standby_maintenance_end_100(uint32_t token){
+    if(!token)return;
+    uint32_t expected=token;
+    (void)__atomic_compare_exchange_n(&maintenance_token,&expected,0u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
+}
 extern "C" unsigned iq4_standby_waiting_96(){
     const unsigned generation=get(&waiting_epoch);
     const uintptr_t cm=get(&body_cm);
@@ -348,9 +416,12 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
         /* Consume no native observer here: non-NULL returns to the original
          * dispatcher, including Done and the RemoteCapture=false it enqueues. */
         const unsigned phase=get(&transaction);
+        const uint32_t maintenance=get(&maintenance_token);
         const bool cleanup=(phase==3||phase==4)&&get(&requested_interface)==i;
-        const bool may_request=!get(&halt)&&
-            ((get(&mode)==1&&phase==0&&environment(i))||cleanup)&&idle(i);
+        const bool maintenance_cleanup=maintenance||get(&maintenance_generation);
+        const bool candidate=!get(&halt)&&
+            ((get(&mode)==1&&!maintenance&&phase==0&&environment(i))||cleanup||maintenance);
+        const bool may_request=candidate&&(maintenance_cleanup?maintenance_idle(i):idle(i));
         /* Periodic native events can prevent a 500-ms quiet interval forever.
          * Probe briefly only for an otherwise-ready request; NULL below still
          * requires fresh environment, idle, receipt and generation checks.
@@ -365,11 +436,11 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
                 diagnostic_count(&diagnostic.done_count);
             }
             if((uintptr_t)event==word(i+0x790)&&get(&mode))cancel(IQ4_STANDBY_STOP_NATIVE_ABORT96);
-            if(get(&mode)&&get(&transaction)&&!environment(i))cancel_environment();
+            if(!get(&maintenance_token)&&get(&mode)&&get(&transaction)&&!environment(i))cancel_environment();
             return event;
         }
         if(get(&halt))continue;
-        if(get(&mode)&&!environment(i)){
+        if(!get(&maintenance_token)&&get(&mode)&&!environment(i)){
             if(get(&transaction)&&get(&mode))cancel_environment();
         }
         const unsigned completed=get(&transaction);
@@ -378,7 +449,15 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
              * a new one. ES/LV/delay/format changes after Off must not retain
              * that token and misattribute later factory captures to it. Keep
              * native Ready/false cleanup and the drained-queue requirement. */
-            if(!retire_completed(i,completed))continue;
+            if(get(&maintenance_token)||get(&maintenance_generation)){
+                if(!retire_maintenance(i,completed))continue;
+            }else if(!retire_completed(i,completed))continue;
+        }
+        const uint32_t token=get(&maintenance_token);
+        if(token){
+            if(!get(&transaction)&&maintenance_idle(i)&&call(0x710b0c)==i&&get(&maintenance_token)==token)
+                put(&maintenance_ack,token);
+            continue;
         }
         if(get(&mode)!=1||get(&transaction)||!environment(i)||!idle(i))continue;
         const unsigned generation=get(&epoch);
@@ -425,7 +504,13 @@ extern "C" void iq4_standby_capture_plan_96(void *owner){
     const bool owned=get(&requested_cm)==cm&&__atomic_compare_exchange_n(&transaction,&expected,2u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
     if(!owned){call(0x79c3c8,cm);return;}
     try{
-        if(!live(get(&requested_epoch))){cancel(IQ4_STANDBY_STOP_GENERATION96);setbool(cm+0xb48,true);}
+        if(!live(get(&requested_epoch))){
+            if(get(&maintenance_token)||get(&maintenance_generation)==get(&requested_epoch)){
+                put(&maintenance_generation,get(&requested_epoch));
+                put(&maintenance_cancel_epoch,get(&requested_epoch));
+            }
+            cancel(IQ4_STANDBY_STOP_GENERATION96);setbool(cm+0xb48,true);
+        }
         else {
             unsigned field=0,detail=0;
             if(!ordinary_plan(cm,&field,&detail)){cancel(IQ4_STANDBY_STOP_PLAN96,field,detail);setbool(cm+0xb48,true);}

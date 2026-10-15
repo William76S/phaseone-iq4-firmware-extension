@@ -1,0 +1,184 @@
+{
+  "evidence_level": "static exact-input ABI audit",
+  "input": {
+    "name": "P1Linux_6.03.21.bin",
+    "sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb"
+  },
+  "calls": {
+    "xqd_ctor": {
+      "address": "0x4f056c",
+      "target": "0x524060",
+      "old_hex": "bdce0094"
+    },
+    "sd_ctor": {
+      "address": "0x4f0604",
+      "target": "0x524060",
+      "old_hex": "97ce0094"
+    },
+    "confirm_bool_set": {
+      "address": "0x524a7c",
+      "target": "0x4149b0",
+      "old_hex": "cdbffb97"
+    },
+    "format_base_dtor": {
+      "address": "0x524fbc",
+      "target": "0x4f8f60",
+      "old_hex": "e94fff97"
+    },
+    "xqd_format": {
+      "address": "0x901f68",
+      "target": "0x900e18",
+      "old_hex": "acfbff97"
+    },
+    "sd_format": {
+      "address": "0x46bb1c",
+      "target": "0x900e18",
+      "old_hex": "bf541294"
+    }
+  },
+  "constructor": {
+    "arguments": [
+      "x0: this",
+      "x1: name string",
+      "x2: UI manager",
+      "x3: StorageDeviceEventGroup",
+      "x4: card label"
+    ],
+    "return_contract": "C++ constructor void; original factory ignores x0 and uses saved x19; do not depend on x0 being this",
+    "factory_timing": "startup constructs both reusable dialogs; not a user-open entry",
+    "object_bytes": 696,
+    "group_field": "0x238"
+  },
+  "vtable": {
+    "address": "0xb9bf98",
+    "header": "0xb9bf88",
+    "clone_bytes": 536,
+    "function_slots": 65,
+    "sha256": "b8ffff90434c5463f922fd08859301b81785fdd9b142bf795d5da1acec916a74",
+    "offset_to_top": 0,
+    "rtti": "0xb9c288",
+    "show": {
+      "slot": "0x158",
+      "function": "0x5245d8",
+      "abi": "void(this)"
+    },
+    "hide": {
+      "slot": "0x160",
+      "function": "0x524840",
+      "abi": "void(this)"
+    },
+    "destructor_slots": [
+      "0x524f44",
+      "0x524fec"
+    ],
+    "secondary_tables_must_remain_original": true
+  },
+  "storage_fields": {
+    "group_vtable": "0xbca228",
+    "card_kind_byte": "0x13f3: XQD=2, SD=4",
+    "unsaved_images": "group+0x388",
+    "unsaved_images_vtable": "0xc22df8",
+    "unsaved_images_getter": "0x414b28",
+    "available": "group+0x468",
+    "present": "group+0x540",
+    "format_request": "group+0x7d8",
+    "format_done": "group+0x8b0",
+    "bool_dto_vtable": "0x9f18e0",
+    "bool_getter": "0x41497c"
+  },
+  "show_gate": "Show reads UnsavedImages at group+0x388; nonzero follows original no-format warning and must not prevent pending JPEG save jobs",
+  "jpeg_retry": "Native dispatcher accepts result 7, retries same pending index up to 15 times with 600ms timer, then skips temporarily but retains pending256 and wraps to index0 later. An extension preflight must return 7 before Job::start/acquisition/pending retirement.",
+  "warning": "FormatDone can be retained from a previous operation; dialog state is UI state, not a proof of no filesystem work. Keep a separate confirmed/worker lifecycle.",
+  "windows": {
+    "xqd_ctor_arguments": {
+      "start": "0x4f0538",
+      "end": "0x4f0574",
+      "sha256": "a3adc54b83d982f26912c7b8fdfb36a2fb85a27c362859ac85c50df9e31d03ae",
+      "bytes_hex": "147440f9005780d24866fc97f30300aae02740f901e440f9003500b004802891e30314aae20301aa003500b001a02891e00313aabdce0094f3eb00f9"
+    },
+    "sd_ctor_arguments": {
+      "start": "0x4f05d4",
+      "end": "0x4f060c",
+      "sha256": "6be3f11c6205b13079f223f63ff372f1c0a560e1efbc0831224282a1f449de68",
+      "bytes_hex": "005780d22266fc97f30300aae02740f901e440f9003500b004e02891e30314aae20301aa003500b001002991e00313aa97ce0094f3e300f9"
+    },
+    "ctor_header_and_group": {
+      "start": "0x524060",
+      "end": "0x524124",
+      "sha256": "4e4b20ceae4a65dd860239f50af6353a672c23bbd86a5402db2866ed248762f2",
+      "bytes_hex": "ff0302d1fd7b01a9fd430091f35302a9e02f00f9e12b00f9e22700f9e32300f9e41f00f9e02f40f9e22740f9e12b40f9bef9ff97e02f40f9006008916781fe97e02f40f913800891e02740f9de49ff97e20300aae12b40f9e00313aa60af0794a03300f001603e91e02f40f9010000f9c033009001c00691e02f40f9014000f9c033009001a00791e02f40f9014400f9c033009001200991e02f40f9010c01f9c033009001c00991e02f40f9011001f9e02f40f9e12340f9011c01f9e02f40f91fb002b9"
+    },
+    "show_entry": {
+      "start": "0x5245d8",
+      "end": "0x524624",
+      "sha256": "9142216b57052222ab51cae224957628b8b8635184b984f39569b5d4bc088240",
+      "bytes_hex": "fd7bbba9fd030091e00f00f9e00f40f9001c41f900200e914ec1fb971f000071e0079f1a001c00121f000071000100542400805203008052c2568052a1348052e00f40f95701009485000014"
+    },
+    "hide": {
+      "start": "0x524840",
+      "end": "0x52485c",
+      "sha256": "b53ab3bea1d2a83a9ed1eb2692c18ac662a9800bc27d2e1de2b9d0cadbaea855",
+      "bytes_hex": "ff4300d1e00700f9e00740f91fb002b91f2003d5ff430091c0035fd6"
+    },
+    "confirm": {
+      "start": "0x524a30",
+      "end": "0x524aa4",
+      "sha256": "67a9f433c7928a56ca85d50ae19bfeac4b1a425a65950adf79c2950a9bac41ef",
+      "bytes_hex": "fd7bbea9fd030091e00f00f9e00f40f900000991e30300aaa03300f002c03d9181178052a03300f000003d9190860894e00f40f92100805201b002b9e00f40f9001c41f900601f9121008052cdbffb970400805203008052e2568052a1348052e00f40f9390000941f2003d5fd7bc2a8c0035fd6"
+    },
+    "completion": {
+      "start": "0x524aa4",
+      "end": "0x524b70",
+      "sha256": "05c8cdc4060619ce6fff067e18f152ed94b70cc8859638cf5b887c64f166af3b",
+      "bytes_hex": "fd7bbea9fd030091e00f00f9e10b00f9e00f40f900b042b91f04007121050054e00f40f9001c41f900c0229145cdfb97e10300aae00b40f91f0001ebe0179f1a001c00121f000071c0030054e00f40f9001c41f900c02291a0bffb97001c00121f000071c0010054240080520300805202578052c1348052e00f40f916000094e00f40f9005840f9c0f3fe9700a440f900200091f0a9079408000014e20f40f9e00f40f9000040f900400591010040f9e00302aa20003fd6e00f40f91fb002b91f2003d5fd7bc2a8c0035fd6"
+    },
+    "destructors": {
+      "start": "0x524f44",
+      "end": "0x525034",
+      "sha256": "8f2dc6d200a3a6fac729cd009789e01545dd48ba3144d6dcbd00fc66eccd7477",
+      "bytes_hex": "fd7bbea9fd030091e00f00f9a03300f001603e91e00f40f9010000f9c033009001c00691e00f40f9014000f9c033009001a00791e00f40f9014400f9c033009001200991e00f40f9010c01f9c033009001c00991e00f40f9011001f9e00f40f90080089148b5fb97e00f40f900600891aa7dfe97e00f40f9e94fff971f2003d5fd7bc2a8c0035fd6006008d1ddffff17002002d1dbffff17000002d1d9ffff17008008d1d7ffff17fd7bbea9fd030091e00f00f9e00f40f9d2ffff97015780d2e00f40f97693fb97fd7bc2a8c0035fd6008008d1f5ffff17006008d1f3ffff17002002d1f1ffff17000002d1efffff17"
+    },
+    "xqd_available_construct": {
+      "start": "0x427478",
+      "end": "0x42754c",
+      "sha256": "33030f2c616c4eafe5a030325789e8536086dbd694c9127c309778df594d4aa1",
+      "bytes_hex": "e0834df900200091000040f90e001591e0834df900200091000040f900601891e1834df921200091210040f921e01b91e22b4bf942000791e32b4bf963400891e4874ff9e56b46f9e6074bf9e7034bf9e8fb4af9e9834df929210091290140f929611f91ea834df94a2100914a0140f94ac12291eb5800906b212d916b254039eb830139ea2f00f9e92b00f9e82700f9e72300f9e61f00f9e51b00f9e41700f9e31300f9e20f00f9f40b00f9e10700f9e00300f9e7030eaae6030daae5030caae46346f9e3774ff9e27b4ff9e10315aae00313aa"
+    },
+    "removable_available_store": {
+      "start": "0x8ff6c0",
+      "end": "0x8ff6d8",
+      "sha256": "92dfa924f72d9b6c4c90849cf67202a530e3ffbefa1dff5a23f97e01a18d9b51",
+      "bytes_hex": "e02f40f9e13b40f901f400f9e02f40f9e13f40f901f800f9"
+    },
+    "storage_group_fields": {
+      "start": "0x5e37d0",
+      "end": "0x5e3900",
+      "sha256": "ec17aa6c128893e31632a2250f500a198082b051fa570996816c2a20082fcdc1",
+      "bytes_hex": "e01f40f913200e91202f00d001a03e91e01b40f9d69c049402008052e10300aae00313aa8ba60494e01f40f913a01191202f00d001e03e91e01b40f9cc9c04942300805202008052e10300aae00313aacdc6f897e01f40f913001591202f00d001203f91e01b40f9c19c04942300805202008052e10300aae00313aac2c6f897e01f40f913601891202f00d001603f91e01b40f9b69c04942300805202008052e10300aae00313aafb020094e01f40f913e01b91202f00d001a03f91e01b40f9ab9c04942300805202008052e10300aae00313aa44030094e01f40f913601f91202f00d001e03f91e01b40f9a09c04942300805202008052e10300aae00313aaa1c6f897e01f40f913c02291202f00f001000091e01b40f9959c04940300805202008052e10300aae00313aa96c6f897"
+    },
+    "unsaved_dto": {
+      "start": "0x70d220",
+      "end": "0x70d284",
+      "sha256": "2c2c0785446952f1de6e0ad8a6973faeb9a8731962333acb98dcf488a66d93f0",
+      "bytes_hex": "fd7bbda9fd030091e01700f9e11300f9e21f00b9e01740f923008052e21f40b9e11340f9071ef497a02800b001e03791e01740f9010000f9a02800b001803a91e01740f9010400f9a02800b001803b91e01740f9011000f91f2003d5fd7bc3a8c0035fd6"
+    },
+    "unsaved_getter": {
+      "start": "0x414b28",
+      "end": "0x414b5c",
+      "sha256": "d72aa91cde256ebc3ec56a96f1e3a2efbb3d0b0936c9b8a7d4dcc0678550ebe3",
+      "bytes_hex": "fd7bbda9fd030091e00f00f9e0830091f6ddff97e00f40f900c040b9e02f00b9e0830091fdddff97e02f40b9fd7bc3a8c0035fd6"
+    },
+    "jpeg_retry_dispatch": {
+      "start": "0x8e0f8c",
+      "end": "0x8e10f4",
+      "sha256": "985990cf951b810c82bf224b257ab3d6d1a8aabb36411477f44580bcfe6cb5d8",
+      "bytes_hex": "e05b40b91f1800714c0100541f0c00714a0700541f040071600100541f040071ac0300541f000071c0010054380000141f1c0071000300541f200071c001005433000014e02600900360269182138052e026009001c02291002080525995f997e05f40b901040011e01740f901bc01b931000014c02600f002c0279161148052c02600f000c022912295f9970013815287bef897e01740f900a841b901040011e01740f901a801b9e01740f900a841b91f3c0071a9010054e35f40b9c02600f002002891a1158052c02600f000c022911095f997e05f40b901040011e01740f901bc01b914000014e01740f9e15f40b901bc01b910000014e05f40b901040011e01740f901bc01b90b000014e05b40b9e403002ac02600f003002991e2178052c02600f001c02291400080522595f9971f2003d5e01740f900bc41b9e15f40b93f00006b60000054e01740f91fa801b9e11740f9005f80d200c8a0f22000008b014b805216d2f897"
+    },
+    "jpeg_retry_wrap": {
+      "start": "0x8e0e94",
+      "end": "0x8e0ed4",
+      "sha256": "8e23dae43dd65749c2ffa1f1554a1fba45a8c052008055ea35a7d5d3161dbcbe",
+      "bytes_hex": "e01740f902e840f9e01740f900bc41b9e103002ae00302aad5050094e05f00b9e05f40b91f000071ca000054e01740f900e840f901008052cd050094e05f00b9"
+    }
+  }
+}

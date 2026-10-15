@@ -86,6 +86,11 @@ static void derived_finish74(int original_ok){
  catch(...){__atomic_store_n(&derived_hold74,1,__ATOMIC_RELEASE);}
 }
 static struct GalleryLease55 {uint32_t state,card,owned,exclusive;uint64_t tid;} gallery_lease;
+static uint32_t maintenance_cards100,rescan_cards100;
+static uint32_t frozen_card100; /* active==3 is held only by this formatter */
+static uint64_t gallery_worker100;
+static uint32_t card_bit100(uint32_t card){return card==10?1u:card==11?2u:0u;}
+static int maintenance100(uint32_t card){return (__atomic_load_n(&maintenance_cards100,__ATOMIC_ACQUIRE)&card_bit100(card))!=0;}
 static int own_job();
 static int capture_idle();
 static int bind_receipt();
@@ -141,6 +146,22 @@ static int power_shape(unsigned i,uint32_t client,const char*name,int required){
 }
 static int identities(){uintptr_t v,p;uint32_t a,b;
  return __atomic_load_n(&bound,__ATOMIC_ACQUIRE)&&word(binding.task,&v)&&v==0xdbce40&&word(binding.task+0x1c8,&p)&&p==binding.group[0]&&word(binding.task+0x1d0,&p)&&p==binding.ifm&&word(binding.task+0x1e0,&p)&&p==binding.power[source_card==11]&&scalar(binding.task+0x1ec,&a)&&a==(source_card==11?binding.source:binding.sd_source)&&group_shape(binding.group[0],4)&&group_shape(binding.group[1],2)&&fs_shape(0,binding.fs[0])&&fs_shape(1,binding.fs[1])&&power_shape(0,binding.native_out,(const char*)0xdbc878,0)&&power_shape(1,binding.source,(const char*)0xdbc878,0)&&power_shape(1,binding.extra_out,client_name,0)&&power_shape(0,binding.sd_source,sd_source_name,0)&&scalar(binding.task+0x1b8,&b)&&b==16;
+}
+/* IsAvailable is group+468; IsPresent is group+540. The stock formatter
+ * clears the latter before unmounting (exact App/constructor argument chain).
+ * Read both before requesting a cold/replay client, not after its 6s wait.
+ * Already admitted ordinary JPEG writes retain their old owner contract. */
+static int gallery_card_available100(uint32_t card){
+ const unsigned i=card==11;uint8_t disabled,again;uintptr_t vt;
+ if(!card_bit100(card)||!rd(binding.power[i]+0x178,&disabled,1)||disabled||
+    !word(binding.group[i]+0x468,&vt)||vt!=0x9f18e0||
+    !word(binding.group[i]+0x540,&vt)||vt!=0x9f18e0)return 0;
+ const uintptr_t available=call(0x41497c,binding.group[i]+0x468);
+ const uintptr_t present=call(0x41497c,binding.group[i]+0x540);
+ return present==1&&available==1&&!maintenance100(card)&&
+  call(0x41497c,binding.group[i]+0x468)==available&&
+  call(0x41497c,binding.group[i]+0x540)==present&&
+  rd(binding.power[i]+0x178,&again,1)&&again==disabled&&!maintenance100(card);
 }
 static int leases_clear(){uint32_t sd,xqd;if(!scalar(binding.power[0]+0x17c,&sd)||!scalar(binding.power[1]+0x17c,&xqd))return 0;return !(sd&((1u<<binding.native_out)|(1u<<binding.sd_source)))&&!(xqd&((1u<<binding.source)|(1u<<binding.extra_out)));}
 static void route(uint32_t card){unsigned i=card==11;put(binding.task+0x1b0,binding.fs[i]);put(binding.task+0x1d8,binding.power[i]);put32(binding.task+0x1e8,i?binding.extra_out:binding.native_out);}
@@ -348,7 +369,7 @@ extern "C" int iq4_stock_jpeg_gallery_card_guard_55(uint32_t card){
  try{if(__atomic_load_n(&gallery_lease.state,__ATOMIC_ACQUIRE)!=2||gallery_lease.card!=card||
    !gallery_lease.tid||gallery_lease.tid!=iq4_native_current_tid_01()||held||!identities())return 0;
   const unsigned i=card==11;const uint32_t token=i?binding.extra_out:binding.native_out;
-  return (card==10||card==11)&&power_shape(i,token,i?client_name:(const char*)0xdbc878,1)&&
+  return (card==10||card==11)&&(own_job()||gallery_card_available100(card))&&power_shape(i,token,i?client_name:(const char*)0xdbc878,1)&&
    call(0x41497c,binding.group[i]+0x468)==1;
  }catch(...){__atomic_store_n(&held,1,__ATOMIC_RELEASE);return 0;}
 }
@@ -364,8 +385,11 @@ extern "C" int iq4_stock_jpeg_gallery_card_leave_55(uint32_t card){
 }
 extern "C" int iq4_stock_jpeg_gallery_card_enter_55(uint32_t card){
  if((card!=10&&card!=11)||!iq4_stock_jpeg_bound_01())return 0;
+ const bool own=own_job();
+ try{if(!own&&!gallery_card_available100(card))return 0;}
+ catch(...){__atomic_store_n(&held,1,__ATOMIC_RELEASE);return -1;}
  uint32_t zero=0;if(!__atomic_compare_exchange_n(&gallery_lease.state,&zero,1,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return 0;
- const bool own=own_job();gallery_lease.exclusive=0;gallery_lease.owned=0;
+ gallery_lease.exclusive=0;gallery_lease.owned=0;
  if(!own){zero=0;if(!__atomic_compare_exchange_n(&active,&zero,2,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){
    __atomic_store_n(&gallery_lease.state,0,__ATOMIC_RELEASE);return 0;}
   gallery_lease.exclusive=1;
@@ -373,7 +397,10 @@ extern "C" int iq4_stock_jpeg_gallery_card_enter_55(uint32_t card){
  gallery_lease.card=card;gallery_lease.tid=iq4_native_current_tid_01();
  __atomic_store_n(&gallery_lease.state,2,__ATOMIC_RELEASE);
  int result=0;try{const unsigned i=card==11;const uint32_t token=i?binding.extra_out:binding.native_out;uint32_t mask;
-  if(gallery_lease.tid&&(own||(capture_idle()&&iq4_new_raw_active_55()==0&&call(0x8e2590,binding.ifm)==0))&&
+  /* State is published before this second admission test. A formatter that
+   * wins after it sees this borrower and waits for leave; if it wins earlier,
+   * no new card request or filesystem probe occurs. */
+  if(gallery_lease.tid&&(own||(gallery_card_available100(card)&&capture_idle()&&iq4_new_raw_active_55()==0&&call(0x8e2590,binding.ifm)==0))&&
    scalar(binding.power[i]+0x17c,&mask)){
    if(mask&(1u<<token)){
     /* A foreign card-owner token is never adopted. Only the active writer's
@@ -389,6 +416,80 @@ extern "C" int iq4_stock_jpeg_gallery_card_enter_55(uint32_t card){
  }catch(...){__atomic_store_n(&held,1,__ATOMIC_RELEASE);result=-1;}
  if(result==1)return 1;const int retired=iq4_stock_jpeg_gallery_card_leave_55(card);
  return result<0||retired<0?-1:0;
+}
+extern "C" int iq4_stock_card_maintenance_begin_100(uint32_t card){
+ const uint32_t bit=card_bit100(card);if(!bit)return 0;
+ uint32_t before=__atomic_load_n(&maintenance_cards100,__ATOMIC_ACQUIRE);
+ for(;;){if(before&bit)return 0;
+  if(__atomic_compare_exchange_n(&maintenance_cards100,&before,before|bit,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return 1;
+ }
+}
+extern "C" int iq4_stock_card_maintenance_ready_100(uint32_t card){
+ if(!card_bit100(card)||!maintenance100(card))return -1;
+ if(__atomic_load_n(&held,__ATOMIC_ACQUIRE))return -1;
+ /* A preparing gallery entry publishes state before its card/TID fields.
+  * Waiting on all active states avoids reading incomplete owner fields. */
+ const auto actor_clear=[card](){const uint32_t actor=__atomic_load_n(&active,__ATOMIC_ACQUIRE);
+  return actor==0||(actor==3&&__atomic_load_n(&frozen_card100,__ATOMIC_ACQUIRE)==card);};
+ if(__atomic_load_n(&gallery_lease.state,__ATOMIC_ACQUIRE)||!actor_clear()||iq4_new_raw_active_55())return 0;
+ if(!__atomic_load_n(&bound,__ATOMIC_ACQUIRE))return 1;
+ try{if(!identities())return -1;
+  if(call(0x8e2590,binding.ifm)!=0)return 0;
+  uint32_t mask;const unsigned i=card==11;
+  if(!scalar(binding.power[i]+0x17c,&mask))return -1;
+  const uint32_t ours=i?((1u<<binding.source)|(1u<<binding.extra_out)):
+                       ((1u<<binding.native_out)|(1u<<binding.sd_source));
+  if(mask&ours)return 0;
+  return !__atomic_load_n(&gallery_lease.state,__ATOMIC_ACQUIRE)&&
+   actor_clear()&&!iq4_new_raw_active_55()?1:0;
+ }catch(...){return -1;}
+}
+extern "C" int iq4_stock_card_maintenance_commit_100(uint32_t card){
+ const int ready=iq4_stock_card_maintenance_ready_100(card);if(ready!=1)return ready;
+ if(__atomic_load_n(&active,__ATOMIC_ACQUIRE)==3)
+  return __atomic_load_n(&frozen_card100,__ATOMIC_ACQUIRE)==card?1:0;
+ uint32_t idle=0;if(!__atomic_compare_exchange_n(&active,&idle,3,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return 0;
+ __atomic_store_n(&frozen_card100,card,__ATOMIC_RELEASE);
+ /* Reserving active closes the last ready-to-start race with both ordinary
+  * JPEG CAS and gallery admission. Any pending receipt observed now must be
+  * allowed to drain: release only this reservation and retain the gate. */
+ const int checked=iq4_stock_card_maintenance_ready_100(card);
+ if(checked==1)return 1;
+ __atomic_store_n(&frozen_card100,0,__ATOMIC_RELEASE);
+ uint32_t ours=3;if(!__atomic_compare_exchange_n(&active,&ours,0,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){
+  __atomic_store_n(&held,1,__ATOMIC_RELEASE);return -1;
+ }
+ return checked;
+}
+extern "C" void iq4_stock_card_maintenance_end_100(uint32_t card,unsigned success){
+ const uint32_t bit=card_bit100(card);if(!bit||!maintenance100(card))return;
+ if(success)__atomic_fetch_or(&rescan_cards100,bit,__ATOMIC_RELEASE);
+ if(__atomic_load_n(&frozen_card100,__ATOMIC_ACQUIRE)==card){
+  /* Publish no owner before reopening active. Otherwise another card's
+   * formatter could acquire active==3 and have its new owner overwritten. */
+  __atomic_store_n(&frozen_card100,0,__ATOMIC_RELEASE);
+  uint32_t ours=3;if(!__atomic_compare_exchange_n(&active,&ours,0,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){
+   __atomic_store_n(&held,1,__ATOMIC_RELEASE);return;
+  }
+ }
+ __atomic_fetch_and(&maintenance_cards100,~bit,__ATOMIC_RELEASE);
+}
+extern "C" int iq4_stock_card_worker_safe_100(void){
+ const uint64_t worker=__atomic_load_n(&gallery_worker100,__ATOMIC_ACQUIRE);
+ return worker&&worker==iq4_native_current_tid_01()&&!__atomic_load_n(&held,__ATOMIC_ACQUIRE)&&
+  __atomic_load_n(&bound,__ATOMIC_ACQUIRE)&&!__atomic_load_n(&active,__ATOMIC_ACQUIRE)&&
+  !__atomic_load_n(&gallery_lease.state,__ATOMIC_ACQUIRE);
+}
+static void maintenance_rescan100(){
+ const uint32_t pending=__atomic_load_n(&rescan_cards100,__ATOMIC_ACQUIRE)&
+                        ~__atomic_load_n(&maintenance_cards100,__ATOMIC_ACQUIRE);
+ if(!pending||!iq4_stock_card_worker_safe_100())return;
+ for(unsigned i=0;i<2;++i)if(pending&(1u<<i)){
+  const int reset=iq4_stock_jpeg_gallery_cold_reset_100(10u+i);
+  if(reset<0){__atomic_store_n(&held,1,__ATOMIC_RELEASE);return;}
+  if(reset==1){__atomic_store_n(&catalog_epoch,0,__ATOMIC_RELEASE);
+   __atomic_fetch_and(&rescan_cards100,~(1u<<i),__ATOMIC_RELEASE);}
+ }
 }
 extern "C" uintptr_t iq4_stock_jpeg_pending_clear_guard_55(uintptr_t cat,uint32_t index,uint32_t mask){
  if(__atomic_load_n(&pending_scope.active,__ATOMIC_ACQUIRE)==2&&pending_scope.tid==iq4_native_current_tid_01()){
@@ -512,9 +613,14 @@ extern "C" void iq4_stock_jpeg_ctor_01(uintptr_t task,uintptr_t sd,uintptr_t ifm
   }
  }catch(...){/* Binding never owns a request. Stock constructor remains usable. */__atomic_store_n(&bound,0,__ATOMIC_RELEASE);}
 }
-class Job {bool installed,returned;public:
- Job():installed(false),returned(false){}
- bool start(uintptr_t task,int index,uintptr_t original_pc){uint32_t zero=0;if(task!=binding.task||!iq4_stock_jpeg_bound_01()||!__atomic_compare_exchange_n(&active,&zero,1,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return false;
+class Job {bool installed,returned,deferred;public:
+ Job():installed(false),returned(false),deferred(false){}
+ bool retry()const{return deferred;}
+ bool start(uintptr_t task,int index,uintptr_t original_pc){
+  if(task!=binding.task||!iq4_stock_jpeg_bound_01())return false;
+  uint32_t zero=0;if(!__atomic_compare_exchange_n(&active,&zero,1,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){
+   deferred=zero==3;return false;
+  }
   __atomic_store_n(&last_failure,UINT64_C(0),__ATOMIC_RELEASE);job_node=0;
   job_thread=iq4_native_current_tid_01();if(!job_thread){__atomic_store_n(&active,0,__ATOMIC_RELEASE);return false;}installed=true;
   derived74={};job_rgb_seen=0;
@@ -563,8 +669,15 @@ static int retire_raw_ticket(int result,int allow_delete){
  return result;
 }
 static int job(uintptr_t pc,uintptr_t task,int index){
+ /* The stock dispatcher explicitly retries 7 and retains pending256 (the
+  * pinned 8e0fbc/8e0fc0 branch and 600ms timer). This path acquires no node,
+  * card, RGB or receipt, so it must never use terminal-failure retirement. */
+ if(__atomic_load_n(&active,__ATOMIC_ACQUIRE)==3)return 7;
  if(!__atomic_load_n(&bound,__ATOMIC_ACQUIRE))return (int)call(pc,task,(uintptr_t)index);
- Job scope;if(!scope.start(task,index,pc)){if(own_job()&&job_node&&!held)(void)failed_pending_retire();scope.finish();return 3;}
+ Job scope;if(!scope.start(task,index,pc)){
+  if(scope.retry()){scope.finish();return 7;}
+  if(own_job()&&job_node&&!held)(void)failed_pending_retire();scope.finish();return 3;
+ }
  bool rendering24=false,timing4k=false;
  try{int r;
   if(job_policy.size==2){
@@ -832,6 +945,10 @@ extern "C" uintptr_t iq4_de_replay_wait_77(uintptr_t task,uint32_t timeout){
   if(ready){
    if(task!=binding.task||__atomic_load_n(&held,__ATOMIC_ACQUIRE))
     return call(0x71384c,task,timeout);
+   uint64_t no_worker=0;
+   const uint64_t here=iq4_native_current_tid_01();
+   if(here)(void)__atomic_compare_exchange_n(&gallery_worker100,&no_worker,here,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
+   maintenance_rescan100();
   }else{
    /* The original constructor may start its thread before our binding is
     * published. Do no card work then, but allow binding to become visible. */

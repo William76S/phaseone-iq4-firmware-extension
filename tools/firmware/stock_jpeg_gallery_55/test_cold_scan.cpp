@@ -27,6 +27,7 @@ static unsigned native_count55,present55[2],lease55,enters55,leaves55,enumeratio
 static unsigned cursor55,search_card55;static int locks55,busy55,removed55;static bool search55;
 static std::string scenario55;
 static bool directory_exists55;
+static bool worker_safe100=true;
 static std::vector<std::string> probed_paths55;
 static uintptr_t allocate55(size_t n){void*p=calloc(1,n);assert(p);memory55.push_back({(uintptr_t)p,n});return (uintptr_t)p;}
 template<class T>static T value55(uintptr_t p){T v;memcpy(&v,(void*)p,sizeof v);return v;}
@@ -61,6 +62,7 @@ extern "C" int iq4_stock_jpeg_gallery_card_enter_55(uint32_t card){
  assert(!locks55&&!lease55);if(!present55[card==11]||busy55)return 0;
  lease55=card;++enters55;return 1;
 }
+extern "C" int iq4_stock_card_worker_safe_100(void){return worker_safe100&&!lease55;}
 extern "C" int iq4_stock_jpeg_gallery_card_guard_55(uint32_t card){assert(!locks55);return card==lease55&&!removed55&&present55[card==11];}
 extern "C" int iq4_stock_jpeg_gallery_card_leave_55(uint32_t card){assert(!locks55&&lease55==card&&!search55&&!native_file55);lease55=0;++leaves55;return 1;}
 extern "C" int iq4_stock_jpeg_probe_file_55(const char*path,int(*guard)(void*),void*ctx,Iq4JpegDecodeResult55*out){
@@ -165,6 +167,7 @@ static void reset55(const char*scenario){
  native_file55=0;native_count55=2;present55[0]=0;present55[1]=1;
  lease55=enters55=leaves55=enumerations55=search_closes55=sorts55=notifies55=probes55=invalidations55=0;
  locks55=busy55=removed55=0;search55=false;directory_exists55=true;probed_paths55.clear();
+ worker_safe100=true;
  testcat55=allocate55(0x800);testifm55=allocate55(0x1000);testvec55=allocate55(24);testrecords55=allocate55(32*40);
  put<uintptr_t>(testcat55,0xb7ece0);put<uintptr_t>(testcat55+0x328,testifm55);
  put<uintptr_t>(testifm55,0xb7f960);put<uintptr_t>(testifm55+0xfa8,testcat55);
@@ -199,6 +202,22 @@ static void own55(const char*name,uint32_t card){const uintptr_t p=record_named5
  unsigned matches=0;for(const auto&item:entries)if(item.state&&item.catalog==testcat55&&!strcmp(item.name,name))++matches;assert(matches==1);
 }
 int main(){unsigned cases=0;
+ reset55("maintenance_reset");
+ files55[1].clear();for(unsigned i=0;i<9;++i){char name[13];snprintf(name,sizeof name,"J%07u.JPG",i);files55[1].push_back({name});}
+ assert(iq4_stock_jpeg_gallery_bind_55(testcat55)==1);
+ assert(iq4_stock_jpeg_gallery_cold_drain_55()==3&&cold_work55.count==9&&cold_work55.index==4&&cold_active55==2);
+ const unsigned searches=enumerations55,card_enters=enters55;
+ worker_safe100=false;assert(!iq4_stock_jpeg_gallery_cold_reset_100(11)&&cold_work55.index==4);
+ worker_safe100=true;cold_running55=1;assert(!iq4_stock_jpeg_gallery_cold_reset_100(11)&&cold_work55.index==4);cold_running55=0;
+ /* A stock successful format replaces native catalog/media contents. The
+  * extension reset drops its copied candidates, not native resources. */
+ native_count55=0;put<uint32_t>(testcat55+0x1b8,0);memset((void*)testrecords55,0,32*40);
+ files55[1]={{"NEW00001.JPG"}};
+ assert(iq4_stock_jpeg_gallery_cold_reset_100(11)==1&&!cold_active55&&cold_work55.count==0);
+ assert(enumerations55==searches&&enters55==card_enters&&!lease55&&!search55&&!native_file55);
+ for(const auto&e:entries)assert(!(e.state&&e.card==11));
+ drain55();assert(native_count55==1&&record_named55("NEW00001.JPG")&&probed_paths55.back().find("NEW00001.JPG")!=std::string::npos);
+ assert(enters55==leaves55);++cases;
  reset55("cold_contract_mismatch");
  assert(!iq4_stock_jpeg_gallery_bind_55(testcat55)&&!iq4_stock_jpeg_gallery_cold_pending_55()&&!enters55&&!enumerations55);++cases;
  for(const char*scenario:{"basic","directory_tail_changes","short_directory_buffer","late_directory","missing_directory","open_failed","busy","late_bind","absent_insert","repeat","rebuild","replaced_node","flags_cleared","flags_cleared_unbound_node","native_jpeg","native_prune","native_raw","native_unknown","two_cards","mirror_failover","sd_only","directory_changed","removed","bad_orientation","full","registry_full","tail_owned","tail_raw","empty","batch","wrong_resolver","search_throw","probe_unknown"}){

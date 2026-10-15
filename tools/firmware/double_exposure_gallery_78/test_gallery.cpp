@@ -39,6 +39,7 @@ extern "C" int iq4_native_self_read_01(void*ctx,uintptr_t p,void*out,size_t n){a
 extern "C" int iq4_stock_jpeg_decoder_bound_55(void){return 1;}
 #endif
 extern "C" int iq4_stock_jpeg_gallery_card_enter_55(uint32_t card){if(card!=11)return 0;if(scenario=="busy")return 0;assert(!lease);lease=card;++entered;return 1;}
+extern "C" int iq4_stock_card_worker_safe_100(void){return !lease;}
 extern "C" int iq4_stock_jpeg_gallery_card_present_55(uint32_t card){return card==11;}
 int iq4_gallery_test_directory_55(const char*){abort();}
 extern "C" int iq4_stock_jpeg_gallery_card_guard_55(uint32_t card){assert(!lock_depth);return lease==card&&!broken;}

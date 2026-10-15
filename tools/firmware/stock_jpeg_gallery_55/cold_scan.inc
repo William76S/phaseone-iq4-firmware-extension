@@ -220,6 +220,20 @@ static void cold_forget_absent55(uintptr_t cat,uint32_t card){
   * prepared retirement receipts and old node memory remain untouched. */
  for(auto&e:entries)if(e.state==1&&e.catalog==cat&&e.card==card)e={};
 }
+extern "C" int iq4_stock_jpeg_gallery_cold_reset_100(uint32_t card){
+ if((card!=10&&card!=11)||!iq4_stock_card_worker_safe_100())return 0;
+ if(getHeld()||!catalog55())return -1;
+ ColdRun55 run;if(!run.good())return 0;
+ try{
+  /* Only copied identities/candidates are discarded here. The native format
+   * has already retired its filesystem; no search, file or card token is
+   * stored in ColdWork and no unknown borrower is forcibly released. */
+  cold_forget_absent55(catalog55(),card);
+  if(__atomic_load_n(&cold_active55,__ATOMIC_ACQUIRE)&&cold_work55.directory.card==card)cold_finish55();
+  __atomic_fetch_or(&cold_requests55,card==11?2u:1u,__ATOMIC_RELEASE);
+  return 1;
+ }catch(...){setHeld();return -1;}
+}
 extern "C" int iq4_stock_jpeg_gallery_cold_drain_55(void){
  if(getHeld()||!catalog55())return -1;
  ColdRun55 run;if(!run.good())return 3;

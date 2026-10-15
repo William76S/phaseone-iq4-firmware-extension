@@ -5,6 +5,10 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+/* Only the registered native JPEG worker may discard copied cold candidates
+ * after successful formatting, with no gallery lease or write still active.
+ * Returns 1 reset/dirty, 0 busy/refused, -1 unknown; no native resource release. */
+int iq4_stock_jpeg_gallery_cold_reset_100(uint32_t card);
 /* A true independent JPEG catalog and native LCD consumer binding.  No RAW
  * presence bits are forged.  Zero means JPEG-only retirement is unavailable. */
 int iq4_stock_jpeg_only_gallery_bound_55(void);

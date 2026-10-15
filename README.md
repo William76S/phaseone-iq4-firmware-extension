@@ -2,9 +2,9 @@
 
 本项目为 Phase One IQ4 数码后背增加外接机械快门待命模式、手动白平衡、构图遮罩、JPEG 保存、原厂 Dual EXP 曝光差调节、两张叠加和机内录像，复用后背原厂菜单、Live View 与存储服务。
 
-**当前测试版：7.1.6 · 2026-10-15**，P1Linux/IQ **7.01.6**、System **9.01.6**。修复7.1.5点播放重启的线程错误：音符由后台调度，发声转到既有原厂提示音线程，带真实回调收据和取消保护。保留系统设置→旋律试播中的三首短曲、停止与警告优先，包含7.1.4待命修复。新包实机声音和兼容性仍待测试。[听测步骤](docs/RELEASE_7.1.6.md)。
+**当前测试版：7.1.7 · 2026-10-15**，P1Linux/IQ **7.01.7**、System **9.01.7**。修复新增图库与原厂卡格式化之间的资源竞争：Original／Always On 均自动暂停相关扩展访问，等待已有 JPEG 写入与待命清理，再执行原厂格式化；取消或完成后恢复。SD 同样接入，待命选择不会被覆盖。新包实机格式化仍待测试。[使用与验证](docs/RELEASE_7.1.7.md)。包含7.1.6旋律线程修复，声音验收状态保持。
 
-[7.1.6固件](deploy/iq4_7.1.6/IQ4_7.1.6.fwp) · [English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.1.6.md) · [安装与恢复](deploy/iq4_7.1.6/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [手动白平衡](docs/features/manual-white-balance.md) · [JPEG使用与限制](docs/features/jpeg-8k.md) · [耗时测量](docs/JPEG_8K_TIMING.md)
+[7.1.7固件](deploy/iq4_7.1.7/IQ4_7.1.7.fwp) · [English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.1.7.md) · [安装与恢复](deploy/iq4_7.1.7/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [手动白平衡](docs/features/manual-white-balance.md) · [JPEG使用与限制](docs/features/jpeg-8k.md) · [耗时测量](docs/JPEG_8K_TIMING.md)
 
 新开发者或 agent 从[接入指南](docs/AGENT_START_HERE.md)开始，用 `python3 tools/repro/navigate.py --feature jpeg` 查实际源码、连接点与测试。仓库包含自行编写的扩展源码；**原厂应用只有经过版本检查的二进制输入，没有原厂完整源码**。匹配基线是 XFSystem8.02.0 中的 P1Linux6.03.21。安装包仅替换 Linux User 应用，不替换内核、FPGA或XF/XT机身固件；7.x是本项目版本。
 
@@ -69,7 +69,7 @@ JPEG Only仍经过正常RAW成像流程；全部必需JPEG成功关闭并发布�
 
 ## 构建与验收
 
-本版[验证目录](docs/verification_7.1.6/README.md)记录完成后的静态、主机与完整源码构建结果；对象数、hooks、User/FWP大小和哈希以[release.json](tools/repro/release.json)及对应收据为准。手动白平衡检查分别覆盖转换、Custom3后端、私有快照和两个原厂UI入口，保留冷扫描真实目录负对照、中英文提示及既有功能回归。主机替身没有执行原厂RAW像素算法或相机白平衡处理，不能证明相机图像、速度、Black Ref或重启持久化。macOS同一源码根两次输出也不代表Linux或独立克隆复现。
+本版[验证目录](docs/verification_7.1.7/README.md)记录完成后的静态、主机与完整源码构建结果；对象数、hooks、User/FWP大小和哈希以[release.json](tools/repro/release.json)及对应收据为准。手动白平衡检查分别覆盖转换、Custom3后端、私有快照和两个原厂UI入口，保留冷扫描真实目录负对照、中英文提示及既有功能回归。主机替身没有执行原厂RAW像素算法或相机白平衡处理，不能证明相机图像、速度、Black Ref或重启持久化。macOS同一源码根两次输出也不代表Linux或独立克隆复现。
 
 7.1实测有首次触发进入十秒流程、闲置后再次需要两次触发的问题。7.1.1修正普通IIQ16 Extended和Sensor+被误拒；后续用户确认首次单次触发可拍，但静置会退出Always On。7.1.2新增诊断将退出定位为普通计划首项6被误拒，7.1.3补齐该精确计划，之后用户报告Always On已工作，但等待计时与Original有问题。7.1.4修正退出清理和等待显示；**本版完整设备验证仍待完成**。没有证据证明是固定一分钟的强制休眠。
 

@@ -9,6 +9,7 @@ static unsigned read61,calls61;
 extern "C" int iq4_native_self_read_01(void*,uintptr_t,void*,size_t){++read61;std::abort();}
 extern "C" uintptr_t iq4_gallery_test_call_55(uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t){++calls61;std::abort();}
 extern "C" int iq4_stock_jpeg_gallery_card_enter_55(uint32_t){std::abort();}
+extern "C" int iq4_stock_card_worker_safe_100(void){std::abort();}
 extern "C" int iq4_stock_jpeg_gallery_card_present_55(uint32_t){std::abort();}
 int iq4_gallery_test_directory_55(const char*){std::abort();}
 extern "C" int iq4_stock_jpeg_gallery_card_guard_55(uint32_t){std::abort();}

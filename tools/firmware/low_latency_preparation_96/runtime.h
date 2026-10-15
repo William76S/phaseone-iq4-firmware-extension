@@ -5,6 +5,9 @@
 extern "C" {
 #endif
 unsigned iq4_standby_mode_96(void);
+/* User selection remains Always On during a verified LV pause. Shutter input
+ * uses this effective state so normal LV/video controls remain available. */
+unsigned iq4_standby_active_103(void);
 /* Atomic software phase only: this generation owns an ordinary capture body
  * whose matching DoneFlushing has not returned. Includes native preparation;
  * does not assert sensor readiness or observe the electrical shutter edge. */
@@ -87,7 +90,9 @@ enum iq4_standby_stop96 {
  * all published timing until the next successfully recorded request. A missing
  * rejection update publishes INVALID/NONE until the next successful update.
  * Rejection is the first failed check in the latest admission/idle evaluation;
- * mode/phase/epoch/halt are current atomic samples, not a hardware state. */
+ * mode/phase/epoch/halt are current atomic samples, not a hardware state.
+ * Diagnostic mode is 0 Original, 1 active, 2 LV pause; the public mode getter
+ * instead reports the user's selected option (1 for both active and paused). */
 typedef struct iq4_standby_diagnostics96 {
     uint32_t size,version,mode,phase,reject_reason,reject_field,halt,epoch;
     uint32_t timing_valid,reserved;

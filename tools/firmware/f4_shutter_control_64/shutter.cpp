@@ -8,7 +8,7 @@
 namespace {
 template<class T> T get(uintptr_t p,size_t o=0) {T v;memcpy(&v,(const void*)(p+o),sizeof v);return v;}
 static bool pointer(uintptr_t p) {return p>=4096 && !(p&7);}
-extern "C" unsigned iq4_standby_mode_96(void);
+extern "C" unsigned iq4_standby_active_103(void);
 extern "C" void *iq4_f4_current_lv_on_ui_62(void);
 extern "C" void *iq4_f4_current_manager_on_ui_62(void);
 #ifdef IQ4_F4_SHUTTER_HOST62
@@ -106,7 +106,7 @@ extern "C" int iq4_f4_touch_edge_62(uintptr_t property,uint32_t edge,uintptr_t b
             if(!edge)consumed_lv=consumed_button=consumed_property=0;
             return 1;
         }
-        const bool standby=iq4_standby_mode_96()==1;
+        const bool standby=iq4_standby_active_103()==1;
         if(standby_button==button&&standby_property==property&&standby_button) {
             if(!edge){standby_button=standby_property=0;return 1;}
             if(standby)return 1;
@@ -153,7 +153,7 @@ extern "C" int iq4_f4_xt_forward_62(uintptr_t property,uint32_t edge,uintptr_t s
          * by this physical-thread request. Root queues and wakes the UI. */
         /* This site forwards XtCaptureButton; mechanical PC-sync and native
          * standby RemoteCapture writes do not pass through this UI adapter. */
-        if(iq4_standby_mode_96()==1)return 1;
+        if(iq4_standby_active_103()==1)return 1;
         return iq4_f4_shutter_request_62(2)==1?1:0;
     } catch(...) {return 0;}
 }

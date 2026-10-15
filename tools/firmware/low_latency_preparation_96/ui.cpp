@@ -96,7 +96,9 @@ static unsigned index(void *p) {
 }
 static char *menu_name(void*,char *b,int32_t n) {return copy(b,n,"Standby Mode");}
 static char *menu_value(void*,char *b,int32_t n) {
-    const unsigned m=iq4_standby_mode_96();return copy(b,n,m<2?modes[m]:"Unavailable");
+    const unsigned m=iq4_standby_mode_96();
+    if(m==1&&!iq4_standby_active_103())return copy(b,n,"Paused in LV");
+    return copy(b,n,m<2?modes[m]:"Unavailable");
 }
 static char *item_name(void *p,char *b,int32_t n) {
     const unsigned i=index(p);return copy(b,n,i<2?modes[i]:"");

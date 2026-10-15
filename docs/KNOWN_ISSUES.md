@@ -10,7 +10,9 @@
 
 一次新拍的IIQ/JPG已按各自类型自动保存、入库并显示；结果仅限空模板与4K IIQ+JPEG。JPEG Only、24MP联机、无卡和失败恢复尚未通过。没有更换固件，既有7.0.28构建身份不变。
 
-## Standby Mode：Original退出与等待显示修正待实机
+## Standby Mode：LV恢复、Original退出与等待显示待实机
+
+7.1.10为LV切换保留Always On选择：进入LV暂时暂停机械待命，LV期间原厂快门／录像输入可用；退出LV后必须原厂拍摄事务清理完成、八项LV状态明确关闭且环境／Ready有效，才自动重新准备。菜单勾选Always On不代表LV期间传感器仍能接收机械同步。Original／Off、主动中止、关机／热保护和非LV错误取消恢复。实际转换耗时、退出后的第一次机械触发、重复进出与Black Ref仍待本版实机验证。[试测](RELEASE_7.1.10.md)。
 
 7.1.8用户实测Always On仍显示变化的秒数及快门符号。原厂构造／计时指令模拟表明旧适配器在等待条件为真时能够隐藏文本，现场唯一原因尚未证实。7.1.9按扩展实际持有的普通拍摄主体隐藏原厂CaptureExposing秒数，覆盖原厂DoneFlushing等待收据返回后仍处于该状态的阶段；这也隐藏初段实际曝光秒数。静态快门图标、LongExposing、Black Ref、Delay Capture及Original保留，采集和原厂计时不变。[本版试测](RELEASE_7.1.9.md)。
 

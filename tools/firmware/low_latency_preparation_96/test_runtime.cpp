@@ -11,7 +11,7 @@
 
 struct Memory {uintptr_t p;size_t n;};
 static std::vector<Memory> memory;
-struct Response {unsigned timeout;uintptr_t result;bool off;bool reenable=false;uintptr_t asserted_request=0;bool maintenance=false;};
+struct Response {unsigned timeout;uintptr_t result;bool off;bool reenable=false;uintptr_t asserted_request=0;bool maintenance=false;bool lv_enter=false;bool do_lv=false;};
 static std::vector<Response> queue_replies,snapshot_replies;
 static size_t queue_index,snapshot_index;
 static uintptr_t iface,cm,settings,production,lv,db,manager,tool,sequence,dual,flush_observer,virtual_observer;
@@ -41,11 +41,14 @@ extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void *out,size_t n) {
 }
 extern "C" int standby96_host_pins(){return good_pins;}
 static uintptr_t reply(std::vector<Response>& replies,size_t& index,unsigned timeout){
-    assert(index<replies.size());const Response r=replies[index++];assert(r.timeout==timeout);
+    assert(index<replies.size());const Response r=replies[index++];
+    if(r.timeout==~0u)assert(timeout==1||timeout==500);else assert(r.timeout==timeout);
     if(r.off){iq4_standby_set_mode_96(0);assert(!iq4_standby_waiting_96());assert_display_body(0);}
     if(r.reenable){iq4_standby_set_mode_96(1);assert(mode==0);}
     if(r.asserted_request)write<unsigned char>(r.asserted_request,1);
     if(r.maintenance){last_maintenance_token=iq4_standby_maintenance_begin_100();assert(last_maintenance_token&&mode==1);assert_display_body(0);}
+    if(r.lv_enter)write<unsigned char>(cm+0x488+0xc0,1);
+    if(r.do_lv)write<unsigned char>(lv+0x11c0+0xc0,1);
     return r.result;
 }
 extern "C" uintptr_t standby96_host_call(uintptr_t f,uintptr_t a,uintptr_t b,uintptr_t c,uintptr_t d,uintptr_t e) {
@@ -105,6 +108,7 @@ static void reset(){
     requested_cm=requested_interface=requested_db=body_cm=0;requested_epoch=queued_epoch=done_epoch=body_epoch=body_waited=body_canceled=0;
     checked=power_request=power_deferred=signal_deferred=waiting_epoch=0;
     maintenance_serial=maintenance_token=maintenance_ack=maintenance_generation=maintenance_cancel_epoch=0;
+    lv_generation=lv_cancel_epoch=0;
     stop_record=scope_failure=0;diagnostic_lock=0;diagnostic={};diagnostic_clock=0;
     trace_arms=trace_owned_arms=0;
     last_maintenance_token=0;
@@ -241,15 +245,16 @@ static void last_stop_diagnostics(){
     iq4_standby_capture_plan_96((void*)cm);
     assert_stop(IQ4_STANDBY_STOP_PLAN96,2,11,0);
 
-    // Native pause/abort/LV state can cancel before any wait or arm. Preserve
-    // the exact DTO that first rejected continuation through body cleanup.
+    // Native pause/abort remains a terminal rejection. A typed LV request
+    // instead suspends intent, while still canceling the owned preparation.
     for(unsigned n=0;n<3;++n){
         reset();enable_and_request();run_capture=true;
         const uintptr_t offsets[]={0xb48,0x560,0x488};
         write<unsigned char>(cm+offsets[n]+0xc0,1);
         iq4_standby_capture_plan_96((void*)cm);
-        assert(!mode&&body_canceled&&!snapshot_index&&!arm_calls&&transaction==3);
-        assert_stop(IQ4_STANDBY_STOP_BODY_CANCELED96,2,52+n,1);
+        assert(mode==(n==2?2u:0u)&&body_canceled&&!snapshot_index&&!arm_calls&&transaction==3);
+        if(n==2){assert(lv_cancel_epoch==requested_epoch);assert_stop(IQ4_STANDBY_STOP_NONE96,0);}
+        else assert_stop(IQ4_STANDBY_STOP_BODY_CANCELED96,2,52+n,1);
     }
     reset();enable_and_request();run_capture=true;write<uintptr_t>(cm+0x560,0);
     iq4_standby_capture_plan_96((void*)cm);
@@ -887,7 +892,228 @@ static void display_body_ownership(){
     put(&mode,1u);put(&requested_epoch,0u);assert_display_body(0);
     reset();ordinary_frame();assert_display_body(0);
 }
+static void lv_select(bool active){
+    for(uintptr_t p:{lv+0x11c0+0xc0,lv+0x1520+0xc0,lv+0x15f8+0xc0,lv+0x16d0+0xc0,
+                    cm+0x488+0xc0,cm+0x8113})write<unsigned char>(p,active?1:0);
+}
+static void lv_interface(bool probe=false){
+    const uintptr_t event=0x5100b000;
+    current_thread=iface;queue_replies.clear();queue_index=0;
+    if(probe)queue_replies.push_back({~0u,0,false});
+    queue_replies.push_back({~0u,event,false});
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+    assert(queue_index==queue_replies.size());
+}
+static void live_view_suspend_resume(){
+    // A UI request can arrive while the native interface wait is blocked,
+    // before EnableLiveView reaches the CM. Observe its positive current
+    // group field on both the event and timeout returns. Treating the new LV
+    // field as a generic admission error would erase the remembered mode.
+    for(unsigned phase:{1u,2u})for(unsigned nonnull=0;nonnull<2;++nonnull){
+        reset();enable_and_request();
+        if(phase==2){put(&transaction,2u);put(&body_cm,cm);put(&waiting_epoch,requested_epoch);}
+        current_thread=iface;const uintptr_t event=0x5100c000;
+        queue_replies={{500,nonnull?event:0,false,false,0,false,false,true}};queue_index=0;
+        if(!nonnull)queue_replies.push_back({500,event,false});
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+        assert(boolean(cm+0x488)==0&&boolean(lv+0x11c0)==1);
+        assert(mode==2&&transaction==phase&&iq4_standby_mode_96()==1&&!iq4_standby_active_103());
+        assert(lv_generation==requested_epoch&&!lv_cancel_epoch&&remote_starts==1&&!iq4_standby_waiting_96());
+        assert_stop(IQ4_STANDBY_STOP_NONE96,0);
+    }
+    // The displayed mode is the user's intent. LV owns its ordinary shutter
+    // and video actions while the automatic mechanical preparation is paused.
+    reset();iq4_standby_set_mode_96(1);const unsigned selected_epoch=epoch;
+    lv_select(true);lv_interface();
+    assert(mode==2&&iq4_standby_mode_96()==1&&!iq4_standby_active_103());
+    assert(epoch==selected_epoch&&!transaction&&!remote_starts&&!bool_writes);
+    for(unsigned n=0;n<3;++n)lv_interface(true);
+    assert(mode==2&&!transaction&&!remote_starts&&!bool_writes);
+    lv_select(false);lv_interface(true);
+    assert(mode==1&&iq4_standby_active_103()&&transaction==1&&remote_starts==1&&epoch!=selected_epoch);
+    for(unsigned n=0;n<3;++n)lv_interface(true);
+    assert(mode==1&&transaction==1&&remote_starts==1); // One resumed publication.
+
+    // Entering LV after remote publication cancels that exact native owner.
+    // Neither fabricated idle nor a false Done can retire it and create a
+    // second request. A real Done and native cleanup can retire while LV stays
+    // open; the remembered selection is restored only after every current LV
+    // request/running flag has returned false.
+    reset();enable_and_request();const unsigned old_epoch=requested_epoch;
+    lv_select(true);lv_interface();
+    assert(mode==2&&iq4_standby_mode_96()==1&&!iq4_standby_active_103());
+    assert(epoch==old_epoch&&lv_generation==old_epoch&&!lv_cancel_epoch&&transaction==1);
+    current_thread=cm;iq4_standby_capture_plan_96((void*)cm);
+    assert(transaction==3&&mode==2&&boolean(cm+0xb48)==1&&!queued_epoch&&!arm_calls&&lv_cancel_epoch==old_epoch);
+    completed_idle();lv_interface(true);
+    assert(transaction==3&&mode==2&&remote_starts==1&&!done_epoch);
+    write<unsigned char>(cm+0xa70+0xc0,0);
+    queue_replies={{~0u,word(iface+0x728),false}};queue_index=0;
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)word(iface+0x728));
+    lv_interface(true);assert(transaction==3&&mode==2&&!done_epoch);
+    write<unsigned char>(cm+0xa70+0xc0,1);
+    queue_replies={{~0u,word(iface+0x728),false}};queue_index=0;
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)word(iface+0x728));
+    assert(done_epoch==old_epoch);lv_interface(true);
+    assert(!transaction&&mode==2&&remote_starts==1&&!lv_cancel_epoch);
+    assert_stop(IQ4_STANDBY_STOP_NONE96,0);
+    lv_select(false);write<unsigned char>(lv+0x16d0+0xc0,1);
+    write<unsigned char>(cm+0xb48+0xc0,0);lv_interface(true);
+    assert(mode==2&&!transaction&&remote_starts==1);
+    write<unsigned char>(lv+0x16d0+0xc0,0);lv_interface(true);
+    assert(mode==1&&transaction==1&&remote_starts==2&&requested_epoch!=old_epoch);
+    assert(!queued_epoch&&!done_epoch&&!lv_generation);
+
+    // LV can reach the CM before any interface observation or body entry.
+    // The owned plan then aborts without entering an image body; its real Done
+    // must still drain as an intentional pre-sync cancellation, not a missing
+    // RAW failure that permanently turns the remembered mode off.
+    reset();enable_and_request();write<unsigned char>(cm+0x488+0xc0,1);
+    iq4_standby_capture_plan_96((void*)cm);
+    assert(mode==2&&transaction==3&&!body_calls&&lv_cancel_epoch==requested_epoch);
+    completed_idle();current_thread=iface;
+    queue_replies={{~0u,word(iface+0x728),false}};queue_index=0;
+    assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)word(iface+0x728));
+    lv_interface(true);assert(mode==2&&!transaction&&remote_starts==1);
+    lv_select(false);write<unsigned char>(cm+0xb48+0xc0,0);lv_interface(true);
+    assert(mode==1&&transaction==1&&remote_starts==2);
+    assert_stop(IQ4_STANDBY_STOP_NONE96,0);
+
+    // Several LV visits must each suspend one current request, not accumulate
+    // a stale cancel token or duplicate a previously acknowledged generation.
+    reset();enable_and_request();
+    for(unsigned visit=0;visit<3;++visit){
+        const unsigned previous=requested_epoch;
+        lv_select(true);lv_interface();assert(mode==2&&transaction==1);
+        current_thread=cm;iq4_standby_capture_plan_96((void*)cm);
+        assert(transaction==3&&mode==2&&lv_cancel_epoch==previous);
+        completed_idle();current_thread=iface;
+        queue_replies={{~0u,word(iface+0x728),false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)word(iface+0x728));
+        lv_interface(true);assert(!transaction&&mode==2&&remote_starts==visit+1);
+        lv_select(false);write<unsigned char>(cm+0xb48+0xc0,0);lv_interface(true);
+        assert(mode==1&&transaction==1&&remote_starts==visit+2&&requested_epoch!=previous);
+        assert(!lv_generation&&!lv_cancel_epoch&&!queued_epoch&&!done_epoch);
+        write<unsigned char>(iface+0x390,1);write<unsigned char>(cm+0x7e8+0xc0,0);
+        write<unsigned char>(lv+0xe0+0xc0,0);write<unsigned char>(cm+0xa70+0xc0,0);
+    }
+
+    // A native Not-ready rejection has no image/Done receipt, but its false
+    // transitions still drain before LV can close and publish a new request.
+    reset();request_only();write<unsigned char>(db+0xc0,1);current_thread=manager;
+    iq4_standby_request_rejected_96((void*)manager);assert(transaction==4);
+    lv_select(true);lv_interface();assert(mode==2&&transaction==4);
+    lv_interface(true);assert(transaction==4&&remote_starts==1);
+    write<unsigned char>(db+0xc0,0);write<unsigned char>(lv+0xe0+0xc0,0);
+    lv_interface(true);assert(!transaction&&mode==2&&remote_starts==1);
+    lv_select(false);lv_interface(true);assert(transaction==1&&mode==1&&remote_starts==2);
+
+    // The CM can observe EnableLiveView before the interface notification.
+    // Cover both preparation and the armed, pre-flush sync wait; cleanup still
+    // requires the real Done. Returning Black Ref remains a native flag.
+    for(unsigned armed=0;armed<2;++armed){
+        reset();enable_and_request();run_capture=true;body_result=1;
+        snapshot_replies.clear();snapshot_index=0;
+        if(armed)snapshot_replies.push_back({100,virtual_observer,false});
+        snapshot_replies.push_back({100,0,false,false,0,false,true});
+        iq4_standby_capture_plan_96((void*)cm);
+        assert(transaction==3&&mode==2&&body_canceled&&!body_waited&&!queued_epoch);
+        assert(arm_calls==armed&&!iq4_standby_waiting_96()&&!iq4_standby_active_103());
+        assert(lv_cancel_epoch==requested_epoch&&!body_cm);
+        completed_idle();lv_interface(true);assert(transaction==3&&remote_starts==1);
+        queue_replies={{~0u,word(iface+0x728),false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)word(iface+0x728));
+        lv_interface(true);assert(!transaction&&mode==2&&remote_starts==1);
+        lv_select(false);write<unsigned char>(cm+0xb48+0xc0,0);lv_interface(true);
+        assert(transaction==1&&mode==1&&remote_starts==2);
+        assert_stop(IQ4_STANDBY_STOP_NONE96,0);
+    }
+
+    // Sync received by the exact observer wins an LV race. That completed
+    // photo is never excused from the RAW receipt requirement by suspension.
+    for(unsigned queued=0;queued<2;++queued){
+        reset();enable_and_request();run_capture=true;queue_photo=queued;body_result=1;
+        snapshot_replies={{100,virtual_observer,false},{100,flush_observer,false,false,0,false,true}};
+        iq4_standby_capture_plan_96((void*)cm);
+        assert(body_waited&&!body_canceled&&arm_calls==1&&transaction==3);
+        assert(diagnostics().flush_count==1&&diagnostics().raw_queued_count==queued);
+        completed_idle();current_thread=iface;
+        queue_replies={{~0u,word(iface+0x728),false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)word(iface+0x728));
+        lv_interface(true);assert(!transaction&&remote_starts==1);
+        if(queued){assert(mode==2);assert_stop(IQ4_STANDBY_STOP_NONE96,0);}
+        else{assert(!mode&&!lv_generation);assert_stop(IQ4_STANDBY_STOP_RECEIPT96,3,0,1);}
+        lv_select(false);lv_interface(true);
+        assert(remote_starts==(queued?2u:1u)&&mode==(queued?1u:0u));
+    }
+
+    // Explicit Original cancels remembered intent even though the user mode
+    // getter intentionally stays Always On while LV is open. No LV callback,
+    // card-maintenance End, power or safety completion can switch it back on.
+    for(unsigned stop=0;stop<4;++stop){
+        reset();iq4_standby_set_mode_96(1);lv_select(true);lv_interface();assert(mode==2);
+        uint32_t token=0;
+        if(stop==0)iq4_standby_set_mode_96(0);
+        if(stop==1){token=iq4_standby_maintenance_begin_100();assert(token);iq4_standby_set_mode_96(0);}
+        if(stop==2)iq4_standby_power_request_96(2);
+        if(stop==3)iq4_standby_emergency_96();
+        assert(!mode&&!iq4_standby_mode_96()&&!iq4_standby_active_103()&&!lv_generation);
+        if(token)iq4_standby_maintenance_end_100(token);
+        lv_select(false);lv_interface(true);
+        assert(!mode&&!transaction&&!remote_starts&&!bool_writes);
+    }
+
+    // The exact interface AbortCapture command is explicit user intent,
+    // distinct from the native abort notifications caused by our LV pause.
+    // It defeats auto-resume before or after the CM has actually canceled the
+    // pre-sync request; the latter cleanup marker still needs real Done.
+    for(unsigned canceled_before=0;canceled_before<2;++canceled_before){
+        reset();enable_and_request();lv_select(true);lv_interface();assert(mode==2);
+        if(canceled_before){current_thread=cm;iq4_standby_capture_plan_96((void*)cm);assert(transaction==3&&lv_cancel_epoch==requested_epoch);}
+        current_thread=iface;queue_replies={{~0u,word(iface+0x790),false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)word(iface+0x790));
+        assert(!mode&&!lv_generation&&!iq4_standby_mode_96());
+        assert_stop(IQ4_STANDBY_STOP_NATIVE_ABORT96,canceled_before?3u:1u);
+        if(!canceled_before){current_thread=cm;iq4_standby_capture_plan_96((void*)cm);assert(transaction==3);}
+        completed_idle();current_thread=iface;
+        queue_replies={{~0u,word(iface+0x728),false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)word(iface+0x728));
+        lv_select(false);write<unsigned char>(cm+0xb48+0xc0,0);lv_interface(true);
+        assert(!mode&&!transaction&&remote_starts==1);
+        assert_stop(IQ4_STANDBY_STOP_NATIVE_ABORT96,canceled_before?3u:1u);
+    }
+
+    // Maintenance and LV suspend independently. Ending maintenance while LV
+    // still owns the camera does not prepare; closing LV during maintenance
+    // likewise waits for its exact token release and actual camera/storage
+    // readiness, rather than reviving an old rejected admission.
+    for(unsigned lv_first=0;lv_first<2;++lv_first){
+        reset();iq4_standby_set_mode_96(1);lv_select(true);lv_interface();assert(mode==2);
+        const uint32_t token=iq4_standby_maintenance_begin_100();assert(token);
+        lv_interface(true);assert(!remote_starts&&!transaction);
+        if(lv_first){lv_select(false);lv_interface(true);assert(!remote_starts);iq4_standby_maintenance_end_100(token);}
+        else{iq4_standby_maintenance_end_100(token);lv_interface(true);assert(mode==2&&!remote_starts);lv_select(false);}
+        write<unsigned char>(db+0xd8+0xc0,0);lv_interface(true);assert(!remote_starts);
+        write<unsigned char>(db+0xd8+0xc0,1);lv_interface(true);
+        assert(mode==1&&transaction==1&&remote_starts==1);
+    }
+
+    // Real, unrelated configuration and capture failures are not LV intent.
+    // The next LV close must not suppress their stop reason or auto-re-enable.
+    reset();enable_and_request();write<unsigned char>(settings+0x670+0xc0,1);
+    lv_interface();assert(!mode&&transaction==1);assert_stop(IQ4_STANDBY_STOP_ENVIRONMENT96,1,IQ4_STANDBY_FIELD_ES96,IQ4_STANDBY_REJECT_ES96);
+    write<unsigned char>(settings+0x670+0xc0,0);lv_select(true);lv_interface();
+    current_thread=cm;iq4_standby_capture_plan_96((void*)cm);completed_idle();lv_select(false);lv_interface(true);
+    assert(!mode&&!transaction&&remote_starts==1);
+    reset();iq4_standby_set_mode_96(1);lv_select(true);lv_interface();
+    write<uintptr_t>(lv,0);lv_interface(true);
+    assert(!mode&&!lv_generation&&!remote_starts);
+    write<uintptr_t>(lv,0xbd5758);lv_select(false);lv_interface(true);
+    assert(!mode&&!remote_starts);
+    puts("PASS LV suspension: retained user choice, exact native Done drain, one resumed request, receipt failures and explicit/safety stops");
+}
 int main(){
+    live_view_suspend_resume();
     display_body_ownership();
     card_maintenance_pause();
     original_cleanup_isolation();
@@ -1009,7 +1235,7 @@ int main(){
         write<unsigned char>(states[flag],1);
         queue_replies={{500,0,false},{500,0x30003000,false}};
         assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)0x30003000);
-        assert(mode==1&&!transaction&&!remote_starts);
+        assert(mode==(flag<=4||flag==7?2u:1u)&&iq4_standby_mode_96()==1&&!transaction&&!remote_starts);
     }
 
     /* Periodic notifications never leave a 500ms gap, but do leave the queue

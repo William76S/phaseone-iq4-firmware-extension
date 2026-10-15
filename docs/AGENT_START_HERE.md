@@ -17,7 +17,9 @@
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
 
-当前主要变更为[7.1.9待命快门秒数显示](RELEASE_7.1.9.md)。先读[待命模块](../tools/firmware/low_latency_preparation_96/README.md)及`analysis/firmware/standby_animation_102/`：采集等待谓词`iq4_standby_waiting_96()`仍按DoneFlushing结束；新显示谓词`iq4_standby_display_body_102()`按精确自有普通body结束，不能合并或仅用模式值替代。只隐藏原厂CaptureExposing秒数，包括该状态的初段实际曝光；静态快门图标、LongExposing、Black Ref、Delay及Original保留。旧适配器的原厂构造／计时模拟能通过，因此7.1.8现场唯一原因没有确证；本版待实机显示与持续同步验收。
+当前主要变更为[7.1.10退出LV恢复待命](RELEASE_7.1.10.md)。先读`analysis/firmware/standby_lv_resume_103/REVIEW.md`及待命模块：内部mode0为Original、1为有效Always On、2为LV暂停，公开选择把1／2都显示为Always On，UI状态2显示Paused in LV／实时取景中暂停，同步诊断保留内部mode2；输入守卫必须用有效状态而不是菜单选择，LV快门／录像不能被拦截。只有准确LV请求创建可恢复暂停；真实Done／空闲退休、八项LV状态关闭、全套环境核对后以CAS和新代次恢复一次。Off／原厂UIAbort／关机／非LV错误不得恢复，不清原厂LV历史字节；没有同时LV＋机械待命能力。
+
+保留[7.1.9待命快门秒数显示](RELEASE_7.1.9.md)。先读[待命模块](../tools/firmware/low_latency_preparation_96/README.md)及`analysis/firmware/standby_animation_102/`：采集等待谓词`iq4_standby_waiting_96()`仍按DoneFlushing结束；新显示谓词`iq4_standby_display_body_102()`按精确自有普通body结束，不能合并或仅用模式值替代。只隐藏原厂CaptureExposing秒数，包括该状态的初段实际曝光；静态快门图标、LongExposing、Black Ref、Delay及Original保留。旧适配器的原厂构造／计时模拟能通过，因此7.1.8现场唯一原因没有确证；本版待实机显示与持续同步验收。
 
 保留[7.1.8透视校正竖拍](RELEASE_7.1.8.md)与[7.1.7卡维护](RELEASE_7.1.7.md)。`navigate.py --feature perspective-guide`定位冻结拍摄方向、upright RGB几何、原始LV坐标映射和失败pending协议；原件角度／方向证据在`analysis/firmware/perspective_portrait_101/`。俯仰不是sensor-x Euler角，竖拍不能交换pitch与roll或再旋转已旋转RGB。卡维护入口为`xqd_format_100/`，保持只退出扩展自有资源的合同。两项实机验收状态仍以当前记录为准。
 

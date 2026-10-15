@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.1.9",
-    "revision": "standby-elapsed-display",
-    "app_version": "7.01.9",
-    "system_version": "9.01.9",
+    "project_version": "7.1.10",
+    "revision": "standby-lv-auto-resume",
+    "app_version": "7.01.10",
+    "system_version": "9.01.10",
     "date": "2026-10-15",
-    "User_bytes": 14770656,
-    "User_sha256": "3aab1a79410057506bbdae8bfe672031ccaa174560f6032623636dfe57b6ac92",
-    "FWP_bytes": 14771724,
-    "FWP_sha256": "cc4632fbf9d09072ad17f3a4b12cf89a77b308408eebe37b46fa74d950f17d99",
+    "User_bytes": 14771456,
+    "User_sha256": "10756f2246c807d086b190a2873c207ad9817293d2c7c66454a7ce18877a7306",
+    "FWP_bytes": 14772531,
+    "FWP_sha256": "ecaea27e47521442655aa697938da099a6366baab4405e3be7554c20b79e147b",
     "compiled_objects": 190,
     "hardware_acceptance": false
   },
@@ -20,10 +20,10 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.1.9/SOURCE_BUILD.json",
+    "record": "docs/verification_7.1.10/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two complete macOS arm64 builds, same source root, 190 objects/User/FWP identical; 51 formal host groups, 61 tool tests, 140 hooks, 1439 original windows. Native old/fresh constructor and elapsed tick controls plus post-DoneFlushing contrast; no current hardware display, capture or shutdown acceptance.",
+    "validation_status": "Two complete macOS arm64 builds, same source root, 190 objects/User/FWP identical; 51 formal host groups, 61 tool tests, 140 hooks, 1439 original windows. Verified-LV suspension/resume, request ownership, true native cleanup and input fixtures; no physical LV transition or first mechanical shot acceptance.",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
     "hooks": 140,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
@@ -492,7 +492,7 @@
     "saved_photo_perspective_correction": {
       "implementation": "linked_test",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending 7.1.9; earlier 7.0.24 user reports landscape straightening works",
+      "current_release_hardware_acceptance": "pending 7.1.10; earlier 7.0.24 user reports landscape straightening works",
       "scope": "New ordinary4K/24MP JPEG before native quality100 encoding; Rx(pitch) only. No roll, RAW, video, existing-file or DE composite transformation.",
       "pose": "Native per-photo metadata payload+0x1c; copied from CaptureManager+0x2294 before existing raw enqueue; compared with native snapshot at admission.",
       "identity": "Enabled/focal atomically captured; per-photo pitch and canonical native rotation frozen with serial/epoch/node/index for card and tether; current rotation identity must match.",
@@ -536,7 +536,7 @@
     "mechanical_standby": {
       "implementation": "linked test firmware",
       "static_and_host": "verified within documented fixtures",
-      "current_release_hardware_acceptance": "Pending7.1.9; user reports 7.1.8 still shows changing seconds and shutter symbol in Always On; installed package hash not independently read.",
+      "current_release_hardware_acceptance": "Pending7.1.10; automatic preparation after LV exit and first physical mechanical capture not camera-tested.",
       "entry": "Main > Camera > Standby Mode",
       "options": [
         "Original",
@@ -554,13 +554,13 @@
         "Not a measured IQ3 Zero Latency equivalent; busy gaps remain",
         "No actual card/sensor/thermal/continuous sync acceptance"
       ],
-      "record": "docs/verification_7.1.9/README.md",
+      "record": "docs/verification_7.1.10/README.md",
       "source": "tools/firmware/low_latency_preparation_96/README.md",
       "admission_repair": "Use type-validated initialized LV/XT capture request DTO payloads instead of uninitialized I+0x6ac notification cache; retain I+0x698 active flag. Original final DbReady and exact native rejection phase4 recovery remain required; no cache writes, blind retries or timeout-based rejection guesses.",
       "native_done_resume": "Owned completed capture on matching interface thread with LV still off skips historical LV restore; no native history byte modification; others delegate",
       "previous_device_report": "7.0.30: virtual shutter in main/LV still starts 10s wait, then abort/Original without sync. Direct mechanical triggering not yet tested.",
-      "human_input": "Recognized main/LV virtual shutter and XT button forwarding consumed while Always On; exact paired edges retained. Full silver-back-key mapping unverified; IQP host capture unchanged.",
-      "reenable": "Reject until prior native transaction/body retires; phase3 in Original gets short empty-queue probe without issuing capture.",
+      "human_input": "Effective active mode1 consumes recognized main/LV virtual shutter and XT forwarding; selected-but-LV-paused mode2 permits native LV shutter/video input. Public selection maps modes1/2 to Always On; full silver-back-key mapping still unverified, IQP host capture native.",
+      "reenable": "Explicit re-enable rejects until older native transaction/body retires. A verified LV pause restores automatically only after full LV-off, real cleanup, empty native queue and ordinary admission; CAS and new generation prevent duplicate requests and Off override.",
       "rear_pc_socket_capture_input": {
         "implemented": false,
         "evidence_level": "bounded original User static review; no electrical test",
@@ -719,7 +719,7 @@
         "Original": "abnormal mechanical wake/capture; cold boot vs after Always On not specified",
         "XQD_format": "deferred at user request"
       },
-      "latest_device_report": {
+      "previous_device_report_718": {
         "associated_delivery": "7.1.8",
         "installed_version_user_reported": true,
         "installed_package_hash_independently_read": false,
@@ -727,6 +727,30 @@
         "source": "User clarification in current conversation",
         "physical_root_cause_proven": false,
         "record": "analysis/firmware/standby_animation_102/DEVICE_REPORT_718.json"
+      },
+      "latest_device_report": {
+        "record": "analysis/firmware/standby_lv_resume_103/DEVICE_REPORT.json",
+        "source": "User reports Always On does not restore after entering and leaving LV before this revision",
+        "installed_identity_independently_read": false
+      },
+      "LV_suspend_auto_resume": {
+        "introduced_in": "7.1.10",
+        "source": "tools/firmware/low_latency_preparation_96/runtime.cpp",
+        "record": "analysis/firmware/standby_lv_resume_103/README.md",
+        "states": {
+          "0": "Original",
+          "1": "effective Always On",
+          "2": "selected Always On temporarily paused in LV"
+        },
+        "menu_status": "Paused in LV / 实时取景中暂停",
+        "public_selection": "mode1 and mode2 both select Always On; diagnostics retain internal mode2",
+        "suspension": "Only type/identity-checked positive current LV request/active fields; lone Pause/Running history or invalid reads do not create intent",
+        "retirement": "Capture owner authorizes exact no-RAW exception only on prebody/preflush LV cancellation; matching real Done and native idle required. Real flush revokes exception, RAW still required for real capture. Interface phase samples cannot authorize no-RAW retirement.",
+        "resume": "Recorded interface owner after native queue NULL; all eight existing LV-off flags, transaction/body absent, full environment/idle/Ready and no maintenance/power fence; CAS2->1 and new generation publish one ordinary request",
+        "cancel_restore": "Explicit Original/Off/UIAbort, non-LV errors, shutdown/thermal and newer generation win",
+        "native_flags_modified": false,
+        "simultaneous_LV_mechanical_sync": false,
+        "hardware_acceptance": false
       }
     },
     "ordinary_JPEG_tether": {
@@ -933,7 +957,7 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "standby_elapsed_display_device_pending",
+    "status": "standby_lv_auto_resume_device_pending",
     "host_groups": 51,
     "tool_tests": 61,
     "production_objects": 190,
@@ -941,7 +965,7 @@
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
     "linked_pin_windows": 1439,
-    "record": "docs/verification_7.1.9/README.md"
+    "record": "docs/verification_7.1.10/README.md"
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {
@@ -1152,7 +1176,7 @@
     "camera_accessed": false
   },
   "camera_accessed_during_build_phase": false,
-  "camera_access_during_this_revision_note": "No camera access, SDK, deployment or firmware write. User reports changing seconds plus a shutter symbol with Always On on 7.1.8; 7.1.9 is a host-verified display candidate, unique incident cause and device acceptance unconfirmed.",
+  "camera_access_during_this_revision_note": "No camera access, SDK, deployment or firmware write. User reports Always On is lost after entering/leaving LV; 7.1.10 is a host-verified restore candidate, physical transition and first mechanical capture pending.",
   "host_naming_compatibility_candidate": {
     "date": "2026-10-13",
     "application": "Capture One 16.7.7.19",

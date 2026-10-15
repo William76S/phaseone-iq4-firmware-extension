@@ -21,7 +21,7 @@ void reset() {
 }
 int edge(unsigned e,uintptr_t p=(uintptr_t)group+0xe0,uintptr_t btn=(uintptr_t)button,uintptr_t setter=0x4149b0) {return iq4_f4_touch_edge_62(p,e,btn,setter);}
 }
-extern "C" unsigned iq4_standby_mode_96(void) {return standby_mode;}
+extern "C" unsigned iq4_standby_active_103(void) {return standby_mode==1;}
 extern "C" int iq4_native_self_read_01(void *,uintptr_t p,void *out,size_t n) {
  struct Area{unsigned char *p;size_t n;};
  const Area areas[]={{lv,sizeof lv},{manager,sizeof manager},{control,sizeof control},{button,sizeof button},{group,sizeof group},{ready,sizeof ready},{self,sizeof self},{xt,sizeof xt}};
@@ -80,6 +80,12 @@ int main() {
   * a video-owned release is still consumed if standby changed meanwhile. */
  reset();standby_mode=1;assert(edge(1)==1&&edge(0)==1&&requests==0);
  standby_mode=0;assert(edge(1)==1&&requests==1);standby_mode=1;assert(edge(0)==1&&requests==1);++cases;
+ /* Selected Always On is suspended during LV: regular still and armed-video
+  * input must reach their own native/controller admission paths. */
+ reset();standby_mode=2;admission=0;
+ assert(edge(1)==0&&edge(0)==0&&requests==1);++cases;
+ reset();standby_mode=2;
+ assert(edge(1)==1&&edge(0)==1&&requests==1);++cases;
  /* XT body capture-button event is software forwarding, never PC-sync. */
  reset();standby_mode=1;assert(iq4_f4_xt_forward_62((uintptr_t)group+0xe0,1,(uintptr_t)self)==1&&requests==0&&ui_reads==0);
  standby_mode=0;admission=0;assert(iq4_f4_xt_forward_62((uintptr_t)group+0xe0,1,(uintptr_t)self)==0&&requests==1&&ui_reads==0);++cases;

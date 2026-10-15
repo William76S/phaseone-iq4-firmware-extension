@@ -1,0 +1,74 @@
+{
+  "schema": "iq4_lv_suspend_source_evidence_v1",
+  "level": "source and host fixtures",
+  "stock_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "members": [
+    {
+      "path": "tools/firmware/low_latency_preparation_96/runtime.cpp",
+      "bytes": 42877,
+      "sha256": "e0a3a2123e1107b9e23b01785c59a50048c24c847e2a27a2884bfc80fe326382"
+    },
+    {
+      "path": "tools/firmware/low_latency_preparation_96/runtime.h",
+      "bytes": 6451,
+      "sha256": "47f21138266019e94a83bac0cb234beabf8de721904e5538d29134491d7f3940"
+    },
+    {
+      "path": "tools/firmware/low_latency_preparation_96/test_runtime.cpp",
+      "bytes": 83769,
+      "sha256": "8dcca7453b9d725652f1bf91498a87e29b65c0ac5ef80b3d83388cc590105479"
+    },
+    {
+      "path": "tools/firmware/low_latency_preparation_96/ui.cpp",
+      "bytes": 12775,
+      "sha256": "d13205245e0e22919f84508c413befb6fe51188128bc22b6b8fcb292e3946b2e"
+    },
+    {
+      "path": "tools/firmware/low_latency_preparation_96/test_ui.cpp",
+      "bytes": 10246,
+      "sha256": "9408c953bda9fb4917a338438a3c87cdccee3fdc1395b775652ef85dac0a590b"
+    },
+    {
+      "path": "tools/firmware/f4_shutter_control_64/shutter.cpp",
+      "bytes": 7974,
+      "sha256": "60b70006ec034f21e9c6c1abf6313f5338504e78fad6419e5774d09a41cfd1b5"
+    },
+    {
+      "path": "tools/firmware/f4_shutter_control_64/test_shutter.cpp",
+      "bytes": 8677,
+      "sha256": "2730101f546c90052c433a31c3fb0102ec8b934e852a0e782726382b1eab9d71"
+    },
+    {
+      "path": "tools/firmware/localization_70/catalog.def",
+      "bytes": 8897,
+      "sha256": "a3bb991ee71aefbb3aedd1e69da05a893eb813722485d8129dd67680ca3792a5"
+    }
+  ],
+  "native_hooks_added": 0,
+  "pin_guards_weakened": false,
+  "source_checks": [
+    "exact user selection vs effective activity",
+    "CM-owned no-RAW cancellation authorization",
+    "real Done plus native idle required",
+    "matching flush revokes no-RAW exception",
+    "all current LV flags off before resume",
+    "empty native queue and owner-validated resume CAS",
+    "explicit Original/UI Abort/errors/power/thermal beat automatic resume"
+  ],
+  "release": {
+    "schema": "iq4_clean_source_release_v1",
+    "project_version": "7.1.10",
+    "revision": "standby-lv-auto-resume",
+    "app_version": "7.01.10",
+    "system_version": "9.01.10",
+    "date": "2026-10-15",
+    "User_bytes": 14771456,
+    "User_sha256": "10756f2246c807d086b190a2873c207ad9817293d2c7c66454a7ce18877a7306",
+    "FWP_bytes": 14772531,
+    "FWP_sha256": "ecaea27e47521442655aa697938da099a6366baab4405e3be7554c20b79e147b",
+    "compiled_objects": 190,
+    "hardware_acceptance": false
+  }
+}

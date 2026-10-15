@@ -69,7 +69,8 @@ extern "C" void iq4_l10n_title_bind_70(void *p,uint32_t title) {u32(p,0x14,title
 extern "C" char *iq4_l10n_copy_70(char *b,int32_t n,const char *s) {
     if(n>0) {size_t bytes=strlen(s);if(bytes>=(size_t)n)bytes=n-1;memcpy(b,s,bytes);b[bytes]=0;}return b;
 }
-extern "C" unsigned iq4_standby_mode_96(void) {return backend_mode;}
+extern "C" unsigned iq4_standby_mode_96(void) {return backend_mode?1u:0u;}
+extern "C" unsigned iq4_standby_active_103(void) {return backend_mode==1;}
 extern "C" void iq4_standby_set_mode_96(unsigned m) {++backend_writes;if(!reject_mode)backend_mode=m;}
 static void reset() {
     for(const auto &b:blocks)free((void*)b.address);blocks.clear();
@@ -104,6 +105,8 @@ int main() {
     assert(!strcmp(detail(mode_items[0],b),"Selected")&&!strcmp(detail(mode_items[1],b),""));
     assert(select(mode_items[1])==1&&backend_mode==1&&backend_writes==1);
     assert(!strcmp(detail(mode_menu,b),"Always On")&&!strcmp(detail(mode_items[1],b),"Selected"));
+    backend_mode=2;
+    assert(!strcmp(detail(mode_menu,b),"Paused in LV")&&!strcmp(detail(mode_items[1],b),"Selected"));
     assert(select(mode_items[0])==1&&backend_mode==0);
     assert(present(mode_menu,diagnostic_menu)==1&&value32(diagnostic_menu,0x14)==IQ4_L10N_STANDBY_TRACE99);
     assert(!strcmp(name(diagnostic_menu,b),"Sync Diagnostics"));

@@ -77,6 +77,10 @@ static Iq4PcCapture91 perspectiveSnapshot(uintptr_t cm,const Identity&id){
  float original=0;
  if(!read(id.payload+0x1c,&out.pitch,4)||!read(cm+0x2294,&original,4)||
     std::memcmp(&out.pitch,&original,4))return out;
+ int32_t degrees=0;
+ if(!read(id.node+0x70,&degrees,4)||!pc90_rotation_101(degrees,&out.rotation)){
+  out.error=PC91_SOURCE;return out;
+ }
  if(out.focal<20||out.focal>250){out.error=PC91_LENS;return out;}
  if(!(out.pitch>=-35&&out.pitch<=35)){out.error=PC91_RANGE;return out;}
  out.error=PC91_NONE;return out;

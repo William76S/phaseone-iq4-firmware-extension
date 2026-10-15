@@ -11,6 +11,7 @@
 extern "C" void iq4_new_raw_enqueue_thunk_55(){}
 static std::vector<unsigned char> cm(0x8200),pool(0x400),node(0x200),meta(0x60),payload(0x2500),production(0x1500),raw(0x60),xqd(0x600),sd(0x600),fsx(0x220),fss(0x220);
 static unsigned pc_config=0;
+static Iq4PcCapture91 tetherPerspective{};
 extern "C" unsigned iq4_pc_config_91(){return pc_config;}
 static unsigned enqueues=0,events=0,removes=0,groups=0,backupEnqueues=0;static int backupBusy=0,policyThrows=0,lockAfterCatalog=0;static uint32_t nativeflags=6,failAfterClose=0,closeFailure=0,leaseBusy=0,identityMismatch=0,raceRename=0,denyRename=0;
 static unsigned de_submits=0,de_invalidations=0,de_at_enqueue=0;static uint32_t de_number=0;static bool queueThrows=false;
@@ -24,7 +25,7 @@ extern "C" void iq4_tether_admit_97(uintptr_t n,uintptr_t r,uintptr_t m,
  uint32_t seconds){
  assert(n==uintptr_t(node.data())&&r==uintptr_t(raw.data())&&m==uintptr_t(meta.data())&&data==uintptr_t(payload.data()));
  uint32_t actual=0;std::memcpy(&actual,payload.data()+0xb8,4);assert(number==actual);
- assert(pc);if(p)assert(p->format<=2&&(p->size==0||p->size==2));else ++tether_blocked;
+ assert(pc);tetherPerspective=*pc;if(p)assert(p->format<=2&&(p->size==0||p->size==2));else ++tether_blocked;
  if(seconds){std::memcpy(&actual,payload.data()+0xd8,4);assert(seconds==actual);}
  ++tether_admits;
 }
@@ -80,15 +81,22 @@ static bool store(uint32_t card){currentPath=rootDir+(card==2?"/xqd/":"/sd/")+"C
 static Iq4NewRawTicket55 acquire(uint32_t mask,uint32_t jpg=2){Iq4NewRawTicket55 t{};assert(iq4_new_raw_acquire_55(uintptr_t(node.data()),3,&requested,mask,jpg,&t)==1&&t.serial);return t;}
 static void cleanup(){if(iq4_new_raw_active_55())iq4_new_raw_node_event_55(node.data());for(auto&e:entries)if(e.state)releaseEntry(e);for(auto c:{"xqd","sd"}){std::string p=rootDir+"/"+c;unlink((p+"/CAPTURE.IIQ").c_str());for(uint64_t n=1;n<=nextSerial;n++){char name[80];std::snprintf(name,sizeof name,".IQ4-JPEG-%016llx-%u.IIQ",(unsigned long long)n,c[0]=='x'?2:4);unlink((p+"/"+name).c_str());}assert(!rmdir(p.c_str()));}assert(!rmdir(rootDir.c_str()));groups++;}
 static void perspective_tests(){
- for(unsigned format:{1u,2u}){
+ for(unsigned format:{1u,2u})for(int32_t rotation:{0,90,180,270,-90}){
   init();requested.format=format;pc_config=(105u<<1)|1;
   put(cm,0x2294,12.5f);put(payload,0x1c,12.5f);put(payload,0x20,-25.0f);
+  put(node,0x70,rotation);
   capture(2);assert(store(2));auto t=acquire(2);Iq4PcCapture91 shot{};
-  // UI/live angles and focal may change while the same capture waits in Replay.
+  const int32_t canonical=rotation==-90?270:rotation;
+  assert(tetherPerspective.enabled&&tetherPerspective.pitch==12.5f&&
+         tetherPerspective.rotation==canonical&&!tetherPerspective.error);
+  // UI/live angles, focal and node orientation may change while this exact
+  // capture waits in Replay. Neither retry nor reacquisition rewrites the
+  // frozen photograph pose; the pixel transform separately checks its node.
   pc_config=(23u<<1);put(cm,0x2294,-31.0f);
+  put(node,0x70,int32_t(canonical==90?270:90));
   for(unsigned attempt=0;attempt<3;++attempt){
    assert(iq4_new_raw_perspective_91(t.serial,uintptr_t(node.data()),3,&shot));
-   assert(shot.enabled&&shot.focal==105&&shot.pitch==12.5f&&!shot.error);
+   assert(shot.enabled&&shot.focal==105&&shot.pitch==12.5f&&shot.rotation==canonical&&!shot.error);
    assert(!iq4_new_raw_perspective_91(t.serial,uintptr_t(node.data()),4,&shot));
    assert(!iq4_new_raw_perspective_91(t.serial+1,uintptr_t(node.data()),3,&shot));
    assert(iq4_new_raw_retry_55(t));t=acquire(2);
@@ -97,15 +105,16 @@ static void perspective_tests(){
   put(payload,0xb8,uint32_t(9));assert(!iq4_new_raw_perspective_91(t.serial,uintptr_t(node.data()),3,&shot));
   assert(iq4_new_raw_end_55(t,0)==IQ4_NEW_RAW_KEPT55&&!access(currentPath.c_str(),F_OK));cleanup();
  }
- for(unsigned invalid=0;invalid<4;++invalid){
+ for(unsigned invalid=0;invalid<5;++invalid){
   init();pc_config=(105u<<1)|1;put(cm,0x2294,12.f);put(payload,0x1c,12.f);
   if(invalid==0)put(payload,0x1c,11.f);
   if(invalid==1){put(payload,0x1c,45.f);put(cm,0x2294,45.f);}
   if(invalid==2)pc_config=1;
   if(invalid==3)pc_config=0;
+  if(invalid==4)put(node,0x70,int32_t(45));
   capture(2);assert(store(2));auto t=acquire(2);Iq4PcCapture91 shot{};
   assert(iq4_new_raw_perspective_91(t.serial,uintptr_t(node.data()),3,&shot));
-  assert(shot.error==(invalid==0?PC91_METADATA:invalid==1?PC91_RANGE:invalid==2?PC91_LENS:PC91_NONE));
+  assert(shot.error==(invalid==0?PC91_METADATA:invalid==1?PC91_RANGE:invalid==2?PC91_LENS:invalid==4?PC91_SOURCE:PC91_NONE));
   assert(iq4_new_raw_end_55(t,0)==IQ4_NEW_RAW_KEPT55&&!access(currentPath.c_str(),F_OK));cleanup();
  }
  init();pc_config=(105u<<1)|1;put(cm,0x2708,uint8_t(1));capture(2);

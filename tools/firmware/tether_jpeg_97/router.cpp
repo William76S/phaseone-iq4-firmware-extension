@@ -83,12 +83,12 @@ struct PixelTransform {
  static int run(void*ctx,const uint8_t*rgb,uint32_t w,uint32_t h,const uint8_t**out){
   auto&t=*(PixelTransform*)ctx;*out=rgb;const auto&p=t.shot.perspective;
   if(!p.enabled)return 1;if(p.error||!live(t.shot))return 0;
-  uint32_t sw=0,sh=0;int32_t rotation=-1;
+  uint32_t sw=0,sh=0;int32_t rotation=-1,canonical=-1;
   if(!scalar(t.shot.node+0x38,sw)||!scalar(t.shot.node+0x3c,sh)||!scalar(t.shot.node+0x70,rotation)||
-     sw!=14204||sh!=10652||rotation!=0)return 0;
+     sw!=14204||sh!=10652||!pc90_rotation_101(rotation,&canonical)||canonical!=p.rotation)return 0;
   if(!(p.pitch>=-35&&p.pitch<=35)||p.focal<20||p.focal>250)return 0;
   if(p.pitch==0)return 1;
-  Pc90Plan plan;if(!pc90_plan(0,p.pitch,(float)p.focal,53.4f,40.f,&plan)||
+  Pc90Plan plan;if(!pc90_plan_oriented(p.rotation,p.pitch,(float)p.focal,53.4f,40.f,&plan)||
       w<2||h<2||w>5660||h>5660||(uint64_t)w*h>24026700)return 0;
   t.owned=(uint8_t*)malloc((size_t)w*h*3);if(!t.owned)return 0;
   if(!pc91_resample(rgb,t.owned,w,h,&plan,guard))return 0;*out=t.owned;return 1;

@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.1.7",
-    "revision": "xqd-format-maintenance",
-    "app_version": "7.01.7",
-    "system_version": "9.01.7",
+    "project_version": "7.1.8",
+    "revision": "perspective-portrait",
+    "app_version": "7.01.8",
+    "system_version": "9.01.8",
     "date": "2026-10-15",
-    "User_bytes": 14767736,
-    "User_sha256": "f8e78d887e0df59c7e26955df8f990010489ee8a7505a7c5ec8024e9b3ef1c90",
-    "FWP_bytes": 14768804,
-    "FWP_sha256": "815d44def1a2baaefbb8c60c464e6f0c287592aa66f645b62f4e16bc4f3a93de",
+    "User_bytes": 14770496,
+    "User_sha256": "102824bd38e0f65fe283a7c41424af111fd0ce9b47ddf4aac917ebfc4ab90761",
+    "FWP_bytes": 14771564,
+    "FWP_sha256": "734ea2bc0bb3563b4efae572b21abf3ea546d2b079399e2cc8701fa2476fa3b6",
     "compiled_objects": 190,
     "hardware_acceptance": false
   },
@@ -20,10 +20,10 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.1.7/SOURCE_BUILD.json",
+    "record": "docs/verification_7.1.8/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two complete macOS arm64 builds, same source root, 190 objects/User/FWP identical; 51 formal host groups, 61 tool tests, 140 hooks, 1427 original windows; seven stock format paths emulated with all I/O substituted. No physical format acceptance.",
+    "validation_status": "Two complete macOS arm64 builds, same source root, 190 objects/User/FWP identical; 51 formal host groups, 61 tool tests, 140 hooks, 1439 original windows. Portrait/cancellation/native post-RGB failure cases included; no physical saving or shutdown acceptance.",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
     "hooks": 140,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
@@ -455,19 +455,20 @@
         240,
         250
       ],
-      "guide": "Pitch-only cyan projected guide, Ratio Mask display bounds take priority; approximate reference, not a pixel-exact crop preview",
+      "guide": "Pitch-only guide formed in upright sensor axes, inverse-mapped to LCD raw frame; nearest cardinal roll selects axes without roll correction, Ratio Mask clipping wins",
       "saved_photo_correction": true,
       "RAW_pixel_or_metadata_changes": false,
       "restrictions": [
         "150MP domain 14204x10652 only",
-        "Normal unzoomed landscape view",
+        "Normal unzoomed internal unrotated LCD path; physical horizontal/portrait/inverted pose mapped by native cardinal orientation; existing unsupported internal display transforms remain guarded",
         "Nominal 53.4x40.0mm, zero-shift pinhole approximation",
         "Tilt sign and accuracy pending device test"
       ],
       "record": "docs/verification_7.0.19/PERSPECTIVE_GUIDE.json",
       "left_UI_adapter_record": "docs/verification_7.0.24/NATIVE_LEFT_SHORTCUT.json",
       "left_UI_negative_control": "docs/verification_7.0.21/PREVIOUS_LEFT_REJECTION.json",
-      "live_image_warp": false
+      "live_image_warp": false,
+      "portrait_record": "docs/verification_7.1.8/README.md"
     },
     "LV_shortcut_runtime_pins": {
       "implementation": "linked",
@@ -491,11 +492,11 @@
     "saved_photo_perspective_correction": {
       "implementation": "linked_test",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending for7.0.25; user reports JPEG straightening works in7.0.24",
+      "current_release_hardware_acceptance": "pending 7.1.8; earlier 7.0.24 user reports landscape straightening works",
       "scope": "New ordinary4K/24MP JPEG before native quality100 encoding; Rx(pitch) only. No roll, RAW, video, existing-file or DE composite transformation.",
       "pose": "Native per-photo metadata payload+0x1c; copied from CaptureManager+0x2294 before existing raw enqueue; compared with native snapshot at admission.",
-      "identity": "enabled/focal atomically read at admission; frozen with pitch in exact serial/epoch/node/index receipt, retained through native retry",
-      "source": "14204x10652, native rotation0; nominal53.4x40.0mm; focal20..250mm; pitch +/-35 degrees; no shifted lens model",
+      "identity": "Enabled/focal atomically captured; per-photo pitch and canonical native rotation frozen with serial/epoch/node/index for card and tether; current rotation identity must match.",
+      "source": "14204x10652, native0/90/180/270(-90=270); sensor axes swap for portrait; nominal53.4x40.0mm; focal20..250; pitch +/-35; zero-shift",
       "resample": "Independent tightly-packed RGB24, bilinear fixed-point per pixel, projection per row; same output width/height; inscribed crop",
       "max_extra_RGB_bytes": 72080100,
       "lifetime": "Synchronous RAII; cancellation every16rows; no additional threads or card leases",
@@ -504,7 +505,11 @@
       "record": "docs/verification_7.0.24/NATIVE_CAPTURE_METADATA.json",
       "host_record": "docs/verification_7.0.24/CURRENT_HOST_TESTS.json",
       "status_reporting": "Capture Pitch is the actual JPEG-worker receipt angle; zero passthrough, disabled at capture and no receipt have distinct outcomes",
-      "device_user_report": "docs/verification_7.0.24/DEVICE_USER_REPORT.json"
+      "device_user_report": "docs/verification_7.0.24/DEVICE_USER_REPORT.json",
+      "portrait_record": "docs/verification_7.1.8/README.md",
+      "pitch_definition": "atan2(-Az,sqrt(Ax*Ax+Ay*Ay)); invariant under roll, never swapped with roll or negated for portrait",
+      "native_rotated_RGB": true,
+      "post_RGB_failure": "Verified owned cleanup and exact pending retirement convert native7 to terminal5; preserve RAW and uncertain resource ownership; pre-RGB retry unchanged"
     },
     "external_shutter_continuous_ready_research": {
       "implementation": "not_connected",
@@ -826,7 +831,7 @@
       ],
       "automatic_loop": false,
       "worker": "Lazy generic scheduler enqueues one resident event request; original Buzzer CThread validates identity before tone; cancelled/late slot retained until acknowledgement; warning priority.",
-      "current_release_hardware_acceptance": "pending; current 7.1.7 and previous 7.1.6 not camera-tested",
+      "current_release_hardware_acceptance": "pending; current 7.1.8 not camera-tested",
       "record": "docs/RELEASE_7.1.6.md",
       "previous_7_1_5_hardware_result": "Selecting playback rebooted the camera; deterministic missing CThread TLS defect reproduced offline.",
       "previous_device_record": "analysis/firmware/melody_99/DEVICE_REPORT_715.json",
@@ -911,16 +916,15 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "card_format_maintenance_device_pending",
+    "status": "perspective_portrait_device_pending",
     "host_groups": 51,
     "tool_tests": 61,
     "production_objects": 190,
     "production_hooks": 140,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "linked_pin_windows": 1427,
-    "native_format_emulated_scenarios": 7,
-    "record": "docs/verification_7.1.7/README.md"
+    "linked_pin_windows": 1439,
+    "record": "docs/verification_7.1.8/README.md"
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {

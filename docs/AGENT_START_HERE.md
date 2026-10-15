@@ -17,7 +17,7 @@
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
 
-当前测试版的主要变更为[7.1.7卡格式化兼容性](RELEASE_7.1.7.md)。从 `tools/firmware/xqd_format_100/README.md` 或 `navigate.py --feature storage-maintenance` 查原厂确认页、实际格式化线程、JPEG互斥与待命完成收据。只暂停和排空扩展自有资源，不清他人的卡 token，不用旧 FormatDone 当作完成；当前包仍需实机格式化验收。保留7.1.6的旋律线程修复，音频入口与边界见 `tools/firmware/melody_99/`。
+当前主要变更为[7.1.8透视校正竖拍](RELEASE_7.1.8.md)。`navigate.py --feature perspective-guide`定位冻结拍摄方向、upright RGB几何、原始LV坐标映射和失败pending协议；原件角度／方向证据在 `analysis/firmware/perspective_portrait_101/`。俯仰不是sensor-x Euler角，竖拍不能交换pitch与roll或再旋转已旋转RGB。仍需实机保存／方向／关机验收。7.1.7卡维护入口为 `xqd_format_100/`，保持只退出扩展自有资源的合同。
 
 当前待测重点为Original退出隔离与Always On等待显示，先读[7.1.4说明](RELEASE_7.1.4.md)和[模块](../tools/firmware/low_latency_preparation_96/README.md)。上一版用户反馈Always On已能工作，但Original行为及等待计时异常；本版静态／主机修正不等于完整现场因果或实机验收。
 

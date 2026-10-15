@@ -5,6 +5,7 @@
 #ifndef IQ4_F1_DISPLAY16_HOST
 #include "../native_runtime_01/self_read.h"
 #include "pins.h"
+#include "capture_pins.h"
 #endif
 static unsigned pc91_config;
 static uint64_t pc92_photo=UINT64_C(0x8000000000000000);
@@ -56,6 +57,10 @@ static int pc90_pins(void){
    const Pc90Pin *p=&pc90_pins_table[i];
    if(p->n>sizeof b||!pc90_read(p->va,b,p->n)||memcmp(b,p->bytes,p->n)){valid=0;break;}
   }checked=1;
+  if(valid)for(unsigned i=0;i<sizeof Pc91CapturePins/sizeof *Pc91CapturePins;++i){
+   const Pc91CapturePin *p=&Pc91CapturePins[i];
+   if(p->bytes>sizeof b||!pc90_read(p->va,b,p->bytes)||memcmp(b,p->data,p->bytes)){valid=0;break;}
+  }
  }return valid;
 #endif
 }
@@ -85,18 +90,26 @@ static void pc90_line(uintptr_t surface,const F1Rect16 *clip,int x0,int y0,int x
 }
 static void pc90_draw(uintptr_t lv,uintptr_t surface,const F1Facts16 *f,const Iq4GridGeometry77 *g){
  if(!iq4_pc_enabled_90())return;
- unsigned focal=iq4_pc_focal_90();float roll=0,pitch=0;Pc90Plan plan;
+ unsigned focal=iq4_pc_focal_90();float roll=0,pitch=0;Pc90Plan plan;int32_t orientation=0;
  if(!focal){pc90_state(PC90_LENS);return;}
  if(f->rotation||f->roi.x||f->roi.y||f->roi.w!=f->engine_w||f->roi.h!=f->engine_h||
     f->scale_bits!=f->normal_scale_bits||f->animation_active){pc90_state(PC90_ZOOM);return;}
  if(f->engine_w!=14204||f->engine_h!=10652){pc90_state(PC90_SENSOR);return;}
- if(!pc90_pins()||!pc90_sample(pc90_read,lv,&roll,&pitch)){pc90_state(PC90_POSE);return;}
+ if(!pc90_pins()||!pc90_sample(pc90_read,lv,&roll,&pitch)||
+    !pc90_pose_rotation_101(roll,&orientation)){pc90_state(PC90_POSE);return;}
  __atomic_store_n(&pc90_roll,(int)(roll*10+(roll<0?-0.5f:0.5f)),__ATOMIC_RELAXED);
  __atomic_store_n(&pc90_pitch,(int)(pitch*10+(pitch<0?-0.5f:0.5f)),__ATOMIC_RELAXED);
  /* Nominal 150MP active area. This is a zero-shift preview approximation,
   * not a calibrated lens profile. Crop and focal length define the field. */
  float width=53.4f*g->full.w/f->projected.w,height=40.0f*g->full.h/f->projected.h;
- if(!pc90_plan(0,pitch,(float)focal,width,height,&plan)){pc90_state(PC90_ANGLE);return;}
+ if(!pc90_plan_oriented(orientation,pitch,(float)focal,width,height,&plan)){pc90_state(PC90_ANGLE);return;}
+ /* Native LCD buffer remains in sensor coordinates here. JPEG pixels are
+  * rotated upright by their renderer, so put only the guide points back
+  * through that quarter turn; never swap pitch with roll or rotate RAW. */
+ for(unsigned i=0;i<4;++i){Pc90Point sensor;
+  if(!pc90_sensor_point(orientation,plan.point[i],&sensor)){pc90_state(PC90_POSE);return;}
+  plan.point[i]=sensor;
+ }
  F1Rect16 clip=g->full;
  int right=clip.x+clip.w,bottom=clip.y+clip.h;
  if(clip.x<g->written.x)clip.x=g->written.x;if(clip.y<g->written.y)clip.y=g->written.y;

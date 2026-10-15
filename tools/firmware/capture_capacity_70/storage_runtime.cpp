@@ -705,7 +705,13 @@ static int job(uintptr_t pc,uintptr_t task,int index){
    }
   }
   r=retire_raw_ticket(r,1);if(r>=2){if(held)failure(IQ4_JPEG_FAILURE_HOLD55,0);
-   else if(!failed_pending_retire())failure(IQ4_JPEG_FAILURE_PENDING55,0);}
+   else if(!failed_pending_retire())failure(IQ4_JPEG_FAILURE_PENDING55,0);
+   /* Stock keeps 7 after encode_write rejects pixels, even after it releases
+    * its card clients. RGB has already been consumed: this is not the
+    * pre-render busy case above. Once exact pending retirement is proven,
+    * return terminal failure rather than telling the dispatcher to retry it.
+    * Uncertain ownership/pending is never converted into a fake completion. */
+   else if(r==7&&job_rgb_seen)r=5;}
   derived_finish74(r==0&&!held&&!raw_ticket.serial&&leases_clear());scope.finish();return r;}
  catch(...){try{if(rendering24){(void)iq4_jpeg8k_end_80(8);failure(IQ4_JPEG_FAILURE_8K_RENDER55,0);}
   if(timing4k){iq4_jpeg_timing_81_end(8);timing4k=false;}
@@ -862,15 +868,16 @@ struct PerspectivePixels91 {
   if(!shot.enabled){iq4_pc_photo_report_91(PC92_DISABLED);return 1;}
   iq4_pc_photo_start_92(shot.pitch,shot.error!=PC91_METADATA);
   enabled=1;if(shot.error)return reject(shot.error);
-  uint32_t sw=0,sh=0;int32_t rotation=-1;
+  uint32_t sw=0,sh=0;int32_t rotation=-1,canonical=-1;
   if(!scalar(job_node+0x38,&sw)||!scalar(job_node+0x3c,&sh)||!rd(job_node+0x70,&rotation,4)||
-     sw!=14204||sh!=10652||rotation!=0)return reject(PC91_SOURCE);
+     sw!=14204||sh!=10652||!pc90_rotation_101(rotation,&canonical)||canonical!=shot.rotation)
+   return reject(PC91_SOURCE);
   if(!(shot.pitch>=-35&&shot.pitch<=35))return reject(PC91_RANGE);
   if(shot.focal<20||shot.focal>250)return reject(PC91_LENS);
   iq4_pc_photo_report_91(PC91_WORKING);
   if(shot.pitch==0){success_status=PC92_LEVEL_SAVED;return 1;} // Do not label unmodified pixels as corrected.
   Pc90Plan plan;
-  if(!pc90_plan(0,shot.pitch,(float)shot.focal,53.4f,40.0f,&plan))return reject(PC91_RANGE);
+  if(!pc90_plan_oriented(shot.rotation,shot.pitch,(float)shot.focal,53.4f,40.0f,&plan))return reject(PC91_RANGE);
   if(w<2||h<2||w>5660||h>5660||(uint64_t)w*h>24026700u)return reject(PC91_SOURCE);
 #ifdef IQ4_STOCK_JPEG_TEST
   extern void *iq4_pc_test_allocate_91(size_t);

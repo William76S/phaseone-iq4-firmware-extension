@@ -59,6 +59,24 @@ static void geometry_tests(void){
   * constant rectangle or a ratio mask masquerading as a projection. */
  for(unsigned i=0;i<4;++i){unsigned j=3-i;assert(pc90_abs(a.point[i].x-b.point[j].x)<1e-5f);assert(pc90_abs(a.point[i].y+b.point[j].y-1)<1e-5f);}
  assert(pc90_abs(a.point[0].x-a.point[3].x)>.001f);
+ /* An already-upright portrait JPEG has the long sensor axis vertically.
+  * Opposite quarter turns use the same world pitch, not opposite angles. */
+ Pc90Plan portrait,other,inverted;
+ assert(pc90_plan_oriented(90,15,50,53.4f,40,&portrait));
+ assert(pc90_plan_oriented(270,15,50,53.4f,40,&other));
+ assert(pc90_plan_oriented(180,15,50,53.4f,40,&inverted));
+ assert(pc90_abs(portrait.aspect-40/53.4f)<1e-6f);
+ assert(pc90_abs(portrait.ax-.4f)<1e-6f&&pc90_abs(portrait.ay-.534f)<1e-6f);
+ assert(!memcmp(&portrait,&other,sizeof portrait)&&!memcmp(&inverted,&a,sizeof a));
+ assert(pc90_plan_oriented(-90,15,50,53.4f,40,&other));
+ assert(!memcmp(&portrait,&other,sizeof portrait));
+ Pc90Point raw[4];
+ for(unsigned i=0;i<4;++i)assert(pc90_sensor_point(90,portrait.point[i],&raw[i]));
+ /* In the unrotated LCD frame this is a horizontal-axis projection. It
+  * must not reuse the original landscape trapezoid or correct roll. */
+ assert(pc90_abs(raw[0].x-raw[1].x)<1e-6f);
+ assert(pc90_abs(raw[0].y-raw[3].y)>.001f);
+ assert(!pc90_plan_oriented(45,15,50,53.4f,40,&other));
  for(int r=-30;r<=30;r+=5)for(int p=-35;p<=35;p+=5)for(int f=46;f<=250;f+=23){
   assert(pc90_plan((float)r,(float)p,(float)f,53.4f,40,&g));
   assert(g.retained_percent>0&&g.retained_percent<=96);
@@ -87,7 +105,22 @@ static void ingress(void){
  iq4_pc_set_focal_90(50);pose(3,12);iq4_f1_after_stock_draw_16(&call);assert(iq4_pc_view_90().status==PC90_READY&&draws>4);
  unsigned char expected[sizeof screen];memcpy(expected,screen,sizeof screen);
  memset(screen,0,sizeof screen);pose(-25,12);iq4_f1_after_stock_draw_16(&call);
- assert(!memcmp(expected,screen,sizeof screen)); // Roll never changes the guide.
+ assert(!memcmp(expected,screen,sizeof screen)); // Minor roll never levels the horizon.
+ /* The screen remains a sensor-coordinate landscape viewport while holding
+  * the back vertically. Only the nearest native orientation selects which
+  * axis gets the pitch projection; within that quadrant no roll is leveled. */
+ unsigned char portrait_view[sizeof screen];
+ memset(screen,0,sizeof screen);draws=0;pose(90,12);iq4_f1_after_stock_draw_16(&call);
+ assert(iq4_pc_view_90().status==PC90_READY&&draws>4);
+ assert(memcmp(expected,screen,sizeof screen));memcpy(portrait_view,screen,sizeof screen);
+ memset(screen,0,sizeof screen);pose(80,12);iq4_f1_after_stock_draw_16(&call);
+ assert(!memcmp(portrait_view,screen,sizeof screen));
+ memset(screen,0,sizeof screen);pose(100,12);iq4_f1_after_stock_draw_16(&call);
+ assert(!memcmp(portrait_view,screen,sizeof screen));
+ memset(screen,0,sizeof screen);pose(-90,12);iq4_f1_after_stock_draw_16(&call);
+ assert(iq4_pc_view_90().status==PC90_READY&&memcmp(portrait_view,screen,sizeof screen));
+ memset(screen,0,sizeof screen);pose(180,12);iq4_f1_after_stock_draw_16(&call);
+ assert(iq4_pc_view_90().status==PC90_READY&&memcmp(expected,screen,sizeof screen));
  assert(iq4_pc_config_91()==101);
  assert(iq4_pc_photo_pitch_92()==INT32_MIN);
  iq4_pc_photo_start_92(8.7f,1);iq4_pc_photo_report_91(PC91_SAVED);
@@ -101,10 +134,13 @@ static void ingress(void){
  mode=1;draws=0;iq4_f1_after_stock_draw_16(&call);assert(iq4_pc_view_90().status==PC90_READY);
  /* No cyan guide can enter blackened mask bands or margins. */
  for(int y=0;y<480;++y)for(int x=0;x<800;++x)if(screen[4*(800*y+x)]==220)assert(x>=80&&x<720&&y>=122&&y<358);
+ memset(screen,0,sizeof screen);pose(90,12);iq4_f1_after_stock_draw_16(&call);
+ assert(iq4_pc_view_90().status==PC90_READY);
+ for(int y=0;y<480;++y)for(int x=0;x<800;++x)if(screen[4*(800*y+x)]==220)assert(x>=80&&x<720&&y>=122&&y<358);
  mode=0;pins_ok=0;draws=0;iq4_f1_after_stock_draw_16(&call);assert(draws==0&&iq4_pc_view_90().status==PC90_POSE);pins_ok=1;
  pose(0,50);iq4_f1_after_stock_draw_16(&call);assert(draws==0&&iq4_pc_view_90().status==PC90_ANGLE);
  pose(0,0);set32(lv,0x190,fbits(11));iq4_f1_after_stock_draw_16(&call);assert(draws==0&&iq4_pc_view_90().status==PC90_ZOOM);
  set32(lv,0x190,fbits(22));iq4_pc_enable_90(0);iq4_f1_after_stock_draw_16(&call);assert(draws==0&&iq4_pc_view_90().status==PC90_OFF);
  for(size_t n=0;n<640*480*3;++n)assert(source[n]==123);free(source);
 }
-int main(void){geometry_tests();sample_tests();ingress();puts("PASS perspective geometry, typed cached pose, real display ingress, rejection, clipping, unchanged source and disabled bypass");return 0;}
+int main(void){geometry_tests();sample_tests();ingress();puts("PASS perspective geometry, typed cached pose, landscape/portrait/inverted real display ingress, no roll leveling, rejection, ratio-mask clipping, unchanged source and disabled bypass");return 0;}

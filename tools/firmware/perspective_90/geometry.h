@@ -1,5 +1,6 @@
 #ifndef IQ4_PERSPECTIVE_GEOMETRY90_H
 #define IQ4_PERSPECTIVE_GEOMETRY90_H
+#include "orientation.h"
 /* Pinhole, zero-shift lens model. Coordinates: x right, y down, z forward.
  * H = Rx(pitch) Rz(roll). Pitch and roll are degrees. A centred rectangle in
  * the levelled plane is inscribed in the transformed source quadrilateral;
@@ -58,5 +59,31 @@ static int pc90_plan(float roll,float pitch,float focal,float width,float height
  plan->retained_percent=(unsigned)(area*50+0.5f);
  plan->centre_y=centre.y;plan->half_y=half;plan->aspect=aspect;
  plan->ax=ax;plan->ay=ay;plan->sin_pitch=sp;plan->cos_pitch=cp;return 1;
+}
+/* Native JPEG rendering has already applied these quarter turns. Its pitch
+ * is the optical-axis elevation, atan2(-Az,sqrt(Ax*Ax+Ay*Ay)), not a sensor
+ * x-axis Euler angle. Keep that signed angle and put the physical sensor
+ * dimensions in the SAME upright coordinate system as the immutable RGB.
+ * No roll correction, pixel rotation or additional output sizing occurs. */
+static inline int pc90_plan_oriented(int32_t rotation,float pitch,float focal,
+                             float sensor_width,float sensor_height,Pc90Plan *plan){
+ if(!pc90_rotation_101(rotation,&rotation))return 0;
+ float width=sensor_width,height=sensor_height;
+ if(rotation==90||rotation==270){width=sensor_height;height=sensor_width;}
+ return pc90_plan(0,pitch,focal,width,height,plan);
+}
+/* The LCD can continue showing the sensor-coordinate image while JPEG RGB
+ * is upright. Invert the exact renderer quarter turn for GUIDE POINTS only;
+ * never feed such remapped guide points back to the upright resampler. */
+static inline int pc90_sensor_point(int32_t rotation,Pc90Point upright,Pc90Point *sensor){
+ if(!sensor||!pc90_finite(upright.x)||!pc90_finite(upright.y)||
+    upright.x<0||upright.x>1||upright.y<0||upright.y>1||
+    !pc90_rotation_101(rotation,&rotation))return 0;
+ if(rotation==0)*sensor=upright;
+ else if(rotation==90)*sensor=(Pc90Point){upright.y,1-upright.x};
+ else if(rotation==180)*sensor=(Pc90Point){1-upright.x,1-upright.y};
+ else if(rotation==270)*sensor=(Pc90Point){1-upright.y,upright.x};
+ else return 0;
+ return 1;
 }
 #endif

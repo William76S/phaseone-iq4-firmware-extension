@@ -1,10 +1,13 @@
 #ifndef IQ4_PC_CAPTURE91_H
 #define IQ4_PC_CAPTURE91_H
 #include <stdint.h>
+#include "orientation.h"
 /* Frozen at ordinary-capture admission, before enqueue can wake the JPEG
  * worker. Pitch is from THIS photo's native metadata, never a live LV sample.
- * Configuration is RAM-only. Roll is deliberately absent from this contract. */
-typedef struct {unsigned enabled,focal,error;float pitch;} Iq4PcCapture91;
+ * Configuration is RAM-only. Optical-axis pitch is invariant under portrait
+ * rotation. Freeze the native pixel rotation with this photo, independently
+ * of later LV/UI pose; roll is still not corrected. */
+typedef struct {unsigned enabled,focal,error;float pitch;int32_t rotation;} Iq4PcCapture91;
 enum {PC91_NONE,PC91_WORKING,PC91_SAVED,PC91_METADATA,PC91_LENS,
       PC91_RANGE,PC91_SOURCE,PC91_MEMORY,PC91_CANCELLED,PC91_SAVE_FAILED,
       PC92_LEVEL_SAVED,PC92_DISABLED,PC92_NO_CAPTURE};

@@ -29,7 +29,7 @@ static bool read(uintptr_t p,void *out,size_t n){
 template<class T>static bool get(uintptr_t p,T *value){return read(p,value,sizeof *value);}
 template<class T>static bool equal(uintptr_t p,T wanted){T value{};return get(p,&value)&&value==wanted;}
 static bool word(uintptr_t p,uintptr_t wanted){return equal<uintptr_t>(p,wanted);}
-static bool boolean(uintptr_t p,uintptr_t name){return pointer(p)&&word(p,0x9f18e0)&&word(p+8,0x9f1920)&&word(p+0x10,name);}
+static bool boolean(uintptr_t p,uintptr_t name){return pointer(p)&&word(p,0x9f18e0)&&word(p+8,0x9f1988)&&word(p+0x10,name);}
 static bool pins(){
 #ifdef IQ4_DELAY_TOOLS_HOST107
  return delay_tools107_host_pins()==1;
@@ -52,7 +52,8 @@ static bool identity(const Tool &t,bool current){
  if(!t.kind||!pins()||!pointer(t.control)||!pointer(t.child)||!pointer(t.manager)||
   !pointer(t.dialog)||!pointer(t.root)||!pointer(t.thread)||
   native<uintptr_t(*)()>(0x710b0c)()!=t.thread||
-  !word(t.manager,0xb8f358)||!word(t.dialog,t.kind==1?0xba1d98:0xba2608)||
+  !word(t.manager,0xb8f358)||!word(t.manager+8,t.thread)||
+  !word(t.control+0x88,t.thread)||!word(t.dialog,t.kind==1?0xba1d98:0xba2608)||
   !word(t.dialog+0xb0,t.manager)||!word(t.control,0xbadbb0)||
   !word(t.control+0x80,0xbadd10)||!word(t.control+0x98,t.child)||
   !word(t.child,0xba6ef8)||!word(t.child+8,t.control)||
@@ -73,8 +74,11 @@ static bool identity(const Tool &t,bool current){
 }
 static bool remaining(const Tool &t,uint32_t *ms){
  uint32_t result=0;
- if(!identity(t,true)||iq4_delay_countdown_107(t.remote,&result)!=1||
-  result<1000||result>30000||result%1000||!identity(t,true))return false;
+ // A visible tool may be drawn below a native transient/modal. GetCurrent
+ // means input focus, not visibility. Reaching this widget's native draw
+ // supplies paint authority; input dispatch retains the strict focus gate.
+ if(!identity(t,false)||iq4_delay_countdown_107(t.remote,&result)!=1||
+  result<1000||result>30000||result%1000||!identity(t,false))return false;
  *ms=result;return true;
 }
 static int draw_text(const Tool &t,uintptr_t canvas,uintptr_t box,uintptr_t font,uintptr_t label=0){
@@ -100,7 +104,8 @@ extern "C" void iq4_delay_tool_register_107(void *control,void *manager,void *di
    !word(t.manager,0xb8f358)||!word(t.dialog,kind==1?0xba1d98:0xba2608)||
    !word(t.dialog+0xb0,t.manager)||!word(t.control,0xbadbb0)||
    !get(t.control+0x98,&t.child)||!pointer(t.child)||!word(t.child,0xba6ef8))return;
-  t.thread=native<uintptr_t(*)()>(0x710b0c)();
+  if(!get(t.manager+8,&t.thread)||!pointer(t.thread)||
+   !word(t.control+0x88,t.thread)||native<uintptr_t(*)()>(0x710b0c)()!=t.thread)return;
   t.root=native<uintptr_t(*)(uintptr_t)>(0x4e1a2c)(t.manager);
   uintptr_t xf=0,settings=0;
   if(!pointer(t.root)||!get(t.root+0x40,&xf)||!pointer(xf)||!word(xf,0xbd5758))return;
@@ -119,10 +124,13 @@ extern "C" void iq4_delay_tool_register_107(void *control,void *manager,void *di
 }
 extern "C" void iq4_delay_tool_event_107(void *control,void *event){
  try{
-  for(const auto &t:tools)if(t.control==(uintptr_t)control&&t.ttc+8==(uintptr_t)event&&identity(t,true)){
+  for(const auto &t:tools)if(t.control==(uintptr_t)control&&t.ttc+8==(uintptr_t)event&&identity(t,false)){
+   // The first FA delay keeps Start visible while its native progress value
+   // is zero. Dirty the actual shutter, not only the hidden progress label.
+   native<void(*)(uintptr_t,unsigned)>(0x4ac06c)(t.child,0);
    if(t.kind==1){uintptr_t label=0;if(get(t.dialog+0x3f0,&label)&&word(label,0xb846f0))
     native<void(*)(uintptr_t,unsigned)>(0x4ac06c)(label,0);
-   }else native<void(*)(uintptr_t,unsigned)>(0x4ac06c)(t.child,0);
+   }
    /* Invalidate the complete current dialog as well, including restoration
     * of the original text after a canceled/committed ticket stops overlay. */
    native<void(*)(uintptr_t,unsigned)>(0x4ac06c)(t.dialog,0);

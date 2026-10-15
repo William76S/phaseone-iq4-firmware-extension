@@ -4,6 +4,7 @@
 #include "ui_pins.h"
 #include "../delay_capture_98/tool_pin_compat_107.h"
 #include "../delay_capture_98/tool_ui_107.h"
+#include "../low_latency_preparation_96/timer_ui.h"
 #include "../localization_70/localization.h"
 #include "../f4_native_menu_03/native_calls.h"
 #include "../f4_native_source_02/native_calls.h"
@@ -58,6 +59,7 @@ extern "C" void ui84_host_icon_update(void*);
 extern "C" void ui84_host_grid_ctor(void*,void*,uint32_t,void*,void*,bool);
 extern "C" uintptr_t ui84_host_capture_show_target(void);
 extern "C" uintptr_t ui84_host_delay_label_target_107(void);
+extern "C" uintptr_t ui84_host_standby_image_target_108(void);
 extern "C" uint32_t ui84_host_index(void*);
 extern "C" Rect ui84_host_icon_draw(void*,void*,const Rect*,const Rect*);
 extern "C" void ui84_host_fill(void*,const Rect*,const Rect*,const Color*);
@@ -79,6 +81,7 @@ static void icon_update(void *p) { ui84_host_icon_update(p); }
 static void grid_ctor(void *p,void *dto,uint32_t i,void *s,void *m,bool secondary) { ui84_host_grid_ctor(p,dto,i,s,m,secondary); }
 static uintptr_t capture_show_target() { return ui84_host_capture_show_target(); }
 static uintptr_t delay_label_target_107() { return ui84_host_delay_label_target_107(); }
+static uintptr_t standby_image_target_108() { return ui84_host_standby_image_target_108(); }
 static uint32_t current_index(void *p) { return ui84_host_index(p); }
 static Rect stock_icon_draw(void *p,void *s,const Rect *d,const Rect *c) { return ui84_host_icon_draw(p,s,d,c); }
 static void fill(void *s,const Rect *r,const Rect *c,const Color *ink) { ui84_host_fill(s,r,c,ink); }
@@ -106,6 +109,7 @@ static void icon_update(void *p) { ((void(*)(void*))0x4b8440)(p); }
 static void grid_ctor(void *p,void *dto,uint32_t i,void *s,void *m,bool secondary) { ((void(*)(void*,void*,uint32_t,void*,void*,bool))0x507c68)(p,dto,i,s,m,secondary); }
 static uintptr_t capture_show_target() { return (uintptr_t)&iq4_capture_mode_show_79; }
 static uintptr_t delay_label_target_107() { return (uintptr_t)&iq4_delay_tool_label_wrapper_107; }
+static uintptr_t standby_image_target_108() { return (uintptr_t)&iq4_standby_image_draw_wrapper_108; }
 static uint32_t current_index(void *p) { return ((uint32_t(*)(void*))0x5aef54)(p); }
 static Rect stock_icon_draw(void *p,void *s,const Rect *d,const Rect *c) { return ((Rect(*)(void*,void*,const Rect*,const Rect*))0x4add30)(p,s,d,c); }
 static void fill(void *s,const Rect *r,const Rect *c,const Color *ink) { ((void(*)(void*,const Rect*,const Rect*,const Color*))0x46f370)(s,r,c,ink); }
@@ -135,8 +139,14 @@ static bool pins() {
         for(const auto &p:manual_wb_ui_pins84) {
             for(size_t o=0;o<p.size;o+=sizeof bytes) {
                 size_t n=p.size-o;if(n>sizeof bytes)n=sizeof bytes;
-                if(!rd(p.va+o,bytes,n)||!iq4_delay_tool_pin_compat_107(p.va+o,bytes,p.bytes+o,n,
-                    0x4ad4ec,0xf9410fe0,delay_label_target_107(),0x14000000u)) { allowed=0;break; }
+                const uintptr_t va=p.va+o;
+                /* The complete icon draw window includes the separately
+                 * dispatched standby image layer. Keep every other byte
+                 * exact, including partial instructions and neighbours. */
+                const bool image=va<0x4addf4&&n<=UINTPTR_MAX-va&&va+n>0x4addf0;
+                if(!rd(va,bytes,n)||!iq4_delay_tool_pin_compat_107(va,bytes,p.bytes+o,n,
+                    image?0x4addf0:0x4ad4ec,image?0xf94027e0:0xf9410fe0,
+                    image?standby_image_target_108():delay_label_target_107(),0x14000000u)) { allowed=0;break; }
             }
             if(!allowed)break;
         }

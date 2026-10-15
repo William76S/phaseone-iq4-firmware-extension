@@ -89,7 +89,7 @@ static uintptr_t first_fa_abort(const Identity &id){
  const uintptr_t group=progress-0xe0;
  if(group>UINTPTR_MAX-0x520||!equal<uintptr_t>(group,0xbf8660)||
   !equal<uintptr_t>(progress,0x9f18e0)||!equal<uintptr_t>(progress+0x10,0xbf8400)||
-  !equal<uintptr_t>(group+0x440,0x9f18e0)||!equal<uintptr_t>(group+0x448,0x9f1920)||
+  !equal<uintptr_t>(group+0x440,0x9f18e0)||!equal<uintptr_t>(group+0x448,0x9f1988)||
   !equal<uintptr_t>(group+0x450,0xbf8468)||
   !equal<uintptr_t>(id.settings+0x36d8,0xbb1d38)||
   !equal<uintptr_t>(id.settings+0x36e0,0xbb1de0)||
@@ -110,10 +110,14 @@ static bool fa_pins(){
  const Iq4UiPinHook99 hooks[]={
   {0x534d3c,(uintptr_t)&iq4_delay_fa_control_107,0x97fb7f1d},
   {0x534d6c,(uintptr_t)&iq4_delay_fa_control_107,0x97fb7f11},
-  {0x5351f8,(uintptr_t)&iq4_delay_fa_control_107,0x97fb7dee}};
+  {0x5351f8,(uintptr_t)&iq4_delay_fa_control_107,0x97fb7dee},
+  // The FA contract also covers the shared native delay Start/arm calls.
+  // They must match these exact adapters, not the unpatched stock words.
+  {0x8f7de4,(uintptr_t)&iq4_delay_start_wrapper_105,0x97ec7351},
+  {0x8f7e10,(uintptr_t)&iq4_delay_timer_arm_105,0x97f876ce}};
  for(const auto &p:fa107_pins)for(size_t o=0;o<p.size;o+=sizeof b){
   size_t n=p.size-o;if(n>sizeof b)n=sizeof b;
-  if(!read(p.va+o,b,n)||!iq4_ui_pin_targets_99(p.va+o,b,p.bytes+o,n,hooks,3))return false;
+  if(!read(p.va+o,b,n)||!iq4_ui_pin_targets_99(p.va+o,b,p.bytes+o,n,hooks,5))return false;
  }
  return true;
 #endif

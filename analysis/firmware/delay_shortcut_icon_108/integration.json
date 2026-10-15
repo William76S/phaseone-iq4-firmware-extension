@@ -1,0 +1,196 @@
+{
+  "input_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "hooks": [
+    {
+      "va": "0x56414c",
+      "kind": "bl",
+      "oldhex": "e04ffd97",
+      "original_target": "0x4b80cc",
+      "target": "iq4_delay_shortcut_icon_ctor_108",
+      "abi": "void (control x0,width w1,height w2,image_collection x3,ui_client x4,dto x5,map x6)"
+    }
+  ],
+  "required_symbols": [
+    "iq4_delay_shortcut_icon_ctor_108"
+  ],
+  "new_pin_header": "tools/firmware/delay_capture_98/shortcut_icon_pins_108.h",
+  "new_sources": [
+    "tools/firmware/delay_capture_98/shortcut_icon_108.cpp"
+  ],
+  "ranges": [
+    {
+      "name": "delay_shortcut_ctor_context",
+      "va": "0x56411c",
+      "size": 48,
+      "sha256": "65a24329d92ba9a59590391a96640ff9490fca6108ff106ea544e496543de3ae"
+    },
+    {
+      "name": "delay_shortcut_tag_binding",
+      "va": "0x5641c8",
+      "size": 36,
+      "sha256": "88c1e236fd133de59380ab70694dcddfb9b3b47df397f15b73064467948d0a2c"
+    },
+    {
+      "name": "native_enum_button_ctor",
+      "va": "0x4b80cc",
+      "size": 304,
+      "sha256": "8011e06b7e5387fbd12668f85aaddcf12785ed4131605aa04cd915c15feeca43"
+    },
+    {
+      "name": "native_enum_button_refresh",
+      "va": "0x4b8440",
+      "size": 336,
+      "sha256": "7343ab668951c62436071628f9f436023ffab6234aa107116a992045a8595262"
+    },
+    {
+      "name": "native_icon_map_lookup",
+      "va": "0x4b884c",
+      "size": 128,
+      "sha256": "5b1a8ccc2048956583531213a439282f60625249e4c2a8ccd372b816670c0326"
+    },
+    {
+      "name": "original_shared_icon_map",
+      "va": "0xbabdd0",
+      "size": 168,
+      "sha256": "1c1dfc900db7e4e728fd80bdc5e07b548f5197db7b7a178e942876848ce286ec"
+    },
+    {
+      "name": "original_delay_metadata",
+      "va": "0xf526f0",
+      "size": 144,
+      "sha256": "0eb0335c0a7060da5ac079c656c46d940eadc618d4ea474408160a21787fcc0d"
+    },
+    {
+      "name": "native_enum_current_index",
+      "va": "0x5a0f90",
+      "size": 80,
+      "sha256": "3c787c778ccde20dba4f5ceaf545708037b8ab94add4221ce7ca9bafc4dd0041"
+    },
+    {
+      "name": "native_enum_value_to_index",
+      "va": "0x5a17c0",
+      "size": 136,
+      "sha256": "70a2d02972e6dbdd410112616c786ca83b547c257fb4f1629750d0dfff1e5741"
+    },
+    {
+      "name": "native_enum_index_label",
+      "va": "0x5a11f0",
+      "size": 160,
+      "sha256": "59a6b113aeb91630d8d09bbecc8f1396433fe608bf5d1680743f1eb41ab069c6"
+    },
+    {
+      "name": "native_delay_dto_vtable",
+      "va": "0xbb9f40",
+      "size": 296,
+      "sha256": "942acd8b9daf63377f3d672b1efd52b58c063c2427255c3896dc222bb9319c5e"
+    }
+  ],
+  "new_object_recipe_template": {
+    "original_object": {
+      "path": "build/delay108-seed/shortcut_icon.o",
+      "bytes": 10096,
+      "sha256": "97483ae89d4585548723ab10d2db266be7c3230d41db5a4d0b4c18f0a539a2cf"
+    },
+    "kind": "project_compile",
+    "argv": [
+      "${ZIG}",
+      "c++",
+      "-target",
+      "aarch64-linux-gnu.2.28",
+      "-std=c++17",
+      "-O2",
+      "-g0",
+      "-DIQ4_JPEG_API_VERSION=82",
+      "-ffp-contract=off",
+      "-fno-strict-aliasing",
+      "-ffreestanding",
+      "-fno-stack-protector",
+      "-mno-outline-atomics",
+      "-funwind-tables",
+      "-fno-asynchronous-unwind-tables",
+      "-fno-omit-frame-pointer",
+      "-fno-optimize-sibling-calls",
+      "-ffunction-sections",
+      "-fdata-sections",
+      "-fPIC",
+      "-fexceptions",
+      "-fno-rtti",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-MMD",
+      "-MF",
+      "${OUT}/deps/shortcut_icon_108.d",
+      "-c",
+      "${ROOT}/tools/firmware/delay_capture_98/shortcut_icon_108.cpp",
+      "-o",
+      "${OBJECT}"
+    ],
+    "sources": [
+      {
+        "path": "${ROOT}/tools/firmware/delay_capture_98/shortcut_icon_108.cpp",
+        "bytes": 4334,
+        "sha256": "214c627f95c2026657eafa9b3548dc4a0266d34e022879d94c0ed46159d9192d"
+      }
+    ],
+    "dependencies": [
+      {
+        "path": "${ROOT}/tools/firmware/delay_capture_98/shortcut_icon_108.cpp",
+        "bytes": 4334,
+        "sha256": "214c627f95c2026657eafa9b3548dc4a0266d34e022879d94c0ed46159d9192d"
+      },
+      {
+        "path": "${ROOT}/tools/firmware/delay_capture_98/shortcut_icon_108.h",
+        "bytes": 514,
+        "sha256": "b972aa86794d02158770ac9ed6934b4ff121fed73676f64e9892ae210d4a9f15"
+      },
+      {
+        "path": "${ROOT}/tools/firmware/delay_capture_98/shortcut_icon_pins_108.h",
+        "bytes": 11739,
+        "sha256": "e7e5e80dab70999c2ce791f9ab41e8aa22a65e994a21d8c7cc858c1b86d40b0b"
+      },
+      {
+        "path": "${ROOT}/tools/firmware/native_runtime_01/self_read.h",
+        "bytes": 436,
+        "sha256": "c63a805a5b698bf1795be51dffdaf2315f77ab3bb07f4dcd828d7a0418b12f77"
+      },
+      {
+        "path": "${ROOT}/tools/firmware/manual_white_balance_84/ui.h",
+        "bytes": 1389,
+        "sha256": "41ef84e2abedd66a70deb74630b6e9b1592131e5bcb40a9289ce83dc56d33770"
+      },
+      {
+        "path": "${ROOT}/tools/firmware/melody_99/shared_pins.h",
+        "bytes": 2324,
+        "sha256": "74961a52e761246e96f3073e10a921c7487678a6f68a352b05c19e430529587a"
+      }
+    ],
+    "clean_object": {
+      "path": "build/delay108-seed/shortcut_icon.o",
+      "bytes": 10096,
+      "sha256": "97483ae89d4585548723ab10d2db266be7c3230d41db5a4d0b4c18f0a539a2cf"
+    }
+  },
+  "host_case": {
+    "name": "delay_shortcut_icon_108",
+    "cxx": true,
+    "defines": [],
+    "sources": [
+      "tools/firmware/delay_capture_98/test_shortcut_icon_108.cpp"
+    ],
+    "runs": [
+      []
+    ]
+  },
+  "existing_runtime_hook_compatibility": [
+    {
+      "va": "0x4b81f4",
+      "kind": "BL",
+      "stock_hex": "93000094",
+      "target_symbol": "iq4_manual_wb_icon_init_84",
+      "entire_original_window_retained": true,
+      "original_word_also_accepted": true,
+      "all_other_byte_changes_rejected": true
+    }
+  ]
+}

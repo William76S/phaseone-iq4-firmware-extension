@@ -1,0 +1,19 @@
+{
+  "level": "fresh production ARM failure with original Bool and UInt constructor assignments",
+  "stock_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "tool_ui_source_sha256_before_fix": "e2fdec209a81a4fb3d8ccfc4ebdd4260eb6d28bc7b478922b19391bc64716595",
+  "cancel_source_sha256_before_fix": "ac7e8524698be004dd56353995b35cacd181e54d2de75151f9feff3daa8cbc16",
+  "native_bool_constructor": "0x415354",
+  "bool_secondary_plus8_actual": "0x9f1988",
+  "bool_secondary_plus8_incorrect_production_guard": "0x9f1920",
+  "bool_secondary_plus20_actual": "0x9f19c8",
+  "native_uint_constructor": "0x414a60",
+  "uint_secondary_plus8_actual": "0x9f1cf8",
+  "uint_secondary_plus20_actual": "0x9f1d38",
+  "real_ticket_query_ms": 3000,
+  "expected_dual_button_text": "3s",
+  "observed_dual_button_text": "17s",
+  "failure": "Actual production tool identity rejected the valid native Boolean secondary table, so original numeric display remained despite a successfully published real delay ticket.",
+  "superseded_evidence": "The initial108 pass used107's manually filled Boolean table. That result does not verify real native Boolean identity and is superseded by this reproduction and the corrected production chain report.",
+  "boundaries": "Stock derived Bool/UInt constructors and their type/payload initialization execute. Base OS event/mutex construction, TLS/queue/timer and graphics are explicit doubles. No device acceptance."
+}

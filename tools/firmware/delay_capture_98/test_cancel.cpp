@@ -36,7 +36,7 @@ void fa_first(unsigned count=0){
  memset(fa_group,0,sizeof fa_group);put<uintptr_t>(fa_group,0,0xbf8660);
  put<uintptr_t>(interface_a,0x3e0,(uintptr_t)fa_group+0xe0);
  const size_t fa_offsets[]={0xe0,0x290,0x368,0x440};
- for(size_t o:fa_offsets){put<uintptr_t>(fa_group,o,0x9f18e0);put<uintptr_t>(fa_group,o+8,0x9f1920);put<uint32_t>(fa_group,o+0xc4,1);}
+ for(size_t o:fa_offsets){put<uintptr_t>(fa_group,o,0x9f18e0);put<uintptr_t>(fa_group,o+8,0x9f1988);put<uint32_t>(fa_group,o+0xc4,1);}
  put<uintptr_t>(fa_group,0xf0,0xbf8400);put<uintptr_t>(fa_group,0x2a0,0xbf8438);
  put<uintptr_t>(fa_group,0x378,0xbf8450);put<uintptr_t>(fa_group,0x450,0xbf8468);
  put<uint8_t>(fa_group,0x1a0,1);

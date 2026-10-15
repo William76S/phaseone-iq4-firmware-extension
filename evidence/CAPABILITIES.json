@@ -2,30 +2,30 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.1.14",
-    "revision": "delay-shortcut-tool-countdown",
-    "app_version": "7.01.14",
-    "system_version": "9.01.14",
+    "project_version": "7.1.15",
+    "revision": "standby-native-ui-delay-visible",
+    "app_version": "7.01.15",
+    "system_version": "9.01.15",
     "date": "2026-10-15",
-    "User_bytes": 14862360,
-    "User_sha256": "b21f9255cca9a488835de75884b2141a92b1a9f265f6503b98ffee1697d32eed",
-    "FWP_bytes": 14863435,
-    "FWP_sha256": "f8caa2f6f6caa4dbff6b272ef3823502f93c930b70c5dde7248e1e0e2313c7d9",
-    "compiled_objects": 194,
+    "User_bytes": 14868704,
+    "User_sha256": "83cc14403d4774bb8b958f6ec3f20dc1e0078152c05e47ceaedd0af8784a6a9e",
+    "FWP_bytes": 14869779,
+    "FWP_sha256": "719751e7c263b831612edb8e8591245de73b8d483231c8fe2d5f2f022d3f8bb3",
+    "compiled_objects": 195,
     "hardware_acceptance": false
   },
   "source_build": {
     "level": "host_verified_source_build",
-    "objects": 194,
+    "objects": 195,
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.1.14/SOURCE_BUILD.json",
+    "record": "docs/verification_7.1.15/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two complete 194-object source builds match every object, User and FWP. 155 hooks, 1538 original windows, 55 formal host groups and 61 build-tool tests passed. Exact final linked runtime windows for Dual EXP, Manual WB and Delay editor preserve full byte checks with only registered wrapper substitutions. Native shortpress, tool UI and FA Abort/restore evidence remains offline; no device acceptance.",
+    "validation_status": "Two complete 195-object source builds match every object, User and FWP; 157 hooks and 1572 original windows; 56 formal host groups and 61 build-tool tests passed. Original Bool/UInt construction, production timer ticket and tool UI/cancellation chain executed. Final module-specific runtime byte audit accepts all10 groups/182 windows including Manual WB. OS/graphics remain explicit boundary doubles; no device acceptance.",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
-    "hooks": 155,
+    "hooks": 157,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
     "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
   },
@@ -553,7 +553,7 @@
     "mechanical_standby": {
       "implementation": "linked test firmware",
       "static_and_host": "verified within documented fixtures",
-      "current_release_hardware_acceptance": "pending7.1.14;7.1.13display retained with sameordinary/longoverlaytradeoff; no newcameraacceptance",
+      "current_release_hardware_acceptance": "pending7.1.15;7.1.14 user reported elapsed seconds and shutter foreground still visible",
       "entry": "Main > Camera > Standby Mode",
       "options": [
         "Original",
@@ -571,7 +571,7 @@
         "Not a measured IQ3 Zero Latency equivalent; busy gaps remain",
         "No actual card/sensor/thermal/continuous sync acceptance"
       ],
-      "record": "docs/verification_7.1.14/README.md",
+      "record": "docs/verification_7.1.15/README.md",
       "source": "tools/firmware/low_latency_preparation_96/README.md",
       "admission_repair": "Use type-validated initialized LV/XT capture request DTO payloads instead of uninitialized I+0x6ac notification cache; retain I+0x698 active flag. Original final DbReady and exact native rejection phase4 recovery remain required; no cache writes, blind retries or timeout-based rejection guesses.",
       "native_done_resume": "Owned completed capture on matching interface thread with LV still off skips historical LV restore; no native history byte modification; others delegate",
@@ -746,8 +746,8 @@
         "record": "analysis/firmware/standby_animation_102/DEVICE_REPORT_718.json"
       },
       "latest_device_report": {
-        "record": "analysis/firmware/standby_lv_resume_103/DEVICE_REPORT.json",
-        "source": "User reports Always On does not restore after entering and leaving LV before this revision",
+        "record": "analysis/firmware/delay_ui_108/DEVICE_REPORT_7.1.14.json",
+        "associated_delivery": "7.1.14",
         "installed_identity_independently_read": false
       },
       "LV_suspend_auto_resume": {
@@ -816,6 +816,20 @@
         "pin_hook_self_conflict": "notfoundinboundedofflinecheck",
         "unique_runtime_cause_proven": false,
         "camera_accessed_by_agent": false
+      },
+      "previous_lv_device_report": {
+        "record": "analysis/firmware/standby_lv_resume_103/DEVICE_REPORT.json",
+        "source": "User reports Always On does not restore after entering and leaving LV before this revision",
+        "installed_identity_independently_read": false
+      },
+      "display_review_7_1_15": {
+        "record": "analysis/firmware/standby_draw_108/",
+        "fix": "Exact mechanical TechCam hierarchy through three layout ancestors, generic SequenceStartDelayMs and native Bool+8 vtable identity; same RemoteCapture delay ticket. Skip both BoolButton foreground and separately dispatched nested UiImageControl while retaining native round base.",
+        "retained": "Original, BlackRef3, unknown states, active delayed capture, LV-paused mode",
+        "memory_or_capture_timer_modified": false,
+        "hardware_acceptance": false,
+        "native_cases": 7,
+        "wrapper_abi_cases": 4
       }
     },
     "ordinary_JPEG_tether": {
@@ -902,7 +916,7 @@
     "delay_capture_numeric_editor": {
       "implementation": "linked",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending7.1.14; existing tool delay user-confirmed, new display/cancel not tested",
+      "current_release_hardware_acceptance": "pending7.1.15; 7.1.14 user confirms delay works but icon and tool countdown missing",
       "range_seconds": [
         0,
         30
@@ -946,8 +960,8 @@
       "native_tool_countdown": {
         "introduced_in": "7.1.14",
         "existing_factory_delay": "User confirms alreadyactive inDualEXP andFrameAveraging; neither gets a secondtimer",
-        "display": "RealXI remainingcounter from sameprecommit owner ticket; Dual shuttertext, FA visibleprogressUILabel afterStartpanelhides",
-        "refresh": "Read-only subscription throughoriginal controlUIclient toTimeToCapture; originalevent/dirtyparent-chain wake on realnotifications",
+        "display": "Exact production XI ticket remains source; draw visible native Dual shutter and FA Start even when first-frame progress panel is hidden; progress label also supported.",
+        "refresh": "Native TimeToCapture UI notification invalidates actual shutter child, optional FA label and dialog; draw authority separated from frontmost-only input gate.",
         "original_exposure_bindings_modified": false,
         "new_timer_or_thread": false,
         "cancel": "Native FAStop/Abort beforefirstframecommit binds samegeneration cancel and UI immediatelynotifies exactfrozenFAAbort; XI laterstopsTCDelay/clearsRemote/absorbsLate and canretry sameAbort",
@@ -957,10 +971,23 @@
           "analysis/firmware/delay_tools_107/README.md",
           "analysis/firmware/delay_tools_107/PRODUCTION_UI_EVIDENCE.json",
           "analysis/firmware/delay_tools_cancel_107/EVIDENCE.json",
-          "analysis/firmware/delay_tools_107/pin_compat/LINKED_PIN_COMPAT.json"
+          "analysis/firmware/delay_tools_107/pin_compat/LINKED_PIN_COMPAT.json",
+          "analysis/firmware/delay_tools_108/PRODUCTION_CHAIN_EVIDENCE.json",
+          "analysis/firmware/delay_ui_108/DEVICE_REPORT_7.1.14.json",
+          "analysis/firmware/delay_tools_108/BOOL_GUARD_FAILURE.json"
         ],
         "hardware_acceptance": false,
-        "runtime_pin_compatibility": "Preserve full original Dual EXP/Manual WB/Delay editor windows; only precise registered B/BL destinations accepted; partial instructions and all neighboring byte changes rejected."
+        "runtime_pin_compatibility": "FA Abort permits its three exact action hooks and exact delay start/arm wrappers. Actual Bool constructor vtable+8=0x9f1988 fixes a real gate failure; inherited hand-filled fixture pass was superseded."
+      },
+      "shortcut_icon": {
+        "record": "analysis/firmware/delay_shortcut_icon_108/",
+        "fix": "Preserve original21 label/icon pairs and add native unknown-enum label0x382→On0x55d for configured nonzero seconds.",
+        "supported_seconds": [
+          0,
+          30
+        ],
+        "hardware_acceptance": false,
+        "runtime_pin_compatibility": "Whole original enum constructor window retained, permitting only precise Manual WB BL at0x4b81f4. Shared Manual WB image draw accepts only exact standby image B at0x4addf0."
       }
     },
     "local_audio_playback": {

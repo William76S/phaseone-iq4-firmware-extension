@@ -37,14 +37,14 @@ void text(uintptr_t c,uintptr_t b,uintptr_t f,void *fg,void *bg,unsigned x,unsig
 void destroy(void *){++destroys;}
 uintptr_t event(uintptr_t p){require(p==address(settings+0x28e0));return p+8;}
 void subscribe(uintptr_t p,uintptr_t e){require((p==address(controls[0]+0x80)||p==address(controls[1]+0x80))&&e==address(settings+0x28e8));++subscriptions;}
-void invalidate(uintptr_t p,unsigned reason){require(!reason&&(p==address(label)||p==address(children[1])||p==address(dialogs[0])||p==address(dialogs[1])));++invalidations;}
-void boolean(void *p,uintptr_t name){put(p,0,uintptr_t(0x9f18e0));put(p,8,uintptr_t(0x9f1920));put(p,0x10,name);}
+void invalidate(uintptr_t p,unsigned reason){require(!reason&&(p==address(label)||p==address(children[0])||p==address(children[1])||p==address(dialogs[0])||p==address(dialogs[1])));++invalidations;}
+void boolean(void *p,uintptr_t name){put(p,0,uintptr_t(0x9f18e0));put(p,8,uintptr_t(0x9f1988));put(p,0x10,name);}
 void fixture(){
  memset(controls,0,sizeof controls);memset(children,0,sizeof children);memset(dialogs,0,sizeof dialogs);
  memset(manager,0,sizeof manager);memset(root,0,sizeof root);memset(xf,0,sizeof xf);memset(frame,0,sizeof frame);
  milliseconds=3000;snapshots=formats=draws=destroys=0;pin_ok=true;throw_snapshot=switch_page=false;
  subscriptions=invalidations=0;
- current_thread=address(threads[0]);put(manager,0,uintptr_t(0xb8f358));put(root,0x40,address(xf));put(root,0x238,address(frame));
+ current_thread=address(threads[0]);put(manager,0,uintptr_t(0xb8f358));put(manager,8,current_thread);put(root,0x40,address(xf));put(root,0x238,address(frame));
  put(root,0x20,address(settings));put(settings,0x28e0,uintptr_t(0x9f1c50));put(settings,0x28e8,uintptr_t(0x9f1cf8));put(settings,0x28f0,uintptr_t(0xbb1638));
  put(xf,0,uintptr_t(0xbd5758));boolean(xf+0xe0,0xbd4d58);put(frame,0,uintptr_t(0xbf8660));
  boolean(frame+0x290,0xbf8438);boolean(frame+0x368,0xbf8450);boolean(frame+0x440,0xbf8468);
@@ -52,7 +52,7 @@ void fixture(){
  put(label,0x8c,uint32_t(0xffeeeeee));put(label,0x90,uint32_t(0x00001122));
  put(box,0,uintptr_t(0xb73b98));put(box,0x10,100);put(box,0x14,45);
  for(unsigned i=0;i<2;++i){
-  put(controls[i],0,uintptr_t(0xbadbb0));put(controls[i],0x80,uintptr_t(0xbadd10));put(controls[i],0x98,address(children[i]));
+  put(controls[i],0,uintptr_t(0xbadbb0));put(controls[i],0x80,uintptr_t(0xbadd10));put(controls[i],0x88,current_thread);put(controls[i],0x98,address(children[i]));
   put(children[i],0,uintptr_t(0xba6ef8));put(children[i],8,address(controls[i]));
   put(dialogs[i],0,uintptr_t(i==0?0xba1d98:0xba2608));put(dialogs[i],0xb0,address(manager));
   const uintptr_t source=i==0?address(frame+0x290):address(xf+0xe0);
@@ -86,14 +86,14 @@ extern "C" int iq4_delay_countdown_107(uintptr_t p,uint32_t *out){
 }
 int main(){
  fixture();unsigned char before[sizeof controls];memcpy(before,controls,sizeof controls);
- require(subscriptions==2);iq4_delay_tool_event_107(controls[0],settings+0x28e8);require(invalidations==2);
- iq4_delay_tool_event_107(controls[0],settings+0x28e0);require(invalidations==2);
+ require(subscriptions==2);iq4_delay_tool_event_107(controls[0],settings+0x28e8);require(invalidations==3);
+ iq4_delay_tool_event_107(controls[0],settings+0x28e0);require(invalidations==3);
  require(overlay(0)==1&&progress()==1&&draws==2&&!strcmp(drawn,"3s"));require(!memcmp(before,controls,sizeof controls));
  require(drawn_fg==0xffeeeeee&&drawn_bg==0x00001122);
  require(overlay(0)==1&&drawn_fg==0xff000000&&drawn_bg==0xffffffff);
- require(overlay(1)==0);selected=address(dialogs[1]);require(overlay(1)==1&&progress()==0);
- iq4_delay_tool_event_107(controls[1],settings+0x28e8);require(invalidations==4);
- iq4_delay_tool_event_107(controls[0],settings+0x28e8);require(invalidations==4);
+ require(overlay(1)==1);selected=address(dialogs[1]);require(overlay(1)==1&&progress()==1);
+ iq4_delay_tool_event_107(controls[1],settings+0x28e8);require(invalidations==5);
+ iq4_delay_tool_event_107(controls[0],settings+0x28e8);require(invalidations==8);
  uintptr_t remote=0,abort_dto=0;
  require(iq4_delay_tool_input_107(address(xf+0xe0),address(children[1]),&remote,&abort_dto)==1&&remote==address(xf+0xe0)&&!abort_dto);
  selected=address(dialogs[0]);
@@ -106,8 +106,12 @@ int main(){
  for(uint32_t ms:{0u,1u,500u,999u,1001u,31000u}){milliseconds=ms;require(overlay(0)==0&&progress()==0);}
  for(uint32_t ms:{1000u,2000u,30000u}){milliseconds=ms;require(overlay(0)==1&&progress()==1);}
  throw_snapshot=true;require(overlay(0)==0&&progress()==0);throw_snapshot=false;
- switch_page=true;require(overlay(0)==0);switch_page=false;selected=address(dialogs[0]);
+ switch_page=true;require(overlay(0)==1);switch_page=false;
+ require(iq4_delay_tool_input_107(address(frame+0x290),address(children[0]),&remote,&abort_dto)==0);
+ selected=address(dialogs[0]);
  current_thread=address(threads[1]);require(overlay(0)==0&&progress()==0);current_thread=address(threads[0]);
+ put(manager,8,address(threads[1]));require(overlay(0)==0);put(manager,8,current_thread);
+ put(controls[0],0x88,address(threads[1]));require(overlay(0)==0);put(controls[0],0x88,current_thread);
  pin_ok=false;require(overlay(0)==0);pin_ok=true;
  put(panel,0x6f,(unsigned char)0);require(progress()==0);put(panel,0x6f,(unsigned char)1);
  put(children[0],8,address(controls[1]));require(overlay(0)==0);put(children[0],8,address(controls[0]));

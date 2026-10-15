@@ -529,7 +529,8 @@
         "tools/firmware/low_latency_preparation_96/timer_pins.h",
         "tools/firmware/low_latency_preparation_96/timer_value_pins_105.h",
         "tools/firmware/low_latency_preparation_96/delay_pin_compat_105.h",
-        "tools/firmware/low_latency_preparation_96/draw_pins_106.h"
+        "tools/firmware/low_latency_preparation_96/draw_pins_106.h",
+        "tools/firmware/low_latency_preparation_96/draw_source_pins_108.h"
       ],
       "tests": [
         "tools/firmware/low_latency_preparation_96/test_runtime.cpp",
@@ -541,16 +542,14 @@
         "tools/firmware/standby_trace_99/test_wrappers.py",
         "tools/firmware/low_latency_preparation_96/test_timer_ui.cpp",
         "tools/firmware/low_latency_preparation_96/test_delay_pins_105.cpp",
-        "analysis/firmware/standby_draw_106/check_native_draw.py",
-        "analysis/firmware/standby_draw_106/test_production_draw.py"
+        "analysis/firmware/standby_draw_108/check_native.py"
       ],
       "symbol_prefixes": [
         "iq4_standby_",
         "iq4_standby_trace_"
       ],
       "host_commands": [
-        "python3 tests/run_current.py",
-        "build/native-audit-env/bin/python analysis/firmware/standby_draw_106/test_production_draw.py"
+        "python3 tests/run_current.py"
       ],
       "limitations": [
         "Test firmware, no current camera acceptance. Default Original each boot; RAM-only setting.",
@@ -572,7 +571,8 @@
         "tools/firmware/delay_capture_98/cancel_wrappers.S",
         "tools/firmware/delay_capture_98/tool_ui_107.cpp",
         "tools/firmware/delay_capture_98/tool_ui_107.h",
-        "tools/firmware/delay_capture_98/tool_ui_wrappers_107.S"
+        "tools/firmware/delay_capture_98/tool_ui_wrappers_107.S",
+        "tools/firmware/delay_capture_98/shortcut_icon_108.cpp"
       ],
       "headers": [
         "tools/firmware/delay_capture_98/backend.h",
@@ -585,7 +585,9 @@
         "tools/firmware/delay_capture_98/tool_ui_pins_107.h",
         "tools/firmware/delay_capture_98/shortpress_pins_107.h",
         "tools/firmware/delay_capture_98/fa_cancel_pins_107.h",
-        "tools/firmware/delay_capture_98/tool_pin_compat_107.h"
+        "tools/firmware/delay_capture_98/tool_pin_compat_107.h",
+        "tools/firmware/delay_capture_98/shortcut_icon_108.h",
+        "tools/firmware/delay_capture_98/shortcut_icon_pins_108.h"
       ],
       "tests": [
         "tools/firmware/delay_capture_98/test_backend.cpp",
@@ -593,11 +595,14 @@
         "tools/firmware/delay_capture_98/test_cancel.cpp",
         "tools/firmware/delay_capture_98/test_cancel_wrappers.py",
         "tools/firmware/delay_capture_98/test_tool_ui_107.cpp",
-        "analysis/firmware/delay_tools_107/check_production_ui.py",
+        "analysis/firmware/delay_tools_108/check_production_chain.py",
         "analysis/firmware/delay_shortpress_107/check_native.py",
         "analysis/firmware/delay_tools_cancel_107/check_native.py",
         "tools/firmware/delay_capture_98/test_tool_pin_compat_107.cpp",
-        "analysis/firmware/delay_tools_107/pin_compat/check.py"
+        "analysis/firmware/delay_tools_107/pin_compat/check.py",
+        "tools/firmware/delay_capture_98/test_shortcut_icon_108.cpp",
+        "analysis/firmware/delay_ui_108/check_linked_runtime_pins.py",
+        "analysis/firmware/delay_shortcut_icon_108/check_native.py"
       ],
       "symbol_prefixes": [
         "iq4_delay_"

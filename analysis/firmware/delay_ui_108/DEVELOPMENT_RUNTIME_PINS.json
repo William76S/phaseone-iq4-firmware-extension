@@ -1,0 +1,2426 @@
+{
+  "level": "static final-linked-User validation against each reviewed runtime predicate's exact byte contract",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "target_executed": false,
+  "User": {
+    "path": "build/repro7.01.15/linked/P1Linux_RatioMask_JPEG_7.01.15.bin",
+    "bytes": 14868704,
+    "sha256": "83cc14403d4774bb8b958f6ec3f20dc1e0078152c05e47ceaedd0af8784a6a9e"
+  },
+  "stock": {
+    "path": "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+    "bytes": 11874544,
+    "sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb"
+  },
+  "build": {
+    "path": "build/repro7.01.15/linked/BUILD.json",
+    "bytes": 1665,
+    "sha256": "c0fa59a063dafd52e0591944eee3d00415d932f027094403a87f5d0add964bb9"
+  },
+  "link_report": {
+    "path": "build/repro7.01.15/linked/LINK_REPORT.json",
+    "bytes": 579160,
+    "sha256": "fe19ffb412945fac2bdd380715d2aa65331935b0ac0e08ea4ec41786182ecb12"
+  },
+  "checker": {
+    "path": "analysis/firmware/delay_ui_108/check_linked_runtime_pins.py",
+    "bytes": 12186,
+    "sha256": "ebf51fb8c4ca3a8287887dbc106f69dec4d2198fbdee6bb7930d92bd1bf84a79"
+  },
+  "reviewed_implementation_sources": [
+    {
+      "path": "tools/firmware/delay_capture_98/cancel.cpp",
+      "bytes": 16196,
+      "sha256": "910f3e59e9500b13fc2c839f1f09642b468323041bce56f149de67595511151b"
+    },
+    {
+      "path": "tools/firmware/delay_capture_98/shortcut_icon_108.cpp",
+      "bytes": 4334,
+      "sha256": "214c627f95c2026657eafa9b3548dc4a0266d34e022879d94c0ed46159d9192d"
+    },
+    {
+      "path": "tools/firmware/delay_capture_98/tool_pin_compat_107.h",
+      "bytes": 1510,
+      "sha256": "507c4faaf44752188212ab60d3cc9561bf784642e6b9b7fad4069320c9dcceb8"
+    },
+    {
+      "path": "tools/firmware/delay_capture_98/tool_ui_107.cpp",
+      "bytes": 9110,
+      "sha256": "b67fc01663275538f234f29505b51f21bdc2c280475aa66de203c637a0166117"
+    },
+    {
+      "path": "tools/firmware/low_latency_preparation_96/timer_ui.cpp",
+      "bytes": 5141,
+      "sha256": "0fcfd6e042d3e4e3575ad878887dee2ccd8588f4a9139553e4bf15356b209fc2"
+    },
+    {
+      "path": "tools/firmware/manual_white_balance_84/ui.cpp",
+      "bytes": 32518,
+      "sha256": "3aceb8818a8266f03c2f14b504098788bf8815adc2e5bbd51eedd0fe5d81811f"
+    },
+    {
+      "path": "tools/firmware/melody_99/shared_pins.h",
+      "bytes": 2324,
+      "sha256": "74961a52e761246e96f3073e10a921c7487678a6f68a352b05c19e430529587a"
+    }
+  ],
+  "policy": "No global hook exceptions. Five unchanged groups accept zero mutations; shortcut accepts only its precise Manual WB BL; cancel accepts exactly its three specific B/BL targets; FA accepts exactly its five BL targets; Manual WB accepts only its declared label/image B and separate capture_show BL bridge. Header chunks and every remaining original byte are checked.",
+  "groups": [
+    {
+      "module": "standby_timer96",
+      "header": {
+        "path": "tools/firmware/low_latency_preparation_96/timer_pins.h",
+        "bytes": 4525,
+        "sha256": "4ce1ddc6117944b7db1c12d958dca8eba76b0139493fa450c0aefae8142929d0"
+      },
+      "implementation_source": "tools/firmware/low_latency_preparation_96/timer_ui.cpp",
+      "allowed_instruction_mutations": [],
+      "matcher_can_also_accept_original_at_declared_sites": false,
+      "whole_windows": [
+        {
+          "va": "0x56d5ec",
+          "bytes": 48,
+          "original_sha256": "59c856b6c9120fc778d197793d81abb77abb3bc117454ee1c94337b77d53b552",
+          "actual_sha256": "59c856b6c9120fc778d197793d81abb77abb3bc117454ee1c94337b77d53b552",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x56d718",
+          "bytes": 32,
+          "original_sha256": "f6e49faa18c76818cde9edb64f6717b144ef7aeb43660332cdd3b5c4f8a97db4",
+          "actual_sha256": "f6e49faa18c76818cde9edb64f6717b144ef7aeb43660332cdd3b5c4f8a97db4",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x56d768",
+          "bytes": 24,
+          "original_sha256": "41ce8c4a7b82236dd805ddf0bac9cd5b414f94ba06aac0c20e88f7507a0e3e6b",
+          "actual_sha256": "41ce8c4a7b82236dd805ddf0bac9cd5b414f94ba06aac0c20e88f7507a0e3e6b",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x56d674",
+          "bytes": 12,
+          "original_sha256": "62e1ebe3dcb2c7513c6f38ead172f33a14a46071edc718d0d04687a0a079595c",
+          "actual_sha256": "62e1ebe3dcb2c7513c6f38ead172f33a14a46071edc718d0d04687a0a079595c",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x56dea8",
+          "bytes": 72,
+          "original_sha256": "9de8153320c90dbd64a7b513bea88e32dd2e9d984d9347133abe532a2c39da56",
+          "actual_sha256": "9de8153320c90dbd64a7b513bea88e32dd2e9d984d9347133abe532a2c39da56",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x56e244",
+          "bytes": 56,
+          "original_sha256": "f50c8912b051977ea696f4e1b94be561ead0a6b2639aca2ea86e3c8e1e2d629a",
+          "actual_sha256": "f50c8912b051977ea696f4e1b94be561ead0a6b2639aca2ea86e3c8e1e2d629a",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x56e2e0",
+          "bytes": 128,
+          "original_sha256": "9f4fc42647d2bffefa4f5dec950a50aa03cab8407123d18547609c1db4047606",
+          "actual_sha256": "9f4fc42647d2bffefa4f5dec950a50aa03cab8407123d18547609c1db4047606",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x56e364",
+          "bytes": 100,
+          "original_sha256": "fc08f451c5ff1950187a57257bc455c45e70b290edd645797893a3656a5d7fb7",
+          "actual_sha256": "fc08f451c5ff1950187a57257bc455c45e70b290edd645797893a3656a5d7fb7",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x54ab50",
+          "bytes": 36,
+          "original_sha256": "a4b4e6a44ad045982ab4284b8147f581732a6b86a20f89257f216e9c4f997b36",
+          "actual_sha256": "a4b4e6a44ad045982ab4284b8147f581732a6b86a20f89257f216e9c4f997b36",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x58661c",
+          "bytes": 92,
+          "original_sha256": "b638dc5317fa49ae491fef06343d0e521b707ef8c7074f12543c934534a3c9be",
+          "actual_sha256": "b638dc5317fa49ae491fef06343d0e521b707ef8c7074f12543c934534a3c9be",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xbb20b8",
+          "bytes": 8,
+          "original_sha256": "d02fb94ce51e8fbdd768dda6c2668594a5b63240798706aa9b9e061bf3fb190a",
+          "actual_sha256": "d02fb94ce51e8fbdd768dda6c2668594a5b63240798706aa9b9e061bf3fb190a",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xbadaa0",
+          "bytes": 24,
+          "original_sha256": "20552c6a6bfa1888739b70981d8d56ea8beb49182c64760bda300a72af538e82",
+          "actual_sha256": "20552c6a6bfa1888739b70981d8d56ea8beb49182c64760bda300a72af538e82",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        }
+      ],
+      "window_count": 12,
+      "unchanged_except_module_specific_hooks": true,
+      "runtime_predicate_byte_checks_accept_actual_user": true
+    },
+    {
+      "module": "standby_value105",
+      "header": {
+        "path": "tools/firmware/low_latency_preparation_96/timer_value_pins_105.h",
+        "bytes": 5227,
+        "sha256": "fa28c79745b33b9bfda1e181065896d5d63761b9151bcd1e47ca9c78a1ba7b66"
+      },
+      "implementation_source": "tools/firmware/low_latency_preparation_96/timer_ui.cpp",
+      "allowed_instruction_mutations": [],
+      "matcher_can_also_accept_original_at_declared_sites": false,
+      "whole_windows": [
+        {
+          "va": "0x549d78",
+          "bytes": 52,
+          "original_sha256": "d8e0311623e65b8c61c821ec02eb02859c636a28a392f7697d0ea8737fe6bee6",
+          "actual_sha256": "d8e0311623e65b8c61c821ec02eb02859c636a28a392f7697d0ea8737fe6bee6",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x549db8",
+          "bytes": 104,
+          "original_sha256": "c8f4d1428c0d317242f3b9fc5ff4edb6a8bc1aa5574acbc0bf8dc98bc9d21fdb",
+          "actual_sha256": "c8f4d1428c0d317242f3b9fc5ff4edb6a8bc1aa5574acbc0bf8dc98bc9d21fdb",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x549f24",
+          "bytes": 40,
+          "original_sha256": "7aac86ed9de2841eaab197b11b1d8d07f0cca3f2729523e9d1ab0c79798e79fa",
+          "actual_sha256": "7aac86ed9de2841eaab197b11b1d8d07f0cca3f2729523e9d1ab0c79798e79fa",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x54a63c",
+          "bytes": 128,
+          "original_sha256": "8407c045bafbc2afcec58e7d1cfdb6022585393b57820dc96325ce9beebd1138",
+          "actual_sha256": "8407c045bafbc2afcec58e7d1cfdb6022585393b57820dc96325ce9beebd1138",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x54a6c0",
+          "bytes": 92,
+          "original_sha256": "ff659dce453635f6387fc3d612fb83b117f84ea561760edb9c82a0c7bd1c2a58",
+          "actual_sha256": "ff659dce453635f6387fc3d612fb83b117f84ea561760edb9c82a0c7bd1c2a58",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x70c4c0",
+          "bytes": 24,
+          "original_sha256": "ba81d2df0926ac73e47777af99e7c18a2609439af343582746c9c21928814f03",
+          "actual_sha256": "ba81d2df0926ac73e47777af99e7c18a2609439af343582746c9c21928814f03",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x70c884",
+          "bytes": 28,
+          "original_sha256": "2b90c1a06b12721057cec0ac10189fda2c8ad9b29754d6d747c9f247623611c2",
+          "actual_sha256": "2b90c1a06b12721057cec0ac10189fda2c8ad9b29754d6d747c9f247623611c2",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xba6ee0",
+          "bytes": 8,
+          "original_sha256": "f851f777d6dfd3056f2915d1a0015bede5c877a2bd5b6fe91cddd00eb9546eaa",
+          "actual_sha256": "f851f777d6dfd3056f2915d1a0015bede5c877a2bd5b6fe91cddd00eb9546eaa",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x54a71c",
+          "bytes": 136,
+          "original_sha256": "12a7b675f5a2b93a0ce82dbbbe0b00d7f5d45d0a7f7a60a77da7f0c3e35c2302",
+          "actual_sha256": "12a7b675f5a2b93a0ce82dbbbe0b00d7f5d45d0a7f7a60a77da7f0c3e35c2302",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x5659d0",
+          "bytes": 36,
+          "original_sha256": "39f1367686beedfca620c44363bcaadfb87d7a8552c6b0ba40b5ad3286f34ead",
+          "actual_sha256": "39f1367686beedfca620c44363bcaadfb87d7a8552c6b0ba40b5ad3286f34ead",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x56dcf8",
+          "bytes": 88,
+          "original_sha256": "9698e6eead5248f3f284bfe399bc1500fc4af2a3f4b52798f8dd5121a63d9549",
+          "actual_sha256": "9698e6eead5248f3f284bfe399bc1500fc4af2a3f4b52798f8dd5121a63d9549",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x56dec4",
+          "bytes": 28,
+          "original_sha256": "f9c6615c16dfcfc0ed5b2e5a9838ef7bfefe7b56c1a1d0aeebaa9da1c7079368",
+          "actual_sha256": "f9c6615c16dfcfc0ed5b2e5a9838ef7bfefe7b56c1a1d0aeebaa9da1c7079368",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        }
+      ],
+      "window_count": 12,
+      "unchanged_except_module_specific_hooks": true,
+      "runtime_predicate_byte_checks_accept_actual_user": true
+    },
+    {
+      "module": "standby_draw106",
+      "header": {
+        "path": "tools/firmware/low_latency_preparation_96/draw_pins_106.h",
+        "bytes": 2847,
+        "sha256": "30552ea2e3cd7265063084bc758c8ebca90b05b29c75ee5d609c2394e77457bf"
+      },
+      "implementation_source": "tools/firmware/low_latency_preparation_96/timer_ui.cpp",
+      "allowed_instruction_mutations": [],
+      "matcher_can_also_accept_original_at_declared_sites": false,
+      "whole_windows": [
+        {
+          "va": "0x54a210",
+          "bytes": 160,
+          "original_sha256": "1796eef3f858ead05ece7400c5f550588af433d5b25524794c6ca724fb594f22",
+          "actual_sha256": "1796eef3f858ead05ece7400c5f550588af433d5b25524794c6ca724fb594f22",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x54a2b4",
+          "bytes": 60,
+          "original_sha256": "6e680e9f4d21411b20655b7805335d715e605290e1267e3368a1e0064cea5a1b",
+          "actual_sha256": "6e680e9f4d21411b20655b7805335d715e605290e1267e3368a1e0064cea5a1b",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x54a7a0",
+          "bytes": 16,
+          "original_sha256": "18b5c88de7969465082c81ff258fe3d8dc7bef60dda16fb0053966115e461989",
+          "actual_sha256": "18b5c88de7969465082c81ff258fe3d8dc7bef60dda16fb0053966115e461989",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x54a878",
+          "bytes": 36,
+          "original_sha256": "4ca5f1831d1ed398480e384b6bf2a6fc8ff781e7bcecdfcdc768c3e0ceffed77",
+          "actual_sha256": "4ca5f1831d1ed398480e384b6bf2a6fc8ff781e7bcecdfcdc768c3e0ceffed77",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x414b28",
+          "bytes": 92,
+          "original_sha256": "8b56f29ba707d08ad8e3948d6a77d4c6efb19a4008f27e3a1f77bcd95c7a3c38",
+          "actual_sha256": "8b56f29ba707d08ad8e3948d6a77d4c6efb19a4008f27e3a1f77bcd95c7a3c38",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x9f1c90",
+          "bytes": 8,
+          "original_sha256": "0267d40dd06b81053ec3b3d5a96820c2a46eca555295f30081ddc37fa46b5a67",
+          "actual_sha256": "0267d40dd06b81053ec3b3d5a96820c2a46eca555295f30081ddc37fa46b5a67",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xbb1638",
+          "bytes": 20,
+          "original_sha256": "df995ed64b90102c133bfd4bced1c0075841ae0a8930fa1bde7ce3d339ab92b8",
+          "actual_sha256": "df995ed64b90102c133bfd4bced1c0075841ae0a8930fa1bde7ce3d339ab92b8",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        }
+      ],
+      "window_count": 7,
+      "unchanged_except_module_specific_hooks": true,
+      "runtime_predicate_byte_checks_accept_actual_user": true
+    },
+    {
+      "module": "standby_source108",
+      "header": {
+        "path": "tools/firmware/low_latency_preparation_96/draw_source_pins_108.h",
+        "bytes": 8242,
+        "sha256": "1b422e8e9c97da822e011e3cc6ce00cca09e01d36fec5e2221b74e0f8c6a7ed6"
+      },
+      "implementation_source": "tools/firmware/low_latency_preparation_96/timer_ui.cpp",
+      "allowed_instruction_mutations": [],
+      "matcher_can_also_accept_original_at_declared_sites": false,
+      "whole_windows": [
+        {
+          "va": "0x53f6c0",
+          "bytes": 20,
+          "original_sha256": "b2e0473b0f02d5b107d148d85c7830390bd81a6bb71902f5c366fad74ec3a5e8",
+          "actual_sha256": "b2e0473b0f02d5b107d148d85c7830390bd81a6bb71902f5c366fad74ec3a5e8",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x53fdb4",
+          "bytes": 12,
+          "original_sha256": "299a558e68f8037a56b6f7512737eb91f281f4895c87001a337ff2e33500938e",
+          "actual_sha256": "299a558e68f8037a56b6f7512737eb91f281f4895c87001a337ff2e33500938e",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x56d650",
+          "bytes": 48,
+          "original_sha256": "69412dfeaff81068a515fb7713b45132b2a0b6777282977aa921f2d693dc9c2f",
+          "actual_sha256": "69412dfeaff81068a515fb7713b45132b2a0b6777282977aa921f2d693dc9c2f",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x5f9ddc",
+          "bytes": 32,
+          "original_sha256": "9ee1e8ea7df562e0639fec42bcc8b6c00de20cc06d5422fe330c136e2ac4dd7d",
+          "actual_sha256": "9ee1e8ea7df562e0639fec42bcc8b6c00de20cc06d5422fe330c136e2ac4dd7d",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x414a94",
+          "bytes": 48,
+          "original_sha256": "d218a0ba9789729182dc52848b2f5e660723e54abfe7c660d59a8a6126079720",
+          "actual_sha256": "d218a0ba9789729182dc52848b2f5e660723e54abfe7c660d59a8a6126079720",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xbd07a0",
+          "bytes": 20,
+          "original_sha256": "ac809d9f33e6c082925f1d6b07f0dec24a4d1218fd1b9cac3d2a14e65be6de14",
+          "actual_sha256": "ac809d9f33e6c082925f1d6b07f0dec24a4d1218fd1b9cac3d2a14e65be6de14",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xbd4d58",
+          "bytes": 14,
+          "original_sha256": "514ef87fba7f61a5310636b405a37da2ab78cbdcb28d6143bfaff52434b2f85f",
+          "actual_sha256": "514ef87fba7f61a5310636b405a37da2ab78cbdcb28d6143bfaff52434b2f85f",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x5633fc",
+          "bytes": 48,
+          "original_sha256": "3754cc9b1c75740ecc04d5ee4eb66b1ccdf1c81444a162c8259d2943770786d9",
+          "actual_sha256": "3754cc9b1c75740ecc04d5ee4eb66b1ccdf1c81444a162c8259d2943770786d9",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x563474",
+          "bytes": 56,
+          "original_sha256": "bc77ae540fdcc85ed3af0bca2272b862398fcf91aee1c511b42f60f186e59c02",
+          "actual_sha256": "bc77ae540fdcc85ed3af0bca2272b862398fcf91aee1c511b42f60f186e59c02",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x5636a4",
+          "bytes": 68,
+          "original_sha256": "f530d65551812f5c16147d9fcc0e0469cb2518bf3dfc3019249dcb9fdf213a3a",
+          "actual_sha256": "f530d65551812f5c16147d9fcc0e0469cb2518bf3dfc3019249dcb9fdf213a3a",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x56375c",
+          "bytes": 120,
+          "original_sha256": "fb714e50e0fa249d3d4cbaebde0684fd1935ea4c16b6b16feb125d4161922b7a",
+          "actual_sha256": "fb714e50e0fa249d3d4cbaebde0684fd1935ea4c16b6b16feb125d4161922b7a",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x564220",
+          "bytes": 52,
+          "original_sha256": "35691ade553c67b46825303d298b19c9ea7ce69220debaf9a67c0fa69114c467",
+          "actual_sha256": "35691ade553c67b46825303d298b19c9ea7ce69220debaf9a67c0fa69114c467",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x564254",
+          "bytes": 164,
+          "original_sha256": "d663a8f31ae87ed78fd32c69fe0bca3b488d85dd1039905f1b8a3a4cd703cdbb",
+          "actual_sha256": "d663a8f31ae87ed78fd32c69fe0bca3b488d85dd1039905f1b8a3a4cd703cdbb",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x565474",
+          "bytes": 68,
+          "original_sha256": "abdfc6e5ddad6c42bd73662fe1d13f97069638d496ae0bb75260e087fbce96c5",
+          "actual_sha256": "abdfc6e5ddad6c42bd73662fe1d13f97069638d496ae0bb75260e087fbce96c5",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x56565c",
+          "bytes": 108,
+          "original_sha256": "b7657957e2e7099b854fe3b71205c7ac60829b233da17b7fdf4d652db9f0f334",
+          "actual_sha256": "b7657957e2e7099b854fe3b71205c7ac60829b233da17b7fdf4d652db9f0f334",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4cffdc",
+          "bytes": 36,
+          "original_sha256": "ce47422fe57f88e22771b40da278ccd81f2390d07d75868b97bde0e0f1e4ca69",
+          "actual_sha256": "ce47422fe57f88e22771b40da278ccd81f2390d07d75868b97bde0e0f1e4ca69",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x415388",
+          "bytes": 48,
+          "original_sha256": "0a7ee512feaafaad6fab9e057753fe3083100888d7f78a2d72830f2489479e24",
+          "actual_sha256": "0a7ee512feaafaad6fab9e057753fe3083100888d7f78a2d72830f2489479e24",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4adc54",
+          "bytes": 40,
+          "original_sha256": "427209448ecc8cf28589524b838bc2c833fa775814357ebcd78f85a221accc53",
+          "actual_sha256": "427209448ecc8cf28589524b838bc2c833fa775814357ebcd78f85a221accc53",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x54aae0",
+          "bytes": 64,
+          "original_sha256": "48187c25c73124b69c5c32f9ee962d63097f856dafc56e966ac96851eb30004b",
+          "actual_sha256": "48187c25c73124b69c5c32f9ee962d63097f856dafc56e966ac96851eb30004b",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4add30",
+          "bytes": 44,
+          "original_sha256": "fddbb6bfc76afb79162f9b8e6f5a44e70d1bcb1d7991aa333abdbafcbca279e2",
+          "actual_sha256": "fddbb6bfc76afb79162f9b8e6f5a44e70d1bcb1d7991aa333abdbafcbca279e2",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4adde8",
+          "bytes": 8,
+          "original_sha256": "1d3be95159cf027c90a146bf80776d26c723a9c2543b941d26834d9e4d5f02b9",
+          "actual_sha256": "1d3be95159cf027c90a146bf80776d26c723a9c2543b941d26834d9e4d5f02b9",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4ae044",
+          "bytes": 16,
+          "original_sha256": "a6772e1d73bbf9f077d4bfdbb758e6af5d94dfcbf44c11995afb01862ca14767",
+          "actual_sha256": "a6772e1d73bbf9f077d4bfdbb758e6af5d94dfcbf44c11995afb01862ca14767",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xb84990",
+          "bytes": 8,
+          "original_sha256": "dc6b269e75bb9552d1fc19a1715c9e99d7da2dbbccbe094f77f5bee67e6370c4",
+          "actual_sha256": "dc6b269e75bb9552d1fc19a1715c9e99d7da2dbbccbe094f77f5bee67e6370c4",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        }
+      ],
+      "window_count": 23,
+      "unchanged_except_module_specific_hooks": true,
+      "runtime_predicate_byte_checks_accept_actual_user": true
+    },
+    {
+      "module": "delay_tool_ui107",
+      "header": {
+        "path": "tools/firmware/delay_capture_98/tool_ui_pins_107.h",
+        "bytes": 12843,
+        "sha256": "05d5bbd6af4256f3f24a7b3fdc62cc3fde48ef1bc17bb77b7f17d3cdb9f0fcdb"
+      },
+      "implementation_source": "tools/firmware/delay_capture_98/tool_ui_107.cpp",
+      "allowed_instruction_mutations": [],
+      "matcher_can_also_accept_original_at_declared_sites": false,
+      "whole_windows": [
+        {
+          "va": "0x533bb0",
+          "bytes": 176,
+          "original_sha256": "3323e62696a136e663c47ebb111dec234f4aed627eace0dc8838aadbc786a0e2",
+          "actual_sha256": "3323e62696a136e663c47ebb111dec234f4aed627eace0dc8838aadbc786a0e2",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x533c64",
+          "bytes": 8,
+          "original_sha256": "66db423cf5bfc9e03bd10df941f4c1e58f126ff41f3fa9c061854e479a9b0ec2",
+          "actual_sha256": "66db423cf5bfc9e03bd10df941f4c1e58f126ff41f3fa9c061854e479a9b0ec2",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x536ee8",
+          "bytes": 196,
+          "original_sha256": "3de9800fb17fce20be025dcf736f8b94ca1a8a17ddfc44352cda7ca6d7d1ccac",
+          "actual_sha256": "3de9800fb17fce20be025dcf736f8b94ca1a8a17ddfc44352cda7ca6d7d1ccac",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x536fb0",
+          "bytes": 8,
+          "original_sha256": "0fd194de271a0e4bbcdcdad8838fc613d1aa32ee2ddbcdec4f8f50258c0168cc",
+          "actual_sha256": "0fd194de271a0e4bbcdcdad8838fc613d1aa32ee2ddbcdec4f8f50258c0168cc",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x54a614",
+          "bytes": 36,
+          "original_sha256": "546b551215ee547dcfc1ae991aeed9379e5e8cfdf11fd2d444a4519f8e822d3e",
+          "actual_sha256": "546b551215ee547dcfc1ae991aeed9379e5e8cfdf11fd2d444a4519f8e822d3e",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x54a63c",
+          "bytes": 128,
+          "original_sha256": "8407c045bafbc2afcec58e7d1cfdb6022585393b57820dc96325ce9beebd1138",
+          "actual_sha256": "8407c045bafbc2afcec58e7d1cfdb6022585393b57820dc96325ce9beebd1138",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x54a7a0",
+          "bytes": 16,
+          "original_sha256": "18b5c88de7969465082c81ff258fe3d8dc7bef60dda16fb0053966115e461989",
+          "actual_sha256": "18b5c88de7969465082c81ff258fe3d8dc7bef60dda16fb0053966115e461989",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4ad450",
+          "bytes": 156,
+          "original_sha256": "39d033407046d36f8dc9945658409cbd54158749c307b534d6c5a97faaccb967",
+          "actual_sha256": "39d033407046d36f8dc9945658409cbd54158749c307b534d6c5a97faaccb967",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4ad4f0",
+          "bytes": 32,
+          "original_sha256": "5051fbd9888d006c0f808ed33c8abcad893d0c2ad97b81997c54e0915833cfe3",
+          "actual_sha256": "5051fbd9888d006c0f808ed33c8abcad893d0c2ad97b81997c54e0915833cfe3",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4ad8e0",
+          "bytes": 16,
+          "original_sha256": "09e155abc5c4aa6ae3e78da60693ae63fbe3d939002952c513b5646232da16d3",
+          "actual_sha256": "09e155abc5c4aa6ae3e78da60693ae63fbe3d939002952c513b5646232da16d3",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x56e85c",
+          "bytes": 8,
+          "original_sha256": "a1f8cb31b5acad9fc6708db1eb310686b9400990d4d50e9a007531b2bbf75eab",
+          "actual_sha256": "a1f8cb31b5acad9fc6708db1eb310686b9400990d4d50e9a007531b2bbf75eab",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x56e868",
+          "bytes": 32,
+          "original_sha256": "e2ab0a61304e354c83d9bda40bbcc449e39875b040fff8bdb32672f371c71d02",
+          "actual_sha256": "e2ab0a61304e354c83d9bda40bbcc449e39875b040fff8bdb32672f371c71d02",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4e1a2c",
+          "bytes": 24,
+          "original_sha256": "4180aad4ceae875abcc5d36b56c87e39e6cbcd6009a6f9eade3d321c9071d2b6",
+          "actual_sha256": "4180aad4ceae875abcc5d36b56c87e39e6cbcd6009a6f9eade3d321c9071d2b6",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4e159c",
+          "bytes": 76,
+          "original_sha256": "32df0bd5bb49329e7f7da2d8c51630be42cb3983ccece5dd1e0ec3d8331b8b4a",
+          "actual_sha256": "32df0bd5bb49329e7f7da2d8c51630be42cb3983ccece5dd1e0ec3d8331b8b4a",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x685a7c",
+          "bytes": 52,
+          "original_sha256": "efa8275cf8f701ee89210298ebfc9a714bde4e5c51e680657ff2e8b102b5d3cf",
+          "actual_sha256": "efa8275cf8f701ee89210298ebfc9a714bde4e5c51e680657ff2e8b102b5d3cf",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x685aec",
+          "bytes": 96,
+          "original_sha256": "7debe8d970115dd08e34a9c85d841454e1d8238be7b6ad43f6a40005586673f4",
+          "actual_sha256": "7debe8d970115dd08e34a9c85d841454e1d8238be7b6ad43f6a40005586673f4",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x54a6e8",
+          "bytes": 44,
+          "original_sha256": "4ab0b1c098e88889011b9801ed1e859cd8891ca88293df960a92b747473c69e9",
+          "actual_sha256": "4ab0b1c098e88889011b9801ed1e859cd8891ca88293df960a92b747473c69e9",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xbadaa0",
+          "bytes": 8,
+          "original_sha256": "5f25973abdc2b5f102924562fbd8f48d289b613de1be64d157cfe14a6c04e493",
+          "actual_sha256": "5f25973abdc2b5f102924562fbd8f48d289b613de1be64d157cfe14a6c04e493",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x533d38",
+          "bytes": 72,
+          "original_sha256": "9040349e1bcf3ffd0fffa47b3b6d2d73876e7387154bc1fbc2b8596b9da8ef00",
+          "actual_sha256": "9040349e1bcf3ffd0fffa47b3b6d2d73876e7387154bc1fbc2b8596b9da8ef00",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x5356dc",
+          "bytes": 104,
+          "original_sha256": "2c7d82247c9a19ad3a8c50e780dc8697b5bc9e684b1fdcc93edffa05e093e022",
+          "actual_sha256": "2c7d82247c9a19ad3a8c50e780dc8697b5bc9e684b1fdcc93edffa05e093e022",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4173b0",
+          "bytes": 24,
+          "original_sha256": "016fca126bb287f85b4c3c1625606141ac22e21a275a2ada5c063df972e2e320",
+          "actual_sha256": "016fca126bb287f85b4c3c1625606141ac22e21a275a2ada5c063df972e2e320",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x70fed8",
+          "bytes": 48,
+          "original_sha256": "bde39012f5658168bc9950161edcb06a5477ad86f006efb9117ab3eead821d9c",
+          "actual_sha256": "bde39012f5658168bc9950161edcb06a5477ad86f006efb9117ab3eead821d9c",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4ac06c",
+          "bytes": 152,
+          "original_sha256": "92b5297b6cca616a76ee154492e17ebca898e129cea7f8846129b8b5fa557516",
+          "actual_sha256": "92b5297b6cca616a76ee154492e17ebca898e129cea7f8846129b8b5fa557516",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x56da68",
+          "bytes": 24,
+          "original_sha256": "d0c86cc5aad5f4e4e9b02bc180870836924fce3b1a0e2f3d3627ecc4506d55a2",
+          "actual_sha256": "d0c86cc5aad5f4e4e9b02bc180870836924fce3b1a0e2f3d3627ecc4506d55a2",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x56e3d8",
+          "bytes": 12,
+          "original_sha256": "282705c2537480c1073bbdbbc71db408acfab4034f4dae9833ff358466ec3176",
+          "actual_sha256": "282705c2537480c1073bbdbbc71db408acfab4034f4dae9833ff358466ec3176",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4175a8",
+          "bytes": 148,
+          "original_sha256": "67c3d6f4a8b496a08bec6e4cc7094f34339281866ef6a5cecef109ed81af663c",
+          "actual_sha256": "67c3d6f4a8b496a08bec6e4cc7094f34339281866ef6a5cecef109ed81af663c",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x532da8",
+          "bytes": 96,
+          "original_sha256": "66213986260cff5485fa1bd0af79d577a2f0d05a49d3174914ac327f92756192",
+          "actual_sha256": "66213986260cff5485fa1bd0af79d577a2f0d05a49d3174914ac327f92756192",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4e14bc",
+          "bytes": 96,
+          "original_sha256": "94987a764b66264f27885430771829218f6e456920771e7571584ef139f4d209",
+          "actual_sha256": "94987a764b66264f27885430771829218f6e456920771e7571584ef139f4d209",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4ad5e0",
+          "bytes": 100,
+          "original_sha256": "26d618f3d151064697d70586d0b3e86d29dbc5672467e2dac11785323551a6f8",
+          "actual_sha256": "26d618f3d151064697d70586d0b3e86d29dbc5672467e2dac11785323551a6f8",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        }
+      ],
+      "window_count": 29,
+      "unchanged_except_module_specific_hooks": true,
+      "runtime_predicate_byte_checks_accept_actual_user": true
+    },
+    {
+      "module": "delay_shortcut_icon108",
+      "header": {
+        "path": "tools/firmware/delay_capture_98/shortcut_icon_pins_108.h",
+        "bytes": 11739,
+        "sha256": "e7e5e80dab70999c2ce791f9ab41e8aa22a65e994a21d8c7cc858c1b86d40b0b"
+      },
+      "implementation_source": "tools/firmware/delay_capture_98/shortcut_icon_108.cpp",
+      "allowed_instruction_mutations": [
+        {
+          "va": "0x4b81f4",
+          "branch_kind": "BL",
+          "symbol": "iq4_manual_wb_icon_init_84",
+          "target": "0x437c368",
+          "original_hex": "93000094",
+          "actual_hex": "5d10fb94",
+          "exact_opcode_and_destination_match": true
+        }
+      ],
+      "matcher_can_also_accept_original_at_declared_sites": true,
+      "whole_windows": [
+        {
+          "va": "0x56411c",
+          "bytes": 48,
+          "original_sha256": "65a24329d92ba9a59590391a96640ff9490fca6108ff106ea544e496543de3ae",
+          "actual_sha256": "65a24329d92ba9a59590391a96640ff9490fca6108ff106ea544e496543de3ae",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x5641c8",
+          "bytes": 36,
+          "original_sha256": "88c1e236fd133de59380ab70694dcddfb9b3b47df397f15b73064467948d0a2c",
+          "actual_sha256": "88c1e236fd133de59380ab70694dcddfb9b3b47df397f15b73064467948d0a2c",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4b80cc",
+          "bytes": 304,
+          "original_sha256": "8011e06b7e5387fbd12668f85aaddcf12785ed4131605aa04cd915c15feeca43",
+          "actual_sha256": "b1e27b9a4c2562748fee0174b868cf01d96f02a6f20212d245eb95e1e828d6f6",
+          "only_permitted_mutations": [
+            "0x4b81f4"
+          ],
+          "changed_byte_addresses": [
+            "0x4b81f4",
+            "0x4b81f5",
+            "0x4b81f6"
+          ],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4b8440",
+          "bytes": 336,
+          "original_sha256": "7343ab668951c62436071628f9f436023ffab6234aa107116a992045a8595262",
+          "actual_sha256": "7343ab668951c62436071628f9f436023ffab6234aa107116a992045a8595262",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4b884c",
+          "bytes": 128,
+          "original_sha256": "5b1a8ccc2048956583531213a439282f60625249e4c2a8ccd372b816670c0326",
+          "actual_sha256": "5b1a8ccc2048956583531213a439282f60625249e4c2a8ccd372b816670c0326",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xbabdd0",
+          "bytes": 168,
+          "original_sha256": "1c1dfc900db7e4e728fd80bdc5e07b548f5197db7b7a178e942876848ce286ec",
+          "actual_sha256": "1c1dfc900db7e4e728fd80bdc5e07b548f5197db7b7a178e942876848ce286ec",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xf526f0",
+          "bytes": 144,
+          "original_sha256": "0eb0335c0a7060da5ac079c656c46d940eadc618d4ea474408160a21787fcc0d",
+          "actual_sha256": "0eb0335c0a7060da5ac079c656c46d940eadc618d4ea474408160a21787fcc0d",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x5a0f90",
+          "bytes": 80,
+          "original_sha256": "3c787c778ccde20dba4f5ceaf545708037b8ab94add4221ce7ca9bafc4dd0041",
+          "actual_sha256": "3c787c778ccde20dba4f5ceaf545708037b8ab94add4221ce7ca9bafc4dd0041",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x5a17c0",
+          "bytes": 136,
+          "original_sha256": "70a2d02972e6dbdd410112616c786ca83b547c257fb4f1629750d0dfff1e5741",
+          "actual_sha256": "70a2d02972e6dbdd410112616c786ca83b547c257fb4f1629750d0dfff1e5741",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x5a11f0",
+          "bytes": 160,
+          "original_sha256": "59a6b113aeb91630d8d09bbecc8f1396433fe608bf5d1680743f1eb41ab069c6",
+          "actual_sha256": "59a6b113aeb91630d8d09bbecc8f1396433fe608bf5d1680743f1eb41ab069c6",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xbb9f40",
+          "bytes": 296,
+          "original_sha256": "942acd8b9daf63377f3d672b1efd52b58c063c2427255c3896dc222bb9319c5e",
+          "actual_sha256": "942acd8b9daf63377f3d672b1efd52b58c063c2427255c3896dc222bb9319c5e",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        }
+      ],
+      "window_count": 11,
+      "unchanged_except_module_specific_hooks": true,
+      "runtime_predicate_byte_checks_accept_actual_user": true
+    },
+    {
+      "module": "delay_cancel105",
+      "header": {
+        "path": "tools/firmware/delay_capture_98/cancel_pins.h",
+        "bytes": 8521,
+        "sha256": "c955c937fa8bd2a79631e918a36ac5257d4a1f4925025618847f5d19d0a8e7fd"
+      },
+      "implementation_source": "tools/firmware/delay_capture_98/cancel.cpp",
+      "allowed_instruction_mutations": [
+        {
+          "va": "0x8f7e10",
+          "branch_kind": "BL",
+          "symbol": "iq4_delay_timer_arm_105",
+          "target": "0x43a9770",
+          "original_hex": "ce76f897",
+          "actual_hex": "58c6ea94",
+          "exact_opcode_and_destination_match": true
+        },
+        {
+          "va": "0x8f8460",
+          "branch_kind": "B",
+          "symbol": "iq4_delay_tick_wrapper_105",
+          "target": "0x43ac4f8",
+          "original_hex": "e04740f9",
+          "actual_hex": "26d0ea14",
+          "exact_opcode_and_destination_match": true
+        },
+        {
+          "va": "0x8f7de4",
+          "branch_kind": "BL",
+          "symbol": "iq4_delay_start_wrapper_105",
+          "target": "0x43ac5dc",
+          "original_hex": "5173ec97",
+          "actual_hex": "fed1ea94",
+          "exact_opcode_and_destination_match": true
+        }
+      ],
+      "matcher_can_also_accept_original_at_declared_sites": false,
+      "whole_windows": [
+        {
+          "va": "0x8f7d68",
+          "bytes": 244,
+          "original_sha256": "b66486f34860482a006a165074215ccb3c046e1aadb4d843d6eeb6645443d69b",
+          "actual_sha256": "cbe9e2dac47693973431d2ee7b7723c7524a182fcd2d51b41b6d60a4693d169f",
+          "only_permitted_mutations": [
+            "0x8f7e10",
+            "0x8f7de4"
+          ],
+          "changed_byte_addresses": [
+            "0x8f7de4",
+            "0x8f7de5",
+            "0x8f7de6",
+            "0x8f7de7",
+            "0x8f7e10",
+            "0x8f7e11",
+            "0x8f7e12",
+            "0x8f7e13"
+          ],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x8f844c",
+          "bytes": 276,
+          "original_sha256": "23661427656ddd5399159406f0504113fb7e49e5371ae69019d5c36b52ba58de",
+          "actual_sha256": "8a2abbce7c2723f83df7d396d3942fbfc2238d641a567c8b0e85a5662532d2f3",
+          "only_permitted_mutations": [
+            "0x8f8460"
+          ],
+          "changed_byte_addresses": [
+            "0x8f8460",
+            "0x8f8461",
+            "0x8f8462",
+            "0x8f8463"
+          ],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x715948",
+          "bytes": 44,
+          "original_sha256": "b9bcb9aa06f4f1cf0c21e2e573508119cf0d1618efadfe2f2268dcc0683b18ac",
+          "actual_sha256": "b9bcb9aa06f4f1cf0c21e2e573508119cf0d1618efadfe2f2268dcc0683b18ac",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x715974",
+          "bytes": 36,
+          "original_sha256": "94efb43a40b040a569d3b083d03fa3c31f8808d7bce1adcfbc87f41a79a1a843",
+          "actual_sha256": "94efb43a40b040a569d3b083d03fa3c31f8808d7bce1adcfbc87f41a79a1a843",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x716268",
+          "bytes": 116,
+          "original_sha256": "e7ff2101d2d0b570b13bfe6c94b4b8e35bc758abfc74fb5c4a5beb6ad10bdb1f",
+          "actual_sha256": "e7ff2101d2d0b570b13bfe6c94b4b8e35bc758abfc74fb5c4a5beb6ad10bdb1f",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x715de4",
+          "bytes": 480,
+          "original_sha256": "89b16ffb76bbb66a09d4908aecc44d215d7b2ff74e3f2972ef3e5b9d1bb49734",
+          "actual_sha256": "89b16ffb76bbb66a09d4908aecc44d215d7b2ff74e3f2972ef3e5b9d1bb49734",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x8f64ac",
+          "bytes": 48,
+          "original_sha256": "fa1de06a99c9ff23727b07f95276500f92b77025fe1456aee4d99a891a1439f4",
+          "actual_sha256": "fa1de06a99c9ff23727b07f95276500f92b77025fe1456aee4d99a891a1439f4",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x57f3c8",
+          "bytes": 36,
+          "original_sha256": "7566e1f0223c9dcc06bfef580e5c9495fc87240c993816a69daceb9be19eda34",
+          "actual_sha256": "7566e1f0223c9dcc06bfef580e5c9495fc87240c993816a69daceb9be19eda34",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4149b0",
+          "bytes": 128,
+          "original_sha256": "269713bc6d6147087fa7b903df95d4e91083a16875dd6c9cfe0c98132ec61ecc",
+          "actual_sha256": "269713bc6d6147087fa7b903df95d4e91083a16875dd6c9cfe0c98132ec61ecc",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xbb1638",
+          "bytes": 20,
+          "original_sha256": "df995ed64b90102c133bfd4bced1c0075841ae0a8930fa1bde7ce3d339ab92b8",
+          "actual_sha256": "df995ed64b90102c133bfd4bced1c0075841ae0a8930fa1bde7ce3d339ab92b8",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        }
+      ],
+      "window_count": 10,
+      "unchanged_except_module_specific_hooks": true,
+      "runtime_predicate_byte_checks_accept_actual_user": true
+    },
+    {
+      "module": "delay_fa_cancel107",
+      "header": {
+        "path": "tools/firmware/delay_capture_98/fa_cancel_pins_107.h",
+        "bytes": 12390,
+        "sha256": "f1d0f673acf47d48c0cc6474cc21b68083b4e424102f5c2b33f99461e8b737de"
+      },
+      "implementation_source": "tools/firmware/delay_capture_98/cancel.cpp",
+      "allowed_instruction_mutations": [
+        {
+          "va": "0x534d3c",
+          "branch_kind": "BL",
+          "symbol": "iq4_delay_fa_control_107",
+          "target": "0x43ab0f8",
+          "original_hex": "1d7ffb97",
+          "actual_hex": "efd8f994",
+          "exact_opcode_and_destination_match": true
+        },
+        {
+          "va": "0x534d6c",
+          "branch_kind": "BL",
+          "symbol": "iq4_delay_fa_control_107",
+          "target": "0x43ab0f8",
+          "original_hex": "117ffb97",
+          "actual_hex": "e3d8f994",
+          "exact_opcode_and_destination_match": true
+        },
+        {
+          "va": "0x5351f8",
+          "branch_kind": "BL",
+          "symbol": "iq4_delay_fa_control_107",
+          "target": "0x43ab0f8",
+          "original_hex": "ee7dfb97",
+          "actual_hex": "c0d7f994",
+          "exact_opcode_and_destination_match": true
+        },
+        {
+          "va": "0x8f7de4",
+          "branch_kind": "BL",
+          "symbol": "iq4_delay_start_wrapper_105",
+          "target": "0x43ac5dc",
+          "original_hex": "5173ec97",
+          "actual_hex": "fed1ea94",
+          "exact_opcode_and_destination_match": true
+        },
+        {
+          "va": "0x8f7e10",
+          "branch_kind": "BL",
+          "symbol": "iq4_delay_timer_arm_105",
+          "target": "0x43a9770",
+          "original_hex": "ce76f897",
+          "actual_hex": "58c6ea94",
+          "exact_opcode_and_destination_match": true
+        }
+      ],
+      "matcher_can_also_accept_original_at_declared_sites": true,
+      "whole_windows": [
+        {
+          "va": "0x685a64",
+          "bytes": 232,
+          "original_sha256": "3849544955a6847bea5759f0e4b261d7cba4eab4777d5cad9d0e31ae0b53c5f2",
+          "actual_sha256": "3849544955a6847bea5759f0e4b261d7cba4eab4777d5cad9d0e31ae0b53c5f2",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x41ecb0",
+          "bytes": 64,
+          "original_sha256": "77c09079f22119f8e872921e4a83001fef1ea20e72feb53e81079b7a9a9b490b",
+          "actual_sha256": "77c09079f22119f8e872921e4a83001fef1ea20e72feb53e81079b7a9a9b490b",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x8f56ec",
+          "bytes": 12,
+          "original_sha256": "2a81bd6a68a7ae3183937a4e12253a64a792a3c963810a3f77235b0e50bf2641",
+          "actual_sha256": "2a81bd6a68a7ae3183937a4e12253a64a792a3c963810a3f77235b0e50bf2641",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x57f624",
+          "bytes": 36,
+          "original_sha256": "ec46fc92e5df6d4d712883ad27bfd12dce0e0434baff7b2108afc78f8869452d",
+          "actual_sha256": "ec46fc92e5df6d4d712883ad27bfd12dce0e0434baff7b2108afc78f8869452d",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x581ff8",
+          "bytes": 84,
+          "original_sha256": "562e2dbd7d8220bf78e9c76da3d34853033c61dca9cc1d6e50d591a970618eda",
+          "actual_sha256": "562e2dbd7d8220bf78e9c76da3d34853033c61dca9cc1d6e50d591a970618eda",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xbb1d78",
+          "bytes": 8,
+          "original_sha256": "a58340d8602b003b2c297f047cf164232b0a29e05523ee74f5aca2c462dc8284",
+          "actual_sha256": "a58340d8602b003b2c297f047cf164232b0a29e05523ee74f5aca2c462dc8284",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x584d54",
+          "bytes": 52,
+          "original_sha256": "826557c23f9be7fc34becb8fbe3441028c69ae4ee729f7447a96cdab19a58f53",
+          "actual_sha256": "826557c23f9be7fc34becb8fbe3441028c69ae4ee729f7447a96cdab19a58f53",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x57f66c",
+          "bytes": 36,
+          "original_sha256": "27dee34e387c5fc1d8bdc76f5fc94c74e7bb57a1cf9a507654e6fb73fb9a4700",
+          "actual_sha256": "27dee34e387c5fc1d8bdc76f5fc94c74e7bb57a1cf9a507654e6fb73fb9a4700",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x79ff5c",
+          "bytes": 24,
+          "original_sha256": "6438af5b4358b7c20a87d81bd2c127a0a03efd1a8ffc13ee372988a3362a5798",
+          "actual_sha256": "6438af5b4358b7c20a87d81bd2c127a0a03efd1a8ffc13ee372988a3362a5798",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x41ea10",
+          "bytes": 100,
+          "original_sha256": "351ede60949c5cfbd3ec2e14cf209d56e49368cc104d3ea0a9d9b3c4b76f9160",
+          "actual_sha256": "351ede60949c5cfbd3ec2e14cf209d56e49368cc104d3ea0a9d9b3c4b76f9160",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x79f360",
+          "bytes": 12,
+          "original_sha256": "eafbfde42741a8a93792cb7638213effdf9de93db508b1929522268fd739d80c",
+          "actual_sha256": "eafbfde42741a8a93792cb7638213effdf9de93db508b1929522268fd739d80c",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x79fde4",
+          "bytes": 84,
+          "original_sha256": "c0614a78c457c84b594e7f8c30a18e0ecc828136af028895f17076c30fc66ede",
+          "actual_sha256": "c0614a78c457c84b594e7f8c30a18e0ecc828136af028895f17076c30fc66ede",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x79fbb0",
+          "bytes": 164,
+          "original_sha256": "f8d6e1d8d46daae122e85b513254135bb1291f44c87569c530237f8f5a3ca2fa",
+          "actual_sha256": "f8d6e1d8d46daae122e85b513254135bb1291f44c87569c530237f8f5a3ca2fa",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x79fcf8",
+          "bytes": 156,
+          "original_sha256": "c278e948a50e7ad4140afab4edfb0779eab8394c30910f08aca9bd432c7fa653",
+          "actual_sha256": "c278e948a50e7ad4140afab4edfb0779eab8394c30910f08aca9bd432c7fa653",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x79fe38",
+          "bytes": 96,
+          "original_sha256": "7c66fef792fa1029859dbb862c670ada226fa4ddf2c92aea2b638f26519c1101",
+          "actual_sha256": "7c66fef792fa1029859dbb862c670ada226fa4ddf2c92aea2b638f26519c1101",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x79ffd0",
+          "bytes": 132,
+          "original_sha256": "96e461963e88596a5fae7bdcb1f722e83e28c2b8a628685d3ed99cb9bd48c790",
+          "actual_sha256": "96e461963e88596a5fae7bdcb1f722e83e28c2b8a628685d3ed99cb9bd48c790",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x7a0340",
+          "bytes": 124,
+          "original_sha256": "7ab19f52f237a81993cb06894671482c5d6744ca10d7b862bdeee9d56a2fb87e",
+          "actual_sha256": "7ab19f52f237a81993cb06894671482c5d6744ca10d7b862bdeee9d56a2fb87e",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x534cc8",
+          "bytes": 172,
+          "original_sha256": "5aafe8b585d694bc4d42ca54732062b375d8f71ead7b0a50d2bd0265d7d1bf69",
+          "actual_sha256": "7edbd72ca194a7b153457ed7c4bc56e28ff91af2766b317e61d2d93e1d001cc2",
+          "only_permitted_mutations": [
+            "0x534d3c",
+            "0x534d6c"
+          ],
+          "changed_byte_addresses": [
+            "0x534d3c",
+            "0x534d3d",
+            "0x534d3e",
+            "0x534d3f",
+            "0x534d6c",
+            "0x534d6d",
+            "0x534d6e",
+            "0x534d6f"
+          ],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x5351e8",
+          "bytes": 20,
+          "original_sha256": "2c736bb5add4c422cfe5f5a3d898946e658752798da8d976f9ef5d3b029cad9a",
+          "actual_sha256": "7afe580b44a9c8d171bccd2dc6660e2281d23794f9457ba3eee308ec2ab211a7",
+          "only_permitted_mutations": [
+            "0x5351f8"
+          ],
+          "changed_byte_addresses": [
+            "0x5351f8",
+            "0x5351f9",
+            "0x5351fa",
+            "0x5351fb"
+          ],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x53f6a0",
+          "bytes": 16,
+          "original_sha256": "ef25a995115a92a32858e72328724ac2f778402d89abf98ef5680940a7a17ca5",
+          "actual_sha256": "ef25a995115a92a32858e72328724ac2f778402d89abf98ef5680940a7a17ca5",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x41ae78",
+          "bytes": 56,
+          "original_sha256": "5e61e9320f5d5234075528d300c8198e3b611caf261bc21747850a998858b27c",
+          "actual_sha256": "5e61e9320f5d5234075528d300c8198e3b611caf261bc21747850a998858b27c",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x69b194",
+          "bytes": 24,
+          "original_sha256": "6522f83c0e5c675cd64b53915774394619731f374b1b35217cc56b2d267db2aa",
+          "actual_sha256": "6522f83c0e5c675cd64b53915774394619731f374b1b35217cc56b2d267db2aa",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x8f7dd4",
+          "bytes": 68,
+          "original_sha256": "a3489c48aa0f1550cbfab44dda2a8384814be34e262977096184940f1e6bb206",
+          "actual_sha256": "41a5c44e96b40f43ee498d2071c3bad471edca50216843e24641dfbc995a23c7",
+          "only_permitted_mutations": [
+            "0x8f7de4",
+            "0x8f7e10"
+          ],
+          "changed_byte_addresses": [
+            "0x8f7de4",
+            "0x8f7de5",
+            "0x8f7de6",
+            "0x8f7de7",
+            "0x8f7e10",
+            "0x8f7e11",
+            "0x8f7e12",
+            "0x8f7e13"
+          ],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x79c4d4",
+          "bytes": 132,
+          "original_sha256": "1846502b46f6a370858c6766ec13603bace0fb9832f99b19115afea363680136",
+          "actual_sha256": "1846502b46f6a370858c6766ec13603bace0fb9832f99b19115afea363680136",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        }
+      ],
+      "window_count": 24,
+      "unchanged_except_module_specific_hooks": true,
+      "runtime_predicate_byte_checks_accept_actual_user": true
+    },
+    {
+      "module": "manual_white_balance_ui84",
+      "header": {
+        "path": "tools/firmware/manual_white_balance_84/ui_pins.h",
+        "bytes": 57584,
+        "sha256": "8cfb237d0b473ee36b07db1ca5afc762790e3eb483e36bf175486ce4b206ceb0"
+      },
+      "implementation_source": "tools/firmware/manual_white_balance_84/ui.cpp",
+      "allowed_instruction_mutations": [
+        {
+          "va": "0x4ad4ec",
+          "branch_kind": "B",
+          "symbol": "iq4_delay_tool_label_wrapper_107",
+          "target": "0x43ae8ac",
+          "original_hex": "e00f41f9",
+          "actual_hex": "f004fc14",
+          "exact_opcode_and_destination_match": true
+        },
+        {
+          "va": "0x4addf0",
+          "branch_kind": "B",
+          "symbol": "iq4_standby_image_draw_wrapper_108",
+          "target": "0x438f110",
+          "original_hex": "e02740f9",
+          "actual_hex": "c884fb14",
+          "exact_opcode_and_destination_match": true
+        }
+      ],
+      "matcher_can_also_accept_original_at_declared_sites": true,
+      "whole_windows": [
+        {
+          "va": "0x4e5744",
+          "bytes": 48,
+          "original_sha256": "0373580a7ac71c1e6e23441690b4b7ce92508a718266eef55c9829715b7ed6d3",
+          "actual_sha256": "0373580a7ac71c1e6e23441690b4b7ce92508a718266eef55c9829715b7ed6d3",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4e9d30",
+          "bytes": 48,
+          "original_sha256": "2162c47808e1c71d04fa09b88607370b747d5b70d4cc47e14cbbf5a84bc5b533",
+          "actual_sha256": "2162c47808e1c71d04fa09b88607370b747d5b70d4cc47e14cbbf5a84bc5b533",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4e58b8",
+          "bytes": 56,
+          "original_sha256": "e8e95db9a41aa0d12230c43f07b9b829662f0afbca169ae59ef6e5e1654d9f5b",
+          "actual_sha256": "e8e95db9a41aa0d12230c43f07b9b829662f0afbca169ae59ef6e5e1654d9f5b",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x545600",
+          "bytes": 208,
+          "original_sha256": "c1a2d338c741aabd0970049654ce50591b0bce6b940170c345e1b45bed75e53b",
+          "actual_sha256": "c1a2d338c741aabd0970049654ce50591b0bce6b940170c345e1b45bed75e53b",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x545768",
+          "bytes": 84,
+          "original_sha256": "cb52f3dc1ab43ec6d6f109462e405814b9caa8e1698f1ae9f976e81e4b90373f",
+          "actual_sha256": "cb52f3dc1ab43ec6d6f109462e405814b9caa8e1698f1ae9f976e81e4b90373f",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x545830",
+          "bytes": 204,
+          "original_sha256": "146605339548626d00b8461a5ce37a1a0de99362bb7eb2dd81e6a7864d841a48",
+          "actual_sha256": "146605339548626d00b8461a5ce37a1a0de99362bb7eb2dd81e6a7864d841a48",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x545904",
+          "bytes": 296,
+          "original_sha256": "5ecee91caf5240aa80e2708a2e6863d261972a6f4b9e71ffe5a02c35b3e3bb88",
+          "actual_sha256": "5ecee91caf5240aa80e2708a2e6863d261972a6f4b9e71ffe5a02c35b3e3bb88",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4e12c8",
+          "bytes": 48,
+          "original_sha256": "51a12a2cccdd73c2201762bf43f8537c3772ebc8d6babc2c426ed4c0d613c9cc",
+          "actual_sha256": "51a12a2cccdd73c2201762bf43f8537c3772ebc8d6babc2c426ed4c0d613c9cc",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4e12fc",
+          "bytes": 4,
+          "original_sha256": "cb68a8a8bdcc9f07828301fc5160d9a86d7548ac59917a7e055205b050b07d18",
+          "actual_sha256": "cb68a8a8bdcc9f07828301fc5160d9a86d7548ac59917a7e055205b050b07d18",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4fa65c",
+          "bytes": 44,
+          "original_sha256": "b05340ef423597b4531f8142cff42bba0b69c61de83587585426bbfc8b75ed82",
+          "actual_sha256": "b05340ef423597b4531f8142cff42bba0b69c61de83587585426bbfc8b75ed82",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4f6870",
+          "bytes": 24,
+          "original_sha256": "9d26951d111c20e487d46df844d248c654d3b4e445b80fa4718c1d838695dcde",
+          "actual_sha256": "9d26951d111c20e487d46df844d248c654d3b4e445b80fa4718c1d838695dcde",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4f6938",
+          "bytes": 24,
+          "original_sha256": "6bc563714cb4cfe6e96ad9eb50a37344c051abf954c134f3a3d85bdfe25b0ea9",
+          "actual_sha256": "6bc563714cb4cfe6e96ad9eb50a37344c051abf954c134f3a3d85bdfe25b0ea9",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4ad164",
+          "bytes": 204,
+          "original_sha256": "1424ab3f52c7b7601c3396f991873b6a0830b0801a246943742fffbe5cc5c2bd",
+          "actual_sha256": "1424ab3f52c7b7601c3396f991873b6a0830b0801a246943742fffbe5cc5c2bd",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x457b10",
+          "bytes": 72,
+          "original_sha256": "9cfdce44f6c7edfaafed0de380bbdbdfd4244d8c0947a3d311a0decf600f6401",
+          "actual_sha256": "9cfdce44f6c7edfaafed0de380bbdbdfd4244d8c0947a3d311a0decf600f6401",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4ab898",
+          "bytes": 100,
+          "original_sha256": "c516bc6d87fa0423838c08edcc141de1897709792804a5adaaa29edf15c75a1e",
+          "actual_sha256": "c516bc6d87fa0423838c08edcc141de1897709792804a5adaaa29edf15c75a1e",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x70c6c8",
+          "bytes": 188,
+          "original_sha256": "2a7673f409978bbf5583d20782f0484c20dd19f4fe0985da8cda8515b7e121a3",
+          "actual_sha256": "2a7673f409978bbf5583d20782f0484c20dd19f4fe0985da8cda8515b7e121a3",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4e62ac",
+          "bytes": 64,
+          "original_sha256": "f99c7f7874861fae6a3ec3381f7dbbe6ca35df4859bbf9b743f0dbf0fb763acc",
+          "actual_sha256": "f99c7f7874861fae6a3ec3381f7dbbe6ca35df4859bbf9b743f0dbf0fb763acc",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4e6004",
+          "bytes": 24,
+          "original_sha256": "9abd0c14cd50c1839789439afb6b6342f9f7f66283f909eac010f6486b756f0a",
+          "actual_sha256": "9abd0c14cd50c1839789439afb6b6342f9f7f66283f909eac010f6486b756f0a",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x70f2f8",
+          "bytes": 488,
+          "original_sha256": "25b12f6b281c1797d0a762d111641985d119a2d102787bb8c3fe7c9e014dde63",
+          "actual_sha256": "25b12f6b281c1797d0a762d111641985d119a2d102787bb8c3fe7c9e014dde63",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4e9e28",
+          "bytes": 92,
+          "original_sha256": "d7198a5b8e364575c8ae21bb2dbb2f24ceb944eae2413b5e5d3696af49517b11",
+          "actual_sha256": "d7198a5b8e364575c8ae21bb2dbb2f24ceb944eae2413b5e5d3696af49517b11",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4b8440",
+          "bytes": 76,
+          "original_sha256": "4d2194f5349e3cdc2b1d3b0ed015b0bc48bd77f9edf790ee8d82e6ca688c924e",
+          "actual_sha256": "4d2194f5349e3cdc2b1d3b0ed015b0bc48bd77f9edf790ee8d82e6ca688c924e",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4add30",
+          "bytes": 240,
+          "original_sha256": "e68079aebfb691fce32e5eb5d0962231bb6bdb2a5207c3c1df7befa2a9ab6794",
+          "actual_sha256": "c1cb62cda762d1a88d4eb5b934b20e5a0823d87268498a779f2e1a8d28ce0cfb",
+          "only_permitted_mutations": [
+            "0x4addf0"
+          ],
+          "changed_byte_addresses": [
+            "0x4addf0",
+            "0x4addf1",
+            "0x4addf2",
+            "0x4addf3"
+          ],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x5aef54",
+          "bytes": 80,
+          "original_sha256": "3c787c778ccde20dba4f5ceaf545708037b8ab94add4221ce7ca9bafc4dd0041",
+          "actual_sha256": "3c787c778ccde20dba4f5ceaf545708037b8ab94add4221ce7ca9bafc4dd0041",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x46f370",
+          "bytes": 48,
+          "original_sha256": "18aeabec99ae7b867f1273d14cff4e11c9859aafcbb51fa14b7456d9028f13f8",
+          "actual_sha256": "18aeabec99ae7b867f1273d14cff4e11c9859aafcbb51fa14b7456d9028f13f8",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xb8f9a8",
+          "bytes": 192,
+          "original_sha256": "72e640bb7a8840621178e5c0903d3eba567ebb2ec898ce7715d2a8e739f0601f",
+          "actual_sha256": "72e640bb7a8840621178e5c0903d3eba567ebb2ec898ce7715d2a8e739f0601f",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xb90738",
+          "bytes": 176,
+          "original_sha256": "3be35a264bfbcb7d7daea7d8d37cb379cdbef25d16e5b0845b17737d87785180",
+          "actual_sha256": "3be35a264bfbcb7d7daea7d8d37cb379cdbef25d16e5b0845b17737d87785180",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xb848e0",
+          "bytes": 368,
+          "original_sha256": "3966270589677bd2ce90f9cda71b01d55ff6332befbfd199c394a15aa7f5fdd9",
+          "actual_sha256": "3966270589677bd2ce90f9cda71b01d55ff6332befbfd199c394a15aa7f5fdd9",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xf51fb8",
+          "bytes": 216,
+          "original_sha256": "12cd6420fa9dbd6fc32961c03ab3d03f09a65fa7ffc5aa1c20ad9e9ca2ac0a87",
+          "actual_sha256": "12cd6420fa9dbd6fc32961c03ab3d03f09a65fa7ffc5aa1c20ad9e9ca2ac0a87",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x507c68",
+          "bytes": 1032,
+          "original_sha256": "cd37baea038e6bdb6d2a958f4d6a26f4293a41189214a34eddf37d5bb5c85b72",
+          "actual_sha256": "cd37baea038e6bdb6d2a958f4d6a26f4293a41189214a34eddf37d5bb5c85b72",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4ae624",
+          "bytes": 60,
+          "original_sha256": "ada2f8f08e7253545d0ef64f0365806b41ec9e7eab038439253c6d69ae123ace",
+          "actual_sha256": "ada2f8f08e7253545d0ef64f0365806b41ec9e7eab038439253c6d69ae123ace",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xb91718",
+          "bytes": 88,
+          "original_sha256": "2096b9be20ea3d51b84aefa6bf6976282c9eddc366cb43807f6268b16a031ddf",
+          "actual_sha256": "2096b9be20ea3d51b84aefa6bf6976282c9eddc366cb43807f6268b16a031ddf",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4e621c",
+          "bytes": 48,
+          "original_sha256": "7a77da0b87cc11ef6e257f7579187f6a9fb3eaefc2c945e7a67b46345623725f",
+          "actual_sha256": "7a77da0b87cc11ef6e257f7579187f6a9fb3eaefc2c945e7a67b46345623725f",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4cf204",
+          "bytes": 48,
+          "original_sha256": "6ced66a7a45edba858c50499f9f820f605497d1daab767adba5f8cf6cdf1370d",
+          "actual_sha256": "6ced66a7a45edba858c50499f9f820f605497d1daab767adba5f8cf6cdf1370d",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x70b9f0",
+          "bytes": 40,
+          "original_sha256": "6755ac1e1f20b153bc40a6fb3cf050e2d56d8391df229760d8e3f03c0bc5ddf9",
+          "actual_sha256": "6755ac1e1f20b153bc40a6fb3cf050e2d56d8391df229760d8e3f03c0bc5ddf9",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x597e08",
+          "bytes": 80,
+          "original_sha256": "2089ddd3990eb8a01c6e111afd74e6063e1c60513a2c99cef01be63626442065",
+          "actual_sha256": "2089ddd3990eb8a01c6e111afd74e6063e1c60513a2c99cef01be63626442065",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4ed5bc",
+          "bytes": 72,
+          "original_sha256": "48d19f000b206846625242677a5f3abba263206a131aa514daaaf2644f64a3e6",
+          "actual_sha256": "48d19f000b206846625242677a5f3abba263206a131aa514daaaf2644f64a3e6",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4edbf4",
+          "bytes": 84,
+          "original_sha256": "66fc42ad5b6b0959ce516623863dfa2b0ee010f933f1e0a74a116cd5efe08ae8",
+          "actual_sha256": "66fc42ad5b6b0959ce516623863dfa2b0ee010f933f1e0a74a116cd5efe08ae8",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4e1b54",
+          "bytes": 24,
+          "original_sha256": "aec2f4a6bc1e02954be410a265e36b946e03bfbf97dd3f4985b8fe1f987f6e73",
+          "actual_sha256": "aec2f4a6bc1e02954be410a265e36b946e03bfbf97dd3f4985b8fe1f987f6e73",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4e1ba8",
+          "bytes": 16,
+          "original_sha256": "be23bc1fc4be609954efde6208381fcc9cc66688637470c3b5e55df657fecc57",
+          "actual_sha256": "be23bc1fc4be609954efde6208381fcc9cc66688637470c3b5e55df657fecc57",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x70fe3c",
+          "bytes": 68,
+          "original_sha256": "72cfbbaf527d3af31de90471f5f3e273bde3eadfe0eac12ddd32ad802276242b",
+          "actual_sha256": "72cfbbaf527d3af31de90471f5f3e273bde3eadfe0eac12ddd32ad802276242b",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4d277c",
+          "bytes": 1300,
+          "original_sha256": "aeea019876d51b260831827fef37b2725f364bd2ec6f2055bc9f88cfc845a4b4",
+          "actual_sha256": "aeea019876d51b260831827fef37b2725f364bd2ec6f2055bc9f88cfc845a4b4",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4d2c90",
+          "bytes": 84,
+          "original_sha256": "92ad423f107991c3a8800ce8988836c1bec3f2fe8980fc24d95b501d5b536672",
+          "actual_sha256": "92ad423f107991c3a8800ce8988836c1bec3f2fe8980fc24d95b501d5b536672",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4d2ce4",
+          "bytes": 908,
+          "original_sha256": "966c583b42e7fb389e6123279cb5c36fd3eaf66127bebc6b8c2900a67bcd343a",
+          "actual_sha256": "966c583b42e7fb389e6123279cb5c36fd3eaf66127bebc6b8c2900a67bcd343a",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4d3a04",
+          "bytes": 184,
+          "original_sha256": "8f16b64b8a6f918550cd896e678a83c40d05c6c10a7be9c48cdd0ea395fcb14e",
+          "actual_sha256": "8f16b64b8a6f918550cd896e678a83c40d05c6c10a7be9c48cdd0ea395fcb14e",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xb8c498",
+          "bytes": 376,
+          "original_sha256": "2c6daae6b950a254249e65e9ef4e0b770078e490d3b66ac80a078740b35b2bde",
+          "actual_sha256": "2c6daae6b950a254249e65e9ef4e0b770078e490d3b66ac80a078740b35b2bde",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4fa688",
+          "bytes": 44,
+          "original_sha256": "d799b6a1ddb50bdc8cac97a3c568a31b3375f77937229b91fb775737bac51b65",
+          "actual_sha256": "d799b6a1ddb50bdc8cac97a3c568a31b3375f77937229b91fb775737bac51b65",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x457b58",
+          "bytes": 72,
+          "original_sha256": "b05dde8755fc1a3b5a206f267935563791ac47bb6c0eda53c219ac08fc68e1bf",
+          "actual_sha256": "b05dde8755fc1a3b5a206f267935563791ac47bb6c0eda53c219ac08fc68e1bf",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x6b99b4",
+          "bytes": 768,
+          "original_sha256": "daa2581e1ea164841dfcb844ed5afad31c594c6d34ea0e1c0d2c4f9ac6b1fce7",
+          "actual_sha256": "daa2581e1ea164841dfcb844ed5afad31c594c6d34ea0e1c0d2c4f9ac6b1fce7",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x4ad450",
+          "bytes": 200,
+          "original_sha256": "db74c2ab0abe67e45f428b3708ac3437466303c1f2cc9c30972ccbf9faf06f33",
+          "actual_sha256": "28ffb618d3e6be09f7c9873d833ac3f727f9819be1279c0367bbde9e1dd290d4",
+          "only_permitted_mutations": [
+            "0x4ad4ec"
+          ],
+          "changed_byte_addresses": [
+            "0x4ad4ec",
+            "0x4ad4ed",
+            "0x4ad4ee",
+            "0x4ad4ef"
+          ],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0xf54490",
+          "bytes": 72,
+          "original_sha256": "0ac65951dc30cc612228a30d8cf871e3ac6f841a844983a3110d56d8a381b7d8",
+          "actual_sha256": "0ac65951dc30cc612228a30d8cf871e3ac6f841a844983a3110d56d8a381b7d8",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x503768",
+          "bytes": 52,
+          "original_sha256": "cbaede503f5bac221fdfe9809f7663c356c6ace67945a200cf36dc083af83687",
+          "actual_sha256": "cbaede503f5bac221fdfe9809f7663c356c6ace67945a200cf36dc083af83687",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x5026e0",
+          "bytes": 40,
+          "original_sha256": "1fa8a75a01b3a111bd9d01f51dd8cf8f1444b6c7bf64b93a5e20ceeba80f3bfa",
+          "actual_sha256": "1fa8a75a01b3a111bd9d01f51dd8cf8f1444b6c7bf64b93a5e20ceeba80f3bfa",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        },
+        {
+          "va": "0x51ceb4",
+          "bytes": 40,
+          "original_sha256": "28b85f646ec32ae610939be9cae24101d39d30f07e93a6fc0fb99da08e368d4e",
+          "actual_sha256": "28b85f646ec32ae610939be9cae24101d39d30f07e93a6fc0fb99da08e368d4e",
+          "only_permitted_mutations": [],
+          "changed_byte_addresses": [],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        }
+      ],
+      "window_count": 53,
+      "unchanged_except_module_specific_hooks": true,
+      "runtime_predicate_byte_checks_accept_actual_user": true
+    },
+    {
+      "module": "manual_white_balance_show_bridge84",
+      "header": null,
+      "implementation_source": "tools/firmware/manual_white_balance_84/ui.cpp",
+      "allowed_instruction_mutations": [
+        {
+          "va": "0x4e12f8",
+          "branch_kind": "BL",
+          "symbol": "iq4_capture_mode_show_79",
+          "target": "0x4366fd0",
+          "original_hex": "40003fd6",
+          "actual_hex": "3617fa94",
+          "exact_opcode_and_destination_match": true
+        }
+      ],
+      "matcher_can_also_accept_original_at_declared_sites": false,
+      "whole_windows": [
+        {
+          "va": "0x4e12f8",
+          "bytes": 4,
+          "only_permitted_mutations": [
+            "0x4e12f8"
+          ],
+          "all_other_bytes_original": true,
+          "runtime_comparison_accepts_actual_user": true,
+          "unpermitted_instruction_changes": []
+        }
+      ],
+      "window_count": 1,
+      "unchanged_except_module_specific_hooks": true,
+      "runtime_predicate_byte_checks_accept_actual_user": true,
+      "method": "Separate show_bridge double-read requires BL to the exact linked capture_show_target; no whole-window global exception is used."
+    }
+  ],
+  "additional_shortcut_ctor_bridge": {
+    "va": "0x56414c",
+    "branch_kind": "BL",
+    "symbol": "iq4_delay_shortcut_icon_ctor_108",
+    "target": "0x43aec20",
+    "original_hex": "e04ffd97",
+    "actual_hex": "b52af994",
+    "exact_opcode_and_destination_match": true
+  },
+  "group_count": 10,
+  "total_windows": 182,
+  "all_groups_accept_final_user": true,
+  "all_original_pin_bytes_preserved_outside_module_specific_instructions": true,
+  "limitation": "This validates runtime byte predicates and hook destinations in the sealed file, not actual in-memory load state, owner identities, display pixels or cancellation on a camera."
+}

@@ -8,6 +8,9 @@ extern "C" {
  * and both numeric/elapsed overlays for the effective Always On mode. */
 int iq4_standby_button_overlay_106(void *);
 void iq4_standby_button_draw_wrapper_106(void);
+/* Elapsed-state glyph is separately dispatched as a child UiImageControl. */
+int iq4_standby_image_overlay_108(void *);
+void iq4_standby_image_draw_wrapper_108(void);
 #ifdef __cplusplus
 }
 #endif

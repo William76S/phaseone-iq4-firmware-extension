@@ -516,7 +516,8 @@
         "tools/firmware/f4_shutter_control_64/shutter.cpp",
         "tools/firmware/standby_trace_99/trace.cpp",
         "tools/firmware/standby_trace_99/wrappers.S",
-        "tools/firmware/low_latency_preparation_96/timer_ui.cpp"
+        "tools/firmware/low_latency_preparation_96/timer_ui.cpp",
+        "tools/firmware/low_latency_preparation_96/draw_wrappers.S"
       ],
       "headers": [
         "tools/firmware/low_latency_preparation_96/runtime.h",
@@ -527,7 +528,8 @@
         "tools/firmware/low_latency_preparation_96/timer_ui.h",
         "tools/firmware/low_latency_preparation_96/timer_pins.h",
         "tools/firmware/low_latency_preparation_96/timer_value_pins_105.h",
-        "tools/firmware/low_latency_preparation_96/delay_pin_compat_105.h"
+        "tools/firmware/low_latency_preparation_96/delay_pin_compat_105.h",
+        "tools/firmware/low_latency_preparation_96/draw_pins_106.h"
       ],
       "tests": [
         "tools/firmware/low_latency_preparation_96/test_runtime.cpp",
@@ -538,15 +540,17 @@
         "tools/firmware/standby_trace_99/test_trace.cpp",
         "tools/firmware/standby_trace_99/test_wrappers.py",
         "tools/firmware/low_latency_preparation_96/test_timer_ui.cpp",
-        "tools/firmware/low_latency_preparation_96/test_timer_ui_abi.py",
-        "tools/firmware/low_latency_preparation_96/test_delay_pins_105.cpp"
+        "tools/firmware/low_latency_preparation_96/test_delay_pins_105.cpp",
+        "analysis/firmware/standby_draw_106/check_native_draw.py",
+        "analysis/firmware/standby_draw_106/test_production_draw.py"
       ],
       "symbol_prefixes": [
         "iq4_standby_",
         "iq4_standby_trace_"
       ],
       "host_commands": [
-        "python3 tests/run_current.py"
+        "python3 tests/run_current.py",
+        "build/native-audit-env/bin/python analysis/firmware/standby_draw_106/test_production_draw.py"
       ],
       "limitations": [
         "Test firmware, no current camera acceptance. Default Original each boot; RAM-only setting.",

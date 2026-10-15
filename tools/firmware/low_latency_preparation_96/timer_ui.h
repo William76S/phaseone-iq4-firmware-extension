@@ -4,10 +4,10 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-/* One UiIQ4CaptureButtonControl elapsed-text call site, not Delay Capture. */
-int iq4_standby_timer_text_96(char *,size_t,const char *,const char *,unsigned);
-/* UiBoolButton numeric-value overlay, a different %ds formatter call. */
-int iq4_standby_timer_button_value_105(char *,size_t,const char *,int);
+/* Exact UiBoolButton draw layer: preserve base circle, skip foreground icon
+ * and both numeric/elapsed overlays for the effective Always On mode. */
+int iq4_standby_button_overlay_106(void *);
+void iq4_standby_button_draw_wrapper_106(void);
 #ifdef __cplusplus
 }
 #endif

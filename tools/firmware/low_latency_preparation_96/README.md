@@ -6,15 +6,25 @@ Always On requests an ordinary native capture so the back can prepare and wait f
 
 The earlier 7.0.34 repair replaced an uninitialized capture-notification cache check with checks of both initialized native current request DTOs, retaining the native active-capture byte. It also retains 7.0.33 final readiness/rejection recovery, the earlier admission/completion and input/re-enable repairs, and the RAW receipt and read-only diagnostics. Original-instruction emulation and host fixtures establish those software changes, not valid first device photographs or sustained hardware readiness.
 
-## 7.1.12: both shutter-seconds drawing paths
+## 7.1.13: skip the native foreground layer
+
+The user still reports the Always On symbol/counter on7.1.12. Its two formatter filters did not resolve the camera display. Original instruction/pin review did not identify a hook self-conflict; the device's exact transient-policy failure remains unproven.
+
+Both formatter hooks are restored to their stock calls. A single gate at`0x54a2b0`, after the native base button draw, checks effective `iq4_standby_active_103()` before and after the typed parent/child/state queries. With the exact native bindings, UI Delay false, the original typed TimeToCapture getter≤1000ms and known native state0/1/2, it jumps to`0x54a7a0`, skipping the independent foreground image and both numeric/elapsed text branches. It does not depend on the short-lived request/body display policy, write the UI seconds cache, change a DTO or stop an acquisition timer. Exceptions and unknown identities keep native drawing.
+
+**Tradeoff:** ordinary and long-exposure button overlays are also hidden while Always On is effectively active. Black Ref state3, Original, real Delay Capture and LV suspension retain native display. The170px main button retains its native round base image while skipping the separate foreground image. The100px button uses the same resource ID for base and foreground; retained base pixels have not been decoded, so a completely blank small-button symbol is not claimed. Capture, RAW, Black Ref, readiness, sync waits and re-arming are unchanged.
+
+Implementation: `timer_ui.cpp`, `draw_wrappers.S`, `draw_pins_106.h`. [Native constructor/draw evidence](../../../analysis/firmware/standby_draw_106/NATIVE_DRAW_EVIDENCE.json) is an original-instruction control-flow model with explicit service doubles; [Production bridge evidence](../../../analysis/firmware/standby_draw_106/PRODUCTION_DRAW_EVIDENCE.json) executes the current ARM gate and original draw across30 cases plus2 ABI checks with explicit service doubles; full build outcomes remain separate current release records. No camera was accessed;7.1.13 display, input, capture and shutdown require device acceptance.
+
+## 7.1.12 historical formatter filters: device result failed
 
 The7.1.11 user report still showed a shutter symbol with17s. The previous adapter intercepted the capture control's elapsed member at`0x56e360`, but its child `UiBoolButton` has a separate, higher-priority numeric DTO branch. That branch formats`%ds` at`0x54a6bc` and draws the stack text over the static shutter icon without using the elapsed member. [Original draw reproduction](../../../analysis/firmware/standby_timer_105/README.md) records this overlooked route.
 
-Both formatters now use the separate read-only `iq4_standby_display_policy_105()`. Native state1 is filtered only for an exact live ordinary request in phase1 or its body in phase2. Native state2 additionally requires that the same request is still in its pre-sync wait. The query rechecks generation/owner and never supplies acquisition state. This must not be replaced with the public Always On selection or merged with the real synchronization wait predicate.
+In7.1.12, both formatters used the separate read-only `iq4_standby_display_policy_105()`. These hooks are no longer connected in7.1.13. Native state1 is filtered only for an exact live ordinary request in phase1 or its body in phase2. Native state2 additionally requires that the same request is still in its pre-sync wait. The query rechecks generation/owner and never supplies acquisition state. This must not be replaced with the public Always On selection or merged with the real synchronization wait predicate.
 
 Only checked display text is hidden. The numeric DTO and capture state remain unchanged; the existing elapsed adapter resets only its UI seconds cache. Static shutter icon, real later LongExposing after the matching sync receipt, Black Ref, actual Delay Capture, Original and foreign controls retain native presentation. Initial state1 exposure text can remain hidden inside the owned body, as in the previous guard; the acquisition timer and photograph are not changed.
 
-The native draw test executes the actual original branch with the production ARM formatter and explicit graphics/ownership doubles. Source/host tests cover old and new display paths, pre/post-sync, phase1/2 ownership, Off and unrelated controls. Actual camera screen appearance is still pending in7.1.12. This revision also retains7.1.10 automatic preparation after leaving LV and the original RAW/Black Ref/readiness guards.
+The native draw test executes the actual original branch with the production ARM formatter and explicit graphics/ownership doubles. Source/host tests cover old and new display paths, pre/post-sync, phase1/2 ownership, Off and unrelated controls. The later user report confirms that7.1.12 still displayed the symbol/counter; this host result did not establish device repair. This revision also retains7.1.10 automatic preparation after leaving LV and the original RAW/Black Ref/readiness guards.
 
 ## 7.1.1: admit all ordinary native sensor modes
 
@@ -88,8 +98,8 @@ The queue-empty observation is not an atomic exclusion of all other native event
 
 ## Source and native evidence
 
-- `runtime.cpp`, `runtime.h`, `test_runtime.cpp`: mode, owned capture phases, waits, re-arm, cancellation, retirement and nonblocking diagnostic snapshots. `iq4_standby_waiting_96()` publishes the actual owned pre-DoneFlushing acquisition wait. Read-only `iq4_standby_display_policy_105()` validates phase1 request/phase2 body and a separate pre-sync bit for the display filters; it must not replace the acquisition predicate. The previous body-only display query remains a separate interface.
-- `timer_ui.cpp`, `timer_ui.h`, `timer_pins.h`, `timer_value_pins_105.h`, `test_timer_ui.cpp`: exact elapsed-text formatter at`0x56e360` plus numeric-DTO stack-text formatter at`0x54a6bc`. Both use the same live owned display policy; numericDTO, native timer, capture DTOs and the separate real Delay Capture formatter remain intact.
+- `runtime.cpp`, `runtime.h`, `test_runtime.cpp`: mode, owned capture phases, waits, re-arm, cancellation, retirement and nonblocking diagnostic snapshots. `iq4_standby_waiting_96()` publishes the actual owned pre-DoneFlushing acquisition wait. The historical `iq4_standby_display_policy_105()` and body-only display query remain separate interfaces; the current foreground gate does not use their transient policy. None may replace the acquisition predicate.
+- `timer_ui.cpp`, `timer_ui.h`, `draw_wrappers.S`, `draw_pins_106.h`, retained original pin headers and `test_timer_ui.cpp`: one mid-draw gate at`0x54a2b0` skips only the checked foreground layer under effective Always On. The two old formatter sites are stock again; control/child memory, numericDTO, native timers and original output rectangle remain unchanged.
 - `wrappers.S`: preserved native calling context at the specific wait/arm/control boundaries and the rejected-request logger call.
 - `ui.cpp`, `ui_pins.h`, `test_ui.cpp`: native menu insertion, backend selection and layout/ownership checks.
 - `../jpeg_only_retire_75/receipt.cpp`: additive `iq4_standby_raw_queued_96(cm, number)` after successful native ordinary RAW enqueue; its host stub and regression are in `test_receipt.cpp` beside it.
@@ -177,6 +187,8 @@ The new regressions exercise the real extension logic with host-owned native-ser
 
 ## 7.1.4: Original cleanup and standby elapsed text
 
+The elapsed-display paragraphs below describe that historical adapter. Its formatter hook is restored to stock in7.1.13; current display behavior is the foreground gate above. The cleanup repair remains.
+
 The user subsequently reported that Always On works, while Original with ES off still shows the earlier mechanical-trigger sequence: an initial trigger starts the ten-second flow, followed by direct capture on later triggers. The confirmed cleanup defect and its repair are described above. Neither that defect nor the native external-input-to-RemoteCapture route proves the cause of the reported Original behavior. No added manual register reset or guessed ready-state write is used; cancellation retains the native abort/failure and capture-FSM reset path.
 
 The native UI starts elapsed display before external synchronization. `timer_ui.cpp` suppresses only the validated `CaptureExposing` elapsed-text call while `iq4_standby_waiting_96()` reports an owned ordinary body awaiting matching DoneFlushing. It clears the UI seconds cache so standby duration is not carried into later elapsed text. Matching DoneFlushing, Off, cancellation or body exit ends that software phase; a later native tick resumes ordinary text. Long exposure, Black Ref, Delay Capture and unowned Original formatting retain their native handling. The timer is not stopped or restarted, and no capture-state DTO is changed. [Original timer instruction evidence](../../../analysis/firmware/low_latency_preparation_96/TIMER_UI_714.json) records the exact source windows.
@@ -185,6 +197,8 @@ The native UI starts elapsed display before external synchronization. `timer_ui.
 
 
 ## 7.1.9: retain elapsed-text ownership across the native UI state
+
+This section records the historical formatter/body-policy implementation; it is not the current7.1.13 display gate. Its old evidence is preserved.
 
 The user tested 7.1.8 and still saw changing shutter seconds with a shutter symbol while Always On was selected. The symbol is the native button's static image, not an independent spinner. Original constructor/tick emulation covers both button sizes and shows that the old adapter suppresses text when its waiting predicate is true; the unique reason for the reported device display is not established.
 

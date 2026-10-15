@@ -17,7 +17,9 @@
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
 
-当前主要变更为[7.1.12快门显示与延迟拍摄](RELEASE_7.1.12.md)。先读`analysis/firmware/delay_shortcut_105/`、`standby_timer_105/`和`delay_cancel_105/`：主界面快捷入口直接Show内嵌枚举框，绕过leaf activation，必须精确重定向至数值编辑器；快门的数字DTO绘制比elapsed成员优先，两个formatter要共用准确自有显示policy。policy只管文本，不能代替采集等待或改变DTO。取消仅在原厂TechCam倒计时票据内由owner计时事件处理，使用代次／原子到期提交及迟到事件记录，不能全局清capture、Ready、RAW或Black Ref。当前候选未实机验收。
+当前主要变更为[7.1.13快门前景绘制](RELEASE_7.1.13.md)。用户报告7.1.12图标／计数仍持续，旧两个formatterhooks已撤回为原厂。`low_latency_preparation_96/timer_ui.cpp`与`draw_wrappers.S`在原厂`UiBoolButton`底图绘制后按实际active103和精确parent／child／state／Delay身份跳过前景，不再依赖短暂请求／bodypolicy。异常保留原厂绘制；不写UI计时缓存、DTO或采集timer。有效Always On的普通／长曝光overlay也隐藏，Black Ref3／Original／真实Delay／LV暂停原生。先读`analysis/firmware/standby_draw_106/`和待命模块，区分原厂构造／draw模型、生产桥接与实机结果；100px共享底图资源的像素效果未确认。当前候选未实机验收。
+
+保留7.1.12延迟快捷入口和取消：取消仅在原厂TechCam倒计时票据内由owner计时事件处理，使用代次／原子到期提交及迟到事件记录，不能全局清capture、Ready、RAW或Black Ref。
 
 保留[7.1.11竖拍透视JPEG保存](RELEASE_7.1.11.md)。`jpeg_only_retire_75/receipt.cpp`在RAW入队时只冻结本张俯仰和配置，不能读尚未由PhotoManager初始化的`node+0x70`；方向在原厂目录节点准备完成后按异步对象／原厂锁合同冻结一次，卡与联机重试沿用该身份。先读`analysis/firmware/portrait_jpeg_save_104/`和[透视模块](../tools/firmware/perspective_90/README.md)。24MP已完成私有渲染后的native7不是IFM繁忙；完整fence和覆盖成立才终止，失败保RAW且精确退pending，迟到消费者保持隔离。超出可校正范围只回退为明确未校正的普通JPEG，不能将身份／保存失败泛化为成功。当前候选未实机验收。
 

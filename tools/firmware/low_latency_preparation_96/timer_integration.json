@@ -43,18 +43,13 @@
         "tools/firmware/low_latency_preparation_96/timer_ui.h",
         "tools/firmware/low_latency_preparation_96/timer_pins.h",
         "tools/firmware/low_latency_preparation_96/runtime.h",
-        "tools/firmware/native_runtime_01/self_read.h"
+        "tools/firmware/native_runtime_01/self_read.h",
+        "tools/firmware/low_latency_preparation_96/draw_pins_106.h",
+        "tools/firmware/low_latency_preparation_96/timer_value_pins_105.h"
       ]
     }
   ],
-  "BL_hooks": [
-    {
-      "va": 5694304,
-      "original_hex": "f46efa97",
-      "symbol": "iq4_standby_timer_text_96",
-      "native_target": 4235056
-    }
-  ],
+  "BL_hooks": [],
   "host_case": {
     "name": "standby_timer_ui",
     "cxx": true,
@@ -72,8 +67,14 @@
   },
   "pin_header": "tools/firmware/low_latency_preparation_96/timer_pins.h",
   "notes": [
-    "Clone runtime96 flags with fresh object ID/dependency output. Fixed native snprintf0x409f30 and locked StateTime getter0x58661c; no aliases.",
-    "Suppression uses native CaptureExposing1 + exact live ordinary-body display ownership. DoneFlushing does not end the UI state. No sensor-ready/electrical-edge assertion.",
-    "Only repeated elapsed seconds text; native static shutter icon remains, independent spinner not claimed."
+    "Current presentation uses the effective mode and one native draw layer gate. Historical formatter hooks are restored to original; no DTO or timer writes."
+  ],
+  "auxiliary_hooks": [
+    {
+      "va": 5546672,
+      "old_hex": "e22740f9",
+      "branch_kind": "B",
+      "target_symbol": "iq4_standby_button_draw_wrapper_106"
+    }
   ]
 }

@@ -146,3 +146,6 @@ iq4_standby_thermal_entry_96:
  .cfi_endproc
 .size iq4_standby_thermal_entry_96,.-iq4_standby_thermal_entry_96
 .section .note.GNU-stack,"",%progbits
+
+/* The display gate belongs to the same native standby bridge object. */
+#include "draw_wrappers.S"

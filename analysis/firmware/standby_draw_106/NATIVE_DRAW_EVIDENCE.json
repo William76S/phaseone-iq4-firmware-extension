@@ -1,0 +1,175 @@
+{
+  "level": "offline original ARM construction, attachment and draw with explicit service doubles",
+  "stock_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "candidate_gate": {
+    "site": "0x54a2b0",
+    "before": "e22740f9",
+    "native_continue": "0x54a2b4",
+    "hidden_continue": "0x54a7a0",
+    "meaning": "Base native circle has been drawn; skip foreground shutter symbol and both numeric/elapsed text paths only."
+  },
+  "cases": [
+    {
+      "constructed": {
+        "size": 100,
+        "primary_vtable": "0xbadbb0",
+        "secondary_vtable": "0xbadd10",
+        "child_vtable": "0xba6ef8",
+        "child_is_native_attached": true,
+        "base_image": 1339,
+        "foreground_image": 1339,
+        "foreground_enabled_selection": "00",
+        "image_status": "00",
+        "direction_delay": "0100"
+      },
+      "draws": [
+        {
+          "gate_model": false,
+          "numeric_branch": true,
+          "images": [
+            {
+              "resource": 1339,
+              "call": "0x54a2ac"
+            },
+            {
+              "resource": 1339,
+              "call": "0x54a610"
+            }
+          ],
+          "text": [
+            "17s"
+          ],
+          "control_and_child_memory_unchanged": true,
+          "output_rect_unchanged": true
+        },
+        {
+          "gate_model": false,
+          "numeric_branch": false,
+          "images": [
+            {
+              "resource": 1339,
+              "call": "0x54a2ac"
+            },
+            {
+              "resource": 1339,
+              "call": "0x54a610"
+            }
+          ],
+          "text": [
+            "17s"
+          ],
+          "control_and_child_memory_unchanged": true,
+          "output_rect_unchanged": true
+        },
+        {
+          "gate_model": true,
+          "numeric_branch": true,
+          "images": [
+            {
+              "resource": 1339,
+              "call": "0x54a2ac"
+            }
+          ],
+          "text": [],
+          "control_and_child_memory_unchanged": true,
+          "output_rect_unchanged": true
+        },
+        {
+          "gate_model": true,
+          "numeric_branch": false,
+          "images": [
+            {
+              "resource": 1339,
+              "call": "0x54a2ac"
+            }
+          ],
+          "text": [],
+          "control_and_child_memory_unchanged": true,
+          "output_rect_unchanged": true
+        }
+      ]
+    },
+    {
+      "constructed": {
+        "size": 170,
+        "primary_vtable": "0xbadbb0",
+        "secondary_vtable": "0xbadd10",
+        "child_vtable": "0xba6ef8",
+        "child_is_native_attached": true,
+        "base_image": 1305,
+        "foreground_image": 1304,
+        "foreground_enabled_selection": "00",
+        "image_status": "00",
+        "direction_delay": "0100"
+      },
+      "draws": [
+        {
+          "gate_model": false,
+          "numeric_branch": true,
+          "images": [
+            {
+              "resource": 1305,
+              "call": "0x54a2ac"
+            },
+            {
+              "resource": 1304,
+              "call": "0x54a610"
+            }
+          ],
+          "text": [
+            "17s"
+          ],
+          "control_and_child_memory_unchanged": true,
+          "output_rect_unchanged": true
+        },
+        {
+          "gate_model": false,
+          "numeric_branch": false,
+          "images": [
+            {
+              "resource": 1305,
+              "call": "0x54a2ac"
+            },
+            {
+              "resource": 1304,
+              "call": "0x54a610"
+            }
+          ],
+          "text": [
+            "17s"
+          ],
+          "control_and_child_memory_unchanged": true,
+          "output_rect_unchanged": true
+        },
+        {
+          "gate_model": true,
+          "numeric_branch": true,
+          "images": [
+            {
+              "resource": 1305,
+              "call": "0x54a2ac"
+            }
+          ],
+          "text": [],
+          "control_and_child_memory_unchanged": true,
+          "output_rect_unchanged": true
+        },
+        {
+          "gate_model": true,
+          "numeric_branch": false,
+          "images": [
+            {
+              "resource": 1305,
+              "call": "0x54a2ac"
+            }
+          ],
+          "text": [],
+          "control_and_child_memory_unchanged": true,
+          "output_rect_unchanged": true
+        }
+      ]
+    }
+  ],
+  "conclusion": "The existing parent/child identity guards match actual original construction. The native foreground image is independent of the formatted text, and the proposed layer skip preserves the base circle and native output rectangle without modifying controls, properties or timers.",
+  "limitations": "The gate is a control-flow model, not production adapter or real ownership. No hardware predicate/timing/capture/RAW observation."
+}

@@ -40,6 +40,8 @@ flowchart TD
 
 `iq4_new_raw_enqueue_55` 先检查拍摄管理器、节点、元数据、照片编号、黑参考相关字段、取消和原厂工具状态，再执行原厂 enqueue。新增记录不是拍摄成功证明；它只是允许后续工作识别这一次普通拍摄。原厂调用抛异常时，扩展撤销自己的记录并继续传播异常。
 
+7.1.17起，无卡收据在原厂全部存储目标完成边界退出：先验证目录对象、索引和最终SD／XQD位，再标记准确照片对应的完成票据。每条收据拥有独立原子serial标记，锁争用时保留，串号复用后旧完成不能作用于新照片；仅尚未被worker领取、没有真实卡／文件／作用域占用的记录会退还。初次路由卡位为零不能作为完成证明，晚就绪的卡仍可能加入。独立IQP快照与任务不因此取消，真正JPEG pending不清零。见[无卡完成边界](../analysis/firmware/cardless_output_110/README.md)。
+
 JPEG 工作使用保存于收据的格式与策略，而不是拍摄后重新猜当前菜单选择。RAW 文件被观察时，收据保存额外 FD、父目录 FD、device/inode、文件大小、修改时间以及原厂 writer 成功关闭的结果。仅 filename 相同不够。
 
 收据 `Entry.state` 的当前数字含义可由以下函数核对：
@@ -201,7 +203,7 @@ OpenH264 context 与 I420/reference 内存由录像 worker 持有，跨帧保留
 
 Black Ref、校准、未知拍摄类型和取消节点不得进入普通 JPEG Only 删除或两张配对。分类准入、节点失效和 metadata 校验缺一不可；只检查文件扩展名、当前相机菜单或“RAW已经存在”不够。[Black Ref 主机用例](../tools/firmware/raw_safety_70/test_black_ref.cpp) 检查分类／排除，不是实际黑参考拍摄、动态范围或传感器时序验收。
 
-原厂 Frame Averaging／Dual EXP 与 JPEG Only 的联动使用稳定输出快照，覆盖已定位的机内页面与开始事件，Black Ref 保留原厂派发。未知／无卡不能推断 JPEG Only；未知外部 SDK 或维修通道也不在已覆盖声明内。
+原厂 Frame Averaging／Dual EXP 与 JPEG Only 的联动使用稳定输出快照，覆盖已定位的机内页面与开始事件，Black Ref 保留原厂派发。7.1.17起读取经类型验证、两次一致的输出模式；无卡联机也能确定已选JPEG Only，未初始化或不一致仍为未知。未知外部SDK或维修通道不在已覆盖声明内。
 
 普通新拍JPEG自7.0.28起接入原厂IQP联机路径。卡与联机复用拍摄入队时冻结的格式／尺寸／透视快照；联机渲染持有准确RAW缓存，不要求先写出卡上的IIQ。它使用独立编码器并与卡渲染串行取得原厂IFM，输出和传输上下文有各自生命周期。有效快照缺失时停止该照片传输，JPEG Only失败不擅自改发IIQ。具体资源、异常和ACK边界见[tether_jpeg_97](../tools/firmware/tether_jpeg_97/README.md)。
 

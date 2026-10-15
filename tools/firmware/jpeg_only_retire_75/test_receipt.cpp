@@ -9,7 +9,7 @@
 #include <thread>
 #include <pthread.h>
 extern "C" void iq4_new_raw_enqueue_thunk_55(){}
-static std::vector<unsigned char> cm(0x8200),pool(0x400),node(0x200),meta(0x60),payload(0x2500),production(0x1500),raw(0x60),xqd(0x600),sd(0x600),fsx(0x220),fss(0x220);
+static std::vector<unsigned char> cm(0x8200),pool(0x400),node(0x200),meta(0x60),payload(0x2500),production(0x1500),raw(0x60),ifm110(0x1000),catalog110(0x800),xqd(0x600),sd(0x600),fsx(0x220),fss(0x220);
 static unsigned pc_config=0;
 static bool catalogUpdatesRotation=false,catalogRecyclesPhoto=false,denyNodeRotation=false;
 static bool catalogHoldsReceiptLock=false,catalogThrowsAfterLock=false;
@@ -21,7 +21,9 @@ static unsigned de_submits=0,de_invalidations=0,de_at_enqueue=0;static uint32_t 
 static unsigned queueResult=1,standbyReceipts=0;static uint32_t standbyNumber=0;
 static bool queueReturned=false,queueRecycles=false,standbyThrows=false;
 static bool expectReceiptLockBusy=false;
+static unsigned routeReturns110=1,routeCalls110=0,queryCalls110=0;static bool routeThrows110=false;
 static unsigned de_policies=0,de_expected=0,policyCalls=0,policyAtEnqueue=0,tether_admits=0,tether_blocked=0;
+static Iq4NewRawPolicy55 tetherPolicy{};static unsigned tetherInvalidations=0;
 static int policyReturn=1;static bool policyCallbackThrows=false;
 extern "C" void iq4_tether_admit_97(uintptr_t n,uintptr_t r,uintptr_t m,
  uintptr_t data,uint32_t number,const Iq4NewRawPolicy55*p,const Iq4PcCapture91*pc,
@@ -30,9 +32,10 @@ extern "C" void iq4_tether_admit_97(uintptr_t n,uintptr_t r,uintptr_t m,
  uint32_t actual=0;std::memcpy(&actual,payload.data()+0xb8,4);assert(number==actual);
  assert(pc);tetherPerspective=*pc;if(p)assert(p->format<=2&&(p->size==0||p->size==2));else ++tether_blocked;
  if(seconds){std::memcpy(&actual,payload.data()+0xd8,4);assert(seconds==actual);}
+ if(p)tetherPolicy=*p;
  ++tether_admits;
 }
-extern "C" void iq4_tether_invalidate_97(uintptr_t n){assert(n==uintptr_t(node.data()));}
+extern "C" void iq4_tether_invalidate_97(uintptr_t n){assert(n==uintptr_t(node.data()));++tetherInvalidations;}
 extern "C" void iq4_de_capture_submit_native_74(uintptr_t n,uint32_t number){assert(n==uintptr_t(node.data()));de_submits++;de_number=number;}
 extern "C" void iq4_de_capture_invalidated_native_74(uintptr_t n){assert(n==uintptr_t(node.data()));de_invalidations++;}
 extern "C" void iq4_de_capture_policy_native_74(uintptr_t n,uint32_t number,unsigned expected){
@@ -64,7 +67,7 @@ static Iq4NewRawPolicy55 requested{1,0,4,0,0,1};static std::string rootDir,curre
 static int removed(void*,uintptr_t p,uint32_t i,uint32_t mask){assert(p==uintptr_t(node.data())&&i==3);nativeflags&=~mask;removes++;return 1;}
 static int policy(void*,Iq4NewRawPolicy55*p){++policyCalls;if(policyThrows)throw 1;*p=requested;return policyReturn;}
 static int backupQuiet(void*,uintptr_t ifm,uintptr_t p,uint32_t i){return ifm==0xabc000&&p==uintptr_t(node.data())&&i==3&&nativeflags==2&&!backupBusy;}
-static int memory(void*,uintptr_t p,void*out,size_t n){if(denyNodeRotation&&p==uintptr_t(node.data())+0x70)return 0;for(const auto&q:Iq4JpegCapturePins97)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:Pc91CapturePins)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:Pc104ReadyPins)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:NewRawPins55)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(auto*v:{&cm,&pool,&node,&meta,&payload,&production,&raw,&xqd,&sd,&fsx,&fss})if(p>=uintptr_t(v->data())&&p+n<=uintptr_t(v->data())+v->size()){std::memcpy(out,(void*)p,n);return 1;}if(p>=uintptr_t(fakeFile)&&p+n<=uintptr_t(fakeFile)+sizeof fakeFile){std::memcpy(out,(void*)p,n);return 1;}return 0;}
+static int memory(void*,uintptr_t p,void*out,size_t n){if(denyNodeRotation&&p==uintptr_t(node.data())+0x70)return 0;for(const auto&q:Iq4JpegCapturePins97)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:Pc91CapturePins)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:Pc104ReadyPins)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:CardlessCompletionPins110)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:NewRawPins55)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(auto*v:{&cm,&pool,&node,&meta,&payload,&production,&raw,&ifm110,&catalog110,&xqd,&sd,&fsx,&fss})if(p>=uintptr_t(v->data())&&p+n<=uintptr_t(v->data())+v->size()){std::memcpy(out,(void*)p,n);return 1;}if(p>=uintptr_t(fakeFile)&&p+n<=uintptr_t(fakeFile)+sizeof fakeFile){std::memcpy(out,(void*)p,n);return 1;}return 0;}
 template<class T>static void put(std::vector<unsigned char>&v,size_t off,T n){std::memcpy(v.data()+off,&n,sizeof n);}
 extern "C" long iq4_new_raw_syscall_55(long n,...){va_list ap;va_start(ap,n);long a[6]{};if(n==SYS_gettid){va_end(ap);return long(pthread_self());}for(auto&i:a)i=va_arg(ap,long);va_end(ap);
  switch(n){case SYS_close:return close(int(a[0]));case SYS_fcntl:return fcntl(int(a[0]),int(a[1]),a[2]);case SYS_fstat:return fstat(int(a[0]),(struct stat*)a[1]);case SYS_openat:return openat(int(a[0]),(const char*)a[1],int(a[2]),int(a[3]));case SYS_newfstatat:return fstatat(int(a[0]),(const char*)a[1],(struct stat*)a[2],int(a[3]));case SYS_unlinkat:return unlinkat(int(a[0]),(const char*)a[1],int(a[2]));case SYS_fsync:return fsync(int(a[0]));case SYS_renameat2:{if(denyRename){errno=ENOSYS;return -1;}if(raceRename){raceRename=0;unlinkat(int(a[0]),(const char*)a[1],0);int f=openat(int(a[0]),(const char*)a[1],O_WRONLY|O_CREAT|O_EXCL,0600);assert(f>=0&&write(f,"foreign",7)==7&&!close(f));}
@@ -83,6 +86,12 @@ extern "C" unsigned iq4_new_raw_original_enqueue_55(void*,void*){
 }
 extern "C" void iq4_new_raw_original_node_event_55(void*){events++;}
 extern "C" void iq4_new_raw_original_refs_55(void*,void*,uint8_t){}
+extern "C" unsigned iq4_new_raw_original_route_done_110(void*p,void*n){
+ assert(p==pool.data()&&n==node.data());++routeCalls110;if(routeThrows110)throw 110;return routeReturns110;
+}
+extern "C" uint32_t iq4_new_raw_original_presence_110(uintptr_t p,uint32_t index){
+ assert(p==uintptr_t(ifm110.data())&&index==3);++queryCalls110;return nativeflags;
+}
 extern "C" void iq4_new_raw_original_backup_enqueue_55(void*,uint32_t){backupEnqueues++;}
 extern "C" bool iq4_new_raw_original_writer_close_55(void*){bool r=close(nativeFd)==0;nativeFd=-1;return r&&!closeFailure;}
 extern "C" bool iq4_new_raw_original_file_close_55(void*f){int fd;std::memcpy(&fd,(unsigned char*)f+16,4);((unsigned char*)f)[20]=0;return close(fd)==0&&!closeFailure;}
@@ -91,8 +100,10 @@ static bool create(const char*path,bool isXqd){nativeFd=iq4_new_raw_open_55(path
  if(isXqd){assert(!close(nativeFd));nativeFd=iq4_new_raw_open_55(path,O_RDWR|O_CLOEXEC,0);if(nativeFd<0)return false;assert(pwrite(nativeFd,"IIQfull",7,0)==7);std::memset(fakeFile,0,sizeof fakeFile);std::memcpy(fakeFile+8,&currentFs,8);std::memcpy(fakeFile+16,&nativeFd,4);fakeFile[20]=1;iq4_new_raw_xqd_dtor_55(fakeFile);nativeFd=-1;}else iq4_new_raw_sd_close_55(nullptr);return !failAfterClose;}
 extern "C" bool iq4_new_raw_original_xqd_store_55(void*,void*,const char*p){currentFs=fsx.data();return create(p,true);}
 extern "C" bool iq4_new_raw_original_sd_store_55(void*,void*,void*,void*,void*,void*,const char*p){currentFs=fss.data();return create(p,false);}
-static void init(){assert(!iq4_new_raw_active_55());pc_config=0;catalogUpdatesRotation=catalogRecyclesPhoto=denyNodeRotation=false;catalogHoldsReceiptLock=catalogThrowsAfterLock=false;catalogRotation=0;de_submits=de_invalidations=de_at_enqueue=0;de_policies=de_expected=policyCalls=policyAtEnqueue=0;policyReturn=1;policyCallbackThrows=false;queueThrows=false;queueResult=1;standbyReceipts=standbyNumber=0;queueReturned=queueRecycles=standbyThrows=false;for(auto*v:{&cm,&pool,&node,&meta,&payload,&production,&raw,&xqd,&sd,&fsx,&fss})std::fill(v->begin(),v->end(),0);requested={1,0,4,0,0,1};nativeflags=6;failAfterClose=closeFailure=leaseBusy=identityMismatch=raceRename=denyRename=backupBusy=policyThrows=lockAfterCatalog=0;
- put(pool,0,uint64_t(0xdb4980));put(cm,0x2090,uintptr_t(pool.data()));put(cm,0x2098,uintptr_t(node.data()));put(cm,0x80f8,uintptr_t(production.data()));put(cm,0x2330,uint32_t(0));put(node,0x88,uintptr_t(raw.data()));put(node,0x90,uintptr_t(meta.data()));put(node,0xd8,uint32_t(3));put(meta,0x40,uintptr_t(payload.data()));put(payload,0xb8,uint32_t(0));put(xqd,0,uint64_t(0xdbc280));put(xqd,0x2c0,uintptr_t(fsx.data()));put(sd,0,uint64_t(0xdbc6b8));put(sd,0x2c0,uintptr_t(fss.data()));put(fsx,0,uint64_t(0xd91450));put(fss,0,uint64_t(0xd91450));Iq4NewRawOps55 a{nullptr,memory,policy,catalog,removed,uintptr_t(fsx.data()),uintptr_t(fss.data()),backupQuiet};assert(iq4_new_raw_bind_55(&a));char t[]="/tmp/IQ4-owned55-XXXXXX";assert(mkdtemp(t));rootDir=t;assert(!mkdir((rootDir+"/xqd").c_str(),0700)&&!mkdir((rootDir+"/sd").c_str(),0700));}
+static void init(){assert(!iq4_new_raw_active_55());pc_config=0;catalogUpdatesRotation=catalogRecyclesPhoto=denyNodeRotation=false;catalogHoldsReceiptLock=catalogThrowsAfterLock=false;catalogRotation=0;de_submits=de_invalidations=de_at_enqueue=0;de_policies=de_expected=policyCalls=policyAtEnqueue=0;policyReturn=1;policyCallbackThrows=false;queueThrows=false;queueResult=1;standbyReceipts=standbyNumber=0;queueReturned=queueRecycles=standbyThrows=false;for(auto*v:{&cm,&pool,&node,&meta,&payload,&production,&raw,&ifm110,&catalog110,&xqd,&sd,&fsx,&fss})std::fill(v->begin(),v->end(),0);requested={1,0,4,0,0,1};nativeflags=6;failAfterClose=closeFailure=leaseBusy=identityMismatch=raceRename=denyRename=backupBusy=policyThrows=lockAfterCatalog=0;
+ put(pool,0,uint64_t(0xdb4980));put(pool,0x320,uintptr_t(ifm110.data()));
+ put(ifm110,0,uintptr_t(0xb7f960));put(ifm110,0xfa8,uintptr_t(catalog110.data()));
+ put(catalog110,0,uintptr_t(0xb7ece0));put(catalog110,0x328,uintptr_t(ifm110.data()));put(catalog110,0x1b8,uint32_t(4));put(cm,0x2090,uintptr_t(pool.data()));put(cm,0x2098,uintptr_t(node.data()));put(cm,0x80f8,uintptr_t(production.data()));put(cm,0x2330,uint32_t(0));put(node,0x88,uintptr_t(raw.data()));put(node,0x90,uintptr_t(meta.data()));put(node,0xd8,uint32_t(3));put(meta,0x40,uintptr_t(payload.data()));put(payload,0xb8,uint32_t(0));put(xqd,0,uint64_t(0xdbc280));put(xqd,0x2c0,uintptr_t(fsx.data()));put(sd,0,uint64_t(0xdbc6b8));put(sd,0x2c0,uintptr_t(fss.data()));put(fsx,0,uint64_t(0xd91450));put(fss,0,uint64_t(0xd91450));Iq4NewRawOps55 a{nullptr,memory,policy,catalog,removed,uintptr_t(fsx.data()),uintptr_t(fss.data()),backupQuiet};assert(iq4_new_raw_bind_55(&a));char t[]="/tmp/IQ4-owned55-XXXXXX";assert(mkdtemp(t));rootDir=t;assert(!mkdir((rootDir+"/xqd").c_str(),0700)&&!mkdir((rootDir+"/sd").c_str(),0700));}
 static void capture(uint32_t mask){nativeflags=mask;std::memcpy(node.data()+0x25,"CAPTURE",8);iq4_new_raw_enqueue_55(pool.data(),node.data(),cm.data());iq4_new_raw_refs_55(pool.data(),node.data(),uint8_t(mask));}
 static bool store(uint32_t card){currentPath=rootDir+(card==2?"/xqd/":"/sd/")+"CAPTURE.IIQ";if(card==2)return iq4_new_raw_xqd_store_55(xqd.data(),node.data(),currentPath.c_str());return iq4_new_raw_sd_store_55(sd.data(),node.data(),fss.data(),nullptr,nullptr,nullptr,currentPath.c_str(),uintptr_t(iq4_new_raw_original_sd_store_55));}
 static Iq4NewRawTicket55 acquire(uint32_t mask,uint32_t jpg=2){Iq4NewRawTicket55 t{};assert(iq4_new_raw_acquire_55(uintptr_t(node.data()),3,&requested,mask,jpg,&t)==1&&t.serial);return t;}
@@ -262,7 +273,80 @@ static void capture_date_tests(){
   assert(iq4_new_raw_end_55(t,0)==IQ4_NEW_RAW_KEPT55&&!access(currentPath.c_str(),F_OK));cleanup();
  }
 }
-int main(){capture_date_tests();standby_receipt_tests();standby_contention_tests();perspective_tests();
+static void cardless_settings_tests110(){
+ // Initial no-card refs are not terminal. Native completion is, provided the
+ // final catalog still has no card bits. IQP keeps its frozen format.
+ for(unsigned fmt:{0u,1u,2u})for(unsigned flags:{0u,1u,8u,9u,17u,25u}){
+  init();requested.format=fmt;capture(flags);
+  const auto frozen=tetherPolicy;const unsigned invalidations=tetherInvalidations,calls=routeCalls110;
+  if(fmt)assert(iq4_new_raw_active_55()==1&&!iq4_new_raw_settings_enter_55());
+  assert(iq4_new_raw_route_done_110(pool.data(),node.data())==routeReturns110&&routeCalls110==calls+1);
+  assert(!iq4_new_raw_active_55()&&iq4_new_raw_settings_enter_55());
+  requested.format=(fmt+1)%3;++requested.generation;iq4_new_raw_settings_leave_55();
+  assert(tetherInvalidations==invalidations&&frozen.format==fmt&&
+   !std::memcmp(&tetherPolicy,&frozen,sizeof frozen));cleanup();
+ }
+ // Card routing completed != JPEG publication completed. Keep real card
+ // receipts, including late-card routes which had zero initial card bits.
+ for(unsigned fmt:{1u,2u})for(unsigned flags:{2u,4u,6u,11u,13u,15u})for(unsigned late:{0u,1u}){
+  init();requested.format=fmt;capture(late?8u:flags);nativeflags=flags;
+  iq4_new_raw_route_done_110(pool.data(),node.data());
+  assert(iq4_new_raw_active_55()==1&&!iq4_new_raw_settings_enter_55());cleanup();
+ }
+ // Completion while another receipt owner holds the lock is drained at the
+ // next lock acquisition, without invalidating the tether transfer.
+ init();capture(8);const unsigned invalidations=tetherInvalidations;assert(enter());
+ iq4_new_raw_route_done_110(pool.data(),node.data());assert(iq4_new_raw_active_55()==1);leave();
+ assert(iq4_new_raw_settings_enter_55());iq4_new_raw_settings_leave_55();
+ assert(!iq4_new_raw_active_55()&&tetherInvalidations==invalidations);cleanup();
+ // Invalid catalog index must not turn the original query's zero into proof.
+ for(unsigned bad:{0u,1u,2u,3u}){
+  init();capture(8);const unsigned q=queryCalls110;
+  if(bad==0)put(node,0xd8,UINT32_MAX);if(bad==1)put(catalog110,0x1b8,uint32_t(3));
+  if(bad==2)put(catalog110,0x328,uintptr_t(0));if(bad==3)put(ifm110,0,uintptr_t(0));
+  iq4_new_raw_route_done_110(pool.data(),node.data());
+  assert(queryCalls110==q&&iq4_new_raw_active_55()==1);cleanup();
+ }
+ // A completed receipt released/reused before its latch drains cannot
+ // carry the old completion into the next photograph, even with same pointers.
+ init();capture(8);assert(enter());iq4_new_raw_route_done_110(pool.data(),node.data());
+ const uint64_t oldSerial=entries[0].serial;
+ releaseEntry(entries[0]);leave();
+ put(payload,0xb8,uint32_t(77));put(cm,0x2330,uint32_t(77));
+ de_submits=de_policies=0;capture(8);
+ assert(entries[0].serial>oldSerial&&!iq4_new_raw_settings_enter_55()&&iq4_new_raw_active_55()==1);
+ // A callback which observed the old token before slot reuse cannot mark it.
+ uint64_t stale=oldSerial;
+ assert(!__atomic_compare_exchange_n(&route_done110[0].token,&stale,oldSerial|RouteDoneFlag110,
+  false,__ATOMIC_ACQ_REL,__ATOMIC_RELAXED));
+ iq4_new_raw_route_done_110(pool.data(),node.data());assert(!iq4_new_raw_active_55());cleanup();
+ // RAW-only completions have no receipt and cannot fill a notification queue.
+ // Repeated callbacks under contention also occupy only this receipt's latch.
+ init();requested.format=0;capture(8);assert(enter());
+ for(unsigned i=0;i<Count*4;++i)iq4_new_raw_route_done_110(pool.data(),node.data());
+ leave();requested.format=2;de_submits=de_policies=0;capture(8);assert(enter());
+ for(unsigned i=0;i<Count*4;++i)iq4_new_raw_route_done_110(pool.data(),node.data());
+ assert(iq4_new_raw_active_55()==1);leave();
+ assert(iq4_new_raw_settings_enter_55());iq4_new_raw_settings_leave_55();cleanup();
+ // A live writer defers cleanup without consuming the completion latch.
+ init();capture(8);__atomic_store_n(&scopes[1].owner,123,__ATOMIC_RELEASE);
+ iq4_new_raw_route_done_110(pool.data(),node.data());
+ assert(!iq4_new_raw_settings_enter_55()&&iq4_new_raw_active_55()==1);
+ __atomic_store_n(&scopes[1].owner,0,__ATOMIC_RELEASE);
+ assert(iq4_new_raw_settings_enter_55());iq4_new_raw_settings_leave_55();cleanup();
+ // Any retained RAW inode keeps its normal JPEG retirement owner, even if
+ // a later inconsistent catalog observation has no card presence bits.
+ init();capture(8);assert(store(2));nativeflags=8;
+ iq4_new_raw_route_done_110(pool.data(),node.data());
+ assert(iq4_new_raw_active_55()==1&&!access(currentPath.c_str(),F_OK));cleanup();
+ // Native completion exceptions and the actual return are preserved.
+ init();capture(8);routeThrows110=true;bool caught=false;
+ try{iq4_new_raw_route_done_110(pool.data(),node.data());}catch(int e){caught=e==110;}
+ routeThrows110=false;assert(caught&&!iq4_new_raw_active_55());cleanup();
+ init();capture(8);routeReturns110=0;assert(iq4_new_raw_route_done_110(pool.data(),node.data())==0);
+ routeReturns110=1;assert(!iq4_new_raw_active_55());cleanup();
+}
+int main(){cardless_settings_tests110();capture_date_tests();standby_receipt_tests();standby_contention_tests();perspective_tests();
  // The card retirement mutex may be held by its worker when an ordinary
  // capture is queued. It must not suppress the independent tether policy.
  for(unsigned fmt:{1u,2u}){

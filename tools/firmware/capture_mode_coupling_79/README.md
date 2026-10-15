@@ -24,7 +24,7 @@ For verification:
 
 The selected-standby entry checks must cover both effective and LV-paused states, every output format, a repeated tap while the warning is open, return to Original, and unrelated native dialogs. This UI guard does not expand standby capture admission or change the JPEG Only worker-side safeguards.
 
-These are static and host checks. Current firmware still needs camera acceptance for the warning, repeated mode changes, card insertion and removal, late card readiness, and ordinary/Black Ref capture. The bridges cover the original on-camera model paths; they do not claim to intercept unknown external SDK or service commands. An absent card or uninitialised backend remains unknown rather than being guessed as JPEG Only.
+These are static and host checks. Current firmware still needs camera acceptance for the warning, repeated mode changes, card insertion and removal, late card readiness, and ordinary/Black Ref capture. The bridges cover the original on-camera model paths; they do not claim to intercept unknown external SDK or service commands. From 7.1.17 the format guard reads the stable, type-validated selected output mode, including cardless tethering. A missing card does not make a known JPEG Only selection unknown. Uninitialised, inconsistent or invalid settings still return unknown; physical-card routing remains a separate check.
 
 The warning owns a copy of its secondary key vtable at `dialog+0x80`.
 Only its first, short-key handler changes: key 0 closes the warning if it is

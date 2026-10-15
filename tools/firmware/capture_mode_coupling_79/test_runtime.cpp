@@ -17,6 +17,7 @@ static unsigned char queue[0xa00],other_queue[0xa00],registration[0x88],frame_ha
 static unsigned char cm[0x9000],core[0x700],dual_group[0x200],sensor_group[0x1000],sensor_mode[0x200];
 static uint32_t format,mode,presence=2;
 static unsigned pin_ok=1,bound=1,reads=0,flip=0,delegates=0,throw_delegate=0,throw_getter=0;
+static unsigned format_bound=1,throw_format=0,fail_format_read=0;
 static unsigned ui_ctors=0,shows=0,closes=0,hidden=0,binds=0,zh=0;
 static unsigned standby_selection=0;
 static void *message,*observer;static const char *text;static unsigned observer_tag;
@@ -69,10 +70,10 @@ static unsigned short_key(unsigned key,void *receiver=nullptr){
     return ((unsigned(*)(void*,unsigned,void*))table[0])(
         receiver?receiver:(char*)message+0x80,key,event);
 }
-static void reset_queries(){reads=flip=throw_getter=0;}
-static void expect_unknown(){uint32_t f=42,p=43,m=44;
+static void reset_queries(){reads=flip=throw_getter=throw_format=fail_format_read=0;}
+static void expect_unknown(int intent=-1){uint32_t f=42,p=43,m=44;
     assert(!iq4_stock_storage_effective_output_79(&f,&p,&m));assert(f==42&&p==43&&m==44);
-    assert(iq4_stock_storage_jpeg_only_79()==-1);
+    assert(iq4_stock_storage_jpeg_only_79()==intent);
 }
 static void pump(){assert(native_observer&&native_event);
     uintptr_t *vt=get<uintptr_t*>(native_observer);
@@ -88,8 +89,9 @@ extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void*out,size_t n){
     for(const auto &r:regions)if(p>=r.p&&n<=r.n&&p-r.p<=r.n-n){memcpy(out,(void*)p,n);return 1;}return 0;
 }
 extern "C" int iq4_stock_storage_capture_format_55(uint32_t*out){
-    if(!bound)return 0;++reads;*out=format;
-    if(flip==1&&reads>1)*out=(format+1)%3;return 1;
+    if(throw_format)throw std::runtime_error("capture format fixture");
+    if(!format_bound)return 0;++reads;if(reads==fail_format_read)return 0;*out=format;
+    if(flip==1&&!(reads%2))*out=(format+1)%3;return 1;
 }
 extern "C" int iq4_capacity_storage_binding_70(uintptr_t*a,uintptr_t*b,uintptr_t*c){
     if(!bound)return 0;*a=(uintptr_t)vm;*b=(uintptr_t)sd;*c=(uintptr_t)xqd;return 1;
@@ -219,12 +221,18 @@ int main(){
         assert(iq4_stock_storage_effective_output_79(&f,&p,&m)==1);
         assert(f==format&&p==presence&&m==mode);assert(iq4_stock_storage_jpeg_only_79()==(format==1));++plans;
     }
-    format=1;mode=0;presence=0;expect_unknown();presence=2;
-    format=3;expect_unknown();format=1;mode=6;expect_unknown();mode=0;
-    bound=0;expect_unknown();bound=1;pin_ok=0;expect_unknown();pin_ok=1;
+    /* Capture-format intent survives missing cards and route failures;
+     * effective_output still refuses to invent a destination in these cases. */
+    format=1;mode=0;presence=0;expect_unknown(1);presence=2;
+    format=3;expect_unknown();format=1;mode=6;expect_unknown(1);mode=0;
+    bound=0;expect_unknown(1);bound=1;pin_ok=0;expect_unknown();pin_ok=1;
+    format_bound=0;expect_unknown();format_bound=1;
     for(flip=1;flip!=4;++flip){reads=0;uint32_t f=99,p=99,m=99;assert(!iq4_stock_storage_effective_output_79(&f,&p,&m));assert(f==99&&p==99&&m==99);}
-    reset_queries();throw_getter=1;expect_unknown();throw_getter=0;
-    put(xqd,0x468,(uintptr_t)1);expect_unknown();put(xqd,0x468,(uintptr_t)0x9f18e0);
+    reset_queries();flip=1;assert(iq4_stock_storage_jpeg_only_79()==-1);
+    for(unsigned failure:{1u,2u}){reset_queries();fail_format_read=failure;assert(iq4_stock_storage_jpeg_only_79()==-1);}
+    reset_queries();throw_format=1;assert(iq4_stock_storage_jpeg_only_79()==-1);
+    reset_queries();throw_getter=1;expect_unknown(1);throw_getter=0;
+    put(xqd,0x468,(uintptr_t)1);expect_unknown(1);put(xqd,0x468,(uintptr_t)0x9f18e0);
     assert(!iq4_stock_storage_effective_output_79(nullptr,&presence,&mode));
     assert(iq4_capture_format_allowed_79(1));
     iq4_capture_mode_show_79(manager,frame,0x4e28f8);
@@ -241,7 +249,7 @@ int main(){
     iq4_capture_mode_show_79(manager,blackref,0x4e28f8);assert(delegates==1);remove(blackref);
     throw_delegate=1;try{iq4_capture_mode_show_79(manager,blackref,0x4e28f8);assert(false);}catch(const std::runtime_error&){}throw_delegate=0;assert(delegates==2);
     iq4_capture_mode_show_79(manager,dual,0x12345);assert(delegates==3);remove(dual);
-    presence=0;iq4_capture_mode_show_79(manager,dual,0x4e28f8);assert(delegates==4);remove(dual);presence=2;
+    presence=0;iq4_capture_mode_show_79(manager,dual,0x4e28f8);assert(delegates==3);tap();presence=2;
     for(uint32_t f:{0u,2u}){
         format=f;iq4_capture_mode_show_79(manager,frame,0x4e28f8);append(popup);
         assert(!iq4_capture_format_allowed_79(1));assert(strstr(text,"退出RAW"));expect_layout();
@@ -257,10 +265,10 @@ int main(){
     put(manager,0x80,(uintptr_t)0);assert(!iq4_capture_format_allowed_79(1));
     assert(iq4_capture_format_allowed_79(0)&&iq4_capture_format_allowed_79(2));empty_list(0x78);
     assert(!iq4_capture_format_allowed_79(3));
-    /* Opening while the backend is unavailable preserves factory behavior.
-     * Once the card becomes ready, a worker Start must be refused before any
+    /* Opening with genuinely unknown format preserves factory behavior.
+     * Once format is available, a worker Start must be refused before any
      * native sequence side effect and its warning marshalled onto the UI. */
-    format=1;presence=0;iq4_capture_mode_show_79(manager,frame,0x4e28f8);presence=2;
+    format=1;format_bound=0;iq4_capture_mode_show_79(manager,frame,0x4e28f8);format_bound=1;
     assert(native_event&&native_observer&&locks==2);unsigned before=shows;
     tid=2;put(frame_handler,0x158,(uint32_t)0);iq4_capture_frame_start_79(frame_handler);
     assert(starts==0&&posts==1&&shows==before&&get<uint32_t>(frame_handler,0x158)==0);
@@ -272,11 +280,11 @@ int main(){
     for(uint32_t f:{0u,2u}){format=f;put(frame_handler,0x158,(uint32_t)0);
         iq4_capture_frame_start_79(frame_handler);assert(get<uint32_t>(frame_handler,0x158)==1);}
     assert(starts==2);format=1;presence=0;put(frame_handler,0x158,(uint32_t)0);
-    iq4_capture_frame_start_79(frame_handler);assert(starts==3);presence=2;
-    put(frame_handler,0x158,(uint32_t)1);iq4_capture_frame_start_79(frame_handler);assert(starts==4);
+    iq4_capture_frame_start_79(frame_handler);assert(starts==2);pump();tap();presence=2;
+    put(frame_handler,0x158,(uint32_t)1);iq4_capture_frame_start_79(frame_handler);assert(starts==3);
     put(frame_handler,0x158,(uint32_t)0);format=0;throw_start=1;
     try{iq4_capture_frame_start_79(frame_handler);assert(false);}catch(const std::runtime_error&){}throw_start=0;
-    assert(starts==5);
+    assert(starts==4);
     format=1;put(dual_group,0x1a0,(uint8_t)1);put(cm,0x980,(uint8_t)1);put(cm,0x8a8,(uint8_t)0);
     unsigned before_posts=posts;tid=2;iq4_capture_manager_event_79(cm,event,0x79cb08);
     assert(bool_sets==1&&cm_events==1&&cm_starts==0&&posts==before_posts+1);
@@ -286,10 +294,10 @@ int main(){
     for(unsigned kind=0;kind!=6;++kind){put(cm,0x980,(uint8_t)1);
         if(kind==0)put(dual_group,0x1a0,(uint8_t)0);
         if(kind==1)put(sensor_mode,0xc0,(uint32_t)0);
-        if(kind==2)format=0;if(kind==3)format=2;if(kind==4)presence=0;
+        if(kind==2)format=0;if(kind==3)format=2;if(kind==4)format_bound=0;
         iq4_capture_manager_event_79(cm,event,kind==5?0x12345:0x79cb08);
         assert(get<uint8_t>(cm,0x980)==1);put(dual_group,0x1a0,(uint8_t)1);
-        put(sensor_mode,0xc0,(uint32_t)3);format=1;presence=2;
+        put(sensor_mode,0xc0,(uint32_t)3);format=1;format_bound=1;
     }
     assert(bool_sets==1&&cm_events==7&&cm_starts==6);
     put(cm,0x980,(uint8_t)0);iq4_capture_manager_event_79(cm,event,0x79cb08);
@@ -332,6 +340,43 @@ int main(){
     standby_selection=0;
     iq4_capture_mode_show_79(manager,dual,0x4e28f8);remove(dual);
     assert(delegates==kept+1);
+    /* No card and no validated card route: the selected format still gates
+     * both tools at entry and at native worker start. Black Ref and an
+     * already-running Frame sequence keep their original dispatch. */
+    unsigned no_card_cases=0;presence=0;bound=0;format_bound=1;reset_queries();
+    for(format=0;format<=2;++format)for(zh=0;zh<=1;++zh){
+        expect_unknown(format==1);
+        for(void *dialog:{(void*)dual,(void*)frame}){
+            const unsigned d=delegates,w=shows;
+            iq4_capture_mode_show_79(manager,dialog,0x4e28f8);
+            assert(delegates==d+(format!=1)&&shows==w+(format==1));
+            if(format==1){assert(strstr(text,zh?"仅JPEG":"JPEG Only"));expect_layout();tap();}
+            else remove(dialog);
+            ++no_card_cases;
+        }
+        const unsigned d=delegates,w=shows;
+        iq4_capture_mode_show_79(manager,blackref,0x4e28f8);
+        assert(delegates==d+1&&shows==w);remove(blackref);++no_card_cases;
+        const unsigned s=starts,p=posts;
+        put(frame_handler,0x158,(uint32_t)0);tid=2;iq4_capture_frame_start_79(frame_handler);tid=1;
+        assert(starts==s+(format!=1)&&posts==p+(format==1));
+        assert(get<uint32_t>(frame_handler,0x158)==(format!=1));
+        if(format==1){pump();tap();}++no_card_cases;
+        const unsigned e=cm_events,c=cm_starts,b=bool_sets,posted=posts;
+        put(dual_group,0x1a0,(uint8_t)1);put(sensor_mode,0xc0,(uint32_t)3);put(cm,0x980,(uint8_t)1);
+        tid=2;iq4_capture_manager_event_79(cm,event,0x79cb08);tid=1;
+        assert(cm_events==e+1&&cm_starts==c+(format!=1)&&bool_sets==b+(format==1));
+        assert(posts==posted+(format==1)&&get<uint8_t>(cm,0x980)==(format!=1));
+        if(format==1){pump();tap();}++no_card_cases;
+        /* A maintenance event with no active native Dual must not have its
+         * pending capture cleared merely because JPEG Only is selected. */
+        const unsigned maintenance_events=cm_events,maintenance_starts=cm_starts,cleared=bool_sets;
+        put(dual_group,0x1a0,(uint8_t)0);put(cm,0x980,(uint8_t)1);
+        iq4_capture_manager_event_79(cm,event,0x79cb08);
+        assert(cm_events==maintenance_events+1&&cm_starts==maintenance_starts+1&&bool_sets==cleared);
+        ++no_card_cases;
+    }
+    printf("PASS no-card output intent: %u bilingual entry/worker/Black Ref cases; stable format reads, unavailable/torn/exception intent remains unknown; actual card routing unchanged\n",no_card_cases);
     printf("PASS Always On entry guard: %u active/LV-paused/output/card/language cases; repeated taps, short dismissal, Original recovery, unknown/Black Ref delegates and failed warning pins\n",standby_cases);
     printf("PASS mode/output runtime: %u card/primary/archive/overflow plans; torn/unknown snapshots; native Frame/Dual mode and format gates; late-ready Frame idle start; Dual pending/node-ready consume gate; every CM event retained; safe native UI event warning; ordinary Black Ref dispatch and exceptions\n",plans);
     return 0;

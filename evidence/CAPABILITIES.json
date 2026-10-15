@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.1.16",
-    "revision": "standby-tool-lv-shutdown-guards",
-    "app_version": "7.01.16",
-    "system_version": "9.01.16",
+    "project_version": "7.1.17",
+    "revision": "cardless-output-and-standby-menu",
+    "app_version": "7.01.17",
+    "system_version": "9.01.17",
     "date": "2026-10-15",
-    "User_bytes": 14868768,
-    "User_sha256": "30d192cecfc887ac15d26999011dfecb6126b05fb6568c3a41317a0cd7769aea",
-    "FWP_bytes": 14869843,
-    "FWP_sha256": "0285af8fccc39e952937de9a7c375dc5349068d3b112fe69c406e15d28d938ea",
+    "User_bytes": 14867544,
+    "User_sha256": "5b00d6cd5a97421ecaa6c3ad0637f7e42ac382849d6c3d8d80418fab08d4a0c0",
+    "FWP_bytes": 14868619,
+    "FWP_sha256": "47f85a4a7c307ab6a8ed0c3a3621da04d042e29526c0c790d40f945d5099d311",
     "compiled_objects": 195,
     "hardware_acceptance": false
   },
@@ -20,12 +20,12 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.1.16/SOURCE_BUILD.json",
+    "record": "docs/verification_7.1.17/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two complete195-object source builds match every object, User and FWP;157 hooks,1572 original windows,56 formal host groups,61 build-tool tests;10 module-specific runtime groups accept final User. Native shutdown with production wrapper executed offline; device acceptance pending.",
+    "validation_status": "Two complete 195-object source builds match every object, User and FWP; 159 hooks, 1572 original windows, 56 formal host groups, 61 build-tool tests. Per-receipt runtime contract separately checked; native final-route emulation is offline only. Device acceptance pending.",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
-    "hooks": 157,
+    "hooks": 159,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
     "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
   },
@@ -136,7 +136,7 @@
       "implementation": "linked",
       "static_and_host": "verified",
       "current_release_hardware_acceptance": "pending",
-      "scope": "Stable effective output on XQD/SD: JPEG Only rejects native Frame Averaging/Dual entry and starts. Independent Always On selection now also rejects their UI entry before native OnShow; other factory events retained.",
+      "scope": "Stable type-validated selected output, including cardless tethering: JPEG Only rejects native Frame Averaging/Dual entry and starts. Unknown/inconsistent configuration remains unknown. Always On selection independently rejects their entry before native OnShow; native RAW/Black Ref retained.",
       "records": [
         "docs/verification_7.0.16/CURRENT_HOST_TESTS.json",
         "docs/verification_7.0.11/HOST_WARNING.json",
@@ -553,7 +553,7 @@
     "mechanical_standby": {
       "implementation": "linked test firmware",
       "static_and_host": "verified within documented fixtures",
-      "current_release_hardware_acceptance": "pending7.1.16; user confirmed7.1.15 timer/icon/tool countdown display fixes",
+      "current_release_hardware_acceptance": "pending 7.1.17; earlier user display feedback remains version-specific",
       "entry": "Main > Camera > Standby Mode",
       "options": [
         "Original",
@@ -571,7 +571,7 @@
         "Not a measured IQ3 Zero Latency equivalent; busy gaps remain",
         "No actual card/sensor/thermal/continuous sync acceptance"
       ],
-      "record": "docs/verification_7.1.16/README.md",
+      "record": "docs/verification_7.1.17/README.md",
       "source": "tools/firmware/low_latency_preparation_96/README.md",
       "admission_repair": "Use type-validated initialized LV/XT capture request DTO payloads instead of uninitialized I+0x6ac notification cache; retain I+0x698 active flag. Original final DbReady and exact native rejection phase4 recovery remain required; no cache writes, blind retries or timeout-based rejection guesses.",
       "native_done_resume": "Owned completed capture on matching interface thread with LV still off skips historical LV restore; no native history byte modification; others delegate",
@@ -595,20 +595,13 @@
       },
       "raw_enqueue_ack": "A successful ordinary native enqueue acknowledges standby independently of the card-receipt try-lock. Frozen pre-enqueue identity, native return 1 only; Black Ref/nonordinary/failed queues excluded.",
       "diagnostics": {
-        "entry": "Main > Camera > Standby Mode > Sync Diagnostics",
-        "read_only": true,
-        "languages": [
-          "en",
-          "zh"
-        ],
+        "user_menu": false,
+        "removed_in": "7.1.17",
+        "debug_rows_removed": 14,
+        "internal_observation_retained": true,
         "source": "tools/firmware/standby_trace_99/",
-        "records": "Owned request/arm/flush/RAW/Done; native PL DoneFlushing/XTrigStart/XTrigEnd and MultiConn bool publications; all external native arm calls",
-        "timing": "monotonic software observation only; not electrical edge, hardware Ready or end-to-end shutter latency",
-        "failure": "No-wait observation; dropped/clock errors exposed; missing lifecycle observation invalidates the timing; original native call still delivered",
-        "scope": "MultiConn publications include values 0 and 1; native events may also belong to non-owned captures",
-        "runtime_initialization_fix": "Exclude exactly native-initialized 8-byte register pointer and 4-byte shift from XTrig descriptor pin; immutable descriptor and code remain checked. Stock initializer executed offline.",
-        "retained_stop": "7.1.2 adds first automatic cancellation reason/phase/field/value; atomic first-record retention until accepted explicit re-enable; no change to admission or wait behavior",
-        "original_chain_audit": "analysis/firmware/low_latency_preparation_96/CAPTURE_WAIT_CHAIN_712.json"
+        "limit": "Software observations only; not electrical sync or sensor-ready timing.",
+        "record": "analysis/firmware/standby_menu_cleanup_110/README.md"
       },
       "primary_acceptance": "First mechanical shutter after cold boot produces a valid image; no sacrificial trigger or warmup photo",
       "idle_power_review": {
@@ -1045,6 +1038,15 @@
       "stock_error_results_preserved": true,
       "reported_device_errno": null,
       "physical_root_cause_proven": false
+    },
+    "cardless_output_settings_completion": {
+      "implementation": "linked",
+      "static_and_host": "verified",
+      "current_release_hardware_acceptance": "pending",
+      "scope": "Retire exact unclaimed card receipt only at native final storage-route completion with validated final IFM record lacking card bits and no files/scopes. Initial no-card refs do not prove finality.",
+      "contention": "One serial-tagged atomic completion latch per receipt; no notification queue saturation; old callbacks cannot mark reused slots.",
+      "tether_snapshot": "Independent IQP admitted format/size remains intact; no transfer cancellation or JPEG pending clearing.",
+      "record": "analysis/firmware/cardless_output_110/README.md"
     }
   },
   "unimplemented": [
@@ -1103,19 +1105,19 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "standby_tool_lv_shutdown_offline_verified",
+    "status": "cardless_output_completion_and_standby_menu_offline_verified",
     "host_groups": 56,
     "tool_tests": 61,
     "production_objects": 195,
-    "production_hooks": 157,
+    "production_hooks": 159,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
     "linked_pin_windows": 1572,
-    "record": "docs/verification_7.1.16/README.md",
+    "record": "docs/verification_7.1.17/README.md",
     "runtime_pin_groups": 10,
     "runtime_pin_windows": 182,
-    "native_shutdown_cases": 11,
-    "native_shutdown_executions": 17
+    "receipt_completion_runtime_record": "analysis/firmware/cardless_output_110/LINKED_RECEIPT_CHECKS.json",
+    "native_route_cases": 4
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {
@@ -1628,5 +1630,20 @@
     "perspective_receipt_cases": 129,
     "native_rotation_audit": "analysis/firmware/portrait_jpeg_save_104/NATIVE_ROTATION_READINESS.json",
     "fallback": "Finite captured angle outside correction range or unsafe projection saves original RGB as JPEG; identity/source/nonfinite/OOM/cancel/write failures remain failures."
+  },
+  "previous_validation_7_1_16": {
+    "status": "standby_tool_lv_shutdown_offline_verified",
+    "host_groups": 56,
+    "tool_tests": 61,
+    "production_objects": 195,
+    "production_hooks": 157,
+    "exact_release_reproduced": true,
+    "hardware_success_claimed": false,
+    "linked_pin_windows": 1572,
+    "record": "docs/verification_7.1.16/README.md",
+    "runtime_pin_groups": 10,
+    "runtime_pin_windows": 182,
+    "native_shutdown_cases": 11,
+    "native_shutdown_executions": 17
   }
 }

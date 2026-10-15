@@ -4,7 +4,7 @@ This module adds **Main → Camera → Standby Mode** to the native technical-ca
 
 Always On requests an ordinary native capture so the back can prepare and wait for an external mechanical shutter sync. It sustains that owned wait and requests the next capture after the previous photograph reaches native RAW queue success and Done cleanup. The request, sensor preparation, hardware trigger program, exposure/readout, required Black Ref and RAW processing continue through the original IQ4 routines.
 
-The earlier 7.0.34 repair replaced an uninitialized capture-notification cache check with checks of both initialized native current request DTOs, retaining the native active-capture byte. It also retains 7.0.33 final readiness/rejection recovery, the earlier admission/completion and input/re-enable repairs, and the RAW receipt and read-only diagnostics. Original-instruction emulation and host fixtures establish those software changes, not valid first device photographs or sustained hardware readiness.
+The earlier 7.0.34 repair replaced an uninitialized capture-notification cache check with checks of both initialized native current request DTOs, retaining the native active-capture byte. It also retains 7.0.33 final readiness/rejection recovery, the earlier admission/completion and input/re-enable repairs, and the RAW receipt. Internal trace records remain, while 7.1.17 removes their user-facing debug menu. Original-instruction emulation and host fixtures establish those software changes, not valid first device photographs or sustained hardware readiness.
 
 ## 7.1.16: preserve standby selection at tool and LV inputs
 
@@ -84,13 +84,11 @@ The RAW receipt proves successful handoff to native processing, not successful c
 
 In 7.0.32, ordinary capture identity is frozen independently of the card receipt try-lock. Previously, contention could suppress the standby notification even after native RAW enqueue succeeded, preventing the next preparation. The callback now follows a native enqueue result of exactly 1 without requiring that card lock. This repairs the notification path; it does not bypass Done, idle or admission checks.
 
-## Read-only sync diagnostics
+## Internal sync observations
 
-**Main → Camera → Standby Mode → Sync Diagnostics** displays the owned phase, first admission/idle rejection, request/arm/RAW/Done counters and native sync notifications. Phase 4 appears as `Request Declined / 请求未获准`. Opening the page does not trigger a capture. `Request to Arm` measures software request to native arm call; `Arm to Sync` measures that call to the matching DoneFlushing observer return. Neither is an electrical edge measurement or a sensor-ready guarantee. Native event rows also report software observations.
+From 7.1.17, the Sync Diagnostics submenu, its 14 readouts and its diagnostic-only translations are removed. The user menu retains Original / Always On and the Paused in LV state. No capture lifecycle hook or safety predicate is removed by this UI cleanup.
 
-In 7.0.34, Admission distinguishes `Capture Request Active / 拍摄请求未结束`, `XT Request Active / XT请求未结束`, `System Not Ready / 整机尚未就绪`, and `Camera Not Ready / 拍摄模块未就绪`. These labels identify the observed gate without exposing native offsets in the camera UI.
-
-Snapshots and record updates make a single nonblocking attempt. `Observation Losses` reports dropped records / clock errors; counters may be lower bounds. A missed lifecycle record invalidates current timings until the next successfully recorded request. `Not Measured`, `Busy` and `Unavailable` must not be interpreted as successful preparation. Admission `No Block Observed` alone also does not prove hardware readiness.
+The internal `standby_trace_99` records remain for future maintenance: nonblocking observations of owned request/arm/RAW/Done and native sync notifications. They measure software events, not electrical edges or sensor-ready latency. Missing observations cannot prove successful preparation. [Menu cleanup verification](../../../analysis/firmware/standby_menu_cleanup_110/README.md).
 
 ## Human input and mode changes
 

@@ -61,8 +61,9 @@ void iq4_l10n_title_bind_70(void *menu,uint32_t id) {
  if(menu&&id>=IQ4_L10N_RATIO70&&id<=IQ4_L10N_MELODY99)memcpy((char *)menu+0x14,&id,4);
 }
 const char *iq4_l10n_title_text_70(void *language,uint32_t id) {
+ /* Title 1268 is retired; retain its empty slot so subsequent IDs stay fixed. */
  static const char *const titles[]={"Ratio Mask","Opacity","Video Settings",
-  "Double Exposure","First Shot Opacity","JPEG Size","XQD Storage","JPEG Timing","Manual White Balance","Pick: Get current values","Step","Temperature Step","Tint Step","Perspective Correction","Lens Focal Length","Standby Mode","Sync Diagnostics","Melody Test"};
+  "Double Exposure","First Shot Opacity","JPEG Size","XQD Storage","JPEG Timing","Manual White Balance","Pick: Get current values","Step","Temperature Step","Tint Step","Perspective Correction","Lens Focal Length","Standby Mode","","Melody Test"};
  if(id==116)return translate70("Manual",chinese_language70((uintptr_t)language));
  if(id<IQ4_L10N_RATIO70||id>IQ4_L10N_MELODY99)return "";
  return translate70(titles[id-IQ4_L10N_RATIO70],chinese_language70((uintptr_t)language));

@@ -12,12 +12,8 @@ static std::vector<Block> blocks;
 static void *host_queue,*host_manager;
 static unsigned stock_appends,extension_appends,allocations,fail_allocation,stage=100;
 static unsigned backend_mode,backend_writes;
-static iq4_standby_diagnostics96 diagnostic_sample;
-static Iq4StandbyTrace99 trace_samples[IQ4_TRACE99_KIND_COUNT];
-extern "C" int iq4_standby_trace_prepare_99(){return 1;}
-extern "C" int iq4_standby_trace_available_99(){return 1;}
-extern "C" int iq4_standby_diagnostics_96(iq4_standby_diagnostics96 *out){*out=diagnostic_sample;return 1;}
-extern "C" int iq4_standby_trace_snapshot_99(unsigned k,Iq4StandbyTrace99 *out){if(k>=IQ4_TRACE99_KIND_COUNT)return 0;*out=trace_samples[k];return 1;}
+static unsigned trace_prepares,chinese;
+extern "C" int iq4_standby_trace_prepare_99(){++trace_prepares;return 1;}
 static bool bad_pin,bad_branch,no_thread,throw_original,reject_mode;
 static void *make(size_t n) {void *p=calloc(1,n);assert(p);blocks.push_back({(uintptr_t)p,n});return p;}
 static void memory(void *p,size_t o,uintptr_t v) {memcpy((char*)p+o,&v,8);}
@@ -67,6 +63,12 @@ extern "C" int iq4_f4_native_current_02(uintptr_t *q) {
 }
 extern "C" void iq4_l10n_title_bind_70(void *p,uint32_t title) {u32(p,0x14,title);}
 extern "C" char *iq4_l10n_copy_70(char *b,int32_t n,const char *s) {
+    static const struct {const char *en,*zh;} catalog[]={
+#define L70(en,zh) {en,zh},
+#include "../localization_70/catalog.def"
+#undef L70
+    };
+    if(chinese)for(const auto &entry:catalog)if(!strcmp(s,entry.en)){s=entry.zh;break;}
     if(n>0) {size_t bytes=strlen(s);if(bytes>=(size_t)n)bytes=n-1;memcpy(b,s,bytes);b[bytes]=0;}return b;
 }
 extern "C" unsigned iq4_standby_mode_96(void) {return backend_mode?1u:0u;}
@@ -74,8 +76,8 @@ extern "C" unsigned iq4_standby_active_103(void) {return backend_mode==1;}
 extern "C" void iq4_standby_set_mode_96(unsigned m) {++backend_writes;if(!reject_mode)backend_mode=m;}
 static void reset() {
     for(const auto &b:blocks)free((void*)b.address);blocks.clear();
-    parent_bound=mode_menu=diagnostic_menu=nullptr;mode_items[0]=mode_items[1]=nullptr;
-    memset(diagnostic_items,0,sizeof diagnostic_items);diagnostic_sample={};memset(trace_samples,0,sizeof trace_samples);
+    parent_bound=mode_menu=nullptr;mode_items[0]=mode_items[1]=nullptr;
+    trace_prepares=chinese=0;
     queue=manager=building=held=0;
     stock_appends=extension_appends=allocations=fail_allocation=backend_mode=backend_writes=0;
     stage=100;bad_pin=bad_branch=no_thread=throw_original=reject_mode=false;
@@ -97,8 +99,14 @@ static char *detail(void *p,char *out) {
 static uint32_t select(void *p) {return ((uint32_t(*)(void*))((uintptr_t*)value(p))[10])(p);}
 int main() {
     reset();void *p=parent(),*o=original();iq4_standby_camera_append_96(p,o);
-    assert(stock_appends==1&&extension_appends==18&&present(p,o)==1&&present(p,mode_menu)==1);
+    assert(stock_appends==1&&extension_appends==3&&present(p,o)==1&&present(p,mode_menu)==1);
     assert(parent_bound==p&&value32(mode_menu,0x14)==1267&&backend_mode==0&&backend_writes==0);
+    assert(allocations==3&&trace_prepares==1);
+    /* Walk the actual native child list: exactly the two mode choices remain,
+     * with no diagnostic submenu, rows or extra private allocations. */
+    uintptr_t child=value(mode_menu,0x30),head=(uintptr_t)mode_menu+0x28;
+    for(unsigned i=0;i<2;++i){assert(child!=head&&value((void*)child,24)==(uintptr_t)mode_items[i]);child=value((void*)child,8);}
+    assert(child==head);
     char b[64];assert(!strcmp(name(mode_menu,b),"Standby Mode"));
     assert(!strcmp(detail(mode_menu,b),"Original"));
     assert(!strcmp(name(mode_items[0],b),"Original")&&!strcmp(name(mode_items[1],b),"Always On"));
@@ -108,46 +116,23 @@ int main() {
     backend_mode=2;
     assert(!strcmp(detail(mode_menu,b),"Paused in LV")&&!strcmp(detail(mode_items[1],b),"Selected"));
     assert(select(mode_items[0])==1&&backend_mode==0);
-    assert(present(mode_menu,diagnostic_menu)==1&&value32(diagnostic_menu,0x14)==IQ4_L10N_STANDBY_TRACE99);
-    assert(!strcmp(name(diagnostic_menu,b),"Sync Diagnostics"));
-    assert(!strcmp(detail(diagnostic_items[3],b),"Not Measured"));
-    diagnostic_sample.phase=2;diagnostic_sample.reject_reason=IQ4_STANDBY_REJECT_LV96;
-    diagnostic_sample.timing_valid=8;diagnostic_sample.request_to_arm_ns=123456789;
-    assert(!strcmp(detail(diagnostic_items[0],b),"Native Capture"));
-    assert(!strcmp(detail(diagnostic_items[1],b),"Live View Active"));
-    assert(!strcmp(detail(diagnostic_items[3],b),"123.456 ms"));
-    trace_samples[IQ4_TRACE99_XTRIG_START].count=3;
-    assert(!strcmp(detail(diagnostic_items[6],b),"3 / --"));
-    assert(!strcmp(name(diagnostic_items[12],b),"Last Stop"));
-    assert(!strcmp(name(diagnostic_items[13],b),"Stop Detail"));
-    assert(!strcmp(detail(diagnostic_items[12],b),"No Stop Recorded"));
-    assert(!strcmp(detail(diagnostic_items[13],b),"Not Measured"));
-    const char *const stop_names[]={"No Stop Recorded","Native Abort","Environment Changed",
-        "Missing Capture Receipt","Request Canceled","Capture Plan Rejected","Capture Plan Exception",
-        "Capture Body Exception","Sync Wait Not Matched","Capture Body Canceled",
-        "Unexpected Wait Event","Power Shutdown","Thermal Shutdown"};
-    for(unsigned reason=0;reason<sizeof stop_names/sizeof *stop_names;++reason){
-        diagnostic_sample.stop_reason=reason;
-        assert(!strcmp(detail(diagnostic_items[12],b),stop_names[reason]));
-    }
-    diagnostic_sample.stop_reason=IQ4_STANDBY_STOP_PLAN96;
-    diagnostic_sample.stop_phase=2;diagnostic_sample.stop_field=7;diagnostic_sample.stop_detail=4;
-    assert(!strcmp(detail(diagnostic_items[13],b),"2 / 7 / 4"));
-    diagnostic_sample.phase=0;diagnostic_sample.reject_reason=IQ4_STANDBY_REJECT_NONE96;
-    assert(!strcmp(detail(diagnostic_items[12],b),"Capture Plan Rejected"));
-    assert(!strcmp(detail(diagnostic_items[13],b),"2 / 7 / 4"));
-    diagnostic_sample.stop_reason=99;assert(!strcmp(detail(diagnostic_items[12],b),"Unavailable"));
-    unsigned unchanged=backend_writes;
-    for(auto item:diagnostic_items)assert(select(item)==0);
+    const unsigned unchanged=backend_writes;
+    chinese=1;
+    assert(!strcmp(name(mode_menu,b),"待命模式"));
+    assert(!strcmp(name(mode_items[0],b),"原版")&&!strcmp(name(mode_items[1],b),"总是待命"));
+    assert(!strcmp(detail(mode_menu,b),"原版"));
+    backend_mode=1;assert(!strcmp(detail(mode_menu,b),"总是待命"));
+    backend_mode=2;assert(!strcmp(detail(mode_menu,b),"实时取景中暂停"));
     assert(backend_writes==unchanged);
+    chinese=backend_mode=0;
     reject_mode=true;assert(select(mode_items[1])==0&&backend_mode==0);
     assert(!strcmp(detail(mode_items[0],b),"Selected"));
     no_thread=true;unsigned writes=backend_writes;assert(select(mode_items[1])==0&&backend_writes==writes);no_thread=false;
-    iq4_standby_camera_append_96(p,o);assert(stock_appends==2&&extension_appends==18);
-    void *another=parent();iq4_standby_camera_append_96(another,original());assert(extension_appends==18&&parent_bound==p);
+    iq4_standby_camera_append_96(p,o);assert(stock_appends==2&&extension_appends==3&&trace_prepares==1);
+    void *another=parent();iq4_standby_camera_append_96(another,original());assert(extension_appends==3&&parent_bound==p);
     throw_original=true;bool threw=false;
     try {iq4_standby_camera_append_96(p,o);}catch(const std::runtime_error&){threw=true;}
-    assert(threw&&extension_appends==18);
+    assert(threw&&extension_appends==3);
     for(unsigned failure=0;failure<7;++failure) {
         reset();p=parent();o=original();
         switch(failure) {
@@ -165,11 +150,11 @@ int main() {
         iq4_standby_camera_append_96(p,o);
         assert(stock_appends==1&&extension_appends==0&&!parent_bound&&!backend_writes);
     }
-    for(unsigned failure=1;failure<=18;++failure) {
+    for(unsigned failure=1;failure<=3;++failure) {
         reset();p=parent();o=original();fail_allocation=failure;
         iq4_standby_camera_append_96(p,o);
         assert(held&&!building&&!parent_bound&&present(p,mode_menu)==0&&present(p,o)==1);
         assert(!backend_writes);
     }
-    reset();puts("standby UI native ownership, dispatch, pins, admission and failure cases pass");
+    reset();puts("standby UI: two bilingual mode choices only, no diagnostic page; native ownership, dispatch, pins, admission and allocation failure cases pass");
 }

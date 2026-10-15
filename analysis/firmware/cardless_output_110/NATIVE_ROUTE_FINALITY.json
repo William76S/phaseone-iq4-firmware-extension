@@ -1,0 +1,127 @@
+{
+  "level": "offline exact original ARM emulation with explicit external service doubles",
+  "camera_accessed": false,
+  "production_modified": false,
+  "stock_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "checker_sha256": "fd0358fb3a27fd0789ecec7e149be227be0a1705b0381edc49d2307271dd5a1f",
+  "cases": [
+    {
+      "case": "host plus required slow XQD",
+      "initial_refs": 8,
+      "card_flags_initially_zero": true,
+      "late_card_dispatch_without_second_refs": true,
+      "native_IFM_flags_after_card_success": 10,
+      "completion_waits_for_all_destinations": true
+    },
+    {
+      "case": "optional absent XQD then ready",
+      "refs_sequence": [
+        0,
+        2
+      ],
+      "same_node_rerouted": true,
+      "initial_zero_is_not_final": true
+    },
+    {
+      "case": "cardless host-only successful route",
+      "initial_refs": 8,
+      "completion_site": "0x8dc1a4",
+      "completion_after_host_success": true,
+      "native_final_flags_query": 8,
+      "invalid_index_also_returns_zero_requires_prevalidation": true
+    },
+    {
+      "case": "all destination modes Off",
+      "initial_refs": 0,
+      "completion_site": "0x8dc6a4",
+      "queue_released": true
+    }
+  ],
+  "windows": [
+    {
+      "name": "initial_route",
+      "va": "0x8dc478",
+      "bytes": 660,
+      "sha256": "4d3eda0ef38add95ba00e7f4d82273680b67d3fbca3da49320939195a90d34e5"
+    },
+    {
+      "name": "late_ready_route",
+      "va": "0x8db860",
+      "bytes": 384,
+      "sha256": "63c28a3f52fd808cc306299917383d07ddb3d614aeb89c890e3f43ce01b4c492"
+    },
+    {
+      "name": "native_initial_refs",
+      "va": "0x496668",
+      "bytes": 140,
+      "sha256": "430b0c36d8c4fb5d6874cbf66a95c13344df88d7f7047f9105783297551f83b0"
+    },
+    {
+      "name": "native_late_flags_or",
+      "va": "0x4967c0",
+      "bytes": 64,
+      "sha256": "39e0990e85d4b782bfccb6c5166caa0a742dea3e76b7502081e62a4e368c6649"
+    },
+    {
+      "name": "normal_complete_guard",
+      "va": "0x8dc13c",
+      "bytes": 120,
+      "sha256": "a535e4b420e927b705f2bceba3fce44489348a29008c0bbab395943dd728774f"
+    },
+    {
+      "name": "normal_complete_call",
+      "va": "0x8dc17c",
+      "bytes": 48,
+      "sha256": "ddd8d929ce65b94028c90450256e46ad817cdab48800404f21258e6da6e78dbe"
+    },
+    {
+      "name": "disabled_complete_call",
+      "va": "0x8dc67c",
+      "bytes": 48,
+      "sha256": "79a528ec2ee5022f8b70d851a84a572718529424253dd081fb07e3e1c48da81b"
+    },
+    {
+      "name": "pool_complete",
+      "va": "0x8c5990",
+      "bytes": 136,
+      "sha256": "c2b2fd34544508956a0adc54054f9def0b9ae76c6992d89a96cfa9055ed90e79"
+    },
+    {
+      "name": "native_final_flags_query",
+      "va": "0x496df4",
+      "bytes": 156,
+      "sha256": "17f864741ffb5e28cd2020ea20156f1868b05f344e1a0de87bf552b39ce68ac1"
+    },
+    {
+      "name": "catalog_flags_getter",
+      "va": "0x4879d8",
+      "bytes": 44,
+      "sha256": "8a5509ffa163bbbdb35a4ac74cceed6696c33c250ab373d32a23ac9034bca8bc"
+    },
+    {
+      "name": "catalog_record_index",
+      "va": "0x48f4f0",
+      "bytes": 52,
+      "sha256": "ff9deaf08b6012ab0ef31c2fe55cb784639b7e9e00fbb1a6a392e5ab642de548"
+    }
+  ],
+  "hooks": [
+    {
+      "callsite": "0x8dc1a4",
+      "before": "fba5ff97"
+    },
+    {
+      "callsite": "0x8dc6a4",
+      "before": "bba4ff97"
+    }
+  ],
+  "abi": "x0=ImagePool, x1=ImageNode; original target 0x8c5990; native w0 queue-push result is not consumed by either caller",
+  "service_doubles": [
+    "mode/availability/capacity DTO getters",
+    "queue peek/pop and event dispatch",
+    "IFM mutex only; record lookup/index/getter execute",
+    "logger and native counters",
+    "8c5990 completion boundary; original body statically inspected"
+  ],
+  "limits": "Not device validation, not timing, no native storage file writes. Original initial route, readiness requeue, completion guard and IFM flag writes execute."
+}

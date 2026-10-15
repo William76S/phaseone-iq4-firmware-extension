@@ -2,11 +2,11 @@
 
 本项目为 Phase One IQ4 数码后背增加外接机械快门待命模式、手动白平衡、构图遮罩、JPEG 保存、原厂 Dual EXP 曝光差调节、两张叠加和机内录像，复用后背原厂菜单、Live View 与存储服务。
 
-**当前测试版：7.1.16 · 2026-10-15**，P1Linux/IQ **7.01.16**、System **9.01.16**。Always On 开启时，阻止进入原厂 Dual EXP／帧平均，并在 LV 中拦截普通拍照快门，避免误操作退出待命模式；录像仍使用原有开始／停止控制。关机时，若只有扩展清理仍在等待且原厂没有待保存照片，不再误显示“Saving 1 of 0”。[本版步骤](docs/RELEASE_7.1.16.md)。
+**当前测试版：7.1.17 · 2026-10-15**，P1Linux/IQ **7.01.17**、System **9.01.17**。修复无卡联机拍摄后，已结束的卡保存记录仍阻止切换 IIQ Only／JPEG Only／IIQ+JPEG 的问题；无卡 JPEG Only 同样限制原厂 Dual EXP／帧平均。待命菜单删除同步诊断页和调试读数，保留原版、总是待命及实时取景中暂停状态。[本版步骤](docs/RELEASE_7.1.17.md)。
 
-用户已确认7.1.15的待命计时隐藏、延迟图标及Dual EXP／帧平均倒计时显示恢复正常。**7.1.16尚待实机确认**；真实照片保存、Black Ref、热保护及必要的关机清理保持原有流程，不承诺缩短关机时间。
+**7.1.17尚待实机确认。** 切换只在真实保存及拍摄保护允许时恢复；已入队照片的联机格式保持拍摄时快照，不随菜单更改。RAW、Black Ref及已有待命／LV兼容修复保留。
 
-[7.1.16固件](deploy/iq4_7.1.16/IQ4_7.1.16.fwp) · [English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.1.16.md) · [安装与恢复](deploy/iq4_7.1.16/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [手动白平衡](docs/features/manual-white-balance.md) · [JPEG使用与限制](docs/features/jpeg-8k.md) · [耗时测量](docs/JPEG_8K_TIMING.md)
+[7.1.17固件](deploy/iq4_7.1.17/IQ4_7.1.17.fwp) · [English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.1.17.md) · [安装与恢复](deploy/iq4_7.1.17/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [手动白平衡](docs/features/manual-white-balance.md) · [JPEG使用与限制](docs/features/jpeg-8k.md) · [耗时测量](docs/JPEG_8K_TIMING.md)
 
 新开发者或 agent 从[接入指南](docs/AGENT_START_HERE.md)开始，用 `python3 tools/repro/navigate.py --feature jpeg` 查实际源码、连接点与测试。仓库包含自行编写的扩展源码；**原厂应用只有经过版本检查的二进制输入，没有原厂完整源码**。匹配基线是 XFSystem8.02.0 中的 P1Linux6.03.21。安装包仅替换 Linux User 应用，不替换内核、FPGA或XF/XT机身固件；7.x是本项目版本。
 
@@ -17,14 +17,14 @@
 | 功能 | 操作与范围 |
 | --- | --- |
 | Delay Capture／延迟拍摄（测试） | 原LV属性与相机／技术相机入口改为同页数值编辑：关／1–30秒，短按1秒、长按重复，Apply才应用。拍摄主界面短按／长按都打开编辑器，不清零或切换开关。2–30秒原厂倒计时等待中再次短按快门请求取消；Dual快门／FA可见开始按钮及进度区域显示同一真实计时，FA首帧未提交时原Stop／Abort联动取消，到期已提交或已有帧保持原厂处理。退出不自动写入；不改XShutter独立延迟。[操作与降级](docs/features/delay-capture.md) |
-| Standby Mode／待命模式（测试） | Camera → Standby Mode，选择 Original／原版或 Always On／总是待命；重启回到 Original。仅准入非 XF、电子快门关闭的普通外接机械快门同步；成功拍摄及原厂清理完成后自动准备下一次。进入LV暂时暂停并保留选择，退出LV并完成清理后自动恢复。只要仍选择Always On，就拦截普通LV拍照快门，并阻止进入原厂Dual EXP／帧平均，提示先切回Original；录像开始／停止仍由录像控制器接管。有效Always On隐藏快门前景图标／秒数，包括普通／长曝光；Black Ref／真正延迟及LV暂停原生显示。切回 Original 停止待命及自动再准备，已触发照片继续原厂读出和所需 Black Ref。读出、黑参考或再次准备期间的触发不保证接收。[范围与接口](tools/firmware/low_latency_preparation_96/README.md) |
+| Standby Mode／待命模式（测试） | Camera → Standby Mode，选择 Original／原版或 Always On／总是待命；重启回到 Original。同步诊断子页和调试读数已移除，LV暂停状态仍显示。仅准入非 XF、电子快门关闭的普通外接机械快门同步；成功拍摄及原厂清理完成后自动准备下一次。进入LV暂时暂停并保留选择，退出LV并完成清理后自动恢复。只要仍选择Always On，就拦截普通LV拍照快门，并阻止进入原厂Dual EXP／帧平均，提示先切回Original；录像开始／停止仍由录像控制器接管。有效Always On隐藏快门前景图标／秒数，包括普通／长曝光；Black Ref／真正延迟及LV暂停原生显示。切回 Original 停止待命及自动再准备，已触发照片继续原厂读出和所需 Black Ref。读出、黑参考或再次准备期间的触发不保证接收。[范围与接口](tools/firmware/low_latency_preparation_96/README.md) |
 | 透视校正（测试） | LV左侧建筑图标短按开关、长按设置焦距；普通新拍4K/24MP JPEG按本张照片俯仰自动拉正，不校正滚转。150MP横拍／竖拍／倒置、零移轴；超出可校正范围保存未校正JPEG并显示状态，原RAW及DE合成图不改。设置仅本次开机有效。[范围与接口](tools/firmware/perspective_90/README.md) |
 | Manual／手动白平衡 | LV左侧原有WB入口或IQ Settings→White Balance→Manual／手动。Temperature／色温2500–10000 K、步进10／50／100 K；Tint／色调−30至+30、步进0.1／0.5／1。先编辑草稿，再按Apply／应用。原Custom3选项显示为手动，当前WB图标在该模式显示K。仅支持具有有效原厂转换表的彩色传感器。 |
 | 吸管数值读取 | 白平衡设置→选择时：当前值获取；显示上一次取样的近似色温、色调和来源。自动保存关闭也可读取；换预设或Manual不改该记录，重启清空。 |
 | Ratio Mask／比例遮罩 | LV右侧图标短按开关、蓝点表示开启；长按选比例和透明度。XPan65:24、16:9、3:2、1:1、横向5:4、横向7:6、21:9、17:6；辅助线适配遮罩，设置保存，支持放大。仅改变显示。 |
 | JPEG | 存储设置→JPEG尺寸选4K或2400万像素；质量100。XQD可选仅IIQ／仅JPEG／IIQ+JPEG，SD主存储、归档、溢出策略联动。同名RAW/JPEG配对删除，独立JPEG与合成图加入回放。 |
 | JPEG 联机（测试） | 普通新拍照片按 IIQ Only／JPEG Only／IIQ+JPEG 走原厂 IQP 通道；4K／24MP，支持不依赖存储卡的渲染。存储设置→JPEG尺寸→联机传输显示状态；7.0.28空命名模板下一次4K IIQ+JPEG自动入库和显示通过；原非空模板仍有后缀问题，其他组合待测。[接口与边界](tools/firmware/tether_jpeg_97/README.md) |
-| Dual EXP | 原厂Dual Exposure页面的加减控制曝光差，最大+5EV，保留原厂两帧采集与融合；初始帧保留原厂范围，长帧不再套扩展的1秒上限。仅JPEG输出时提示改用IIQ/IIQ+JPEG。 |
+| Dual EXP | 原厂Dual Exposure页面的加减控制曝光差，最大+5EV，保留原厂两帧采集与融合；初始帧保留原厂范围，长帧不再套扩展的1秒上限。仅JPEG输出时提示改用IIQ/IIQ+JPEG，无卡联机同样适用。 |
 | 两张叠加 | 第一张作为LV参考，第二张结束一轮；可按JPEG尺寸保存4K或24MP合成JPEG，原片按存储格式保留，遮罩优先。IIQ Only可参考叠加，合成保存强制关闭。 |
 | 录像 | LV右侧图标开启录像模式，快门开始/停止、录制显示红框。默认XQD，H.264/MP4、764p或480p，无音轨；帧率取决于实际吞吐。 |
 | 旋律试播（测试） | 主菜单→系统设置→旋律试播。三首短单音旋律、停止与状态；退出或原厂警告中断，开机不创建播放器线程。不是音乐文件播放器，实际声音待听测。 |
@@ -71,7 +71,7 @@ JPEG Only仍经过正常RAW成像流程；全部必需JPEG成功关闭并发布�
 
 ## 构建与验收
 
-本版[验证目录](docs/verification_7.1.16/README.md)记录本轮冻结后的静态、主机与完整源码构建结果；对象数、hooks、User/FWP大小和哈希以[release.json](tools/repro/release.json)及对应收据为准。手动白平衡检查分别覆盖转换、Custom3后端、私有快照和两个原厂UI入口，保留冷扫描真实目录负对照、中英文提示及既有功能回归。主机替身没有执行原厂RAW像素算法或相机白平衡处理，不能证明相机图像、速度、Black Ref或重启持久化。macOS同一源码根两次输出也不代表Linux或独立克隆复现。
+本版[验证目录](docs/verification_7.1.17/README.md)记录本轮冻结后的静态、主机与完整源码构建结果；对象数、hooks、User/FWP大小和哈希以[release.json](tools/repro/release.json)及对应收据为准。手动白平衡检查分别覆盖转换、Custom3后端、私有快照和两个原厂UI入口，保留冷扫描真实目录负对照、中英文提示及既有功能回归。主机替身没有执行原厂RAW像素算法或相机白平衡处理，不能证明相机图像、速度、Black Ref或重启持久化。macOS同一源码根两次输出也不代表Linux或独立克隆复现。
 
 7.1实测有首次触发进入十秒流程、闲置后再次需要两次触发的问题。7.1.1修正普通IIQ16 Extended和Sensor+被误拒；后续用户确认首次单次触发可拍，但静置会退出Always On。7.1.2新增诊断将退出定位为普通计划首项6被误拒，7.1.3补齐该精确计划，之后用户报告Always On已工作，但等待计时与Original有问题。7.1.4修正退出清理和等待显示，但7.1.8实测仍出现累加秒数；7.1.9扩大到原厂CaptureExposing持续的自有主体阶段，静态快门图标保留，实机显示待确认。**本版完整设备验证仍待完成**。没有证据证明是固定一分钟的强制休眠。
 

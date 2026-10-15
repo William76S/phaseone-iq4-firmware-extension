@@ -11,7 +11,8 @@ extern "C" {
 int iq4_stock_storage_effective_output_79(uint32_t *format,
                                         uint32_t *presence,
                                         uint32_t *sd_mode);
-/* 1=JPEG only, 0=RAW included, -1=unknown/no card. */
+/* Stable selected format, including cardless tethering:
+ * 1=JPEG only, 0=RAW included, -1=unknown configuration. */
 int iq4_stock_storage_jpeg_only_79(void);
 /* Reject selecting JPEG Only while an original RAW capture dialog is active.
  * Ordinary RAW/JPEG shooting and Black Ref remain outside this gate. */

@@ -320,8 +320,15 @@ extern "C" int iq4_stock_storage_effective_output_79(uint32_t *format,uint32_t *
     }catch(...){return 0;}
 }
 extern "C" int iq4_stock_storage_jpeg_only_79(void){
-    uint32_t format,presence,mode;
-    return iq4_stock_storage_effective_output_79(&format,&presence,&mode)?(format==1):-1;
+    /* Mode compatibility follows the shared capture-format intent, including
+     * tethered capture without cards. Destination availability belongs to
+     * effective_output_79 and must not make JPEG Only permit RAW-only tools. */
+    try{
+        uint32_t first,second;
+        if(!pins()||!iq4_stock_storage_capture_format_55(&first)||first>2||
+            !iq4_stock_storage_capture_format_55(&second)||second>2||first!=second)return -1;
+        return first==1;
+    }catch(...){return -1;}
 }
 extern "C" int iq4_capture_format_allowed_79(uint32_t format){
     if(format>2)return 0;if(format!=1)return 1;

@@ -1,0 +1,90 @@
+{
+  "stock_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "level": "offline original instruction evidence",
+  "hook": {
+    "va": "0x54a6bc",
+    "before": "1dfefa97",
+    "native_target": "0x409f30",
+    "symbol": "iq4_standby_timer_button_value_105",
+    "abi": "x0=caller SP+0x50 text; x1=10; x2=0xba6ee0 (%ds); w3=signed seconds; w0=int result",
+    "caller_identity": "child=this saved at caller SP+0x48, hence stable pointer at text-8; child+8 is attached native parent; parent+0x98 must point back to child"
+  },
+  "other_source": "Existing 0x56e360 formats %s%us at control+0x2a1; this separate native %ds draw overrides that buffer if child+0x98 is non-NULL.",
+  "rebind": "0x56dd48, 0x56e0c4 and 0x56e174 can restore child+0x98 from control+0x280 after state changes; do not assume it stays NULL after CaptureExposing initialization.",
+  "scope": "Retain all original timer/value DTOs and native drawing. Hide only stack text at these exact formatter sites after policy, native state, direction/no-delay and parent/child identity checks.",
+  "ranges": [
+    {
+      "name": "child_ctor_stack_this",
+      "va": "0x549d78",
+      "bytes": 52,
+      "sha256": "d8e0311623e65b8c61c821ec02eb02859c636a28a392f7697d0ea8737fe6bee6"
+    },
+    {
+      "name": "child_ctor_vtable",
+      "va": "0x549db8",
+      "bytes": 104,
+      "sha256": "c8f4d1428c0d317242f3b9fc5ff4edb6a8bc1aa5574acbc0bf8dc98bc9d21fdb"
+    },
+    {
+      "name": "child_draw_stack_this",
+      "va": "0x549f24",
+      "bytes": 40,
+      "sha256": "7aac86ed9de2841eaab197b11b1d8d07f0cca3f2729523e9d1ab0c79798e79fa"
+    },
+    {
+      "name": "numeric_seconds_and_format_args",
+      "va": "0x54a63c",
+      "bytes": 128,
+      "sha256": "8407c045bafbc2afcec58e7d1cfdb6022585393b57820dc96325ce9beebd1138"
+    },
+    {
+      "name": "numeric_overlay_draw",
+      "va": "0x54a6c0",
+      "bytes": 92,
+      "sha256": "ff659dce453635f6387fc3d612fb83b117f84ea561760edb9c82a0c7bd1c2a58"
+    },
+    {
+      "name": "parent_getter",
+      "va": "0x70c4c0",
+      "bytes": 24,
+      "sha256": "ba81d2df0926ac73e47777af99e7c18a2609439af343582746c9c21928814f03"
+    },
+    {
+      "name": "parent_attachment",
+      "va": "0x70c884",
+      "bytes": 28,
+      "sha256": "2b90c1a06b12721057cec0ac10189fda2c8ad9b29754d6d747c9f247623611c2"
+    },
+    {
+      "name": "native_numeric_format",
+      "va": "0xba6ee0",
+      "bytes": 8,
+      "sha256": "f851f777d6dfd3056f2915d1a0015bede5c877a2bd5b6fe91cddd00eb9546eaa"
+    },
+    {
+      "name": "numeric_then_elapsed_order",
+      "va": "0x54a71c",
+      "bytes": 136,
+      "sha256": "12a7b675f5a2b93a0ce82dbbbe0b00d7f5d45d0a7f7a60a77da7f0c3e35c2302"
+    },
+    {
+      "name": "numeric_child_binding",
+      "va": "0x5659d0",
+      "bytes": 36,
+      "sha256": "39f1367686beedfca620c44363bcaadfb87d7a8552c6b0ba40b5ad3286f34ead"
+    },
+    {
+      "name": "running_sequence_clears_then_rebinds",
+      "va": "0x56dcf8",
+      "bytes": 88,
+      "sha256": "9698e6eead5248f3f284bfe399bc1500fc4af2a3f4b52798f8dd5121a63d9549"
+    },
+    {
+      "name": "state_exposing_value_binding",
+      "va": "0x56dec4",
+      "bytes": 28,
+      "sha256": "f9c6615c16dfcfc0ed5b2e5a9838ef7bfefe7b56c1a1d0aeebaa9da1c7079368"
+    }
+  ],
+  "limitation": "No device display or cause proof; semantic ownership is tested separately in production runtime."
+}

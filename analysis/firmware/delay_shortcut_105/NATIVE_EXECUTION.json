@@ -1,0 +1,30 @@
+{
+  "level": "native instructions executed in a host emulator",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "stock": {
+    "path": "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+    "sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb"
+  },
+  "cases": [
+    {
+      "event_kind": 1,
+      "native_show_count": 1,
+      "shown_embedded_offset": "0x390",
+      "native_bound_root_offset": "0x140",
+      "bound_expected_leaf": true,
+      "leaf_activation_calls": 0,
+      "native_navigator_refresh_calls": 1
+    },
+    {
+      "event_kind": 32,
+      "native_show_count": 1,
+      "shown_embedded_offset": "0x390",
+      "native_bound_root_offset": "0x140",
+      "bound_expected_leaf": true,
+      "leaf_activation_calls": 0,
+      "native_navigator_refresh_calls": 1
+    }
+  ],
+  "limitation": "Peripheral event accessors, tree access, navigator repaint and actual display are mocked; native event branching, root binding and direct Show are executed."
+}

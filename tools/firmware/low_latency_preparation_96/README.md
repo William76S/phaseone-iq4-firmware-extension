@@ -6,6 +6,16 @@ Always On requests an ordinary native capture so the back can prepare and wait f
 
 The earlier 7.0.34 repair replaced an uninitialized capture-notification cache check with checks of both initialized native current request DTOs, retaining the native active-capture byte. It also retains 7.0.33 final readiness/rejection recovery, the earlier admission/completion and input/re-enable repairs, and the RAW receipt and read-only diagnostics. Original-instruction emulation and host fixtures establish those software changes, not valid first device photographs or sustained hardware readiness.
 
+## 7.1.12: both shutter-seconds drawing paths
+
+The7.1.11 user report still showed a shutter symbol with17s. The previous adapter intercepted the capture control's elapsed member at`0x56e360`, but its child `UiBoolButton` has a separate, higher-priority numeric DTO branch. That branch formats`%ds` at`0x54a6bc` and draws the stack text over the static shutter icon without using the elapsed member. [Original draw reproduction](../../../analysis/firmware/standby_timer_105/README.md) records this overlooked route.
+
+Both formatters now use the separate read-only `iq4_standby_display_policy_105()`. Native state1 is filtered only for an exact live ordinary request in phase1 or its body in phase2. Native state2 additionally requires that the same request is still in its pre-sync wait. The query rechecks generation/owner and never supplies acquisition state. This must not be replaced with the public Always On selection or merged with the real synchronization wait predicate.
+
+Only checked display text is hidden. The numeric DTO and capture state remain unchanged; the existing elapsed adapter resets only its UI seconds cache. Static shutter icon, real later LongExposing after the matching sync receipt, Black Ref, actual Delay Capture, Original and foreign controls retain native presentation. Initial state1 exposure text can remain hidden inside the owned body, as in the previous guard; the acquisition timer and photograph are not changed.
+
+The native draw test executes the actual original branch with the production ARM formatter and explicit graphics/ownership doubles. Source/host tests cover old and new display paths, pre/post-sync, phase1/2 ownership, Off and unrelated controls. Actual camera screen appearance is still pending in7.1.12. This revision also retains7.1.10 automatic preparation after leaving LV and the original RAW/Black Ref/readiness guards.
+
 ## 7.1.1: admit all ordinary native sensor modes
 
 The reported `Idle`, `RAW Mode unsupported` and zero Request / Arm counters identify a rejection before any standby preparation request. The old `SensorOperationMode == 0` condition wrongly excluded two ordinary file formats. Native menu metadata and the original `CaptureFormatEventHandler` establish this mapping:
@@ -78,8 +88,8 @@ The queue-empty observation is not an atomic exclusion of all other native event
 
 ## Source and native evidence
 
-- `runtime.cpp`, `runtime.h`, `test_runtime.cpp`: mode, owned capture phases, waits, re-arm, cancellation, retirement and nonblocking diagnostic snapshots. `iq4_standby_waiting_96()` publishes only the owned ordinary body's pre-DoneFlushing acquisition-wait phase. The separate read-only `iq4_standby_display_body_102()` validates the live generation and exact owned ordinary body throughout native state 1; its lifetime must not replace the acquisition predicate.
-- `timer_ui.cpp`, `timer_ui.h`, `timer_pins.h`, `test_timer_ui.cpp`: the exact elapsed-text formatter hook at `0x56e360`; hides native CaptureExposing text only for the owned ordinary body and resets only its UI seconds cache. The native timer, capture DTOs and separate Delay Capture formatter remain intact.
+- `runtime.cpp`, `runtime.h`, `test_runtime.cpp`: mode, owned capture phases, waits, re-arm, cancellation, retirement and nonblocking diagnostic snapshots. `iq4_standby_waiting_96()` publishes the actual owned pre-DoneFlushing acquisition wait. Read-only `iq4_standby_display_policy_105()` validates phase1 request/phase2 body and a separate pre-sync bit for the display filters; it must not replace the acquisition predicate. The previous body-only display query remains a separate interface.
+- `timer_ui.cpp`, `timer_ui.h`, `timer_pins.h`, `timer_value_pins_105.h`, `test_timer_ui.cpp`: exact elapsed-text formatter at`0x56e360` plus numeric-DTO stack-text formatter at`0x54a6bc`. Both use the same live owned display policy; numericDTO, native timer, capture DTOs and the separate real Delay Capture formatter remain intact.
 - `wrappers.S`: preserved native calling context at the specific wait/arm/control boundaries and the rejected-request logger call.
 - `ui.cpp`, `ui_pins.h`, `test_ui.cpp`: native menu insertion, backend selection and layout/ownership checks.
 - `../jpeg_only_retire_75/receipt.cpp`: additive `iq4_standby_raw_queued_96(cm, number)` after successful native ordinary RAW enqueue; its host stub and regression are in `test_receipt.cpp` beside it.

@@ -1,6 +1,7 @@
 #include "ui.h"
 #include "backend.h"
 #include "ui_pins.h"
+#include "shortcut_pins_105.h"
 #include "../melody_99/shared_pins.h"
 #include "../localization_70/localization.h"
 #include "../f4_native_menu_03/native_calls.h"
@@ -44,7 +45,7 @@ template<class T> static T native(uintptr_t p) {return (T)p;}
 static uintptr_t hook_target(unsigned i) {
     return i==0?(uintptr_t)&iq4_delay_menu_ctor_lv_98:i==1?
         (uintptr_t)&iq4_delay_menu_ctor_camera_98:i==2?(uintptr_t)&iq4_capture_mode_show_79:
-        (uintptr_t)&iq4_melody_dialog_close_99;
+        i==3?(uintptr_t)&iq4_melody_dialog_close_99:(uintptr_t)&iq4_delay_shortcut_show_105;
 }
 #endif
 static bool matching_pin(uintptr_t va,const void *actual,const unsigned char *stock,size_t n){
@@ -77,8 +78,16 @@ static bool pins() {
             }
             if(!allowed)break;
         }
+        for(const auto &p:delay_shortcut_pins105) {
+            if(!allowed)break;
+            for(size_t o=0;o<p.size;o+=sizeof b) {
+                size_t n=p.size-o;if(n>sizeof b)n=sizeof b;
+                if(!rd(p.va+o,b,n)||memcmp(b,p.bytes+o,n)) {allowed=0;break;}
+            }
+        }
         if(allowed&&(!bridge(0x4eeb50,hook_target(0))||!bridge(0x4f3bec,hook_target(1))||
-                     !bridge(0x4e12f8,hook_target(2))))allowed=0;
+                     !bridge(0x4e12f8,hook_target(2))||
+                     !bridge(0x5651cc,hook_target(4))||!bridge(0x565290,hook_target(4))))allowed=0;
     }
     return allowed!=0;
 }
@@ -207,15 +216,19 @@ static bool construct_editor() {
     editor.dialog=dialog;editor.stepper=stepper;editor.label=label;
     editor.button=button;editor.button_label=button_label;editor.blocked=0;return true;
 }
-static uint32_t activate(void *p) {
+static bool open_editor(void *p) {
     Leaf *l=owned(p);
-    if(!l||editor.busy||!on_ui()||in_stack())return 0;
+    if(!l||editor.busy||!on_ui()||in_stack())return false;
     try {
         uint32_t seconds;
-        if(!bind(l)||iq4_delay_get_98(&seconds)!=1||seconds>30||!construct_editor())return 0;
+        if(!bind(l)||iq4_delay_get_98(&seconds)!=1||seconds>30||!construct_editor())return false;
         editor.leaf=l;editor.draft=seconds;editor.feedback=Edit;editor.valid=1;
         refresh();native<void(*)(void*)>(0x4e12c8)(editor.dialog);
-    } catch(...) {editor.valid=0;}
+        return true;
+    } catch(...) {editor.valid=0;return false;}
+}
+static uint32_t activate(void *p) {
+    open_editor(p);
     return 0; // Native navigator stays behind this numeric dialog.
 }
 static void *no_children(void*) {return nullptr;}
@@ -257,3 +270,20 @@ static void constructor(unsigned index,void *p,void *dto) {
 }
 extern "C" void iq4_delay_menu_ctor_lv_98(void *p,void *dto) {constructor(0,p,dto);}
 extern "C" void iq4_delay_menu_ctor_camera_98(void *p,void *dto) {constructor(1,p,dto);}
+extern "C" void iq4_delay_shortcut_show_105(void *p) {
+    try {
+        uintptr_t v,back,navigator,root;
+        /* 4fb364 -> 4e7350 binds root at (dialog+128)+18. Capture UI's
+         * shortcut then calls Show directly, without MenuNavigator::Activate.
+         * Preserve the original navigator and its binding for its owner;
+         * only substitute the visible page for this exact supported leaf. */
+        if(p&&pins()&&on_ui()&&word((uintptr_t)p,&v)&&v==0xb931b0&&
+           word((uintptr_t)p+0xb0,&back)&&back==manager&&
+           word((uintptr_t)p+0x128,&navigator)&&navigator==0xb90020&&
+           word((uintptr_t)p+0x140,&root)&&owned((void*)root)) {
+            open_editor((void*)root);
+            return; // Never expose the intentionally childless enum page.
+        }
+    } catch(...) { /* Unrecognized native dialogs retain their own show. */ }
+    native<void(*)(void*)>(0x4e12c8)(p);
+}

@@ -13,8 +13,9 @@ struct Label {void *p;std::string text;};
 static std::vector<Block> blocks;
 static std::vector<Label> labels;
 static void *q,*m,*style_data,*font,*images,*bound,*observer,*observed;
+static void *last_shown;
 static unsigned ctors,dtors,shows,allocations,fail_allocation,applies,repeats;
-static bool thread_ok=true,pins_ok=true,bind_ok=true,get_ok=true,apply_ok=true;
+static bool thread_ok=true,pins_ok=true,shortcut_pins_ok=true,bind_ok=true,get_ok=true,apply_ok=true;
 static bool throw_ctor,throw_apply,chinese;
 static unsigned hook_failure;
 static void *make(size_t n) {void *p=calloc(1,n);assert(p);blocks.push_back({(uintptr_t)p,n});return p;}
@@ -24,9 +25,10 @@ static void u32(void *p,size_t o,uint32_t v) {put(p,o,v);}
 static uint32_t branch_word(uintptr_t p,uintptr_t target) {return 0x94000000|((uint32_t)((target-p)/4)&0x03ffffff);}
 extern "C" uintptr_t delay98_ui_hook_target(unsigned i) {return 0xa00000+0x100*i;}
 extern "C" int delay98_ui_read(uintptr_t p,void *out,size_t n) {
-    const uintptr_t sites[]={0x4eeb50,0x4f3bec,0x4e12f8,0x4e1350};
-    for(unsigned i=0;i<4;++i)if(p==sites[i]&&n==4) {
-        uint32_t b=branch_word(p,delay98_ui_hook_target(i));if(hook_failure==i+1)b^=1;
+    const uintptr_t sites[]={0x4eeb50,0x4f3bec,0x4e12f8,0x4e1350,0x5651cc,0x565290};
+    const unsigned targets[]={0,1,2,3,4,4};
+    for(unsigned i=0;i<6;++i)if(p==sites[i]&&n==4) {
+        uint32_t b=branch_word(p,delay98_ui_hook_target(targets[i]));if(hook_failure==i+1)b^=1;
         memcpy(out,&b,4);return 1;
     }
     for(auto b:blocks)if(p>=b.p&&p+n>=p&&p+n<=b.p+b.n) {memcpy(out,(void*)p,n);return 1;}
@@ -38,6 +40,11 @@ extern "C" int delay98_ui_read(uintptr_t p,void *out,size_t n) {
             memcpy((char*)out+0x4e1350-p,&code,4);
         }
         if(!pins_ok&&p==delay_ui_pins98[0].va)((char*)out)[0]^=1;return 1;
+    }
+    for(const auto &b:delay_shortcut_pins105)if(p>=b.va&&p+n>=p&&p+n<=b.va+b.size) {
+        memcpy(out,b.bytes+p-b.va,n);
+        if(!shortcut_pins_ok&&p==delay_shortcut_pins105[0].va)((char*)out)[0]^=1;
+        return 1;
     }
     return 0;
 }
@@ -105,7 +112,7 @@ static void add(void *p,void *c,int32_t x,int32_t y,uint32_t flags,int32_t inset
     assert(inset==0);mem(c,8,(uintptr_t)p);u32(c,0x30,x);u32(c,0x34,y);u32(c,0x44,flags);
 }
 static void show(void *p) {
-    ++shows;void *node=(char*)p+0x88;mem(node,8,(uintptr_t)m+0x78);mem(node,16,(uintptr_t)m+0x78);
+    ++shows;last_shown=p;void *node=(char*)p+0x88;mem(node,8,(uintptr_t)m+0x78);mem(node,16,(uintptr_t)m+0x78);
     mem(node,24,(uintptr_t)p);mem(m,0x80,(uintptr_t)node);mem(m,0x88,(uintptr_t)node);
 }
 extern "C" uintptr_t delay98_ui_target(uintptr_t p) {
@@ -131,8 +138,8 @@ static void reset() {
     for(auto &l:leaves)l={};editor={};queue=manager=0;checked=allowed=tables_ready=0;
     memset(leaf_table,0,sizeof leaf_table);memset(stepper_table,0,sizeof stepper_table);
     ctors=dtors=shows=allocations=fail_allocation=applies=repeats=hook_failure=0;
-    thread_ok=pins_ok=bind_ok=get_ok=apply_ok=true;throw_ctor=throw_apply=chinese=false;
-    bound=observer=observed=nullptr;
+    thread_ok=pins_ok=shortcut_pins_ok=bind_ok=get_ok=apply_ok=true;throw_ctor=throw_apply=chinese=false;
+    bound=observer=observed=last_shown=nullptr;
     q=make(0xa00);m=make(0x858);style_data=make(0x200);font=make(8);images=make(8);
     mem(q,0,0xb91f48);mem(q,0x1c8,(uintptr_t)m);mem(m,0,0xb8f358);mem(m,8,(uintptr_t)q);
     mem(m,0x58,(uintptr_t)m+0x50);mem(m,0x60,(uintptr_t)m+0x50);
@@ -159,6 +166,49 @@ static void tap(uint32_t kind=1) {
     slot<void(*)(void*,void*,void*,unsigned)>(observer,16)(observer,observed,e,apply_tag);
 }
 static void close_page() {mem(m,0x80,(uintptr_t)m+0x78);mem(m,0x88,(uintptr_t)m+0x78);}
+static void *make_shortcut(void *leaf) {
+    /* Native capture-screen control embeds MenuDialog at +390. The real
+     * 4fb364 -> 4e7350 binding stores its root at +128+18, then shows
+     * directly; neither short nor long press calls leaf activation. */
+    void *dialog=make(0x4b8);
+    mem(dialog,0,0xb931b0);mem(dialog,0xb0,(uintptr_t)m);
+    mem(dialog,0x128,0xb90020);mem(dialog,0x140,(uintptr_t)leaf);
+    return dialog;
+}
+static void shortcut_tests() {
+    reset();void *lv=make_leaf(0,0),*camera=make_leaf(1,9),*shortcut=make_shortcut(lv);
+    assert(!slot<void*(*)(void*)>(lv,0x40)(lv));
+    show(shortcut); // Previous direct shortcut shows this childless enum page.
+    assert(shows==1&&last_shown==shortcut&&!editor.dialog&&!allocations);
+    close_page();iq4_delay_shortcut_show_105(shortcut); // Short tap / long press share this exact route.
+    assert(shows==2&&last_shown==editor.dialog&&editor.valid&&editor.leaf==&leaves[0]);
+    assert(text_of(editor.label)=="Off"&&text_of(editor.button_label)=="Apply");
+    assert(at<uintptr_t>(shortcut,0x140)==(uintptr_t)lv); // Retain native ownership/navigation.
+    unsigned allocated=allocations;touch(true,6);tap();assert(menu_text(lv)=="6 s"&&applies==1);
+    iq4_delay_shortcut_show_105(shortcut);assert(shows==2&&allocations==allocated); // No duplicate page.
+    close_page();open(camera);assert(last_shown==editor.dialog&&editor.draft==9&&allocations==allocated);
+    close_page();iq4_delay_shortcut_show_105(shortcut);
+    assert(last_shown==editor.dialog&&editor.draft==6&&allocations==allocated);
+    touch(true);close_page();iq4_delay_shortcut_show_105(shortcut);assert(editor.draft==6&&applies==1);
+    close_page();chinese=true;u32((void*)leaves[0].raw,0xc0,0);iq4_delay_shortcut_show_105(shortcut);
+    assert(text_of(editor.label)=="关闭"&&text_of(editor.button_label)=="应用");
+    close_page();void *stock=make(0x48);mem(stock,0,0xb8fd40);mem(shortcut,0x140,(uintptr_t)stock);
+    iq4_delay_shortcut_show_105(shortcut);assert(last_shown==shortcut); // Unmodified factory leaf.
+    close_page();mem(shortcut,0x140,(uintptr_t)lv);mem(shortcut,0x128,0xb90028);
+    iq4_delay_shortcut_show_105(shortcut);assert(last_shown==shortcut); // Other navigator ABI.
+    close_page();mem(shortcut,0x128,0xb90020);mem(shortcut,0xb0,(uintptr_t)make(0x858));
+    iq4_delay_shortcut_show_105(shortcut);assert(last_shown==shortcut); // Other native owner.
+    reset();lv=make_leaf(0,31);shortcut=make_shortcut(lv);
+    iq4_delay_shortcut_show_105(shortcut);assert(!shows&&!allocations); // Invalid native value: no empty page.
+    reset();lv=make_leaf(0);shortcut=make_shortcut(lv);bind_ok=false;
+    iq4_delay_shortcut_show_105(shortcut);assert(!shows&&!allocations); // Lost binding: no stale write/page.
+    reset();pins_ok=false;lv=make_leaf(0);shortcut=make_shortcut(lv);
+    assert(at<uintptr_t>(lv)==0xb8fd40);
+    iq4_delay_shortcut_show_105(shortcut);assert(last_shown==shortcut); // Original children remain original.
+    reset();shortcut_pins_ok=false;lv=make_leaf(0);shortcut=make_shortcut(lv);
+    assert(at<uintptr_t>(lv)==0xb8fd40);
+    iq4_delay_shortcut_show_105(shortcut);assert(last_shown==shortcut); // New ABI windows fail closed too.
+}
 int main() {
     reset();void *lv=make_leaf(0),*camera=make_leaf(1,8);assert(ctors==2&&allocations==0);
     assert(at<uint32_t>(lv,0x40)==0x12345678&&at<uintptr_t>(lv,0x20)==0xc22908);
@@ -187,14 +237,15 @@ int main() {
     close_page();chinese=true;u32((void*)leaves[0].raw,0xc0,0);open(lv);
     assert(text_of(editor.label)=="关闭"&&text_of(editor.button_label)=="应用");
     slot<void(*)(void*)>(lv,0x80)(lv);tap();assert(dtors==1&&applies==5&&!editor.valid);
+    shortcut_tests();
     reset();void *invalid=make_leaf(0,0,false);assert(at<uintptr_t>(invalid)==0xb8fd40);
     reset();bind_ok=false;invalid=make_leaf(0);assert(at<uintptr_t>(invalid)==0xb8fd40);
     reset();pins_ok=false;invalid=make_leaf(0);assert(at<uintptr_t>(invalid)==0xb8fd40);
-    for(unsigned i=1;i<=4;++i) {reset();hook_failure=i;invalid=make_leaf(0);assert(at<uintptr_t>(invalid)==0xb8fd40);}
+    for(unsigned i=1;i<=6;++i) {reset();hook_failure=i;invalid=make_leaf(0);assert(at<uintptr_t>(invalid)==0xb8fd40);}
     reset();lv=make_leaf(0,31);open(lv);assert(!shows&&!allocations&&menu_text(lv)=="Unavailable");
     reset();lv=make_leaf(0);fail_allocation=3;open(lv);assert(!shows&&editor.blocked);
     allocated=allocations;open(lv);assert(allocations==allocated&&!shows);
     reset();throw_ctor=true;bool threw=false;try {make_leaf(0);}catch(const std::runtime_error&){threw=true;}
     assert(threw&&ctors==1);for(auto b:blocks)free((void*)b.p);blocks.clear();
-    puts("delay_capture_ui: two native entries, draft/stepper/apply/cancel/reopen/failure/pins PASS");
+    puts("delay_capture_ui: native leaves and direct capture shortcut, draft/stepper/apply/cancel/reopen/failure/pins PASS");
 }

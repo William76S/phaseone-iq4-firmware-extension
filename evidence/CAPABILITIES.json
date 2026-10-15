@@ -2,30 +2,30 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.1.11",
-    "revision": "portrait-jpeg-save",
-    "app_version": "7.01.11",
-    "system_version": "9.01.11",
+    "project_version": "7.1.12",
+    "revision": "delay-shortcut-cancel-standby-display",
+    "app_version": "7.01.12",
+    "system_version": "9.01.12",
     "date": "2026-10-15",
-    "User_bytes": 14772272,
-    "User_sha256": "ffc0a7412f506c3b9418aef85628623dc15b5250bd00b0f36d598c3271b736f2",
-    "FWP_bytes": 14773347,
-    "FWP_sha256": "cdecea9061094af790df9ebf2548a227ca834dbea2ca5d2848bcc10c19137fac",
-    "compiled_objects": 190,
+    "User_bytes": 14846104,
+    "User_sha256": "ea3f0b02fabde710776e808e13166bc98e2eeb2d765a57b58b0df88b8ade8e1d",
+    "FWP_bytes": 14847179,
+    "FWP_sha256": "584c5761c1657f8a6411bfc4e10e1dde1ed77fe0ea070237e29c7806038c63e5",
+    "compiled_objects": 192,
     "hardware_acceptance": false
   },
   "source_build": {
     "level": "host_source_build",
-    "objects": 190,
+    "objects": 192,
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.1.11/SOURCE_BUILD.json",
+    "record": "docs/verification_7.1.12/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two complete builds recompiled all190 objects and match object/User/FWP bytes.51 formal host groups and61 tool tests passed; no camera accessed.",
+    "validation_status": "Two complete builds recompiled192 objects and match object/User/FWP bytes;53 formal host groups and61 tool checks passed. No camera accessed.",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
-    "hooks": 140,
+    "hooks": 146,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
     "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
   },
@@ -160,7 +160,7 @@
     "24MP_JPEG_native_small_scale": {
       "implementation": "linked_candidate",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending7.1.11; previous7.0.9 user success and subsequent portraitPC failure recorded separately",
+      "current_release_hardware_acceptance": "pending7.1.12; retained7.1.11 fixes, previous7.0.9 user success and laterportraitPC failure remain separately recorded",
       "target_long_edge_px": 5660,
       "example_input": [
         14204,
@@ -493,7 +493,7 @@
     "saved_photo_perspective_correction": {
       "implementation": "linked_test",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending7.1.11; previous7.0.24 landscape straightening user success and subsequent portrait24MP failure retained separately",
+      "current_release_hardware_acceptance": "pending7.1.12; retained7.1.11 portrait fixes, previous7.0.24 landscape user success and laterportrait24MP failure remain separately recorded",
       "scope": "New ordinary4K/24MP JPEG before native quality100 encoding; Rx(pitch) only. No roll, RAW, video, existing-file or DE composite transformation.",
       "pose": "Native per-photo metadata payload+0x1c; copied from CaptureManager+0x2294 and frozen with enabled/focal at RAW admission. Pixel rotation is not read from the uninitialized node at admission.",
       "identity": "Same serial/epoch/node/index and RAW/metadata identity. Canonical pixel rotation frozen once after native catalog-ready identity/lock boundary, then immutable across card and tether retries; changed live node rotation rejects use.",
@@ -553,7 +553,7 @@
     "mechanical_standby": {
       "implementation": "linked test firmware",
       "static_and_host": "verified within documented fixtures",
-      "current_release_hardware_acceptance": "Pending7.1.10; automatic preparation after LV exit and first physical mechanical capture not camera-tested.",
+      "current_release_hardware_acceptance": "pending7.1.12; numeric shutter overlay, LV resume and actual mechanical capture current acceptance pending",
       "entry": "Main > Camera > Standby Mode",
       "options": [
         "Original",
@@ -571,7 +571,7 @@
         "Not a measured IQ3 Zero Latency equivalent; busy gaps remain",
         "No actual card/sensor/thermal/continuous sync acceptance"
       ],
-      "record": "docs/verification_7.1.10/README.md",
+      "record": "docs/verification_7.1.12/README.md",
       "source": "tools/firmware/low_latency_preparation_96/README.md",
       "admission_repair": "Use type-validated initialized LV/XT capture request DTO payloads instead of uninitialized I+0x6ac notification cache; retain I+0x698 active flag. Original final DbReady and exact native rejection phase4 recovery remain required; no cache writes, blind retries or timeout-based rejection guesses.",
       "native_done_resume": "Owned completed capture on matching interface thread with LV still off skips historical LV restore; no native history byte modification; others delegate",
@@ -718,7 +718,7 @@
         "current_fix_device_verified": false
       },
       "retirement_fix": "Original phase3/4 retirement requires native owner/idle/Ready/requests-false and empty queue, independently of configuration admission; same sampled phase drives validation and retirement. Not proven cause of all observed Original behavior.",
-      "waiting_display": "Exact live owned ordinary body + native CaptureExposing1 hides seconds across the native DoneFlushing wait receipt (not a proven physical sync edge), including initial actual-exposure state1. Static shutter icon, native timer, Original/Delay/LongExposing2/BlackRef3 retained; acquisition waiting predicate unchanged. Ends with body, Off or maintenance cancellation.",
+      "waiting_display": "Two exact formatter paths: capture-control elapsed member plus higher-priority UiBoolButton numericDTO stacktext. Live owned ordinary request/body policy suppresses native state1; state2 only before matching sync receipt. Static shuttericon, actual laterLongExposing, BlackRef, realDelay and Original retained. NumericDTO and acquisitiontimer unchanged; display policy never supplies capture state.",
       "card_maintenance": "Own pre-sync generation cancels through original DTO; real Done/idle/interface queue drain acknowledges maintenance, mode intent retained. No RAW receipt exemption for unrelated captures.",
       "display_review_7_1_9": {
         "record": "analysis/firmware/standby_animation_102/README.md",
@@ -768,6 +768,25 @@
         "native_flags_modified": false,
         "simultaneous_LV_mechanical_sync": false,
         "hardware_acceptance": false
+      },
+      "display_review_7_1_12": {
+        "record": "analysis/firmware/standby_timer_105/README.md",
+        "finding": "Old elapsedformatter never reached when numericDTO renders%ds; original draw reproduces17s",
+        "fix": "Exact stacktext-only adapter with native parent/child/bound identity and shared owned displaypolicy",
+        "state1": "Only accurate live ordinary phase1 request or phase2 body",
+        "state2": "Only same scope before matching sync receipt; actual laterlong exposure retained",
+        "capture_or_timer_changed": false,
+        "numeric_DTO_modified": false,
+        "hardware_acceptance": false
+      },
+      "previous_device_report_7_1_11_UI": {
+        "validation_level": "user_reported_device_failure",
+        "associated_delivery": "7.1.11",
+        "installed_package_hash_independently_read": false,
+        "Delay_main_shortcut": "empty page; Main>Camera editor works",
+        "Always_On_display": "shutter symbol and17s still displayed",
+        "Delay_cancel": "countdown cannot be canceled",
+        "camera_accessed_by_agent": false
       }
     },
     "ordinary_JPEG_tether": {
@@ -854,7 +873,7 @@
     "delay_capture_numeric_editor": {
       "implementation": "linked",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending",
+      "current_release_hardware_acceptance": "pending7.1.12",
       "range_seconds": [
         0,
         30
@@ -866,7 +885,28 @@
       "native_timer_changed": false,
       "independent_XShutter_delay_changed": false,
       "persistence": "Original notifications retained; RAM readback verified by backend; cold reboot pending",
-      "guide": "docs/features/delay-capture.md"
+      "guide": "docs/features/delay-capture.md",
+      "entries": "Native Camera/TechCam leaf and LV-property entries plus capture-screen direct Show shortcut share the same draft/editor/property; shortcut no longer opens a childless enum page",
+      "shortcut_fix": {
+        "introduced_in": "7.1.12",
+        "reason": "Capture-screen embedded enum dialog directly callsShow, bypassing leafactivation replaced by numeric editor",
+        "identity": "Two exact native Show sites; validated dialog/navigator/manager/rootleaf; unrelated dialogs remain native",
+        "record": "analysis/firmware/delay_shortcut_105/README.md",
+        "hardware_acceptance": false
+      },
+      "countdown_cancel": {
+        "introduced_in": "7.1.12",
+        "scope": "Exact native TechCam countdown2–30s, matching human RemoteCapture button identity and owner interface; separate XShutter unchanged",
+        "input": "Second short press atomically requests cancellation, paired release consumed",
+        "completion": "Owning native timer event arbitrates request versus expiry commit, calls originalTimer.Stop, restoresTimeToCapture to configured value and clears sameRemoteCapture input",
+        "late_event": "Canceled generation tombstone consumes late ticks until a real fresh initialStart; no timerrearm or DbDoCapture write",
+        "limit": "Already committed native exposure cannot be undone; no RAW/BlackRef/Ready/Active/Done rewrite; not all silver-back-key paths established",
+        "records": [
+          "analysis/firmware/delay_cancel_105/",
+          "tools/firmware/delay_capture_98/cancel.cpp"
+        ],
+        "hardware_acceptance": false
+      }
     },
     "local_audio_playback": {
       "implementation": "not_implemented",
@@ -974,15 +1014,15 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "portrait_jpeg_save_host_verified_device_pending",
-    "host_groups": 51,
+    "status": "delay_shortcut_cancel_standby_display_host_verified_device_pending",
+    "host_groups": 53,
     "tool_tests": 61,
-    "production_objects": 190,
-    "production_hooks": 140,
+    "production_objects": 192,
+    "production_hooks": 146,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "linked_pin_windows": 1444,
-    "record": "docs/verification_7.1.11/README.md",
+    "linked_pin_windows": 1471,
+    "record": "docs/verification_7.1.12/README.md",
     "perspective_receipt_cases": 129,
     "native_rotation_audit": "analysis/firmware/portrait_jpeg_save_104/NATIVE_ROTATION_READINESS.json",
     "fallback": "Finite captured angle outside correction range or unsafe projection saves original RGB as JPEG; identity/source/nonfinite/OOM/cancel/write failures remain failures."
@@ -1196,7 +1236,7 @@
     "camera_accessed": false
   },
   "camera_accessed_during_build_phase": false,
-  "camera_access_during_this_revision_note": "No camera, SDK, deployment or firmware write. User reports portrait Perspective Control with24MP JPEG still fails to save and keeps the red activity light on.7.1.11 fixes direction snapshot readiness and completed-render retry semantics offline; camera saving and shutdown pending.",
+  "camera_access_during_this_revision_note": "No camera, SDK, deployment or firmware write. User reports7.1.11 direct Delay shortcut empty, AlwaysOn shutter17s, and no countdown cancellation.7.1.12 adds exact shortcut routing, second numeric-text filter and owner-scoped countdown cancellation; device acceptance pending.",
   "host_naming_compatibility_candidate": {
     "date": "2026-10-13",
     "application": "Capture One 16.7.7.19",
@@ -1348,6 +1388,51 @@
       "hardware_success_claimed": false,
       "linked_pin_windows": 1439,
       "record": "docs/verification_7.1.10/README.md"
+    }
+  },
+  "previous_validation_7_1_11": {
+    "release": {
+      "schema": "iq4_clean_source_release_v1",
+      "project_version": "7.1.11",
+      "revision": "portrait-jpeg-save",
+      "app_version": "7.01.11",
+      "system_version": "9.01.11",
+      "date": "2026-10-15",
+      "User_bytes": 14772272,
+      "User_sha256": "ffc0a7412f506c3b9418aef85628623dc15b5250bd00b0f36d598c3271b736f2",
+      "FWP_bytes": 14773347,
+      "FWP_sha256": "cdecea9061094af790df9ebf2548a227ca834dbea2ca5d2848bcc10c19137fac",
+      "compiled_objects": 190,
+      "hardware_acceptance": false
+    },
+    "source_build": {
+      "level": "host_source_build",
+      "objects": 190,
+      "source_directories": 1,
+      "independent_generated_output_directories": 2,
+      "exact_FWP_reproduced": true,
+      "record": "docs/verification_7.1.11/SOURCE_BUILD.json",
+      "ordinary_git_clone_current_revision_verified": false,
+      "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
+      "validation_status": "Two complete builds recompiled all190 objects and match object/User/FWP bytes.51 formal host groups and61 tool tests passed; no camera accessed.",
+      "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
+      "hooks": 140,
+      "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
+      "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
+    },
+    "current_validation": {
+      "status": "portrait_jpeg_save_host_verified_device_pending",
+      "host_groups": 51,
+      "tool_tests": 61,
+      "production_objects": 190,
+      "production_hooks": 140,
+      "exact_release_reproduced": true,
+      "hardware_success_claimed": false,
+      "linked_pin_windows": 1444,
+      "record": "docs/verification_7.1.11/README.md",
+      "perspective_receipt_cases": 129,
+      "native_rotation_audit": "analysis/firmware/portrait_jpeg_save_104/NATIVE_ROTATION_READINESS.json",
+      "fallback": "Finite captured angle outside correction range or unsafe projection saves original RGB as JPEG; identity/source/nonfinite/OOM/cancel/write failures remain failures."
     }
   }
 }

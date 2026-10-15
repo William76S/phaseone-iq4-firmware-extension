@@ -1,0 +1,209 @@
+{
+  "level": "host original ARM draw with production ARM filter and explicit graphics/ownership services",
+  "stock_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "production_object_sha256": "739d4561b54ef0d13b99fac8ca6e9e328638e018b8fcf0023ddff78a7c155b13",
+  "cases": [
+    {
+      "patched": false,
+      "policy_service_double": 1,
+      "native_state": 1,
+      "delay": false,
+      "foreign_parent": false,
+      "format_calls": [
+        {
+          "format": "%ds",
+          "size": 10,
+          "seconds": 17,
+          "buffer_is_member": false
+        }
+      ],
+      "drawn_text": [
+        "17s"
+      ],
+      "formatter_sites_visited": [
+        "numeric_formatter"
+      ],
+      "ownership_queries": 0,
+      "numeric_dto_ms_after": 17000,
+      "elapsed_member_after": "17s\u0000",
+      "native_counter_after": 17
+    },
+    {
+      "patched": true,
+      "policy_service_double": 1,
+      "native_state": 1,
+      "delay": false,
+      "foreign_parent": false,
+      "format_calls": [
+        {
+          "format": "%ds",
+          "size": 10,
+          "seconds": 17,
+          "buffer_is_member": false
+        }
+      ],
+      "drawn_text": [
+        ""
+      ],
+      "formatter_sites_visited": [
+        "numeric_formatter"
+      ],
+      "ownership_queries": 2,
+      "numeric_dto_ms_after": 17000,
+      "elapsed_member_after": "17s\u0000",
+      "native_counter_after": 17
+    },
+    {
+      "patched": true,
+      "policy_service_double": 3,
+      "native_state": 2,
+      "delay": false,
+      "foreign_parent": false,
+      "format_calls": [
+        {
+          "format": "%ds",
+          "size": 10,
+          "seconds": 17,
+          "buffer_is_member": false
+        }
+      ],
+      "drawn_text": [
+        ""
+      ],
+      "formatter_sites_visited": [
+        "numeric_formatter"
+      ],
+      "ownership_queries": 2,
+      "numeric_dto_ms_after": 17000,
+      "elapsed_member_after": "17s\u0000",
+      "native_counter_after": 17
+    },
+    {
+      "patched": true,
+      "policy_service_double": 1,
+      "native_state": 2,
+      "delay": false,
+      "foreign_parent": false,
+      "format_calls": [
+        {
+          "format": "%ds",
+          "size": 10,
+          "seconds": 17,
+          "buffer_is_member": false
+        }
+      ],
+      "drawn_text": [
+        "17s"
+      ],
+      "formatter_sites_visited": [
+        "numeric_formatter"
+      ],
+      "ownership_queries": 1,
+      "numeric_dto_ms_after": 17000,
+      "elapsed_member_after": "17s\u0000",
+      "native_counter_after": 17
+    },
+    {
+      "patched": true,
+      "policy_service_double": 0,
+      "native_state": 1,
+      "delay": false,
+      "foreign_parent": false,
+      "format_calls": [
+        {
+          "format": "%ds",
+          "size": 10,
+          "seconds": 17,
+          "buffer_is_member": false
+        }
+      ],
+      "drawn_text": [
+        "17s"
+      ],
+      "formatter_sites_visited": [
+        "numeric_formatter"
+      ],
+      "ownership_queries": 1,
+      "numeric_dto_ms_after": 17000,
+      "elapsed_member_after": "17s\u0000",
+      "native_counter_after": 17
+    },
+    {
+      "patched": true,
+      "policy_service_double": 3,
+      "native_state": 3,
+      "delay": false,
+      "foreign_parent": false,
+      "format_calls": [
+        {
+          "format": "%ds",
+          "size": 10,
+          "seconds": 17,
+          "buffer_is_member": false
+        }
+      ],
+      "drawn_text": [
+        "17s"
+      ],
+      "formatter_sites_visited": [
+        "numeric_formatter"
+      ],
+      "ownership_queries": 1,
+      "numeric_dto_ms_after": 17000,
+      "elapsed_member_after": "17s\u0000",
+      "native_counter_after": 17
+    },
+    {
+      "patched": true,
+      "policy_service_double": 3,
+      "native_state": 1,
+      "delay": true,
+      "foreign_parent": false,
+      "format_calls": [
+        {
+          "format": "%ds",
+          "size": 10,
+          "seconds": 17,
+          "buffer_is_member": false
+        }
+      ],
+      "drawn_text": [
+        "17s"
+      ],
+      "formatter_sites_visited": [
+        "numeric_formatter"
+      ],
+      "ownership_queries": 1,
+      "numeric_dto_ms_after": 17000,
+      "elapsed_member_after": "17s\u0000",
+      "native_counter_after": 17
+    },
+    {
+      "patched": true,
+      "policy_service_double": 3,
+      "native_state": 1,
+      "delay": false,
+      "foreign_parent": true,
+      "format_calls": [
+        {
+          "format": "%ds",
+          "size": 10,
+          "seconds": 17,
+          "buffer_is_member": false
+        }
+      ],
+      "drawn_text": [
+        "17s"
+      ],
+      "formatter_sites_visited": [
+        "numeric_formatter"
+      ],
+      "ownership_queries": 1,
+      "numeric_dto_ms_after": 17000,
+      "elapsed_member_after": "17s\u0000",
+      "native_counter_after": 17
+    }
+  ],
+  "conclusion": "The unpatched numeric draw still renders 17s while never entering the old elapsed formatter. The new exact-site filter removes that text only in approved state/policy combinations.",
+  "limitation": "Native draw logic is executed, but no actual display, device predicate state or electrical capture is observed."
+}

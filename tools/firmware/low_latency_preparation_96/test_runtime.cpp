@@ -43,7 +43,7 @@ extern "C" int standby96_host_pins(){return good_pins;}
 static uintptr_t reply(std::vector<Response>& replies,size_t& index,unsigned timeout){
     assert(index<replies.size());const Response r=replies[index++];
     if(r.timeout==~0u)assert(timeout==1||timeout==500);else assert(r.timeout==timeout);
-    if(r.off){iq4_standby_set_mode_96(0);assert(!iq4_standby_waiting_96());assert_display_body(0);}
+    if(r.off){iq4_standby_set_mode_96(0);assert(!iq4_standby_waiting_96());assert_display_body(0);assert(!iq4_standby_display_policy_105());}
     if(r.reenable){iq4_standby_set_mode_96(1);assert(mode==0);}
     if(r.asserted_request)write<unsigned char>(r.asserted_request,1);
     if(r.maintenance){last_maintenance_token=iq4_standby_maintenance_begin_100();assert(last_maintenance_token&&mode==1);assert_display_body(0);}
@@ -84,6 +84,7 @@ extern "C" uintptr_t standby96_host_call(uintptr_t f,uintptr_t a,uintptr_t b,uin
             assert(b==1||b==6);
             assert(iq4_standby_waiting_96()==(unsigned)(get(&mode)==1&&get(&transaction)==2&&get(&body_cm)==cm));
             assert_display_body((unsigned)(get(&body_cm)==cm&&get(&transaction)==2&&live(get(&requested_epoch))));
+            assert(iq4_standby_display_policy_105()==(get(&body_cm)==cm&&live(get(&requested_epoch))?3u:0u));
             void *ready=iq4_standby_snapshot_wait_96((void*)cm,0,(void*)virtual_observer,(void*)(cm+0xb48),1,(void*)(cm+0x2278),0);
             if(ready){
                 assert(ready==(void*)virtual_observer);
@@ -91,6 +92,9 @@ extern "C" uintptr_t standby96_host_call(uintptr_t f,uintptr_t a,uintptr_t b,uin
                 void *flushed=iq4_standby_snapshot_wait_96((void*)cm,2000,(void*)flush_observer,(void*)(cm+0xb48),1,(void*)(cm+0x2278),1);
                 if(flushed==(void*)flush_observer){
                     assert(!iq4_standby_waiting_96());
+                    // A real synchronization receipt ends only the pre-sync
+                    // filter: native long-exposure progress must be visible.
+                    assert(iq4_standby_display_policy_105()==(get(&body_cm)==cm&&live(get(&requested_epoch))?1u:0u));
                     // Native integration/readout remains inside the ordinary
                     // body after DoneFlushing. Presentation ownership survives
                     // that receipt only while the same body/generation is live.
@@ -145,6 +149,8 @@ static void request_only(){
     queue_replies={{1,0,false},{500,event,false}};queue_index=0;
     assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
     assert(transaction==1&&remote_starts==1&&requested_cm==cm&&requested_db==db);
+    const unsigned writes=bool_writes,arms=arm_calls;
+    assert(iq4_standby_display_policy_105()==3&&bool_writes==writes&&arm_calls==arms);
 }
 static void enable_and_request(){
     request_only();
@@ -167,6 +173,7 @@ static void ordinary_frame(bool queued=true){
     assert(snapshot_index==5&&plan_calls==1&&body_calls==1&&arm_calls==1&&transaction==3&&mode==1&&body_cm==0);
     assert(body_waited==1&&!body_canceled&&!iq4_standby_waiting_96()); // Native result1 preserves Black Ref.
     assert_display_body(0); // Body exit cannot hide the following Black Ref.
+    assert(!iq4_standby_display_policy_105());
     completed_idle();
 }
 static iq4_standby_diagnostics96 diagnostics(){

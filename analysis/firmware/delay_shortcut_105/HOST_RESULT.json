@@ -1,0 +1,50 @@
+{
+  "level": "host",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "compile_argv": [
+    "clang++",
+    "-isysroot",
+    "${HOST_SDK}",
+    "-isystem",
+    "${HOST_SDK}/usr/include/c++/v1",
+    "-std=c++17",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-UNDEBUG",
+    "tools/firmware/delay_capture_98/test_ui.cpp",
+    "-o",
+    "build/delay105-test-ui"
+  ],
+  "compile_exit": 0,
+  "run_exit": 0,
+  "stdout": "delay_capture_ui: native leaves and direct capture shortcut, draft/stepper/apply/cancel/reopen/failure/pins PASS\n",
+  "source_identities": [
+    {
+      "path": "tools/firmware/delay_capture_98/ui.cpp",
+      "sha256": "d3116c389697fb1b6e86c402d410de537a9e12dc7b5eb2f93cd2e063c637a407"
+    },
+    {
+      "path": "tools/firmware/delay_capture_98/ui.h",
+      "sha256": "956a6ab215d4aad4ed05c41167c86df621eed02b8e1e6cd04853ca05ca95ea85"
+    },
+    {
+      "path": "tools/firmware/delay_capture_98/test_ui.cpp",
+      "sha256": "1c97ed2e4c006f2ebc58bd4b251b0353eb95dd67787cd088056c5844560da66a"
+    },
+    {
+      "path": "tools/firmware/delay_capture_98/shortcut_pins_105.h",
+      "sha256": "d4b5cd411b79e5dc6e5c41797aec4d1b5761e8a8c654286f08a91f9d8d44188f"
+    },
+    {
+      "path": "tools/firmware/delay_capture_98/generate_shortcut_pins_105.py",
+      "sha256": "5beac4cf592341868a85d8a3b7b05704d2ee55681b442e9b949bac52c8050d67"
+    },
+    {
+      "path": "analysis/firmware/delay_shortcut_105/check_native_shortcut.py",
+      "sha256": "d638821dca64df4211e81a7aac920ce27944ec27b2058212adca022f433308b5"
+    }
+  ]
+}

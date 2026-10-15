@@ -98,6 +98,8 @@ static uintptr_t call(uintptr_t f,uintptr_t a=0,uintptr_t b=0,uintptr_t c=0,uint
 static bool pins(){return standby96_host_pins()!=0;}
 #else
 #include "pins.h"
+#include "delay_pin_compat_105.h"
+#include "../delay_capture_98/cancel.h"
 static uintptr_t call(uintptr_t f,uintptr_t a=0,uintptr_t b=0,uintptr_t c=0,uintptr_t d=0,uintptr_t e=0){
     return ((uintptr_t(*)(uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t))f)(a,b,c,d,e);
 }
@@ -106,7 +108,9 @@ static bool pins(){
     unsigned char b[64];
     for(const auto &p:standby_pins96)for(size_t i=0;i<p.size;i+=sizeof b){
         size_t n=p.size-i;if(n>sizeof b)n=sizeof b;
-        if(iq4_native_self_read_01(nullptr,p.va+i,b,n)!=1||memcmp(b,p.bytes+i,n))return false;
+        if(iq4_native_self_read_01(nullptr,p.va+i,b,n)!=1||
+           !iq4_standby_delay_pin_105(p.va+i,b,p.bytes+i,n,
+               (uintptr_t)&iq4_delay_start_wrapper_105,(uintptr_t)&iq4_delay_timer_arm_105))return false;
     }
     put(&checked,1u);return true;
 }
@@ -440,6 +444,23 @@ extern "C" unsigned iq4_standby_display_body_102(){
     if(!cm||!generation||get(&transaction)!=2||get(&requested_cm)!=cm||!live(generation))return 0;
     return get(&body_cm)==cm&&get(&requested_epoch)==generation&&
         get(&transaction)==2&&get(&requested_cm)==cm&&live(generation);
+}
+extern "C" unsigned iq4_standby_display_policy_105(){
+    const uintptr_t cm=get(&requested_cm);
+    const unsigned generation=get(&requested_epoch),phase=get(&transaction);
+    if(!cm||!generation||!live(generation)||(phase!=1&&phase!=2))return 0;
+    unsigned policy=0;
+    if(phase==1)policy=3; // Exact auto-request, before native body preparation.
+    else if(get(&body_cm)==cm)policy=1u|(get(&waiting_epoch)==generation?2u:0u);
+    // Concurrent Off, retirement or a newer request cannot lend its policy
+    // to a stale UI formatter. This query never follows or changes native DTOs.
+    if(get(&requested_cm)!=cm||get(&requested_epoch)!=generation||
+       get(&transaction)!=phase||!live(generation))return 0;
+    if(phase==2){
+        if(get(&body_cm)!=cm)return 0;
+        if(get(&waiting_epoch)!=generation)policy&=~2u;
+    }
+    return policy;
 }
 extern "C" int iq4_standby_diagnostics_96(iq4_standby_diagnostics96 *out){
     if(!out)return 0;

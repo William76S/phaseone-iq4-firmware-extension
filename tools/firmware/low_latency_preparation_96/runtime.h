@@ -17,6 +17,11 @@ unsigned iq4_standby_waiting_96(void);
  * finishes or LongExposing (2) is published. Never use this as sensor state or
  * to extend a wait. UI callers must also check the exact native state/variant. */
 unsigned iq4_standby_display_body_102(void);
+/* Read-only UI policy for the exact live ordinary request. Bit0 permits
+ * hiding CaptureExposing elapsed text; bit1 permits hiding pre-sync text
+ * shown as LongExposing. After the real DoneFlushing receipt, bit1 clears so
+ * actual long-exposure progress remains native. Not a readiness predicate. */
+unsigned iq4_standby_display_policy_105(void);
 void iq4_standby_set_mode_96(unsigned);
 /* A card-maintenance owner pauses automatic preparation without changing the
  * user's selected mode. Zero refuses admission. Readiness is acknowledged only

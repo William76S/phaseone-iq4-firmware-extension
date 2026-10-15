@@ -17,7 +17,9 @@
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
 
-当前主要变更为[7.1.11竖拍透视JPEG保存](RELEASE_7.1.11.md)。`jpeg_only_retire_75/receipt.cpp`在RAW入队时只冻结本张俯仰和配置，不能读尚未由PhotoManager初始化的`node+0x70`；方向在原厂目录节点准备完成后按异步对象／原厂锁合同冻结一次，卡与联机重试沿用该身份。先读`analysis/firmware/portrait_jpeg_save_104/`和[透视模块](../tools/firmware/perspective_90/README.md)。24MP已完成私有渲染后的native7不是IFM繁忙；完整fence和覆盖成立才终止，失败保RAW且精确退pending，迟到消费者保持隔离。超出可校正范围只回退为明确未校正的普通JPEG，不能将身份／保存失败泛化为成功。当前候选未实机验收。
+当前主要变更为[7.1.12快门显示与延迟拍摄](RELEASE_7.1.12.md)。先读`analysis/firmware/delay_shortcut_105/`、`standby_timer_105/`和`delay_cancel_105/`：主界面快捷入口直接Show内嵌枚举框，绕过leaf activation，必须精确重定向至数值编辑器；快门的数字DTO绘制比elapsed成员优先，两个formatter要共用准确自有显示policy。policy只管文本，不能代替采集等待或改变DTO。取消仅在原厂TechCam倒计时票据内由owner计时事件处理，使用代次／原子到期提交及迟到事件记录，不能全局清capture、Ready、RAW或Black Ref。当前候选未实机验收。
+
+保留[7.1.11竖拍透视JPEG保存](RELEASE_7.1.11.md)。`jpeg_only_retire_75/receipt.cpp`在RAW入队时只冻结本张俯仰和配置，不能读尚未由PhotoManager初始化的`node+0x70`；方向在原厂目录节点准备完成后按异步对象／原厂锁合同冻结一次，卡与联机重试沿用该身份。先读`analysis/firmware/portrait_jpeg_save_104/`和[透视模块](../tools/firmware/perspective_90/README.md)。24MP已完成私有渲染后的native7不是IFM繁忙；完整fence和覆盖成立才终止，失败保RAW且精确退pending，迟到消费者保持隔离。超出可校正范围只回退为明确未校正的普通JPEG，不能将身份／保存失败泛化为成功。当前候选未实机验收。
 
 保留[7.1.10退出LV恢复待命](RELEASE_7.1.10.md)。先读`analysis/firmware/standby_lv_resume_103/REVIEW.md`及待命模块：内部mode0为Original、1为有效Always On、2为LV暂停，公开选择把1／2都显示为Always On，UI状态2显示Paused in LV／实时取景中暂停，同步诊断保留内部mode2；输入守卫必须用有效状态而不是菜单选择，LV快门／录像不能被拦截。只有准确LV请求创建可恢复暂停；真实Done／空闲退休、八项LV状态关闭、全套环境核对后以CAS和新代次恢复一次。Off／原厂UIAbort／关机／非LV错误不得恢复，不清原厂LV历史字节；没有同时LV＋机械待命能力。
 

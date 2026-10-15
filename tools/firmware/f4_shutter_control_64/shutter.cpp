@@ -1,5 +1,6 @@
 #include "shutter.h"
 #include "../native_runtime_01/self_read.h"
+#include "../delay_capture_98/cancel.h"
 #include <stddef.h>
 #include <string.h>
 
@@ -65,6 +66,7 @@ static uintptr_t consumed_lv,consumed_button,consumed_property;
  * The same native BoolButton serves the main technical-camera pages and LV.
  * Validate its bound RemoteCapture without depending on the current LV page. */
 static uintptr_t standby_button,standby_property,native_button,native_property;
+static uintptr_t delay_button,delay_property;
 static uintptr_t safe_word(uintptr_t p) {
     uintptr_t v=0;
     return pointer(p)&&p<=UINTPTR_MAX-sizeof(v)&&
@@ -106,6 +108,13 @@ extern "C" int iq4_f4_touch_edge_62(uintptr_t property,uint32_t edge,uintptr_t b
             if(!edge)consumed_lv=consumed_button=consumed_property=0;
             return 1;
         }
+        if(delay_button==button&&delay_property==property&&delay_button){
+            if(!edge){delay_button=delay_property=0;return 1;}
+            if(iq4_delay_cancel_request_105(property)==1)return 1;
+            // A page can lose its release. Once this countdown has retired,
+            // the next new press must reach normal still/video admission.
+            delay_button=delay_property=0;
+        }
         const bool standby=iq4_standby_active_103()==1;
         if(standby_button==button&&standby_property==property&&standby_button) {
             if(!edge){standby_button=standby_property=0;return 1;}
@@ -121,6 +130,9 @@ extern "C" int iq4_f4_touch_edge_62(uintptr_t property,uint32_t edge,uintptr_t b
         }
         if(!edge)return 0;
         const bool human_capture=remote_button(property,button);
+        if(human_capture&&iq4_delay_cancel_request_105(property)==1){
+            delay_button=button;delay_property=property;return 1;
+        }
         if(standby&&human_capture) {
             standby_button=button;standby_property=property;return 1;
         }
@@ -153,6 +165,7 @@ extern "C" int iq4_f4_xt_forward_62(uintptr_t property,uint32_t edge,uintptr_t s
          * by this physical-thread request. Root queues and wakes the UI. */
         /* This site forwards XtCaptureButton; mechanical PC-sync and native
          * standby RemoteCapture writes do not pass through this UI adapter. */
+        if(iq4_delay_cancel_request_105(property)==1)return 1;
         if(iq4_standby_active_103()==1)return 1;
         return iq4_f4_shutter_request_62(2)==1?1:0;
     } catch(...) {return 0;}

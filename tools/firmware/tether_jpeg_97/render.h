@@ -1,6 +1,7 @@
 #ifndef IQ4_TETHER_JPEG_RENDER97_H
 #define IQ4_TETHER_JPEG_RENDER97_H
 #include <stdint.h>
+#include <stddef.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -14,11 +15,18 @@ struct Iq4TetherJpeg97 {
     uint8_t *data;
     uint32_t bytes,width,height,capacity;
 };
-/* Packed, orientation-applied RGB24. A transform may return the input
- * unchanged or a same-sized private replacement. It must not modify input.
- * Its replacement remains owned by ctx, valid until render_97 returns. */
+struct Iq4TetherPixels97 {
+    const uint8_t *data;
+    uint32_t width,height,stride;
+    size_t capacity;
+};
+/* Packed, orientation-applied RGB24. A transform returns the input unchanged
+ * or a private packed replacement, with each dimension no larger than input.
+ * It must not modify or alias input with a changed geometry. Its replacement
+ * remains owned by ctx until render_97 returns. This is our own callback ABI;
+ * the original encoder keeps its unmodified pixels/width/height ABI. */
 typedef int (*Iq4TetherTransform97)(void *ctx,const uint8_t *rgb,uint32_t width,
-                                  uint32_t height,const uint8_t **out);
+                                  uint32_t height,struct Iq4TetherPixels97 *out);
 /* Called outside the capture/catalog/IQP transfer locks on a native worker
  * (48c394 uses the current native thread's observer). The caller owns node
  * and catalog membership for the entire synchronous call. size_mode0=4K,

@@ -107,7 +107,7 @@ static uint32_t captureSeconds(uintptr_t cm,const Identity&id){
  return read(id.payload+0xd8,&seconds,4)&&seconds&&
   read(cm+0x2350,&current,4)&&current==seconds?seconds:0;
 }
-static bool policyValid(const Iq4NewRawPolicy55&p){return (p.format==1||p.format==2)&&(p.size==0||p.size==2)&&p.sd_mode<=5&&p.generation&&!(p.raw_mask&~Cards)&&!(p.jpeg_mask&~Cards);}
+static bool policyValid(const Iq4NewRawPolicy55&p){return (p.format==1||p.format==2)&&(p.size==0||p.size==2)&&p.sd_mode<=5&&p.crop<=8&&p.generation&&!(p.raw_mask&~Cards)&&!(p.jpeg_mask&~Cards);}
 static void releaseFile(File&f){if(f.held>=0)call(SYS_close,f.held);if(f.dir>=0)call(SYS_close,f.dir);f={};}
 static Identity route_identity110(const RouteDone110&slot){
  return {__atomic_load_n(&slot.id.pool,__ATOMIC_RELAXED),
@@ -230,7 +230,7 @@ extern "C" void iq4_new_raw_enqueue_55(void*pool,void*node,void*cm){uint64_t cre
  if(__atomic_load_n(&bound,__ATOMIC_ACQUIRE))try{
   ordinary=classify(uintptr_t(cm),uintptr_t(pool),uintptr_t(node),admitted_id);
   policy_ready=ordinary&&ops.policy(ops.context,&admitted_policy)==1&&
-    admitted_policy.format<=2&&(admitted_policy.size==0||admitted_policy.size==2);
+    admitted_policy.format<=2&&admitted_policy.crop<=8&&(admitted_policy.size==0||admitted_policy.size==2);
  }catch(...){policy_ready=false;}
  if(ordinary)try{
   Iq4PcCapture91 pc{};uint32_t seconds=0;
@@ -325,7 +325,7 @@ extern "C" void iq4_new_raw_xqd_dtor_55(void*file){Scope*s=scope();uint8_t isOpe
 extern "C" int iq4_new_raw_policy_55(uintptr_t node,uint32_t index,Iq4NewRawPolicy55*out){if(!out||!enter())return 0;int r=0;uint32_t actual=UINT32_MAX;
  for(auto&e:entries)if(e.state==1&&e.epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&e.id.node==node&&read(node+0xd8,&actual,4)&&actual==index){e.index=index;*out=e.policy;r=1;break;}leave();return r;}
 extern "C" int iq4_new_raw_acquire_55(uintptr_t node,uint32_t index,const Iq4NewRawPolicy55*p,uint32_t raw,uint32_t jpeg,Iq4NewRawTicket55*out){if(!p||!out||!enter())return 0;out->serial=0;uint64_t n=0;char base[64]{};uint32_t actual=UINT32_MAX;
- for(auto&e:entries)if(e.state==1&&e.epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&e.id.node==node&&read(node+0xd8,&actual,4)&&actual==index&&e.sealed&&!std::memcmp(&e.policy,p,offsetof(Iq4NewRawPolicy55,jpeg_mask))&&e.policy.generation==p->generation&&(jpeg&Cards)&&!(jpeg&~Cards)&&(raw&Cards)==e.expected){bool complete=true;e.index=index;
+ for(auto&e:entries)if(e.state==1&&e.epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&e.id.node==node&&read(node+0xd8,&actual,4)&&actual==index&&e.sealed&&!std::memcmp(&e.policy,p,offsetof(Iq4NewRawPolicy55,jpeg_mask))&&e.policy.generation==p->generation&&e.policy.crop==p->crop&&(jpeg&Cards)&&!(jpeg&~Cards)&&(raw&Cards)==e.expected){bool complete=true;e.index=index;
   if(e.policy.format==1){for(unsigned k=0;k<2;++k)if(e.expected&(k?Sd:Xqd)){auto&f=e.files[k];complete=complete&&f.held>=0&&f.closed&&f.size;if(f.base[0]){if(base[0]&&std::strcmp(base,f.base))complete=false;else std::strcpy(base,f.base);}}}
   else{complete=read(node+0x25,base,17)&&std::memchr(base,0,17)&&base[0];}
   if(complete){e.policy.raw_mask=e.expected;e.policy.jpeg_mask=jpeg;e.state=2;n=e.serial;}break;

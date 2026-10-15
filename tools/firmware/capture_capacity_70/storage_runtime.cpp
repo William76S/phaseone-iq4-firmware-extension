@@ -29,6 +29,8 @@
 #include "../perspective_90/capture.h"
 #include "../perspective_90/resample.h"
 #include "../jpeg_metadata_97/metadata.h"
+#include "../jpeg_crop_112/settings.h"
+#include "../jpeg_crop_112/crop.h"
 struct Binding {uintptr_t task,group[2],fs[2],power[2],ifm;uint32_t native_out,source,extra_out,sd_source;uintptr_t viewmodel;};
 static Binding binding;
 static uint32_t bound,destination=10,active,job_destination=10,held,catalog_epoch;
@@ -37,7 +39,7 @@ extern "C" int iq4_capacity_storage_binding_70(uintptr_t*vm,uintptr_t*sd,uintptr
  *vm=binding.viewmodel;*sd=binding.group[0];*xqd=binding.group[1];return 1;
 }
 static uint64_t job_thread;
-static uint32_t source_card=11,format_choice,size_choice,policy_generation=1,receipt_bound;
+static uint32_t source_card=11,format_choice,size_choice,crop_choice,policy_generation=1,receipt_bound;
 static uintptr_t native_sequence;
 static Iq4NewRawTicket55 raw_ticket;
 static Iq4NewRawPolicy55 job_policy;
@@ -342,6 +344,28 @@ extern "C" int iq4_stock_jpeg_extended_size_set_02(uint32_t choice){
  if(ok)iq4_capacity_ui_refresh_70();return ok;
 }
 
+extern "C" int iq4_jpeg_crop_get_112(uint32_t*out){
+ if(!out||!iq4_stock_jpeg_bound_01())return 0;
+ const uint32_t value=__atomic_load_n(&crop_choice,__ATOMIC_ACQUIRE);
+ if(value>8)return 0;*out=value;return 1;
+}
+extern "C" int iq4_jpeg_crop_set_112(uint32_t value){
+ if(value>8||!iq4_stock_jpeg_bound_01()||!receipt_bound||!capture_idle()||
+    !iq4_new_raw_settings_enter_55())return 0;
+ uint32_t zero=0;
+ if(!__atomic_compare_exchange_n(&active,&zero,2,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){
+  iq4_new_raw_settings_leave_55();return 0;
+ }
+ int ok=0;
+ try{if(capture_idle()&&!iq4_new_raw_active_55()&&leases_clear()&&call(0x8e2590,binding.ifm)==0){
+  ok=iq4_jpeg_crop_settings_save_112(value)==IQ4_JPEG_CROP_SETTINGS_OK112;
+  if(ok){__atomic_store_n(&crop_choice,value,__ATOMIC_RELEASE);
+   __atomic_add_fetch(&policy_generation,1,__ATOMIC_RELEASE);}
+ }}catch(...){__atomic_store_n(&held,1,__ATOMIC_RELEASE);}
+ __atomic_store_n(&active,0,__ATOMIC_RELEASE);iq4_new_raw_settings_leave_55();
+ if(ok)iq4_capacity_ui_refresh_70();return ok;
+}
+
 extern "C" int iq4_stock_jpeg_quality_get_02(uint32_t*out){
  uintptr_t encoder,vt,fn;if(!out||!iq4_stock_jpeg_bound_01()||
   !word(binding.task+0x1f0,&encoder)||!word(encoder,&vt)||vt!=0xdce100||
@@ -515,8 +539,9 @@ static int receipt_policy(void*ctx,Iq4NewRawPolicy55*out){
  const uint32_t mode=(uint32_t)call(0x495448,binding.viewmodel+0x1d8);
  const uint32_t format=__atomic_load_n(&format_choice,__ATOMIC_ACQUIRE);
  const uint32_t size=__atomic_load_n(&size_choice,__ATOMIC_ACQUIRE);
- if(mode>5||format>2||(size!=0&&size!=2))return 0;
- *out={format,size,mode,0,0,__atomic_load_n(&policy_generation,__ATOMIC_ACQUIRE)};return 1;
+ const uint32_t crop=__atomic_load_n(&crop_choice,__ATOMIC_ACQUIRE);
+ if(mode>5||format>2||crop>8||(size!=0&&size!=2))return 0;
+ *out={format,size,mode,0,0,__atomic_load_n(&policy_generation,__ATOMIC_ACQUIRE),crop};return 1;
 }
 static int receipt_catalog(void*ctx,uintptr_t node,uint32_t index,const char*base,uint32_t raw_mask,int after_cleanup){
  if(ctx!=&binding||!node||!base||(raw_mask&~6u)||!iq4_stock_jpeg_bound_01())return 0;
@@ -597,6 +622,8 @@ extern "C" void iq4_stock_jpeg_ctor_01(uintptr_t task,uintptr_t sd,uintptr_t ifm
   if(iq4_jpeg8k80_settings_load_80(&size_setting)==IQ4_JPEG8K80_SETTINGS_OK)
    size_choice=size_setting.choice==2?2u:0u;
   else size_choice=0;
+  uint32_t crop_setting=0;
+  crop_choice=iq4_jpeg_crop_settings_load_112(&crop_setting)==IQ4_JPEG_CROP_SETTINGS_OK112?crop_setting:0u;
   /* Cold JPEG-only can bind its true gallery only after our actual card
    * clients and receipt provider exist. Keep factory RAW storage available
    * while that finite bind runs; never rewrite the saved format on refusal. */
@@ -627,7 +654,7 @@ class Job {bool installed,returned,deferred;public:
   uintptr_t photo;char base[33]={};if(!catalog_photo(index,&photo,base))return false;job_node=photo;job_index=(uint32_t)index;
   const bool captured=iq4_new_raw_policy_55(photo,(uint32_t)index,&job_policy)==1;
   if(!captured&&!receipt_policy(&binding,&job_policy))return false;
-  const uint32_t format=job_policy.format;if(!format||(job_policy.size!=0&&job_policy.size!=2))return false;
+  const uint32_t format=job_policy.format;if(!format||job_policy.crop>8||(job_policy.size!=0&&job_policy.size!=2))return false;
   if(format==1&&!archive_allows_only()){failure(IQ4_JPEG_FAILURE_ARCHIVE55,2);return false;}
   const uint32_t sd_mode=job_policy.sd_mode;
   uint32_t present=0;for(unsigned i=0;i<2;++i){uintptr_t flag=call(0x41497c,binding.group[i]+0x468);if(flag>1)return false;present|=(uint32_t)flag<<i;}
@@ -762,6 +789,32 @@ static int derived_request_valid74(const Iq4DeDerived74&d,const void*original,
     !strcmp(d.base,derived74.capture.base))return 0;
  return 1;
 }
+/* Crop owns only a compact private RGB24 copy. Native RGB, RAW and the
+ * two-shot reference stay full frame; all dimensions passed onward are real. */
+struct JpegCropPixels112 {
+ uint8_t *owned=nullptr;const void *pixels=nullptr;uint32_t width=0,height=0;
+ ~JpegCropPixels112(){free(owned);}
+ int prepare(const void*rgb,uint32_t w,uint32_t h,uint32_t choice,int(*guard)(void)){
+  pixels=rgb;width=w;height=h;
+  if(!rgb||!w||!h||w>5660||h>5660||(uint64_t)w*h>24026700u||choice>8)return 0;
+  if(!choice)return !guard||guard();
+  Iq4JpegCrop112 plan{};size_t source_bytes=0;
+  if(!iq4_jpeg_crop_plan_112(w,h,choice,&plan)||
+     !iq4_jpeg_crop_bytes_112(w,h,&source_bytes)||!plan.bytes||
+     (guard&&!guard()))return 0;
+#ifdef IQ4_STOCK_JPEG_TEST
+  extern void *iq4_jpeg_crop_test_allocate_112(size_t);
+  owned=(uint8_t*)iq4_jpeg_crop_test_allocate_112(plan.bytes);
+#else
+  owned=(uint8_t*)malloc(plan.bytes);
+#endif
+  if(!owned)return 0;
+  Iq4JpegCrop112 actual{};
+  if(!iq4_jpeg_crop_rgb24_112((const uint8_t*)rgb,source_bytes,w,h,choice,owned,plan.bytes,&actual)||
+     (guard&&!guard()))return 0;
+  pixels=owned;width=actual.width;height=actual.height;return 1;
+ }
+};
 static void derived_prepare74(uintptr_t encoder,uintptr_t fn,const void*rgb,uint32_t w,uint32_t h){
  if(!derived74.active||derived74.observed)return;derived74.observed=1;
  /* Use the same native 4K/24MP RGB dimensions as the admitted ordinary job.
@@ -778,7 +831,9 @@ static void derived_prepare74(uintptr_t encoder,uintptr_t fn,const void*rgb,uint
   /* The exact native encoder accepts a caller output/capacity. Keep the
    * ordinary task+1f8 JPEG intact while encoding one optional second output. */
   derived74.jpeg=(uint8_t*)derived_allocate74(104857600u);if(!derived74.jpeg)return;
-  const int count=(int)call(fn,encoder,(uintptr_t)request.rgb,w,h,100,
+  JpegCropPixels112 cropped;
+  if(!cropped.prepare(request.rgb,w,h,job_policy.crop,derived_guard74))return;
+  const int count=(int)call(fn,encoder,(uintptr_t)cropped.pixels,cropped.width,cropped.height,100,
                             (uintptr_t)derived74.jpeg,104857600u);
   if(count<4||count>104857600||derived74.jpeg[0]!=0xff||derived74.jpeg[1]!=0xd8||
      derived74.jpeg[count-2]!=0xff||derived74.jpeg[count-1]!=0xd9)return;
@@ -910,9 +965,15 @@ extern "C" int iq4_stock_jpeg_encode_write_01(uintptr_t task,const char*base,con
  PerspectivePixels91 corrected;
  try{if(!corrected.prepare(rgb,w,h))return 0;
   uintptr_t encoder,vt,fn;if(!word(task+0x1f0,&encoder)||!word(encoder,&vt)||vt!=0xdce100||!word(vt+0x20,&fn)||fn!=0x98d8a8)return 0;
-  const uintptr_t pixels=task+0x1f8;int count;
-  {JpegTiming80 timing(IQ4_JPEG8K_ENCODE80);
-   count=(int)call(fn,encoder,(uintptr_t)corrected.pixels,w,h,100,pixels,104857600u);}
+  const uintptr_t pixels=task+0x1f8;int count;uint32_t output_width=w,output_height=h;
+  {JpegCropPixels112 cropped;
+   if(!cropped.prepare(corrected.pixels,w,h,job_policy.crop,write_guard)){
+    failure(IQ4_JPEG_FAILURE_CROP112,1);return 0;
+   }
+   output_width=cropped.width;output_height=cropped.height;
+   JpegTiming80 timing(IQ4_JPEG8K_ENCODE80);
+   count=(int)call(fn,encoder,(uintptr_t)cropped.pixels,output_width,output_height,100,pixels,104857600u);
+  }
   unsigned char marker[2];
   if(count>=4&&count<=104857600&&rd(pixels,marker,2)&&marker[0]==0xff&&marker[1]==0xd8&&
      rd(pixels+(uint32_t)count-2,marker,2)&&marker[0]==0xff&&marker[1]==0xd9)
@@ -922,7 +983,7 @@ extern "C" int iq4_stock_jpeg_encode_write_01(uintptr_t task,const char*base,con
   // Keep the derived/composite JPEG's existing APP1/thumbnail contract intact.
   uint32_t capture_seconds=0;
   if(count>0&&raw_ticket.serial&&iq4_new_raw_capture_seconds_97(raw_ticket.serial,job_node,job_index,&capture_seconds))
-   count=(int)iq4_jpeg_metadata_add_97((uint8_t*)pixels,(uint32_t)count,104857600u,capture_seconds,w,h);
+   count=(int)iq4_jpeg_metadata_add_97((uint8_t*)pixels,(uint32_t)count,104857600u,capture_seconds,output_width,output_height);
   const int result=count>0?publish_buffer(task,base,(uint32_t)count):0;
   if(corrected.enabled)iq4_pc_photo_report_91(result?corrected.success_status:PC91_SAVE_FAILED);
   return result;

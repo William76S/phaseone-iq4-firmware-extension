@@ -21,7 +21,7 @@ unsigned borrow_calls,release_calls,dispatch_calls,encode_calls,transform_calls;
 int allocation_failure=-1;
 bool pins_ok=true,prepared,held,late_pending;
 uintptr_t own_encoder,own_buffer;
-uint32_t last_mode,last_quality,render_failure;
+uint32_t last_mode,last_quality,last_width,last_height,render_failure;
 const uint8_t *encoded_pixels;
 static unsigned live(){unsigned n=0;for(auto b:blocks)n+=b.live;return n;}
 static void reset(){
@@ -29,7 +29,7 @@ static void reset(){
     blocks.clear();allocation_calls=free_calls=ctor_calls=dtor_calls=destroy_calls=begin_calls=end_calls=0;
     borrow_calls=release_calls=dispatch_calls=encode_calls=transform_calls=0;
     allocation_failure=-1;fault=NONE;pins_ok=true;own_encoder=own_buffer=0;
-    last_mode=last_quality=render_failure=0;encoded_pixels=nullptr;
+    last_mode=last_quality=last_width=last_height=render_failure=0;encoded_pixels=nullptr;
     for(unsigned i=0;i<sizeof rgb;++i){rgb[i]=(uint8_t)i;transformed[i]=(uint8_t)(255-i);}
     descriptor={0,4,3,12,(uintptr_t)rgb};
 }
@@ -43,7 +43,7 @@ static void release(uintptr_t p){assert(p==ifm&&held);held=false;++release_calls
 static uint32_t encode(uintptr_t codec,uintptr_t pixels,uint32_t w,uint32_t h,
     uint32_t quality,uintptr_t output,uint32_t n){
     assert(prepared&&held&&codec==own_encoder&&output==own_buffer&&n==capacity);
-    assert(w==4&&h==3&&quality>0&&quality<=100);last_quality=quality;
+    assert(w&&h&&w<=4&&h<=3&&quality>0&&quality<=100);last_quality=quality;last_width=w;last_height=h;
     ++encode_calls;encoded_pixels=(const uint8_t*)pixels;
     if(fault==ENCODE_THROW)throw 42;
     if(fault==ENCODE_ZERO)return 0;
@@ -51,12 +51,27 @@ static uint32_t encode(uintptr_t codec,uintptr_t pixels,uint32_t w,uint32_t h,
     uint8_t *p=(uint8_t*)output;p[0]=0xff;p[1]=0xd8;p[2]=0xff;p[3]=fault==ENCODE_BAD?0:0xd9;
     return 4;
 }
-static int transform(void *ctx,const uint8_t *in,uint32_t w,uint32_t h,const uint8_t **out){
+static int transform(void *ctx,const uint8_t *in,uint32_t w,uint32_t h,Iq4TetherPixels97 *out){
     assert(ctx&&in==rgb&&w==4&&h==3);++transform_calls;
-    if(*(int*)ctx==0)return 0;
-    if(*(int*)ctx==2){*out=nullptr;return 1;}
-    if(*(int*)ctx==3)throw 43;
-    *out=transformed;return 1;
+    const int mode=*(int*)ctx;
+    if(mode==0)return 0;
+    if(mode==3)throw 43;
+    *out={transformed,4,3,12,sizeof transformed};
+    switch(mode){
+        case 2:out->data=nullptr;break;
+        case 4:*out={transformed,2,2,6,12};break;
+        case 5:out->width=0;break;
+        case 6:out->height=0;break;
+        case 7:out->width=5;out->stride=15;break;
+        case 8:out->height=4;break;
+        case 9:out->stride=11;break;
+        case 10:out->capacity=35;break;
+        case 11:out->data=(const uint8_t*)(UINTPTR_MAX-3);break;
+        case 12:*out={rgb,2,2,6,sizeof rgb};break;
+        case 13:*out={rgb+3,2,2,6,sizeof rgb-3};break;
+        case 14:out->width=UINT32_MAX;out->height=UINT32_MAX;break;
+    }
+    return 1;
 }
 static uint32_t run(Iq4TetherJpeg97 *out,uint32_t mode=0,uint32_t quality=100,
                     Iq4TetherTransform97 fn=nullptr,void *ctx=nullptr){
@@ -142,7 +157,12 @@ int main(){
     assert(run(&out,2,100,transform,&transform_mode)==0&&transform_calls==1&&encoded_pixels==transformed);
     for(unsigned i=0;i<sizeof rgb;++i)assert(rgb[i]==i);
     iq4_tether_jpeg_free_97(&out);
-    for(int m:{0,2,3}){
+    reset();transform_mode=4;
+    assert(run(&out,2,100,transform,&transform_mode)==0&&encoded_pixels==transformed);
+    assert(last_width==2&&last_height==2&&out.width==2&&out.height==2);
+    for(unsigned i=0;i<sizeof rgb;++i)assert(rgb[i]==i);
+    iq4_tether_jpeg_free_97(&out);
+    for(int m:{0,2,3,5,6,7,8,9,10,11,12,13,14}){
         reset();int cm=m;assert(run(&out,0,100,transform,&cm)!=0&&transform_calls==1&&!encode_calls&&!live());
     }
     reset();fault=LATE;assert(run(&out)==IQ4_TETHER_RENDER_FAILED97&&late_pending&&!held&&!prepared&&!live());
@@ -152,5 +172,5 @@ int main(){
     assert(run(&out,0,0)==IQ4_TETHER_RENDER_CONTRACT97&&!allocation_calls);
     assert(run(&out,0,101)==IQ4_TETHER_RENDER_CONTRACT97&&!allocation_calls);
     assert(run(nullptr)==IQ4_TETHER_RENDER_CONTRACT97&&!allocation_calls);
-    puts("tether JPEG render: cached4K/24MP orchestration, independent codec/buffer, try-lock busy, transforms, exception/late cleanup, ACK-owned output; native ports simulated PASS");
+    puts("tether JPEG render: cached4K/24MP orchestration, independent codec/buffer, try-lock busy, crop dimensions/capacity/alias guards, transform exception/late cleanup, ACK-owned output; native ports simulated PASS");
 }

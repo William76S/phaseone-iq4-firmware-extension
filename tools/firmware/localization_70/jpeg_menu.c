@@ -7,6 +7,7 @@
 #include "../stock_jpeg_half_status_menu_55/pins.h"
 #include "../stock_storage_router_55/status.h"
 #include "../jpeg_8k_80/render.h"
+#include "../jpeg_crop_112/settings.h"
 #include <string.h>
 extern uint32_t iq4_extensions_installation_stage_02(void);
 extern uint32_t iq4_tether_status_97(void);
@@ -16,10 +17,13 @@ enum { TIMING_TOTAL,TIMING_RENDER,TIMING_DECODE,TIMING_CACHE,TIMING_PROCESS,
        TIMING_SIZE,TIMING_STATUS,TIMING_ITEMS };
 static void *size_menu,*size_items[SIZE_CHOICES],*quality_item,*status_item,*tether_item,*saved_original;
 static void *timing_menu,*timing_items[TIMING_ITEMS];
+static void *crop_menu,*crop_items[IQ4_JPEG_CROP_CHOICES112];
 static uintptr_t saved_parent,queue,manager,menu_table[24],item_table[22];
 static unsigned building,held;
 static const char *const labels[SIZE_CHOICES]={"4K","24MP"};
 static const uint32_t choices[SIZE_CHOICES]={0,2};
+static const char *const crop_labels[IQ4_JPEG_CROP_CHOICES112]={
+    "Off","XPan 65:24","16:9","3:2","1:1","5:4","7:6","21:9","17:6"};
 static const char *const timing_labels[TIMING_ITEMS]={"Total","Render request",
     "RAW decode","RAW cache","RAW processing","RGB/mono packing","Assembly","JPEG encoding",
     "Card write","Tiles","Render includes","JPEG Size","Status"};
@@ -50,6 +54,10 @@ static char *text(char *b,int32_t n,const char *s) { return iq4_l10n_copy_70(b,n
 static unsigned index_of(void *p) {
     for(unsigned i=0;i<SIZE_CHOICES;++i)if(p&&p==size_items[i])return i;
     return SIZE_CHOICES;
+}
+static unsigned crop_index(void *p) {
+    for(unsigned i=0;i<IQ4_JPEG_CROP_CHOICES112;++i)if(p&&p==crop_items[i])return i;
+    return IQ4_JPEG_CROP_CHOICES112;
 }
 static unsigned choice_index(uint32_t choice) {
     for(unsigned i=0;i<SIZE_CHOICES;++i)if(choice==choices[i])return i;
@@ -83,9 +91,13 @@ static char *number_text(char *b,int32_t n,uint64_t value,int milliseconds) {
 }
 static char *menu_name(void *p,char *b,int32_t n) {
     if(p==timing_menu)return text(b,n,"JPEG Timing");
+    if(p==crop_menu)return text(b,n,"JPEG Crop");
     return text(b,n,p==size_menu?"JPEG Size":"");
 }
 static char *menu_value(void *p,char *b,int32_t n) {
+    if(p==crop_menu){uint32_t choice;
+        return text(b,n,iq4_jpeg_crop_get_112(&choice)&&choice<IQ4_JPEG_CROP_CHOICES112?
+            crop_labels[choice]:"Unavailable");}
     if(p==timing_menu){struct Iq4Jpeg8kTiming80 t={0};
         const int present=iq4_jpeg8k_timing_80(&t);
         return text(b,n,timing_state(&t,present));}
@@ -94,6 +106,8 @@ static char *menu_value(void *p,char *b,int32_t n) {
     return text(b,n,index<SIZE_CHOICES?labels[index]:"");
 }
 static char *item_name(void *p,char *b,int32_t n) {
+    const unsigned crop=crop_index(p);
+    if(crop<IQ4_JPEG_CROP_CHOICES112)return text(b,n,crop_labels[crop]);
     const unsigned timing=timing_index(p);
     if(timing<TIMING_ITEMS)return text(b,n,timing_labels[timing]);
     if(p&&p==quality_item)return text(b,n,"JPEG Quality");
@@ -115,6 +129,9 @@ static const char *source_failure(uint32_t detail) {
     }
 }
 static char *item_value(void *p,char *b,int32_t n) {
+    const unsigned crop=crop_index(p);
+    if(crop<IQ4_JPEG_CROP_CHOICES112){uint32_t choice;
+        return text(b,n,iq4_jpeg_crop_get_112(&choice)&&choice==crop?"Selected":"");}
     if(p&&p==tether_item){
         static const char *const state[]={"No transfer yet","Rendering JPEG","Sending IIQ",
             "Sending JPEG","Host received","Transfer failed","Waiting for renderer"};
@@ -141,6 +158,7 @@ static char *item_value(void *p,char *b,int32_t n) {
         switch(stage){
         case IQ4_JPEG_FAILURE_NONE55:message="Ready";break;
         case IQ4_JPEG_FAILURE_PERSPECTIVE91:message="Perspective correction failed";break;
+        case IQ4_JPEG_FAILURE_CROP112:message="JPEG crop failed";break;
         case IQ4_JPEG_FAILURE_CARD55:message="JPEG write failed";break;
         case IQ4_JPEG_FAILURE_HOLD55:message="Saving held";break;
         case IQ4_JPEG_FAILURE_PENDING55:message="Pending cleanup failed";break;
@@ -164,6 +182,13 @@ static char *item_value(void *p,char *b,int32_t n) {
         choice==choices[i]?"Selected":"");
 }
 static uint32_t activate(void *p) {
+    const unsigned crop=crop_index(p);
+    if(crop<IQ4_JPEG_CROP_CHOICES112){
+        if(held||!on_ui())return 0;
+        /* The shared storage policy admits/saves this independent choice;
+         * a failed save leaves the existing selection and checkmark intact. */
+        return iq4_jpeg_crop_set_112(crop)==1?1u:0u;
+    }
     unsigned i=index_of(p);
     if(i>=SIZE_CHOICES||held||!on_ui())return 0;
     /* Core owns busy/admission and the sole nativeSize=1 choice. A rejection stays in this menu and never publishes a fake value. */
@@ -207,8 +232,16 @@ void *iq4_stock_jpeg_size_child_02(void *root,void *original,uintptr_t pc) {
     if(!iq4_f4_menu_append_03(size_menu,quality_item))goto fail;
     if(!iq4_f4_menu_append_03(size_menu,status_item))goto fail;
     if(!iq4_f4_menu_append_03(size_menu,tether_item))goto fail;
-    /* A real native SubMenu supplies navigation/Back. Every child is a
-     * read-only value; none invokes capture or changes persistent settings. */
+    /* Independent JPEG crop selection. Ratio Mask remains a display-only
+     * choice; this native submenu shares only the normal navigator/Back. */
+    if(!construct(&crop_menu,0x118,0x4e5744,menu_table))goto fail;
+    iq4_l10n_title_bind_70(crop_menu,IQ4_L10N_JPEG_CROP112);
+    for(unsigned i=0;i<IQ4_JPEG_CROP_CHOICES112;++i){
+        if(!construct(crop_items+i,0x38,0x4e9d30,item_table)||
+           !iq4_f4_menu_append_03(crop_menu,crop_items[i]))goto fail;
+    }
+    if(!iq4_f4_menu_append_03(size_menu,crop_menu))goto fail;
+    /* Timing uses another native SubMenu; its rows remain read-only. */
     if(!construct(&timing_menu,0x118,0x4e5744,menu_table))goto fail;
     iq4_l10n_title_bind_70(timing_menu,IQ4_L10N_JPEG_TIMING70);
     for(unsigned i=0;i<TIMING_ITEMS;++i){

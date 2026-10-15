@@ -4,9 +4,9 @@
   "features": [
     {
       "id": "jpeg",
-      "title": "4K/24MP JPEG, card routing, replay and fresh tether transfer",
+      "title": "4K/24MP JPEG, crop, card routing, replay and fresh tether transfer",
       "scope": "production",
-      "summary": "Factory card 4K and native <=0.5 24MP render; cache-backed ordinary IQP 4K/24MP test transfer shares frozen capture policy and serial IFM access. Publish all required card JPEG before retiring exact RAW; native host ACK is a separate queue receipt.",
+      "summary": "Factory card 4K and native <=0.5 24MP render with optional post-render crop; ordinary IQP transfer shares frozen format/size/crop policy and serial IFM access. Publish all required card JPEG before retiring exact RAW; native host ACK is a separate queue receipt.",
       "sources": [
         "tools/firmware/capture_capacity_70/storage_runtime.cpp",
         "tools/firmware/f3_stock_jpeg_xqd_01/publish.c",
@@ -33,7 +33,8 @@
         "tools/firmware/tether_jpeg_97/router.cpp",
         "tools/firmware/tether_jpeg_97/render.cpp",
         "tools/firmware/tether_jpeg_97/transport.cpp",
-        "tools/firmware/jpeg_metadata_97/metadata.c"
+        "tools/firmware/jpeg_metadata_97/metadata.c",
+        "tools/firmware/jpeg_crop_112/settings.c"
       ],
       "headers": [
         "tools/firmware/stock_storage_router_55/plan.h",
@@ -47,7 +48,9 @@
         "tools/firmware/tether_jpeg_97/router.h",
         "tools/firmware/tether_jpeg_97/render.h",
         "tools/firmware/tether_jpeg_97/transport.h",
-        "tools/firmware/jpeg_metadata_97/metadata.h"
+        "tools/firmware/jpeg_metadata_97/metadata.h",
+        "tools/firmware/jpeg_crop_112/settings.h",
+        "tools/firmware/jpeg_crop_112/crop.h"
       ],
       "tests": [
         "tools/firmware/stock_storage_router_55/test_plan.c",
@@ -68,7 +71,9 @@
         "tools/firmware/tether_jpeg_97/test_router.cpp",
         "tools/firmware/tether_jpeg_97/test_render.cpp",
         "tools/firmware/tether_jpeg_97/test_transport.cpp",
-        "tools/firmware/jpeg_metadata_97/test_metadata.c"
+        "tools/firmware/jpeg_metadata_97/test_metadata.c",
+        "tools/firmware/jpeg_crop_112/test_settings.c",
+        "tools/firmware/jpeg_crop_112/test_crop.cpp"
       ],
       "symbol_prefixes": [
         "iq4_stock_jpeg_",
@@ -81,7 +86,8 @@
         "iq4_jpeg24_",
         "iq4_jpeg_timing_",
         "iq4_tether_",
-        "iq4_jpeg_metadata_"
+        "iq4_jpeg_metadata_",
+        "iq4_jpeg_crop_"
       ],
       "host_commands": [
         "python3 tests/run_current.py"
@@ -90,8 +96,60 @@
         "Prior 7.0.9 user reports 24MP success/9781ms, not current hardware acceptance. 24MP requires source long edge >=11320; Sensor+ and historical file-loader refused. One 7.0.28 empty-template 4K IIQ+JPEG capture saved/displayed in Capture One; other combinations and current-version transfer still need device tests.",
         "Cold replay recovery scans the current native photo directory, with bounded candidates and batches; large libraries and busy cards may be delayed.",
         "Host mocks do not establish actual card, cold-start, Black Ref or RAW dynamic-range acceptance.",
-        "Composite two-photo JPEG follows the selected 4K/24MP size. Complete a pair without switching JPEG size; source/render failures preserve RAW.",
-        "Standalone DE composite tether and historical card JPEG camera-USB enumeration are not implemented. Native ACK means transfer queue receipt, not application disk save. Card and tether may render separately; no performance claim."
+        "Composite two-photo JPEG follows the selected 4K/24MP render size. Keep JPEG size unchanged within a pair. References stay full-frame; the final composite uses the second shot frozen crop. Ordinary JPEGs each use their own crop; failures preserve RAW.",
+        "Standalone DE composite tether and historical card JPEG camera-USB enumeration are not implemented. Native ACK means transfer queue receipt, not application disk save. Card and tether may render separately; no performance claim.",
+        "JPEG Crop is independent of Ratio Mask. 4K/24MP are pre-crop sizes. IIQ+JPEG replay may show its full-frame RAW node; actual JPG and JPEG Only nodes use cropped dimensions."
+      ]
+    },
+    {
+      "id": "jpeg-crop",
+      "title": "Independent JPEG aspect-ratio crop",
+      "scope": "production",
+      "summary": "Storage Setup > JPEG Size > JPEG Crop selects Off or eight ratios independently of Ratio Mask. Snapshot each ordinary capture, correct perspective first, then center-crop card/tether JPEG pixels without upscaling. Two-shot references remain full-frame; the final composite uses the second shot crop.",
+      "sources": [
+        "tools/firmware/jpeg_crop_112/settings.c",
+        "tools/firmware/localization_70/jpeg_menu.c",
+        "tools/firmware/localization_70/localization.c",
+        "tools/firmware/localization_70/language_wrapper.S",
+        "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+        "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+        "tools/firmware/tether_jpeg_97/router.cpp",
+        "tools/firmware/tether_jpeg_97/render.cpp"
+      ],
+      "headers": [
+        "tools/firmware/jpeg_crop_112/settings.h",
+        "tools/firmware/jpeg_crop_112/crop.h",
+        "tools/firmware/stock_new_raw_receipt_55/receipt.h"
+      ],
+      "tests": [
+        "tools/firmware/jpeg_crop_112/test_settings.c",
+        "tools/firmware/jpeg_crop_112/test_crop.cpp",
+        "tools/firmware/jpeg_8k_80/test_menu.c",
+        "tools/firmware/localization_70/test_catalog.c",
+        "tools/firmware/localization_70/test_language.c",
+        "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
+        "tools/firmware/double_exposure_replay_native_77/test_runtime.cpp",
+        "tools/firmware/tether_jpeg_97/test_router.cpp",
+        "tools/firmware/tether_jpeg_97/test_render.cpp"
+      ],
+      "symbol_prefixes": [
+        "iq4_jpeg_crop_",
+        "iq4_stock_jpeg_4k_01",
+        "iq4_stock_jpeg_encode_write_01",
+        "iq4_new_raw_node_event_55",
+        "iq4_tether_store_97",
+        "iq4_tether_retry_status_97"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py"
+      ],
+      "limitations": [
+        "7.1.18 adds settings object 196 and reuses existing menu, storage, capture-receipt and tether objects/hooks. Navigation resolves actual recipe membership; it is not a new patch or pin inventory.",
+        "Choices: Off, XPan 65:24, 16:9, 3:2, 1:1, 5:4, 7:6, 21:9, 17:6. 4K/24MP describe dimensions before cropping; portrait ratios follow the output image orientation. RAW remains full-frame.",
+        "Ratio Mask is display-only and independent. Match both selections for matching framing. Each ordinary shot keeps its own crop; the DE composite uses the second shot policy after mixing full-frame references.",
+        "An IIQ+JPEG pair may still replay through the full-frame RAW node although its actual JPG is cropped. JPEG Only standalone nodes use cropped dimensions.",
+        "Persistence rejects unknown records rather than overwriting them. Source, allocation, save and publication failures preserve RAW under the existing ownership/fence rules.",
+        "Static and host checks are complete; current camera image, replay, persistence and tether acceptance remain pending. Standalone DE composite tether remains unimplemented."
       ]
     },
     {
@@ -249,7 +307,7 @@
       "id": "output-policy",
       "title": "Output format, RAW modes and replay retry",
       "scope": "production",
-      "summary": "Read effective SD/XQD output plan, refuse native RAW-mode starts under known card JPEG Only and retain eligible busy jobs. Freeze one per-photo format/size snapshot for card and ordinary IQP tether; invalid transfer policy holds rather than falling back to RAW.",
+      "summary": "Read the effective SD/XQD output plan separately from global format intent; JPEG Only blocks native RAW tools even without a card. Freeze per-photo format/size/crop for card and ordinary IQP tether; invalid transfer policy holds rather than falling back to RAW.",
       "sources": [
         "tools/firmware/capture_mode_coupling_79/runtime.cpp",
         "tools/firmware/capture_capacity_70/storage_runtime.cpp",
@@ -285,7 +343,7 @@
         "python3 tests/run_current.py"
       ],
       "limitations": [
-        "Unknown/no-card state does not establish card JPEG-Only RAW-mode gating. The separate ordinary tether policy can render without cards from a valid frozen format/size snapshot; an invalid snapshot holds IQP transfer.",
+        "Missing cards do not disable JPEG Only RAW-tool gating: it reads stable, valid global format intent. Unknown or inconsistent settings remain unknown. Physical card routing still uses actual presence; ordinary tether can render without cards from a valid frozen format/size/crop snapshot.",
         "Only the proven original pre-RGB busy return is retryable; publication and exact capture identity still control RAW retirement.",
         "Unknown SDK/maintenance entry points are not claimed to be covered; Black Ref retains the original maintenance flow."
       ]
@@ -499,7 +557,8 @@
         "Test firmware; current hardware acceptance pending.",
         "150MP14204x10652 source, native 0/90/180/270 degree JPEG rotations, zero-shift lens, manual focal and +/-35 degree pitch. Native LV internal rotated-pixel paths retain existing display guards.",
         "Capture uses native copied metadata; independent sensor freshness/sign/calibration not established.",
-        "No live pixel warp, historical-file correction, roll correction or DE composite correction; RAM-only setting; cropping reduces field of view."
+        "No live pixel warp, historical-file correction, roll correction or DE composite correction; RAM-only setting; cropping reduces field of view.",
+        "Independent JPEG Crop runs after ordinary perspective correction and also applies to a valid out-of-range uncorrected fallback; RAW is not cropped."
       ]
     },
     {

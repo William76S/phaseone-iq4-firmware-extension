@@ -1,0 +1,65 @@
+{
+  "level": "host plus bounded static review",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "conclusion": "No fixed 4:3 admission limit found in active JPEG probe, cold catalog, thumbnail or replay decode paths. Actual JPEG SOF dimensions drive standalone JPEG registry and reduced display geometry.",
+  "host_result": {
+    "passed": true,
+    "cases": 36,
+    "dimensions": "4K 3840x2880 and 24MP 5660x4245, modes0..8, upright landscape and portrait",
+    "actual": "Fresh vendor JPEG compression, temporary file, production file loader/probe/entropy decode and active cold-gallery insertion code",
+    "simulated": "Native object/catalog/card lease functions and camera-path mapping; directory discovery enumerates temporary host folders; camera JPEG paths resolve to the generated fixture file",
+    "checks": [
+      "SOF source dimensions equal cold registry dimensions",
+      "180x180 thumbnail fit and800x480 LCD fit, actual entropy output and untouched stride padding",
+      "Zoom crop decode against each cropped JPEG source",
+      "Same-basename IIQ remains native and only JPEG companion presence bit is added",
+      "Native RAW catalog records unchanged except validated companion flag; Black Ref untouched"
+    ],
+    "evidence": "analysis/firmware/jpeg_crop_112/replay_host/RESULTS.json",
+    "script": {
+      "path": "analysis/firmware/jpeg_crop_112/check_gallery_replay.py",
+      "bytes": 9268,
+      "sha256": "2f8023cbab4ee0cc6f2b7901b8a1aab48c2f680a79aa75c2910d94618879fa6f"
+    },
+    "evidence_identity": {
+      "path": "analysis/firmware/jpeg_crop_112/replay_host/RESULTS.json",
+      "bytes": 53253,
+      "sha256": "c8a28a6e7fb03f44466ea8dbb84f93b139ccdeef10531f75febcfd07c5554487"
+    },
+    "vendor_source": "build/repro7.1.18/jpegvendor"
+  },
+  "static_findings": [
+    {
+      "source": "tools/firmware/stock_jpeg_decode_55_memory/decode.c:18",
+      "finding": "probe uses jpeg_read_header/image_width/image_height, admits baseline8-bit three-component images, each edge<=14204, nonzero, valid orientation. No aspect ratio comparison."
+    },
+    {
+      "source": "tools/firmware/stock_jpeg_decode_55_memory/file.c:38",
+      "finding": "Read-only actual-file adapter bounds JPEG to100MiB, stable identity/size, no symlink, actual compressed bytes loaded before probe."
+    },
+    {
+      "source": "tools/firmware/stock_jpeg_gallery_55/cold_scan.inc:111",
+      "finding": "insert_jpeg probes file then stores meta.source_width/source_height/orientation into Entry55 for standalone JPEG; no hardcoded4:3 dimensions."
+    },
+    {
+      "source": "tools/firmware/double_exposure_gallery_78/gallery.cpp:150",
+      "finding": "thumbnail calls decode_image with fit bounds180x180, not forced180-square; actual source dimensions retained."
+    },
+    {
+      "source": "tools/firmware/double_exposure_gallery_78/gallery.cpp:173",
+      "finding": "metadata copies real JPEG source dimensions into native node+0x38/+0x3c, orientation into+0x70."
+    },
+    {
+      "source": "tools/firmware/double_exposure_gallery_78/gallery.cpp:266",
+      "finding": "Replay ROI uses registry real width/height and checked inverse rotation; reduced LCD limit3840 applies output cache, not source JPEG shape."
+    }
+  ],
+  "important_behavior": "With both IIQ and same-basename JPEG present, gallery intentionally retains original RAW node/renderer and only adds companion presence. Camera replay can therefore show full RAW framing despite the companion JPEG being cropped. Standalone JPEG-only replay uses cropped JPEG dimensions.",
+  "not_established": [
+    "Real IQ4 native thumbnail/preview handles or on-camera visual layout",
+    "Camera cold boot/card replacement acceptance with new crop firmware",
+    "Actual target libjpeg encoder output; host generated fixtures use current pinned vendor codec and production decode/probe"
+  ],
+  "production_modified_in_this_review": false
+}

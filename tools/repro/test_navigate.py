@@ -28,7 +28,7 @@ class NavigationTests(unittest.TestCase):
                               cwd=self.root, capture_output=True, text=True)
 
     def test_list_and_feature_selectors(self):
-        expected = {"jpeg", "ratio-mask", "dual-exp", "overlay", "video", "output-policy",
+        expected = {"jpeg", "jpeg-crop", "ratio-mask", "dual-exp", "overlay", "video", "output-policy",
                     "localization", "capacity", "manual-white-balance", "perspective-guide", "mechanical-standby", "delay-capture", "melody", "storage-maintenance", "build", "lut-host"}
         result = self.cli("--list", "--json")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -81,6 +81,22 @@ class NavigationTests(unittest.TestCase):
         compiled_sources = {p for r in policy["recipe_objects"] for p in r["sources"]}
         self.assertIn("tools/firmware/capture_mode_coupling_79/runtime.cpp", compiled_sources)
         self.assertIn("capture_mode_output", {c["name"] for c in policy["current_host_cases"]})
+        crop = self.features["jpeg-crop"]
+        crop_objects = {row["recipe_id"]: row for row in crop["recipe_objects"]}
+        self.assertIn(196, crop_objects)
+        self.assertEqual(crop_objects[196]["sources"],
+                         ["tools/firmware/jpeg_crop_112/settings.c"])
+        crop_sources = {p for row in crop["recipe_objects"] for p in row["sources"]}
+        self.assertTrue({"tools/firmware/capture_capacity_70/storage_runtime.cpp",
+                         "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+                         "tools/firmware/tether_jpeg_97/router.cpp",
+                         "tools/firmware/tether_jpeg_97/render.cpp"} <= crop_sources)
+        self.assertTrue({"iq4_stock_jpeg_4k_01", "iq4_stock_jpeg_encode_write_01",
+                         "iq4_new_raw_node_event_55", "iq4_tether_store_97",
+                         "iq4_tether_retry_status_97"} <=
+                        {h["target_symbol"] for h in crop["hooks"]})
+        self.assertTrue({"jpeg_crop_settings", "jpeg_crop_pixels"} <=
+                        {c["name"] for c in crop["current_host_cases"]})
 
     def test_current_case_inputs_and_runs_are_preserved(self):
         actual = {case["name"]: case for case in self.cases}

@@ -12,6 +12,9 @@ extern "C" {
 struct Iq4NewRawPolicy55 {
  /* Size choice: 0=stock 4K, 2=native low-scale 24MP. Retired choice1 is not admitted. */
  uint32_t format,size,sd_mode,jpeg_mask,raw_mask,generation;
+ /* Independent JPEG crop: 0=full image, 1..8 match published ratio IDs.
+  * Extension-owned snapshot only; never written to native RAW metadata. */
+ uint32_t crop;
 };
 struct Iq4NewRawTicket55 { uint64_t serial; };
 enum { IQ4_NEW_RAW_REJECT55=0, IQ4_NEW_RAW_OK55=1,

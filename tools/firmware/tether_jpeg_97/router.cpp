@@ -4,6 +4,7 @@
 #include "../jpeg_metadata_97/metadata.h"
 #include "../native_runtime_01/self_read.h"
 #include "../perspective_90/resample.h"
+#include "../jpeg_crop_112/crop.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -41,10 +42,16 @@ template<class T> static bool scalar(uintptr_t p,T&v){return read(p,&v,sizeof v)
 #ifdef IQ4_TETHER_ROUTER_HOST97
 extern "C" uintptr_t tether97_router_call(uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t);
 extern "C" int tether97_router_pins(void);
+extern "C" void *tether97_pixels_alloc(size_t);
+extern "C" void tether97_pixels_free(void*);
+static void *allocate_pixels(size_t n){return tether97_pixels_alloc(n);}
+static void free_pixels(void*p){if(p)tether97_pixels_free(p);}
 static bool pins(){return tether97_router_pins()==1;}
 static uintptr_t call(uintptr_t f,uintptr_t a=0,uintptr_t b=0,uintptr_t c=0,uintptr_t d=0,uintptr_t e=0,uintptr_t g=0,uintptr_t h=0){return tether97_router_call(f,a,b,c,d,e,g,h);}
 #else
 #include "router_pins.h"
+static void *allocate_pixels(size_t n){return malloc(n);}
+static void free_pixels(void*p){free(p);}
 #include "../perspective_90/capture_ready_pins104.h"
 static bool pins(){
  static uint32_t checked=0;if(__atomic_load_n(&checked,__ATOMIC_ACQUIRE))return true;
@@ -83,10 +90,10 @@ static bool ifm_for(uintptr_t fs,uintptr_t&ifm){
 }
 struct PixelTransform {
  Shot shot;uint8_t*owned=nullptr;unsigned success_status=PC91_SAVED;
- ~PixelTransform(){free(owned);}
+ ~PixelTransform(){free_pixels(owned);}
  static int guard(){return 1;} // private synchronous pixels; source fenced by render97
- static int run(void*ctx,const uint8_t*rgb,uint32_t w,uint32_t h,const uint8_t**out){
-  auto&t=*(PixelTransform*)ctx;*out=rgb;const auto&p=t.shot.perspective;
+ static int perspective(PixelTransform&t,const uint8_t*rgb,uint32_t w,uint32_t h,const uint8_t**out){
+  *out=rgb;const auto&p=t.shot.perspective;
   if(!p.enabled)return 1;
   /* A range refusal describes an uncorrectable pose, not damaged RGB. Keep
    * the admitted photograph and report an uncorrected success only after
@@ -104,8 +111,29 @@ struct PixelTransform {
   Pc90Plan plan;if(!pc90_plan_oriented(p.rotation,p.pitch,(float)p.focal,53.4f,40.f,&plan)){
    t.success_status=PC104_UNCORRECTED_SAVED;return 1;
   }
-  t.owned=(uint8_t*)malloc((size_t)w*h*3);if(!t.owned)return 0;
+  t.owned=(uint8_t*)allocate_pixels((size_t)w*h*3);if(!t.owned)return 0;
   if(!pc91_resample(rgb,t.owned,w,h,&plan,guard))return 0;*out=t.owned;return 1;
+ }
+ static int run(void*ctx,const uint8_t*rgb,uint32_t w,uint32_t h,Iq4TetherPixels97*out){
+  auto&t=*(PixelTransform*)ctx;const uint8_t*pixels=rgb;
+  size_t source_bytes=0;
+  if(!out||!iq4_jpeg_crop_bytes_112(w,h,&source_bytes)||
+     !perspective(t,rgb,w,h,&pixels))return 0;
+  *out={pixels,w,h,w*3,source_bytes};
+  /* Crop is an independent photograph snapshot, applied after the existing
+   * perspective result (including its deliberate uncorrected/level cases).
+   * Source RGB is already upright. Do not rotate it again using node angle. */
+  if(t.shot.policy.crop==IQ4_JPEG_CROP_MODE_OFF_112)return 1;
+  Iq4JpegCrop112 plan{};
+  if(!iq4_jpeg_crop_plan_112(w,h,t.shot.policy.crop,&plan))return 0;
+  uint8_t*cropped=(uint8_t*)allocate_pixels(plan.bytes);if(!cropped)return 0;
+  Iq4JpegCrop112 actual{};
+  if(!iq4_jpeg_crop_rgb24_112(pixels,source_bytes,w,h,t.shot.policy.crop,
+                            cropped,plan.bytes,&actual)){
+   free_pixels(cropped);return 0;
+  }
+  free_pixels(t.owned);t.owned=cropped;
+  *out={cropped,actual.width,actual.height,actual.width*3,actual.bytes};return 1;
  }
 };
 struct Worker {bool owns;Worker(){unsigned z=0;owns=__atomic_compare_exchange_n(&worker,&z,1u,false,__ATOMIC_ACQUIRE,__ATOMIC_RELAXED);}~Worker(){if(owns)__atomic_store_n(&worker,0u,__ATOMIC_RELEASE);}};
@@ -117,7 +145,7 @@ extern "C" void iq4_tether_admit_97(uintptr_t node,uintptr_t raw,uintptr_t meta,
  Shot*slot=find(node);if(!slot)for(auto&s:shots)if(!s.node){slot=&s;break;}
  if(slot&&sequence!=UINT64_MAX){*slot={};slot->node=node;slot->raw=raw;slot->meta=meta;slot->payload=payload;
   slot->number=number;slot->seconds=seconds;
-  if(p&&p->format<=2&&(p->size==0||p->size==2))slot->policy=*p;
+  if(p&&p->format<=2&&(p->size==0||p->size==2)&&p->crop<=IQ4_JPEG_CROP_MODE_17_6_112)slot->policy=*p;
   else slot->policy.format=3; // ordinary capture with unavailable policy: hold, never RAW fallback
   slot->perspective=*pc;slot->serial=++sequence;
  }leave();

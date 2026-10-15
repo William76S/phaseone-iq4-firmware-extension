@@ -105,18 +105,34 @@ extern "C" uint32_t iq4_tether_jpeg_render_97(uintptr_t ifm,uintptr_t node,uint3
         if(!read(descriptor,&rgb)||rgb.format||!rgb.width||!rgb.height||
            rgb.width>5660||rgb.height>5660||rgb.stride!=rgb.width*3||!rgb.pixels)
             return IQ4_TETHER_RENDER_CONTRACT97;
-        const uint8_t *pixels=(const uint8_t*)rgb.pixels;
-        if(transform&&(!transform(ctx,pixels,rgb.width,rgb.height,&pixels)||!pixels))
+        const size_t source_bytes=(size_t)rgb.stride*rgb.height;
+        if(rgb.pixels<4096||rgb.pixels>UINTPTR_MAX-source_bytes)
+            return IQ4_TETHER_RENDER_CONTRACT97;
+        Iq4TetherPixels97 pixels{(const uint8_t*)rgb.pixels,rgb.width,rgb.height,rgb.stride,source_bytes};
+        if(transform&&!transform(ctx,pixels.data,rgb.width,rgb.height,&pixels))
+            return IQ4_TETHER_RENDER_TRANSFORM97;
+        const size_t output_bytes=(size_t)pixels.width*pixels.height*3;
+        const uintptr_t output_pointer=(uintptr_t)pixels.data;
+        if(!pixels.width||!pixels.height||pixels.width>rgb.width||pixels.height>rgb.height||
+           pixels.stride!=pixels.width*3||pixels.capacity<output_bytes||output_pointer<4096||
+           output_pointer>UINTPTR_MAX-output_bytes)
+            return IQ4_TETHER_RENDER_TRANSFORM97;
+        /* Native RGB is immutable. A transform must provide a separate packed
+         * allocation when it changes geometry, never a row-strided subview. */
+        if(output_pointer==rgb.pixels){
+            if(pixels.width!=rgb.width||pixels.height!=rgb.height)
+                return IQ4_TETHER_RENDER_TRANSFORM97;
+        }else if(output_pointer<rgb.pixels+source_bytes&&rgb.pixels<output_pointer+output_bytes)
             return IQ4_TETHER_RENDER_TRANSFORM97;
         r.encoding=true;
         const uint32_t bytes=native<uint32_t(*)(uintptr_t,uintptr_t,uint32_t,uint32_t,uint32_t,uintptr_t,uint32_t)>
-            (0x98d8a8)((uintptr_t)r.encoder,(uintptr_t)pixels,rgb.width,rgb.height,quality,(uintptr_t)r.jpeg,capacity);
+            (0x98d8a8)((uintptr_t)r.encoder,(uintptr_t)pixels.data,pixels.width,pixels.height,quality,(uintptr_t)r.jpeg,capacity);
         r.encoding=false;
         if(bytes<4||bytes>capacity||r.jpeg[0]!=0xff||r.jpeg[1]!=0xd8||
            r.jpeg[bytes-2]!=0xff||r.jpeg[bytes-1]!=0xd9||iq4_jpeg8k_failure_80())
             return IQ4_TETHER_RENDER_ENCODE97;
         if(r.finish(0))return IQ4_TETHER_RENDER_FAILED97;
-        *out={r.jpeg,bytes,rgb.width,rgb.height,capacity};r.jpeg=nullptr;
+        *out={r.jpeg,bytes,pixels.width,pixels.height,capacity};r.jpeg=nullptr;
         return IQ4_TETHER_RENDER_OK97;
     }catch(...){return IQ4_TETHER_RENDER_FAILED97;}
 }

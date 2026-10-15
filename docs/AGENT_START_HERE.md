@@ -17,7 +17,34 @@
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
 
-当前主要变更为[7.1.16待命模式入口与关机提示](RELEASE_7.1.16.md)。Always On 的**菜单选择**包括内部有效态1和LV暂停态2：两种状态都禁止进入原厂Dual EXP／帧平均，也拦截普通LV拍照快门；录像仍交给既有控制器开始／停止，不能因新增守卫丢失停止或已消费按下事件的释放。显示隐藏仍使用有效态，不能把所有状态判断改为同一个谓词。退出LV后的真实清理、重新准入与恢复协议不改。
+## 当前改动：独立 JPEG 裁切
+
+本轮测试版为 **7.1.18 · 2026-10-16**，P1Linux/IQ **7.01.18**、System **9.01.18**。生产连接为196个对象、159个hooks；固件主机检查58组、工具测试61项。精确构建和哈希以当前清单及[验证记录](verification_7.1.18/README.md)为准，机内行为尚未验收。
+
+[使用说明](features/jpeg-crop.md)与[模块合同](../tools/firmware/jpeg_crop_112/README.md)描述独立 JPEG Crop：Storage Setup → JPEG Size → JPEG Crop，关闭加八种比例。默认关闭；4K／24MP 是裁切前渲染尺寸，按输出方向居中裁、不放大，RAW完整。Ratio Mask只控制取景，两个菜单选择相同比例才会一致。普通JPEG先透视校正再裁切；两张叠加的参考与混合保持全幅，最终合成按第二张冻结的裁切设置编码。每张普通照片自己的快照不因后续修改而变化。
+
+```sh
+python3 tools/repro/navigate.py --feature jpeg-crop --json
+```
+
+按这条路径阅读即可，无需先遍历旧JPEG实验：
+
+| 环节 | 当前入口与责任 |
+| --- | --- |
+| 菜单与持久化 | `localization_70/jpeg_menu.c` 挂接原JPEG尺寸菜单；`jpeg_crop_112/settings.c` 是新对象196，使用独立配置和原子保存／备份；`settings.h` 定义公开接口。 |
+| 设置与拍摄快照 | `capture_capacity_70/storage_runtime.cpp` 提供忙时保护的get/set和启动加载；`jpeg_only_retire_75/receipt.cpp` 冻结每张裁切策略，结构在`stock_new_raw_receipt_55/receipt.h`。 |
+| 几何与缓冲 | `jpeg_crop_112/crop.h` 共享中心裁切与有界RGB行复制；方向已经归一化的输出图不能再套一次传感器方向。 |
+| 卡保存与两张合成 | `capture_capacity_70/storage_runtime.cpp` 在普通JPEG透视处理后裁切；`derived_prepare74` 在全幅合成后、编码前使用第二张策略。普通裁切缓冲在派生合成启动前释放。 |
+| 联机 | `tether_jpeg_97/router.cpp`／`render.cpp` 沿用同一普通拍摄策略，在独立持有的RGB上先透视、后裁切，再编码发送。 |
+| 回归 | 裁切几何／配置用例、JPEG菜单、拍摄收据、卡与DE保存、联机router/render用例均由导航映射到正式runner。 |
+
+IIQ+JPEG同名回放可能仍使用原厂RAW节点、显示完整RAW；这不表示实际JPG未裁切。JPEG Only独立节点使用裁后尺寸。不要为了让配对回放看起来裁切而修改RAW内容、原厂尺寸或拍摄身份。完整RAW、Black Ref、保存失败保RAW、取消和迟到消费者的所有权条件都必须保留。
+
+前一版7.1.17修复无卡联机后已结束的卡保存记录阻挡输出切换；原厂Dual EXP／帧平均互斥根据稳定读取的全局格式意图判断，无卡JPEG Only也受限制。物理卡路由仍由原存储策略决定，不能用意图替代实际卡存在性；未知或不一致的设置保持未知。
+
+### 必须保留的待命行为
+
+保留[7.1.16待命模式入口与关机提示](RELEASE_7.1.16.md)。Always On 的**菜单选择**包括内部有效态1和LV暂停态2：两种状态都禁止进入原厂Dual EXP／帧平均，也拦截普通LV拍照快门；录像仍交给既有控制器开始／停止，不能因新增守卫丢失停止或已消费按下事件的释放。显示隐藏仍使用有效态，不能把所有状态判断改为同一个谓词。退出LV后的真实清理、重新准入与恢复协议不改。
 
 先读`capture_mode_coupling_79`的工具入口、`f4_shutter_control_64`的触屏／XT输入和`analysis/firmware/standby_lv_input_109/`。关机改动见`analysis/firmware/standby_shutdown_109/`：只有扩展延后退出、原厂待保存计数为零时才抑制错误的保存进度页；不伪造清理完成，不跳过真实RAW／JPEG保存、热保护或原厂关机。用户已确认7.1.15三项显示修复正常；7.1.16设备行为仍待确认，精确构建证据见[本版验证](verification_7.1.16/README.md)。
 
@@ -55,6 +82,7 @@
 python3 tools/repro/navigate.py --list
 python3 tools/repro/navigate.py --feature manual-white-balance
 python3 tools/repro/navigate.py --feature jpeg
+python3 tools/repro/navigate.py --feature jpeg-crop
 python3 tools/repro/navigate.py --feature output-policy --json
 ```
 

@@ -2,28 +2,28 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.1.17",
-    "revision": "cardless-output-and-standby-menu",
-    "app_version": "7.01.17",
-    "system_version": "9.01.17",
-    "date": "2026-10-15",
-    "User_bytes": 14867544,
-    "User_sha256": "5b00d6cd5a97421ecaa6c3ad0637f7e42ac382849d6c3d8d80418fab08d4a0c0",
-    "FWP_bytes": 14868619,
-    "FWP_sha256": "47f85a4a7c307ab6a8ed0c3a3621da04d042e29526c0c790d40f945d5099d311",
-    "compiled_objects": 195,
+    "project_version": "7.1.18",
+    "revision": "jpeg-aspect-crop",
+    "app_version": "7.01.18",
+    "system_version": "9.01.18",
+    "date": "2026-10-16",
+    "User_bytes": 14871176,
+    "User_sha256": "71d938fbe03bce0c4539579b07dcd0cc338282891f4df7aeb4694502f9f9a7ca",
+    "FWP_bytes": 14872251,
+    "FWP_sha256": "3a0b7a8a3cdb41fbda7c750d56fe216665ae49572d12f0c53874e306ac064ec8",
+    "compiled_objects": 196,
     "hardware_acceptance": false
   },
   "source_build": {
     "level": "host_verified_source_build",
-    "objects": 195,
+    "objects": 196,
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.1.17/SOURCE_BUILD.json",
+    "record": "docs/verification_7.1.18/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two complete 195-object source builds match every object, User and FWP; 159 hooks, 1572 original windows, 56 formal host groups, 61 build-tool tests. Per-receipt runtime contract separately checked; native final-route emulation is offline only. Device acceptance pending.",
+    "validation_status": "Two complete 196-object source builds match every object, User and FWP;159 hooks,1572 original windows,58 formal host groups; crop storage/tether and actual JPEG replay tests are host only. Device acceptance pending.",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
     "hooks": 159,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
@@ -1047,6 +1047,37 @@
       "contention": "One serial-tagged atomic completion latch per receipt; no notification queue saturation; old callbacks cannot mark reused slots.",
       "tether_snapshot": "Independent IQP admitted format/size remains intact; no transfer cancellation or JPEG pending clearing.",
       "record": "analysis/firmware/cardless_output_110/README.md"
+    },
+    "JPEG_aspect_crop": {
+      "implementation": "linked",
+      "static_and_host": "verified",
+      "current_release_hardware_acceptance": "pending; no camera used",
+      "menu": "Storage Setup → JPEG Size → JPEG Crop / 存储设置 → JPEG尺寸 → JPEG裁切",
+      "choices": [
+        "Off",
+        "XPan 65:24",
+        "16:9",
+        "3:2",
+        "1:1",
+        "5:4",
+        "7:6",
+        "21:9",
+        "17:6"
+      ],
+      "default": "Off; independent persistent setting",
+      "geometry": "largest center rectangle; integer floor; portrait transposes ratio; no resample or upscale",
+      "size": "4K / 24MP identify pre-crop render dimensions",
+      "RAW": "full frame preserved; original RAW processing unchanged; existing JPEG-only retirement only after all required JPEG publications",
+      "snapshot": "same admitted per-capture crop for card/tether; retry retains frozen policy",
+      "perspective": "original correction first, crop second",
+      "double_exposure": "full frame source/mix; final composite cropped with second shot frozen policy; ordinary JPEGs independently cropped",
+      "replay": "standalone JPEG uses actual JPEG SOF; same-basename IIQ+JPEG remains original RAW node and may display full RAW framing",
+      "failure": "private buffer allocation/geometry/encoder/guard failure does not publish uncropped success; preserves RAW and existing owner cleanup",
+      "records": [
+        "docs/features/jpeg-crop.md",
+        "docs/verification_7.1.18/README.md",
+        "analysis/firmware/jpeg_crop_112/REPLAY_REVIEW.json"
+      ]
     }
   },
   "unimplemented": [
@@ -1105,19 +1136,19 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "cardless_output_completion_and_standby_menu_offline_verified",
-    "host_groups": 56,
+    "status": "jpeg_aspect_crop_offline_verified",
+    "host_groups": 58,
     "tool_tests": 61,
-    "production_objects": 195,
+    "production_objects": 196,
     "production_hooks": 159,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
     "linked_pin_windows": 1572,
-    "record": "docs/verification_7.1.17/README.md",
+    "record": "docs/verification_7.1.18/README.md",
     "runtime_pin_groups": 10,
     "runtime_pin_windows": 182,
-    "receipt_completion_runtime_record": "analysis/firmware/cardless_output_110/LINKED_RECEIPT_CHECKS.json",
-    "native_route_cases": 4
+    "receipt_completion_runtime_record": "analysis/firmware/jpeg_crop_112/RECEIPT_RUNTIME_PINS.json",
+    "actual_jpeg_replay_host_cases": 36
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {
@@ -1660,5 +1691,20 @@
     "measured_power_savings": null,
     "firmware_optimization_implemented": false,
     "camera_accessed": false
+  },
+  "previous_validation_7_1_17": {
+    "status": "cardless_output_completion_and_standby_menu_offline_verified",
+    "host_groups": 56,
+    "tool_tests": 61,
+    "production_objects": 195,
+    "production_hooks": 159,
+    "exact_release_reproduced": true,
+    "hardware_success_claimed": false,
+    "linked_pin_windows": 1572,
+    "record": "docs/verification_7.1.17/README.md",
+    "runtime_pin_groups": 10,
+    "runtime_pin_windows": 182,
+    "receipt_completion_runtime_record": "analysis/firmware/cardless_output_110/LINKED_RECEIPT_CHECKS.json",
+    "native_route_cases": 4
   }
 }

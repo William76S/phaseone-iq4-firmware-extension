@@ -449,6 +449,48 @@
       ],
       [
         "pitch_outside_write_fail"
+      ],
+      [
+        "crop_4k_xpan"
+      ],
+      [
+        "crop_4k_portrait"
+      ],
+      [
+        "crop_24mp_xpan"
+      ],
+      [
+        "crop_24mp_portrait"
+      ],
+      [
+        "crop_square"
+      ],
+      [
+        "crop_archive"
+      ],
+      [
+        "crop_only"
+      ],
+      [
+        "crop_memory"
+      ],
+      [
+        "crop_throw"
+      ],
+      [
+        "crop_encode_fail"
+      ],
+      [
+        "crop_write_fail"
+      ],
+      [
+        "crop_settings"
+      ],
+      [
+        "crop_settings_fail"
+      ],
+      [
+        "crop_pitch"
       ]
     ],
     "c_sources": [
@@ -1008,6 +1050,25 @@
     ],
     "runs": [
       []
+    ]
+  },
+  {
+    "name": "jpeg_crop_settings",
+    "cxx": false,
+    "defines": [
+      "-DIQ4_JPEG_CROP_SETTINGS_HOST112"
+    ],
+    "sources": [
+      "tools/firmware/jpeg_crop_112/settings.c",
+      "tools/firmware/jpeg_crop_112/test_settings.c"
+    ]
+  },
+  {
+    "name": "jpeg_crop_pixels",
+    "cxx": true,
+    "defines": [],
+    "sources": [
+      "tools/firmware/jpeg_crop_112/test_crop.cpp"
     ]
   }
 ]

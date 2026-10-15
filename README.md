@@ -2,9 +2,9 @@
 
 本项目为 Phase One IQ4 数码后背增加外接机械快门待命模式、手动白平衡、构图遮罩、JPEG 保存、原厂 Dual EXP 曝光差调节、两张叠加和机内录像，复用后背原厂菜单、Live View 与存储服务。
 
-**当前测试版：7.1.8 · 2026-10-15**，P1Linux/IQ **7.01.8**、System **9.01.8**。修复透视校正竖拍的轴向与JPEG拒绝：支持横拍、左右竖拍、倒置，冻结本张方向，正确映射LV辅助框；补齐编码后失败的终止清理。仍只校正俯仰，Ratio Mask优先，失败保留RAW。实机保存、拉正和关机恢复待测试。[本版步骤](docs/RELEASE_7.1.8.md)。保留7.1.7卡维护及既有功能。
+**当前测试版：7.1.9 · 2026-10-15**，P1Linux/IQ **7.01.9**、System **9.01.9**。修正Always On快门秒数显示的覆盖阶段：扩展自有普通拍摄主体的CaptureExposing状态隐藏累加秒数，静态快门图标保留；长曝光、Black Ref、延迟拍摄及Original显示保持。包括该状态的初段实际曝光秒数，仅改显示，不改采集。现场故障唯一原因尚未证实，新包实机显示待测。[本版步骤](docs/RELEASE_7.1.9.md)。保留竖拍透视、卡维护及其他既有功能。
 
-[7.1.8固件](deploy/iq4_7.1.8/IQ4_7.1.8.fwp) · [English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.1.8.md) · [安装与恢复](deploy/iq4_7.1.8/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [手动白平衡](docs/features/manual-white-balance.md) · [JPEG使用与限制](docs/features/jpeg-8k.md) · [耗时测量](docs/JPEG_8K_TIMING.md)
+[7.1.9固件](deploy/iq4_7.1.9/IQ4_7.1.9.fwp) · [English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.1.9.md) · [安装与恢复](deploy/iq4_7.1.9/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [手动白平衡](docs/features/manual-white-balance.md) · [JPEG使用与限制](docs/features/jpeg-8k.md) · [耗时测量](docs/JPEG_8K_TIMING.md)
 
 新开发者或 agent 从[接入指南](docs/AGENT_START_HERE.md)开始，用 `python3 tools/repro/navigate.py --feature jpeg` 查实际源码、连接点与测试。仓库包含自行编写的扩展源码；**原厂应用只有经过版本检查的二进制输入，没有原厂完整源码**。匹配基线是 XFSystem8.02.0 中的 P1Linux6.03.21。安装包仅替换 Linux User 应用，不替换内核、FPGA或XF/XT机身固件；7.x是本项目版本。
 
@@ -69,9 +69,9 @@ JPEG Only仍经过正常RAW成像流程；全部必需JPEG成功关闭并发布�
 
 ## 构建与验收
 
-本版[验证目录](docs/verification_7.1.8/README.md)记录完成后的静态、主机与完整源码构建结果；对象数、hooks、User/FWP大小和哈希以[release.json](tools/repro/release.json)及对应收据为准。手动白平衡检查分别覆盖转换、Custom3后端、私有快照和两个原厂UI入口，保留冷扫描真实目录负对照、中英文提示及既有功能回归。主机替身没有执行原厂RAW像素算法或相机白平衡处理，不能证明相机图像、速度、Black Ref或重启持久化。macOS同一源码根两次输出也不代表Linux或独立克隆复现。
+本版[验证目录](docs/verification_7.1.9/README.md)记录完成后的静态、主机与完整源码构建结果；对象数、hooks、User/FWP大小和哈希以[release.json](tools/repro/release.json)及对应收据为准。手动白平衡检查分别覆盖转换、Custom3后端、私有快照和两个原厂UI入口，保留冷扫描真实目录负对照、中英文提示及既有功能回归。主机替身没有执行原厂RAW像素算法或相机白平衡处理，不能证明相机图像、速度、Black Ref或重启持久化。macOS同一源码根两次输出也不代表Linux或独立克隆复现。
 
-7.1实测有首次触发进入十秒流程、闲置后再次需要两次触发的问题。7.1.1修正普通IIQ16 Extended和Sensor+被误拒；后续用户确认首次单次触发可拍，但静置会退出Always On。7.1.2新增诊断将退出定位为普通计划首项6被误拒，7.1.3补齐该精确计划，之后用户报告Always On已工作，但等待计时与Original有问题。7.1.4修正退出清理和等待显示；**本版完整设备验证仍待完成**。没有证据证明是固定一分钟的强制休眠。
+7.1实测有首次触发进入十秒流程、闲置后再次需要两次触发的问题。7.1.1修正普通IIQ16 Extended和Sensor+被误拒；后续用户确认首次单次触发可拍，但静置会退出Always On。7.1.2新增诊断将退出定位为普通计划首项6被误拒，7.1.3补齐该精确计划，之后用户报告Always On已工作，但等待计时与Original有问题。7.1.4修正退出清理和等待显示，但7.1.8实测仍出现累加秒数；7.1.9扩大到原厂CaptureExposing持续的自有主体阶段，静态快门图标保留，实机显示待确认。**本版完整设备验证仍待完成**。没有证据证明是固定一分钟的强制休眠。
 
 待命模式仍需验收持续等待、再次准备间隔、切回 Original、原厂 Black Ref、正常关机及温度／耗电。Delay Capture显示、实际延迟与重启保存仍待确认；7.0.28的一次联机结果不代替当前版本回归。后续验证空命名模板下连续IIQ+JPEG，再验收4K JPEG Only、24MP、无卡及断线重连；分别检查协议状态、电脑目录文件和实际可打开的图像。两个白平衡入口与K图标、中英文数值控件、Apply后的LV变化、4K/24MP JPEG、新拍IIQ的拍摄白平衡读回、自动／预设／手动互切及重启保存仍待确认。还需检查 JPEG Only与合成JPEG重启回放、中英文模式提示、24MP画质与方向、连续保存、同条件耗时、4K计时匹配、JPEG Only成功/失败保RAW、双卡及Black Ref。全尺寸JPEG、LUT、独立DE合成图联机发送、历史单独JPG的相机USB枚举、1080p60内录、硬件编码和视频回放未完成；XF所有实体快门未验收，XQD慢Ready原因未查实。[已知边界](docs/KNOWN_ISSUES.md)
 

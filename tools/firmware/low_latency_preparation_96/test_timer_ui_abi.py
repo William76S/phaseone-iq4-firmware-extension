@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run freshly compiled production ARM adapter against native-byte fixtures.
 
-Native formatting, StateTime locking/getter, self-read and runtime ownership are
+Native formatting, StateTime locking/getter, self-read and body display ownership are
 explicit service doubles. No sensor, display renderer or OS thread is executed.
 """
 import importlib.util
@@ -33,7 +33,7 @@ def elf(path):
             if name and section:syms[strings[name:strings.index(0,name)].decode()]=value
     return data,loads,syms
 
-def check(binary,waiting,state):
+def check(binary,display_owned,state):
     data,loads,syms=elf(binary);u=Uc(UC_ARCH_ARM64,UC_MODE_ARM)
     images=[(stock.data,stock.loads),(data,loads)]
     pages=sorted({page for _,segments in images for seg in segments
@@ -59,7 +59,7 @@ def check(binary,waiting,state):
     for reg,v in preserved.items():u.reg_write(reg,v)
     u.reg_write(UC_ARM64_REG_SP,stack);u.reg_write(UC_ARM64_REG_LR,end)
     u.reg_write(UC_ARM64_REG_CPACR_EL1,3<<20)
-    services={v:k for k,v in syms.items() if k in ['iq4_standby_waiting_96','iq4_native_self_read_01','memcmp','memcpy']}
+    services={v:k for k,v in syms.items() if k in ['iq4_standby_display_body_102','iq4_native_self_read_01','memcmp','memcpy']}
     formatted=[];getters=[]
     def ret(value):
         u.reg_write(UC_ARM64_REG_X0,value&0xffffffffffffffff)
@@ -74,7 +74,7 @@ def check(binary,waiting,state):
             ret(0xabcdef1200000000|state)
         elif pc in services:
             name=services[pc]
-            if name=='iq4_standby_waiting_96':ret(waiting)
+            if name=='iq4_standby_display_body_102':ret(display_owned)
             elif name=='iq4_native_self_read_01':
                 try:u.mem_write(a[2],bytes(u.mem_read(a[1],a[3])));ret(1)
                 except Exception:ret(0)
@@ -83,13 +83,13 @@ def check(binary,waiting,state):
     u.hook_add(UC_HOOK_CODE,call)
     u.emu_start(syms['iq4_standby_timer_text_96'],end,count=50000)
     assert u.reg_read(UC_ARM64_REG_PC)==end
-    suppressed=waiting and state==1
+    suppressed=display_owned and state==1
     assert u.reg_read(UC_ARM64_REG_X0)==(0 if suppressed else 3)
     assert bytes(u.mem_read(control+0x2a1,1))==(b'\0' if suppressed else b'4')
     assert struct.unpack('<I',u.mem_read(control+0x2c8,4))[0]==(0 if suppressed else 45)
     assert u.reg_read(UC_ARM64_REG_SP)==stack
     for reg,v in preserved.items():assert u.reg_read(reg)==v
-    assert len(formatted)==1 and len(getters)==int(bool(waiting))
+    assert len(formatted)==1 and len(getters)==int(bool(display_owned))
 
 def main():
     integration=json.loads((ROOT/'tools/firmware/low_latency_preparation_96/timer_integration.json').read_text())
@@ -98,10 +98,10 @@ def main():
         out=Path(temporary);(out/'deps').mkdir();obj=out/'timer.o'
         args=[a.replace('${ROOT}',str(ROOT)).replace('${ZIG}',str(zig)).replace('${OUT}',str(out)).replace('${OBJECT}',str(obj)) for a in integration['objects'][0]['argv_template']]
         subprocess.run(args,check=True)
-        stubs=out/'services.S';stubs.write_text('.text\n'+''.join('.global '+name+'\n'+name+':\n ret\n' for name in ['iq4_standby_waiting_96','iq4_native_self_read_01','memcmp','memcpy']))
+        stubs=out/'services.S';stubs.write_text('.text\n'+''.join('.global '+name+'\n'+name+':\n ret\n' for name in ['iq4_standby_display_body_102','iq4_native_self_read_01','memcmp','memcpy']))
         binary=out/'adapter.elf'
         subprocess.run([str(zig),'cc','-target','aarch64-linux-gnu.2.28','-nostdlib','-static',str(obj),str(stubs),'-Wl,-e,iq4_standby_timer_text_96','-o',str(binary)],check=True)
-        for waiting,state in [(0,1),(1,1),(1,2),(1,3)]:check(binary,waiting,state)
-    print('production ARM timer adapter: original snprintf arguments, 16-byte StateTime return, callee-saved/SP preservation, waiting/Original/long/black PASS')
+        for display_owned,state in [(0,1),(1,1),(1,2),(1,3)]:check(binary,display_owned,state)
+    print('production ARM timer adapter: original snprintf arguments, 16-byte StateTime return, callee-saved/SP preservation, owned-body/Original/long/black PASS')
 
 if __name__=='__main__':main()

@@ -9,6 +9,11 @@ unsigned iq4_standby_mode_96(void);
  * whose matching DoneFlushing has not returned. Includes native preparation;
  * does not assert sensor readiness or observe the electrical shutter edge. */
 unsigned iq4_standby_waiting_96(void);
+/* Presentation ownership, separate from the DoneFlushing wait receipt. The
+ * native UI keeps CaptureExposing (1) after that receipt, until integration
+ * finishes or LongExposing (2) is published. Never use this as sensor state or
+ * to extend a wait. UI callers must also check the exact native state/variant. */
+unsigned iq4_standby_display_body_102(void);
 void iq4_standby_set_mode_96(unsigned);
 /* A card-maintenance owner pauses automatic preparation without changing the
  * user's selected mode. Zero refuses admission. Readiness is acknowledged only

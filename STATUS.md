@@ -1,5 +1,13 @@
 # 当前状态
 
+**2026-10-15 · 7.1.9 待命快门秒数显示修复候选，实机待验证。** 用户在7.1.8实测Always On仍显示不断变化的秒数及快门图标。本版把秒数隐藏范围绑定到扩展实际持有的普通拍摄主体，覆盖原厂DoneFlushing等待收据返回后、普通拍摄主体结束前仍持续的CaptureExposing状态；静态快门图标保留。长曝光、Black Ref、延迟拍摄及Original显示仍走原厂路径。该改动仅涉及显示，不修改曝光、传感器准备或采集计时。
+
+[IQ4_7.1.9.fwp](deploy/iq4_7.1.9/IQ4_7.1.9.fwp)：P1Linux/IQ **7.01.9**、System **9.01.9**，日期 **2026-10-15**；SHA `cc4632fbf9d09072ad17f3a4b12cf89a77b308408eebe37b46fa74d950f17d99`。190对象双完整源码构建逐对象/User/FWP一致；140 hooks、1439原件窗口、51组正式主机及61工具检查通过。本轮未连接相机；快门显示、重复机械触发、切回Original及正常关机仍待本版实机确认。[使用与试测](docs/RELEASE_7.1.9.md) · [本版验证](docs/verification_7.1.9/README.md)
+
+原厂构造与计时指令模拟证实旧7.1.8适配器在等待条件为真时能隐藏文本，不能据此确定现场持续显示的唯一原因。原厂DoneFlushing不会立即结束CaptureExposing显示；新谓词`iq4_standby_display_body_102()`保持严格的owner／代次／普通stage1或6作用域，在该主体退出、Off或维护取消后恢复原厂显示。新范围也隐藏这一状态的初段实际曝光秒数，但后续LongExposing仍显示。原始采集等待谓词和取消协议保持。保留7.1.8竖拍透视、7.1.7卡维护及其他既有功能。源码入口为`low_latency_preparation_96/runtime.cpp`、`timer_ui.cpp`；原件证据在`analysis/firmware/standby_animation_102/`。
+
+## 7.1.8交付时记录
+
 **2026-10-15 · 7.1.8 透视校正竖拍修复候选，实机待验证。** 旧JPEG及LV透视实现限定横向。现在按本张冻结的0／90／180／270度方向处理4K／24MP；90／270交换传感器长短边，原厂已经旋转的RGB不再转，光轴俯仰不交换／反号。LV辅助框逆映射到后背传感器坐标，Ratio Mask优先，仍只校正俯仰。
 
 [IQ4_7.1.8.fwp](deploy/iq4_7.1.8/IQ4_7.1.8.fwp)：P1Linux/IQ **7.01.8**、System **9.01.8**，日期 **2026-10-15**；SHA `734ea2bc0bb3563b4efae572b21abf3ea546d2b079399e2cc8701fa2476fa3b6`。190对象双完整源码构建逐对象/User/FWP一致；140 hooks、1439原件窗口、51组正式主机及61工具检查通过。JPEG worker86场景、收据103组，另有原厂23指令／12拍摄角度及12边界方向病例。未连接相机，实机JPEG方向、保存、正常关机及原问题完整因果仍待确认。[使用与试测](docs/RELEASE_7.1.8.md) · [本版验证](docs/verification_7.1.8/README.md)

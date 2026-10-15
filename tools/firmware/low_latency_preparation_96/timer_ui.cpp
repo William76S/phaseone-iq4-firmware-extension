@@ -43,7 +43,7 @@ extern "C" int iq4_standby_timer_text_96(char *b,size_t n,const char *f,const ch
     /* Preserve the exact native call and its exception path before considering
      * presentation. Only the UI owner's text and seconds cache may be edited. */
     const int result=format(b,n,f,p,s);
-    if(result<0||!iq4_standby_waiting_96()||n!=32||
+    if(result<0||!iq4_standby_display_body_102()||n!=32||
        (uintptr_t)f!=0xbadab0||(uintptr_t)p!=0xbadaa8||
        (uintptr_t)b<4096+0x2a1)return result;
     const uintptr_t control=(uintptr_t)b-0x2a1;
@@ -58,14 +58,17 @@ extern "C" int iq4_standby_timer_text_96(char *b,size_t n,const char *f,const ch
        !read(control+0x2cd,&delay,1)||delay||
        !read(control+0x2c8,&seconds,sizeof seconds)||seconds!=s)return result;
     /* StateTime's native locked getter returns a 16-byte aggregate in x0/x1.
-     * Only CaptureExposing (1) can be the extended pre-sync wait. Long exposure
-     * (2), Black Ref (3), idle/delay, LV and abort keep native presentation. */
-    if((uint32_t)state((void *)dto).first!=1||!iq4_standby_waiting_96())return result;
+     * CaptureExposing (1) spans preparation and the initial short exposure;
+     * the native DoneFlushing receipt does not end this UI state. Hide its
+     * elapsed overlay throughout our owned ordinary body. Long exposure (2),
+     * Black Ref (3), idle/delay and foreign bodies keep native presentation. */
+    if((uint32_t)state((void *)dto).first!=1||!iq4_standby_display_body_102())return result;
     const unsigned zero=0;
     memcpy((void *)(control+0x2c8),&zero,sizeof zero);
     b[0]=0;
-    /* Do not stop/restart the timer: a later ordinary tick resumes presentation
-     * after the runtime's successful native wait receipt. This software receipt
-     * is not a measured electrical edge or a sensor-ready guarantee. */
+    /* Do not stop/restart the timer. The next tick in native state 2/3, after
+     * body return, or after Off resumes native presentation. This also hides
+     * the initial state-1 portion of an actual Always On exposure; it does not
+     * alter that exposure or assert a measured electrical edge. */
     return 0;
 }

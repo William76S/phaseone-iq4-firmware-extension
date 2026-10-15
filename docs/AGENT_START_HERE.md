@@ -17,9 +17,9 @@
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
 
-当前主要变更为[7.1.8透视校正竖拍](RELEASE_7.1.8.md)。`navigate.py --feature perspective-guide`定位冻结拍摄方向、upright RGB几何、原始LV坐标映射和失败pending协议；原件角度／方向证据在 `analysis/firmware/perspective_portrait_101/`。俯仰不是sensor-x Euler角，竖拍不能交换pitch与roll或再旋转已旋转RGB。仍需实机保存／方向／关机验收。7.1.7卡维护入口为 `xqd_format_100/`，保持只退出扩展自有资源的合同。
+当前主要变更为[7.1.9待命快门秒数显示](RELEASE_7.1.9.md)。先读[待命模块](../tools/firmware/low_latency_preparation_96/README.md)及`analysis/firmware/standby_animation_102/`：采集等待谓词`iq4_standby_waiting_96()`仍按DoneFlushing结束；新显示谓词`iq4_standby_display_body_102()`按精确自有普通body结束，不能合并或仅用模式值替代。只隐藏原厂CaptureExposing秒数，包括该状态的初段实际曝光；静态快门图标、LongExposing、Black Ref、Delay及Original保留。旧适配器的原厂构造／计时模拟能通过，因此7.1.8现场唯一原因没有确证；本版待实机显示与持续同步验收。
 
-当前待测重点为Original退出隔离与Always On等待显示，先读[7.1.4说明](RELEASE_7.1.4.md)和[模块](../tools/firmware/low_latency_preparation_96/README.md)。上一版用户反馈Always On已能工作，但Original行为及等待计时异常；本版静态／主机修正不等于完整现场因果或实机验收。
+保留[7.1.8透视校正竖拍](RELEASE_7.1.8.md)与[7.1.7卡维护](RELEASE_7.1.7.md)。`navigate.py --feature perspective-guide`定位冻结拍摄方向、upright RGB几何、原始LV坐标映射和失败pending协议；原件角度／方向证据在`analysis/firmware/perspective_portrait_101/`。俯仰不是sensor-x Euler角，竖拍不能交换pitch与roll或再旋转已旋转RGB。卡维护入口为`xqd_format_100/`，保持只退出扩展自有资源的合同。两项实机验收状态仍以当前记录为准。
 
 先读[手动白平衡合同](features/manual-white-balance.md)：原Custom3枚举7显示Manual／手动，当前WB图标显示K。LV已有WB入口与IQ Settings各持有独立原厂菜单树，共用草稿／后端。色温2500–10000 K、步进10／50／100 K；色调−30至+30、步进0.1／0.5／1，按原厂内部−1000位移尺度映射，不承诺其他软件刻度等价。加减和长按不写设置，Apply经原厂SettingsHandlers队列执行，待设置事务完成并核对当前WB及Custom3的RAM读回。正在应用、已应用和失败要区分；已应用没有存储确认或重启持久化证明。写入前必须成功创建不可覆盖的私有原值快照。单色、未知或表不可用显示不可用，保留原厂WB控件。实现为 `tools/firmware/manual_white_balance_84/`，实际生产连接须用recipes、spec与本版链接收据交叉核对。
 

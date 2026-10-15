@@ -29,6 +29,12 @@ extern "C" void iq4_standby_trace_arm_99(unsigned owned){assert(owned<=1);++trac
 static uintptr_t make(size_t n) {void *p=calloc(1,n);assert(p);memory.push_back({(uintptr_t)p,n});return (uintptr_t)p;}
 template<class T>static void write(uintptr_t p,T value){memcpy((void*)p,&value,sizeof value);}
 static void bool_object(uintptr_t p,bool value){write<uintptr_t>(p,0x9f18e0);write<unsigned char>(p+0xc0,value);}
+static void assert_display_body(unsigned expected){
+    const unsigned writes=bool_writes,arms=arm_calls,starts=remote_starts;
+    const uint64_t clock=diagnostic_clock;
+    assert(iq4_standby_display_body_102()==expected);
+    assert(bool_writes==writes&&arm_calls==arms&&remote_starts==starts&&diagnostic_clock==clock);
+}
 extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void *out,size_t n) {
     for(const auto &b:memory)if(p>=b.p&&p+n>=p&&p+n<=b.p+b.n){memcpy(out,(void*)p,n);return 1;}
     return 0;
@@ -36,10 +42,10 @@ extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void *out,size_t n) {
 extern "C" int standby96_host_pins(){return good_pins;}
 static uintptr_t reply(std::vector<Response>& replies,size_t& index,unsigned timeout){
     assert(index<replies.size());const Response r=replies[index++];assert(r.timeout==timeout);
-    if(r.off){iq4_standby_set_mode_96(0);assert(!iq4_standby_waiting_96());}
+    if(r.off){iq4_standby_set_mode_96(0);assert(!iq4_standby_waiting_96());assert_display_body(0);}
     if(r.reenable){iq4_standby_set_mode_96(1);assert(mode==0);}
     if(r.asserted_request)write<unsigned char>(r.asserted_request,1);
-    if(r.maintenance){last_maintenance_token=iq4_standby_maintenance_begin_100();assert(last_maintenance_token&&mode==1);}
+    if(r.maintenance){last_maintenance_token=iq4_standby_maintenance_begin_100();assert(last_maintenance_token&&mode==1);assert_display_body(0);}
     return r.result;
 }
 extern "C" uintptr_t standby96_host_call(uintptr_t f,uintptr_t a,uintptr_t b,uintptr_t c,uintptr_t d,uintptr_t e) {
@@ -74,12 +80,19 @@ extern "C" uintptr_t standby96_host_call(uintptr_t f,uintptr_t a,uintptr_t b,uin
         if(run_capture){
             assert(b==1||b==6);
             assert(iq4_standby_waiting_96()==(unsigned)(get(&mode)==1&&get(&transaction)==2&&get(&body_cm)==cm));
+            assert_display_body((unsigned)(get(&body_cm)==cm&&get(&transaction)==2&&live(get(&requested_epoch))));
             void *ready=iq4_standby_snapshot_wait_96((void*)cm,0,(void*)virtual_observer,(void*)(cm+0xb48),1,(void*)(cm+0x2278),0);
             if(ready){
                 assert(ready==(void*)virtual_observer);
                 iq4_standby_arm_96((void*)word(cm+0x20a8),0,1000,0,1);
                 void *flushed=iq4_standby_snapshot_wait_96((void*)cm,2000,(void*)flush_observer,(void*)(cm+0xb48),1,(void*)(cm+0x2278),1);
-                if(flushed==(void*)flush_observer)assert(!iq4_standby_waiting_96());
+                if(flushed==(void*)flush_observer){
+                    assert(!iq4_standby_waiting_96());
+                    // Native integration/readout remains inside the ordinary
+                    // body after DoneFlushing. Presentation ownership survives
+                    // that receipt only while the same body/generation is live.
+                    assert_display_body((unsigned)(get(&body_cm)==cm&&get(&transaction)==2&&live(get(&requested_epoch))));
+                }
             }
         }
         return body_result;
@@ -149,6 +162,7 @@ static void ordinary_frame(bool queued=true){
     iq4_standby_capture_plan_96((void*)cm);
     assert(snapshot_index==5&&plan_calls==1&&body_calls==1&&arm_calls==1&&transaction==3&&mode==1&&body_cm==0);
     assert(body_waited==1&&!body_canceled&&!iq4_standby_waiting_96()); // Native result1 preserves Black Ref.
+    assert_display_body(0); // Body exit cannot hide the following Black Ref.
     completed_idle();
 }
 static iq4_standby_diagnostics96 diagnostics(){
@@ -853,7 +867,28 @@ static void card_maintenance_pause(){
     assert_stop(IQ4_STANDBY_STOP_RECEIPT96,3,0,1);
     puts("PASS card maintenance: native owner/Done drain, user intent, storage-unready, late cancellation and safety stops");
 }
+static void display_body_ownership(){
+    reset();assert_display_body(0); // Untouched Original.
+    enable_and_request();assert(transaction==1);assert_display_body(0);
+    // Model the exact atomics published by an admitted ordinary body. The
+    // query follows no borrowed native object and changes no capture state.
+    put(&transaction,2u);put(&body_cm,cm);put(&waiting_epoch,requested_epoch);
+    assert(iq4_standby_waiting_96());assert_display_body(1);
+    put(&waiting_epoch,0u); // Successful native flush, not whole-body Done.
+    assert(!iq4_standby_waiting_96());assert_display_body(1);
+    put(&body_cm,(uintptr_t)0);assert_display_body(0);
+    put(&body_cm,cm);put(&transaction,3u);assert_display_body(0);
+    put(&transaction,4u);assert_display_body(0); // Rejected request.
+    put(&transaction,2u);put(&requested_cm,cm+8);assert_display_body(0);
+    put(&requested_cm,cm);put(&requested_epoch,epoch+1);assert_display_body(0);
+    put(&requested_epoch,epoch);put(&halt,1u);assert_display_body(0);
+    put(&halt,0u);put(&maintenance_token,1u);assert_display_body(0);
+    put(&maintenance_token,0u);put(&mode,0u);assert_display_body(0);
+    put(&mode,1u);put(&requested_epoch,0u);assert_display_body(0);
+    reset();ordinary_frame();assert_display_body(0);
+}
 int main(){
+    display_body_ownership();
     card_maintenance_pause();
     original_cleanup_isolation();
     assert(iq4_standby_diagnostics_96(nullptr)==0);rejection_diagnostics();cold_capture_settings();ordinary_sensor_modes();ordinary_stage_six();ready_rejection_recovery();last_stop_diagnostics();

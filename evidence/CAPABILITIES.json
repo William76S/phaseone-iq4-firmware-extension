@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.1.8",
-    "revision": "perspective-portrait",
-    "app_version": "7.01.8",
-    "system_version": "9.01.8",
+    "project_version": "7.1.9",
+    "revision": "standby-elapsed-display",
+    "app_version": "7.01.9",
+    "system_version": "9.01.9",
     "date": "2026-10-15",
-    "User_bytes": 14770496,
-    "User_sha256": "102824bd38e0f65fe283a7c41424af111fd0ce9b47ddf4aac917ebfc4ab90761",
-    "FWP_bytes": 14771564,
-    "FWP_sha256": "734ea2bc0bb3563b4efae572b21abf3ea546d2b079399e2cc8701fa2476fa3b6",
+    "User_bytes": 14770656,
+    "User_sha256": "3aab1a79410057506bbdae8bfe672031ccaa174560f6032623636dfe57b6ac92",
+    "FWP_bytes": 14771724,
+    "FWP_sha256": "cc4632fbf9d09072ad17f3a4b12cf89a77b308408eebe37b46fa74d950f17d99",
     "compiled_objects": 190,
     "hardware_acceptance": false
   },
@@ -20,10 +20,10 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.1.8/SOURCE_BUILD.json",
+    "record": "docs/verification_7.1.9/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two complete macOS arm64 builds, same source root, 190 objects/User/FWP identical; 51 formal host groups, 61 tool tests, 140 hooks, 1439 original windows. Portrait/cancellation/native post-RGB failure cases included; no physical saving or shutdown acceptance.",
+    "validation_status": "Two complete macOS arm64 builds, same source root, 190 objects/User/FWP identical; 51 formal host groups, 61 tool tests, 140 hooks, 1439 original windows. Native old/fresh constructor and elapsed tick controls plus post-DoneFlushing contrast; no current hardware display, capture or shutdown acceptance.",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
     "hooks": 140,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
@@ -492,7 +492,7 @@
     "saved_photo_perspective_correction": {
       "implementation": "linked_test",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending 7.1.8; earlier 7.0.24 user reports landscape straightening works",
+      "current_release_hardware_acceptance": "pending 7.1.9; earlier 7.0.24 user reports landscape straightening works",
       "scope": "New ordinary4K/24MP JPEG before native quality100 encoding; Rx(pitch) only. No roll, RAW, video, existing-file or DE composite transformation.",
       "pose": "Native per-photo metadata payload+0x1c; copied from CaptureManager+0x2294 before existing raw enqueue; compared with native snapshot at admission.",
       "identity": "Enabled/focal atomically captured; per-photo pitch and canonical native rotation frozen with serial/epoch/node/index for card and tether; current rotation identity must match.",
@@ -536,7 +536,7 @@
     "mechanical_standby": {
       "implementation": "linked test firmware",
       "static_and_host": "verified within documented fixtures",
-      "current_release_hardware_acceptance": "Pending7.1.4; previous-delivery user feedback says Always On works but Original and timer display need correction",
+      "current_release_hardware_acceptance": "Pending7.1.9; user reports 7.1.8 still shows changing seconds and shutter symbol in Always On; installed package hash not independently read.",
       "entry": "Main > Camera > Standby Mode",
       "options": [
         "Original",
@@ -554,7 +554,7 @@
         "Not a measured IQ3 Zero Latency equivalent; busy gaps remain",
         "No actual card/sensor/thermal/continuous sync acceptance"
       ],
-      "record": "docs/verification_7.1.4/README.md",
+      "record": "docs/verification_7.1.9/README.md",
       "source": "tools/firmware/low_latency_preparation_96/README.md",
       "admission_repair": "Use type-validated initialized LV/XT capture request DTO payloads instead of uninitialized I+0x6ac notification cache; retain I+0x698 active flag. Original final DbReady and exact native rejection phase4 recovery remain required; no cache writes, blind retries or timeout-based rejection guesses.",
       "native_done_resume": "Owned completed capture on matching interface thread with LV still off skips historical LV restore; no native history byte modification; others delegate",
@@ -637,14 +637,6 @@
           "trace": "Unavailable"
         }
       },
-      "latest_device_report": {
-        "record": "analysis/firmware/low_latency_preparation_96/DEVICE_REPORT_713.json",
-        "associated_delivery": "7.1.3",
-        "installed_identity_read_back": false,
-        "Always_On": "user reports functioning; persistent timer overlay",
-        "Original": "abnormal mechanical wake/capture; cold boot vs after Always On not specified",
-        "XQD_format": "deferred at user request"
-      },
       "previous_validation_device_report_711": {
         "record": "analysis/firmware/low_latency_preparation_96/DEVICE_REPORT_711.json",
         "associated_delivery": "7.1.1",
@@ -709,8 +701,33 @@
         "current_fix_device_verified": false
       },
       "retirement_fix": "Original phase3/4 retirement requires native owner/idle/Ready/requests-false and empty queue, independently of configuration admission; same sampled phase drives validation and retirement. Not proven cause of all observed Original behavior.",
-      "waiting_display": "Owned ordinary pre-wait-receipt + native CaptureExposing1 hides repeated seconds overlay. Static shutter and native timer retained; Original/Delay/Long/Black Ref unchanged.",
-      "card_maintenance": "Own pre-sync generation cancels through original DTO; real Done/idle/interface queue drain acknowledges maintenance, mode intent retained. No RAW receipt exemption for unrelated captures."
+      "waiting_display": "Exact live owned ordinary body + native CaptureExposing1 hides seconds across the native DoneFlushing wait receipt (not a proven physical sync edge), including initial actual-exposure state1. Static shutter icon, native timer, Original/Delay/LongExposing2/BlackRef3 retained; acquisition waiting predicate unchanged. Ends with body, Off or maintenance cancellation.",
+      "card_maintenance": "Own pre-sync generation cancels through original DTO; real Done/idle/interface queue drain acknowledges maintenance, mode intent retained. No RAW receipt exemption for unrelated captures.",
+      "display_review_7_1_9": {
+        "record": "analysis/firmware/standby_animation_102/README.md",
+        "original_and_host": "Old adapter passes eight native constructor/tick cases when waiting is true; fresh adapter plus two-size post-receipt contrast verified. Native DoneFlushing does not end CaptureExposing; body may wait for DoneIntegration.",
+        "unique_device_cause_proven": false,
+        "capture_or_timer_changed": false,
+        "initial_real_exposure_seconds_hidden_in_native_state1": true,
+        "hardware_acceptance": false
+      },
+      "previous_device_report_713": {
+        "record": "analysis/firmware/low_latency_preparation_96/DEVICE_REPORT_713.json",
+        "associated_delivery": "7.1.3",
+        "installed_identity_read_back": false,
+        "Always_On": "user reports functioning; persistent timer overlay",
+        "Original": "abnormal mechanical wake/capture; cold boot vs after Always On not specified",
+        "XQD_format": "deferred at user request"
+      },
+      "latest_device_report": {
+        "associated_delivery": "7.1.8",
+        "installed_version_user_reported": true,
+        "installed_package_hash_independently_read": false,
+        "Always_On": "Changing elapsed seconds and shutter symbol still visible",
+        "source": "User clarification in current conversation",
+        "physical_root_cause_proven": false,
+        "record": "analysis/firmware/standby_animation_102/DEVICE_REPORT_718.json"
+      }
     },
     "ordinary_JPEG_tether": {
       "implementation": "linked_test_firmware",
@@ -916,7 +933,7 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "perspective_portrait_device_pending",
+    "status": "standby_elapsed_display_device_pending",
     "host_groups": 51,
     "tool_tests": 61,
     "production_objects": 190,
@@ -924,7 +941,7 @@
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
     "linked_pin_windows": 1439,
-    "record": "docs/verification_7.1.8/README.md"
+    "record": "docs/verification_7.1.9/README.md"
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {
@@ -1135,7 +1152,7 @@
     "camera_accessed": false
   },
   "camera_accessed_during_build_phase": false,
-  "camera_access_during_this_revision_note": "No camera access, SDK, deployment or firmware write; user supplied7.1.2 stop diagnostic.7.1.3 is a host-verified candidate pending actual camera test.",
+  "camera_access_during_this_revision_note": "No camera access, SDK, deployment or firmware write. User reports changing seconds plus a shutter symbol with Always On on 7.1.8; 7.1.9 is a host-verified display candidate, unique incident cause and device acceptance unconfirmed.",
   "host_naming_compatibility_candidate": {
     "date": "2026-10-13",
     "application": "Capture One 16.7.7.19",

@@ -78,8 +78,8 @@ The queue-empty observation is not an atomic exclusion of all other native event
 
 ## Source and native evidence
 
-- `runtime.cpp`, `runtime.h`, `test_runtime.cpp`: mode, owned capture phases, waits, re-arm, cancellation, retirement and nonblocking diagnostic snapshots. `iq4_standby_waiting_96()` publishes only the owned ordinary body's pre-DoneFlushing software phase.
-- `timer_ui.cpp`, `timer_ui.h`, `timer_pins.h`, `test_timer_ui.cpp`: the exact elapsed-text formatter hook at `0x56e360`; hides pre-sync standby elapsed text and resets only its UI seconds cache. The native timer, capture DTOs and separate Delay Capture formatter remain intact.
+- `runtime.cpp`, `runtime.h`, `test_runtime.cpp`: mode, owned capture phases, waits, re-arm, cancellation, retirement and nonblocking diagnostic snapshots. `iq4_standby_waiting_96()` publishes only the owned ordinary body's pre-DoneFlushing acquisition-wait phase. The separate read-only `iq4_standby_display_body_102()` validates the live generation and exact owned ordinary body throughout native state 1; its lifetime must not replace the acquisition predicate.
+- `timer_ui.cpp`, `timer_ui.h`, `timer_pins.h`, `test_timer_ui.cpp`: the exact elapsed-text formatter hook at `0x56e360`; hides native CaptureExposing text only for the owned ordinary body and resets only its UI seconds cache. The native timer, capture DTOs and separate Delay Capture formatter remain intact.
 - `wrappers.S`: preserved native calling context at the specific wait/arm/control boundaries and the rejected-request logger call.
 - `ui.cpp`, `ui_pins.h`, `test_ui.cpp`: native menu insertion, backend selection and layout/ownership checks.
 - `../jpeg_only_retire_75/receipt.cpp`: additive `iq4_standby_raw_queued_96(cm, number)` after successful native ordinary RAW enqueue; its host stub and regression are in `test_receipt.cpp` beside it.
@@ -172,3 +172,14 @@ The user subsequently reported that Always On works, while Original with ES off 
 The native UI starts elapsed display before external synchronization. `timer_ui.cpp` suppresses only the validated `CaptureExposing` elapsed-text call while `iq4_standby_waiting_96()` reports an owned ordinary body awaiting matching DoneFlushing. It clears the UI seconds cache so standby duration is not carried into later elapsed text. Matching DoneFlushing, Off, cancellation or body exit ends that software phase; a later native tick resumes ordinary text. Long exposure, Black Ref, Delay Capture and unowned Original formatting retain their native handling. The timer is not stopped or restarted, and no capture-state DTO is changed. [Original timer instruction evidence](../../../analysis/firmware/low_latency_preparation_96/TIMER_UI_714.json) records the exact source windows.
 
 7.1.4 has not been tested on the camera. The waiting predicate is not sensor readiness or an electrical-edge measurement. Actual display transitions, Original mechanical behavior, late-sync cancellation/reset, repeated capture and hardware timing remain device checks; the offline cleanup and UI regressions do not establish those outcomes.
+
+
+## 7.1.9: retain elapsed-text ownership across the native UI state
+
+The user tested 7.1.8 and still saw changing shutter seconds with a shutter symbol while Always On was selected. The symbol is the native button's static image, not an independent spinner. Original constructor/tick emulation covers both button sizes and shows that the old adapter suppresses text when its waiting predicate is true; the unique reason for the reported device display is not established.
+
+Native DoneFlushing does not end the CaptureExposing UI state. State 1 can persist until DoneIntegration during an ordinary short exposure. 7.1.9 therefore uses `iq4_standby_display_body_102()`: a nonblocking read-only check of the live generation, exact requested CM, phase 2 and active ordinary body. The timer adapter still validates the original control, child, StateTime DTO, code, formatter and fields, and only hides state 1. It checks ownership again after the native getter to preserve Off/cancellation races. It does not use the selected mode or cumulative diagnostic counters as proof of ownership.
+
+This also hides the initial state-1 portion of a real Always On exposure. Native long exposure (state 2), Black Ref (state 3), Delay Capture, unowned/Original bodies, and the static shutter icon retain their native presentation. Body return, Off or maintenance cancellation ends display ownership. The timer continues normally; capture DTOs, native synchronization, sensor preparation, exposure and readout are unchanged. `iq4_standby_waiting_96()` still ends at matching DoneFlushing and is not broadened for display.
+
+[Current native evidence](../../../analysis/firmware/standby_animation_102/README.md) includes the old eight-case control, the fresh adapter cases and the two-size post-receipt contrast. The new package has not been camera-tested: elapsed text transitions, repeated mechanical sync, Original return, Black Ref and shutdown require actual device confirmation. See [7.1.9 installation and test notes](../../../docs/RELEASE_7.1.9.md).

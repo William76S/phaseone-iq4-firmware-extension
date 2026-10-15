@@ -370,6 +370,17 @@ extern "C" unsigned iq4_standby_waiting_96(){
     return generation&&cm&&live(generation)&&get(&transaction)==2&&
         get(&requested_epoch)==generation&&get(&requested_cm)==cm;
 }
+extern "C" unsigned iq4_standby_display_body_102(){
+    /* DoneFlushing is an acquisition receipt, not a UI state transition. Keep
+     * display ownership for the exact ordinary body until it returns; actual
+     * long exposure/Black Ref remain separate native UI states. No DTO access,
+     * callback, wait, timer or capture-side write is performed by this query. */
+    const uintptr_t cm=get(&body_cm);
+    const unsigned generation=get(&requested_epoch);
+    if(!cm||!generation||get(&transaction)!=2||get(&requested_cm)!=cm||!live(generation))return 0;
+    return get(&body_cm)==cm&&get(&requested_epoch)==generation&&
+        get(&transaction)==2&&get(&requested_cm)==cm&&live(generation);
+}
 extern "C" int iq4_standby_diagnostics_96(iq4_standby_diagnostics96 *out){
     if(!out)return 0;
     {

@@ -98,14 +98,14 @@
         "Host mocks do not establish actual card, cold-start, Black Ref or RAW dynamic-range acceptance.",
         "Composite two-photo JPEG follows the selected 4K/24MP render size. Keep JPEG size unchanged within a pair. References stay full-frame; the final composite uses the second shot frozen crop. Ordinary JPEGs each use their own crop; failures preserve RAW.",
         "Standalone DE composite tether and historical card JPEG camera-USB enumeration are not implemented. Native ACK means transfer queue receipt, not application disk save. Card and tether may render separately; no performance claim.",
-        "JPEG Crop is independent of Ratio Mask. 4K/24MP are pre-crop sizes. IIQ+JPEG replay may show its full-frame RAW node; actual JPG and JPEG Only nodes use cropped dimensions."
+        "JPEG Crop supports independent fixed ratios or explicit Follow Ratio Mask; Follow resolves the active mask at capture, with disabled mask producing a full JPEG. 4K/24MP are pre-crop sizes. Paired replay may show full RAW; actual JPG/JPEG Only nodes use the crop."
       ]
     },
     {
       "id": "jpeg-crop",
-      "title": "Independent JPEG aspect-ratio crop",
+      "title": "JPEG aspect-ratio crop and Follow Ratio Mask",
       "scope": "production",
-      "summary": "Storage Setup > JPEG Size > JPEG Crop selects Off or eight ratios independently of Ratio Mask. Snapshot each ordinary capture, correct perspective first, then center-crop card/tether JPEG pixels without upscaling. Two-shot references remain full-frame; the final composite uses the second shot crop.",
+      "summary": "Storage Setup > JPEG Size > JPEG Crop offers Off, eight fixed ratios and explicit Follow Ratio Mask. At admission, Follow resolves active mask0..8 (disabled means full JPEG); card/tether and second-shot composites retain the resolved crop. Correct perspective first, then center-crop without upscaling.",
       "sources": [
         "tools/firmware/jpeg_crop_112/settings.c",
         "tools/firmware/localization_70/jpeg_menu.c",
@@ -114,12 +114,14 @@
         "tools/firmware/capture_capacity_70/storage_runtime.cpp",
         "tools/firmware/jpeg_only_retire_75/receipt.cpp",
         "tools/firmware/tether_jpeg_97/router.cpp",
-        "tools/firmware/tether_jpeg_97/render.cpp"
+        "tools/firmware/tether_jpeg_97/render.cpp",
+        "tools/firmware/localization_70/ratio_menu.c"
       ],
       "headers": [
         "tools/firmware/jpeg_crop_112/settings.h",
         "tools/firmware/jpeg_crop_112/crop.h",
-        "tools/firmware/stock_new_raw_receipt_55/receipt.h"
+        "tools/firmware/stock_new_raw_receipt_55/receipt.h",
+        "src/display/ratio_mask_menu.h"
       ],
       "tests": [
         "tools/firmware/jpeg_crop_112/test_settings.c",
@@ -130,7 +132,8 @@
         "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
         "tools/firmware/double_exposure_replay_native_77/test_runtime.cpp",
         "tools/firmware/tether_jpeg_97/test_router.cpp",
-        "tools/firmware/tether_jpeg_97/test_render.cpp"
+        "tools/firmware/tether_jpeg_97/test_render.cpp",
+        "tests/display/test_ratio_mask_snapshot.c"
       ],
       "symbol_prefixes": [
         "iq4_jpeg_crop_",
@@ -138,18 +141,19 @@
         "iq4_stock_jpeg_encode_write_01",
         "iq4_new_raw_node_event_55",
         "iq4_tether_store_97",
-        "iq4_tether_retry_status_97"
+        "iq4_tether_retry_status_97",
+        "iq4_f1_mode_get_01"
       ],
       "host_commands": [
         "python3 tests/run_current.py"
       ],
       "limitations": [
-        "7.1.18 adds settings object 196 and reuses existing menu, storage, capture-receipt and tether objects/hooks. Navigation resolves actual recipe membership; it is not a new patch or pin inventory.",
-        "Choices: Off, XPan 65:24, 16:9, 3:2, 1:1, 5:4, 7:6, 21:9, 17:6. 4K/24MP describe dimensions before cropping; portrait ratios follow the output image orientation. RAW remains full-frame.",
-        "Ratio Mask is display-only and independent. Match both selections for matching framing. Each ordinary shot keeps its own crop; the DE composite uses the second shot policy after mixing full-frame references.",
+        "7.1.18 added settings object196;7.1.19 adds Follow intent without a new object or hook. Existing storage admission reads the native extension mask getter. Navigation resolves actual recipe membership.",
+        "Choices0..8 retain Off/eight fixed ratios; choice9 is Follow Ratio Mask and must be selected explicitly. Default Off is unchanged. 4K/24MP are pre-crop sizes; portrait follows output orientation, RAW stays full-frame.",
+        "Follow samples active mask mode0..8 once at admission. Mask Off means full JPEG; opacity and remembered ratio are excluded. Active mode applies even after mask persistence fails. Only resolved0..8 reaches receipts/geometry; DE uses second-shot crop with full-frame references.",
         "An IIQ+JPEG pair may still replay through the full-frame RAW node although its actual JPG is cropped. JPEG Only standalone nodes use cropped dimensions.",
-        "Persistence rejects unknown records rather than overwriting them. Source, allocation, save and publication failures preserve RAW under the existing ownership/fence rules.",
-        "Static and host checks are complete; current camera image, replay, persistence and tether acceptance remain pending. Standalone DE composite tether remains unimplemented."
+        "Persistence accepts v1 choices0..9 and rejects10+. Before downgrading to7.1.18, save two different old choices to rotate both current and backup away from9; same-value retry does not rotate backup. Unknown records remain untouched. Rendering/publication failures preserve RAW.",
+        "Current camera image, replay, persistence and tether acceptance remain pending; static/host and final build results are tracked separately. Standalone DE composite tether remains unimplemented."
       ]
     },
     {
@@ -173,7 +177,8 @@
         "tests/display/test_ratio_mask_landscape_grid.c",
         "tests/display/test_ratio_mask_landscape_zoom.c",
         "tools/firmware/display_pin_compat_77/test_pins.c",
-        "tools/firmware/display_pin_compat_77/check_linked_shortcuts.py"
+        "tools/firmware/display_pin_compat_77/check_linked_shortcuts.py",
+        "tests/display/test_ratio_mask_snapshot.c"
       ],
       "symbol_prefixes": [
         "iq4_ratio_",
@@ -183,7 +188,7 @@
         "python3 tests/run_current.py"
       ],
       "limitations": [
-        "Masks affect display only; they are not burned into RAW, ordinary JPEG or recorded video.",
+        "Mask pixels affect display only and are not burned into RAW or recorded video. Explicit JPEG Crop Follow reads the active ratio separately to crop JPEG output; opacity and remembered mode do not participate.",
         "All physical orientation and zoom combinations still require device verification."
       ]
     },

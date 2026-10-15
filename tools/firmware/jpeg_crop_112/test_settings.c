@@ -64,9 +64,11 @@ static void checksum(unsigned char b[20]){
 int main(void){
     const char *cfg="iq4-jpeg-crop112.cfg",*bak="iq4-jpeg-crop112.cfg.bak";
     unsigned char before[20],other[20];char p[300],q[300];
+    assert(IQ4_JPEG_CROP_OFF112==0&&IQ4_JPEG_CROP_17_6_112==8&&
+           IQ4_JPEG_CROP_FOLLOW_MASK112==9&&IQ4_JPEG_CROP_CHOICES112==10);
     begin();load(IQ4_JPEG_CROP_SETTINGS_ABSENT112,0);assert(!exists(cfg)&&!exists(bak));
     assert(iq4_jpeg_crop_settings_load_112(NULL)==IQ4_JPEG_CROP_SETTINGS_INVALID112);
-    /* All nine choices survive independent reads; each successful change
+    /* All ten choices survive independent reads; each successful change
      * preserves exactly the immediately preceding record. Same-value saves
      * finish directory sync without rotating the backup again. */
     for(uint32_t choice=0;choice<IQ4_JPEG_CROP_CHOICES112;++choice){
@@ -77,10 +79,25 @@ int main(void){
         assert(save(choice)==IQ4_JPEG_CROP_SETTINGS_OK112);unchanged_leaf(cfg,other);
         if(choice)unchanged_leaf(bak,before);memcpy(before,other,20);
     }
-    assert(save(9)==IQ4_JPEG_CROP_SETTINGS_INVALID112);unchanged_leaf(cfg,before);
+    assert(save(10)==IQ4_JPEG_CROP_SETTINGS_INVALID112);unchanged_leaf(cfg,before);
     assert(save(UINT32_MAX)==IQ4_JPEG_CROP_SETTINGS_INVALID112);unchanged_leaf(cfg,before);
     assert(save(0)==IQ4_JPEG_CROP_SETTINGS_OK112);load(IQ4_JPEG_CROP_SETTINGS_OK112,0);
     unchanged_leaf(bak,before);finish();
+
+    /* Accept the unchanged v1 shape with Follow as a configuration intent;
+     * do not resolve it to a ratio or modify the original bytes on load. */
+    begin();assert(save(8)==IQ4_JPEG_CROP_SETTINGS_OK112);read_leaf(cfg,before);
+    memcpy(other,before,20);other[12]=IQ4_JPEG_CROP_FOLLOW_MASK112;checksum(other);
+    write_leaf(cfg,other);load(IQ4_JPEG_CROP_SETTINGS_OK112,IQ4_JPEG_CROP_FOLLOW_MASK112);
+    unchanged_leaf(cfg,other);assert(!exists(bak));
+    assert(save(0)==IQ4_JPEG_CROP_SETTINGS_OK112);unchanged_leaf(bak,other);finish();
+
+    /* Unknown future choice in either v1 record blocks save, preserving both
+     * records even when the requested next choice is valid Follow. */
+    begin();assert(save(2)==IQ4_JPEG_CROP_SETTINGS_OK112);read_leaf(cfg,before);
+    memcpy(other,before,20);other[12]=10;checksum(other);write_leaf(bak,other);
+    assert(save(IQ4_JPEG_CROP_FOLLOW_MASK112)==IQ4_JPEG_CROP_SETTINGS_INVALID112);
+    unchanged_leaf(cfg,before);unchanged_leaf(bak,other);finish();
 
     /* Existing size/output settings are unrelated namespaces, even if their
      * record bytes are unknown here. Crop reads and updates never adopt them. */
@@ -95,7 +112,8 @@ int main(void){
     load(IQ4_JPEG_CROP_SETTINGS_INVALID112,0);assert(save(0)==IQ4_JPEG_CROP_SETTINGS_INVALID112);unchanged_leaf(cfg,other);
     memcpy(other,before,20);other[8]=2;checksum(other);write_leaf(cfg,other);
     assert(save(0)==IQ4_JPEG_CROP_SETTINGS_INVALID112);unchanged_leaf(cfg,other);
-    memcpy(other,before,20);other[12]=9;checksum(other);write_leaf(cfg,other);
+    memcpy(other,before,20);other[12]=10;checksum(other);write_leaf(cfg,other);
+    load(IQ4_JPEG_CROP_SETTINGS_INVALID112,0);
     assert(save(0)==IQ4_JPEG_CROP_SETTINGS_INVALID112);unchanged_leaf(cfg,other);finish();
 
     begin();assert(save(0)==IQ4_JPEG_CROP_SETTINGS_OK112);read_leaf(cfg,before);
@@ -140,5 +158,5 @@ int main(void){
     begin();char collision[96];assert(snprintf(collision,sizeof collision,".iq4-jpeg-crop112-%08x-%08x.tmp",(unsigned)getpid(),iq4_jpeg_crop_settings_test_112_sequence()+1)>0);
     memset(other,0x77,20);write_leaf(collision,other);assert(save(2)==IQ4_JPEG_CROP_SETTINGS_OK112);
     unchanged_leaf(collision,other);load(IQ4_JPEG_CROP_SETTINGS_OK112,2);finish();
-    puts("PASS JPEG crop settings: Off default without writes; all nine choices persist; exact previous backup; unknown/version/checksum/links preserved; bounded I/O faults; rename/fsync retry; unrelated temp preservation");return 0;
+    puts("PASS JPEG crop settings: Off default without writes; all ten choices persist; exact previous backup; unknown/version/checksum/links preserved; bounded I/O faults; rename/fsync retry; unrelated temp preservation");return 0;
 }

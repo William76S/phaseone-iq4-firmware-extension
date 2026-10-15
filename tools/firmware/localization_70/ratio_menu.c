@@ -1,6 +1,7 @@
 #include "localization.h"
 #include <stdint.h>
 #include <stddef.h>
+#include "../../../src/display/ratio_mask_menu.h"
 #include "../../../src/runtime/ratio_mask_settings.h"
 #include "../f1_stock_display_payload_16/payload.h"
 
@@ -16,11 +17,11 @@ static unsigned settings_loaded;
 static void load_settings(void) {
     struct Iq4RatioMaskSettings value;
     unsigned result = (unsigned)iq4_ratio_settings_load_01(&value);
-    __atomic_store_n(&requested_mode,value.mode,__ATOMIC_RELAXED);
     __atomic_store_n(&requested_opacity,value.opacity,__ATOMIC_RELAXED);
     __atomic_store_n(&remembered_mode,value.remembered_mode,__ATOMIC_RELAXED);
     __atomic_store_n(&settings_result,result,__ATOMIC_RELAXED);
     settings_loaded = result != IQ4_RATIO_SETTINGS_IO;
+    __atomic_store_n(&requested_mode,value.mode,__ATOMIC_RELEASE);
 }
 static void save_settings(unsigned mode,unsigned opacity) {
     const struct Iq4RatioMaskSettings value = {mode,opacity,
@@ -148,13 +149,15 @@ static char *item_value(void *p, char *b, int32_t n) {
     i=item_index(p);
     return text(b, n, i < ITEMS && i+1u == __atomic_load_n(&requested_mode, __ATOMIC_RELAXED) ? "Selected" : "");
 }
-unsigned iq4_f1_mode_get_01(void) { return __atomic_load_n(&requested_mode, __ATOMIC_RELAXED); }
+/* A single word carries both enable and ratio. Readers do not combine this
+ * with remembered_mode, which only supplies the next UI toggle-on choice. */
+unsigned iq4_f1_mode_get_01(void) { return __atomic_load_n(&requested_mode, __ATOMIC_ACQUIRE); }
 int iq4_f1_mode_set_on_ui_01(unsigned mode) {
     if (mode >= MODES) return 0;
     if(mode!=iq4_f1_mode_get_01()||save_failed())
         save_settings(mode,__atomic_load_n(&requested_opacity,__ATOMIC_RELAXED));
     if(mode) __atomic_store_n(&remembered_mode,mode,__ATOMIC_RELAXED);
-    __atomic_store_n(&requested_mode,mode,__ATOMIC_RELAXED);
+    __atomic_store_n(&requested_mode,mode,__ATOMIC_RELEASE);
     return 1;
 }
 int iq4_f1_toggle_on_ui_01(void) {

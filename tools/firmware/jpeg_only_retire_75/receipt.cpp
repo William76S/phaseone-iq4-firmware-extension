@@ -322,7 +322,7 @@ extern "C" void iq4_new_raw_xqd_dtor_55(void*file){Scope*s=scope();uint8_t isOpe
  if(selected){struct stat st{};selected=regular(fd,st)&&uint64_t(st.st_dev)==s->file.dev&&uint64_t(st.st_ino)==s->file.ino;}
  if(selected){bool ok=iq4_new_raw_original_file_close_55(file);s->close_count++;if(ok)s->file.closed=1;else s->bad=1;}
  iq4_new_raw_original_file_dtor_55(file);}
-extern "C" int iq4_new_raw_policy_55(uintptr_t node,uint32_t index,Iq4NewRawPolicy55*out){if(!out||!enter())return 0;int r=0;uint32_t actual=UINT32_MAX;
+extern "C" int iq4_new_raw_policy_55(uintptr_t node,uint32_t index,Iq4NewRawPolicy55*out){if(!out)return 0;if(!enter())return -1;int r=0;uint32_t actual=UINT32_MAX;
  for(auto&e:entries)if(e.state==1&&e.epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&e.id.node==node&&read(node+0xd8,&actual,4)&&actual==index){e.index=index;*out=e.policy;r=1;break;}leave();return r;}
 extern "C" int iq4_new_raw_acquire_55(uintptr_t node,uint32_t index,const Iq4NewRawPolicy55*p,uint32_t raw,uint32_t jpeg,Iq4NewRawTicket55*out){if(!p||!out||!enter())return 0;out->serial=0;uint64_t n=0;char base[64]{};uint32_t actual=UINT32_MAX;
  for(auto&e:entries)if(e.state==1&&e.epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&e.id.node==node&&read(node+0xd8,&actual,4)&&actual==index&&e.sealed&&!std::memcmp(&e.policy,p,offsetof(Iq4NewRawPolicy55,jpeg_mask))&&e.policy.generation==p->generation&&e.policy.crop==p->crop&&(jpeg&Cards)&&!(jpeg&~Cards)&&(raw&Cards)==e.expected){bool complete=true;e.index=index;

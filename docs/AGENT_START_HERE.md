@@ -19,9 +19,9 @@
 
 ## 当前改动：独立 JPEG 裁切
 
-本轮测试版为 **7.1.18 · 2026-10-16**，P1Linux/IQ **7.01.18**、System **9.01.18**。生产连接为196个对象、159个hooks；固件主机检查58组、工具测试61项。精确构建和哈希以当前清单及[验证记录](verification_7.1.18/README.md)为准，机内行为尚未验收。
+本轮测试版为 **7.1.19 · 2026-10-16**，P1Linux/IQ **7.01.19**、System **9.01.19**。生产连接为196个对象、159个hooks；固件主机检查59组、工具测试61项。精确构建和哈希以当前清单及[验证记录](verification_7.1.19/README.md)为准，机内行为尚未验收。
 
-[使用说明](features/jpeg-crop.md)与[模块合同](../tools/firmware/jpeg_crop_112/README.md)描述独立 JPEG Crop：Storage Setup → JPEG Size → JPEG Crop，关闭加八种比例。默认关闭；4K／24MP 是裁切前渲染尺寸，按输出方向居中裁、不放大，RAW完整。Ratio Mask只控制取景，两个菜单选择相同比例才会一致。普通JPEG先透视校正再裁切；两张叠加的参考与混合保持全幅，最终合成按第二张冻结的裁切设置编码。每张普通照片自己的快照不因后续修改而变化。
+[使用说明](features/jpeg-crop.md)与[模块合同](../tools/firmware/jpeg_crop_112/README.md)描述独立 JPEG Crop：Storage Setup → JPEG Size → JPEG Crop，关闭、八种固定比例和“跟随比例遮罩”。默认仍关闭，跟随需选一次；4K／24MP 是裁切前渲染尺寸，按输出方向居中裁、不放大，RAW完整。固定比例与Ratio Mask独立；Follow读取当前生效的遮罩开关／比例，关闭时解析为完整JPEG，不读取透明度或remembered比例。遮罩保存失败不撤销已生效的显示选择，Follow也使用该active值；不能以保存结果判断当前画幅。普通JPEG先透视校正再裁切；两张叠加的参考与混合保持全幅，最终合成按第二张冻结的裁切设置编码。每张普通照片自己的快照不因后续修改而变化。
 
 ```sh
 python3 tools/repro/navigate.py --feature jpeg-crop --json
@@ -33,14 +33,17 @@ python3 tools/repro/navigate.py --feature jpeg-crop --json
 | --- | --- |
 | 菜单与持久化 | `localization_70/jpeg_menu.c` 挂接原JPEG尺寸菜单；`jpeg_crop_112/settings.c` 是新对象196，使用独立配置和原子保存／备份；`settings.h` 定义公开接口。 |
 | 设置与拍摄快照 | `capture_capacity_70/storage_runtime.cpp` 提供忙时保护的get/set和启动加载；`jpeg_only_retire_75/receipt.cpp` 冻结每张裁切策略，结构在`stock_new_raw_receipt_55/receipt.h`。 |
-| 几何与缓冲 | `jpeg_crop_112/crop.h` 共享中心裁切与有界RGB行复制；方向已经归一化的输出图不能再套一次传感器方向。 |
+| 跟随来源 | `src/display/ratio_mask_menu.h`声明`iq4_f1_mode_get_01()`，`localization_70/ratio_menu.c`以单次Acquire原子读取返回当前active mode，UI用Release发布。`storage_runtime.cpp::receipt_policy`在入队时把配置9解析成0..8，card／tether与第二张DE都消费冻结后的具体值。 |
+| 几何与缓冲 | `jpeg_crop_112/crop.h` 共享中心裁切与有界RGB行复制；方向已经归一化的输出图不能再套一次传感器方向；9不得进入几何、像素处理或拍摄收据。 |
 | 卡保存与两张合成 | `capture_capacity_70/storage_runtime.cpp` 在普通JPEG透视处理后裁切；`derived_prepare74` 在全幅合成后、编码前使用第二张策略。普通裁切缓冲在派生合成启动前释放。 |
 | 联机 | `tether_jpeg_97/router.cpp`／`render.cpp` 沿用同一普通拍摄策略，在独立持有的RGB上先透视、后裁切，再编码发送。 |
 | 回归 | 裁切几何／配置用例、JPEG菜单、拍摄收据、卡与DE保存、联机router/render用例均由导航映射到正式runner。 |
 
 IIQ+JPEG同名回放可能仍使用原厂RAW节点、显示完整RAW；这不表示实际JPG未裁切。JPEG Only独立节点使用裁后尺寸。不要为了让配对回放看起来裁切而修改RAW内容、原厂尺寸或拍摄身份。完整RAW、Black Ref、保存失败保RAW、取消和迟到消费者的所有权条件都必须保留。
 
-前一版7.1.17修复无卡联机后已结束的卡保存记录阻挡输出切换；原厂Dual EXP／帧平均互斥根据稳定读取的全局格式意图判断，无卡JPEG Only也受限制。物理卡路由仍由原存储策略决定，不能用意图替代实际卡存在性；未知或不一致的设置保持未知。
+降级到7.1.18前，先成功保存两个不同旧值（如Off再16:9）以轮换current和backup，再选择所需旧值。仅重复同值不轮换backup；旧版本对含9的未知记录拒绝覆盖，不得删除原件来绕过检查。
+
+保留7.1.17的无卡联机修复：已经结束的卡保存记录不再阻挡输出格式切换；原厂Dual EXP／帧平均互斥根据稳定读取的全局格式意图判断，无卡JPEG Only也受限制。物理卡路由仍由原存储策略决定，不能用意图替代实际卡存在性；未知或不一致的设置保持未知。
 
 ### 必须保留的待命行为
 

@@ -148,6 +148,11 @@ static int rootfd(void) {
 static uint32_t get32(const unsigned char *p) {return (uint32_t)p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24;}
 static void put32(unsigned char *p,uint32_t n){for(unsigned i=0;i<4;++i)p[i]=(unsigned char)(n>>(i*8));}
 static uint32_t checksum(const unsigned char *p,unsigned n){uint32_t h=2166136261u;for(unsigned i=0;i<n;++i)h=(h^p[i])*16777619u;return h;}
+/* Follow is a persisted selection, not a resolved geometry. Keep v1 bytes
+ * compatible with existing 0..8 records and reject every unknown value. */
+_Static_assert(IQ4_JPEG_CROP_OFF112==0 && IQ4_JPEG_CROP_17_6_112==8 &&
+               IQ4_JPEG_CROP_FOLLOW_MASK112==9 && IQ4_JPEG_CROP_CHOICES112==10,
+               "Stable JPEG crop v1 choices");
 static int values(uint32_t choice){return choice<IQ4_JPEG_CROP_CHOICES112;}
 static void encode(unsigned char *p,uint32_t choice){
     static const unsigned char magic[8]={'I','Q','4','J','C','1','1','2'};

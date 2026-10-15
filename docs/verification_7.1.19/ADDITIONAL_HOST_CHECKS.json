@@ -1,0 +1,55 @@
+{
+  "level": "static and host only",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "records": [
+    {
+      "path": "analysis/firmware/jpeg_crop_follow_113/MENU_SETTINGS_CHECKS.json",
+      "bytes": 6941,
+      "sha256": "1297f31c4574155ae2d4719e29156c4c75c2e7f9217383a38ef437ae1c8edd2c"
+    },
+    {
+      "path": "analysis/firmware/jpeg_crop_follow_113/MASK_SNAPSHOT_CHECKS.json",
+      "bytes": 3225,
+      "sha256": "a81ad456e44bc58d3909fe5483b5c346678891424fd719644e42c823067ee0ac"
+    },
+    {
+      "path": "analysis/firmware/jpeg_crop_follow_113/DELAY_RUNTIME_PINS.json",
+      "bytes": 104851,
+      "sha256": "018f3e94b956b8fe8052e0546c0530f4bfd7900b74272061fb1db1783a3546e0"
+    },
+    {
+      "path": "analysis/firmware/jpeg_crop_follow_113/RECEIPT_RUNTIME_PINS.json",
+      "bytes": 25780,
+      "sha256": "785cf007a2fda3613f8de937fd1af8f253f5907d5f2539553f52790947447bad"
+    }
+  ],
+  "build_tool_tests": {
+    "command": "python3 -m unittest discover -s tools/repro -p 'test_*.py'",
+    "exit": 0,
+    "tests": 61,
+    "test_sources": [
+      {
+        "path": "tools/repro/test_build_context.py",
+        "bytes": 1767,
+        "sha256": "f7743258ab75c919905f4d6c1b46eb14a631d42a039a4d44c0903a57b42c3ef6"
+      },
+      {
+        "path": "tools/repro/test_navigate.py",
+        "bytes": 9482,
+        "sha256": "4b3c62caf581c83236913428437ee4bc0f0e51da1b8f7abf7d5dbe6709e834e7"
+      },
+      {
+        "path": "tools/repro/test_promote.py",
+        "bytes": 22483,
+        "sha256": "cc0cf6495e9d956af37aad28cc3df72dc17d56635c46a45d08f538d044fbfc24"
+      },
+      {
+        "path": "tools/repro/test_release_bundle.py",
+        "bytes": 18807,
+        "sha256": "a529bd7ee390412bda77a88f73ff22a8bd88d7ab212db7e7df519a52f0f41aae"
+      }
+    ]
+  },
+  "limitations": "Live-state concurrency and persistence use controlled host dependencies; native card/object/IQP services remain doubles. No device acceptance."
+}

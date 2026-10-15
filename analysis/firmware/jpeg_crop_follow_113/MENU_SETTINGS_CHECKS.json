@@ -1,0 +1,191 @@
+{
+  "verification_level": "host-only",
+  "camera_accessed": false,
+  "task": "JPEG Crop Follow Ratio Mask choice 9; menu and persisted v1 intent",
+  "input_files": {
+    "tools/firmware/jpeg_crop_112/settings.h": {
+      "sha256": "cf5ee44fcdb8aa2c83fd62d80c5b74c51e58e85447a6cba4099a2e88023a57ac",
+      "bytes": 1413
+    },
+    "tools/firmware/jpeg_crop_112/settings.c": {
+      "sha256": "fe75058bac84f83e7f8a41433b994a51a8c2fe9fc4dc5087b7449589e67a4ce2",
+      "bytes": 12311
+    },
+    "tools/firmware/jpeg_crop_112/test_settings.c": {
+      "sha256": "3cdd94404bb4645ae3af5933be2b5c630c428b57467a0c74655e21c8bad8f95d",
+      "bytes": 8939
+    },
+    "tools/firmware/localization_70/jpeg_menu.c": {
+      "sha256": "e3eb076dead6666b0ee2df6f117276e575a825a65e2cd5b4b8b775083e8ef15a",
+      "bytes": 13642
+    },
+    "tools/firmware/localization_70/catalog.def": {
+      "sha256": "9bec0ac53cca62c9633ccd4ef82d87ec9b73edbfa6b84ff2fd2d70a1dbcbec43",
+      "bytes": 6863
+    },
+    "tools/firmware/jpeg_8k_80/test_menu.c": {
+      "sha256": "5c3b64150864795421a5406b2d5c11dcb2ca9b3aed5b265bd4e720a141c3edc7",
+      "bytes": 16904
+    },
+    "tools/firmware/localization_70/test_catalog.c": {
+      "sha256": "011a02b2cedee76d3cde9e82a5d47814dcce1e9022b8b46629e6d415f6c2ed5f",
+      "bytes": 2934
+    }
+  },
+  "output_files": {
+    "tools/firmware/jpeg_crop_112/settings.h": {
+      "sha256": "0d66e41b70e37968a20ba13977acb76436b5b3f536a75763d5dc87c40e398673",
+      "bytes": 1658
+    },
+    "tools/firmware/jpeg_crop_112/settings.c": {
+      "sha256": "35ba5cd11b0f50781bd96ac4f71ec869379ba2902a0d89dbf44899cc5f1e2144",
+      "bytes": 12660
+    },
+    "tools/firmware/jpeg_crop_112/test_settings.c": {
+      "sha256": "9476abac0ba322d17547452d150293276d7f1ec9028ab01d17789487f41f955b",
+      "bytes": 10134
+    },
+    "tools/firmware/localization_70/jpeg_menu.c": {
+      "sha256": "54076afcbf10c25df3313eb90f6de4e6e414a5b516f265bd7d299082f60562f2",
+      "bytes": 13663
+    },
+    "tools/firmware/localization_70/catalog.def": {
+      "sha256": "e383c570dc6c06f5e1f98aba546798bf62fabf2093f1faff3dfa7b3879106f99",
+      "bytes": 6909
+    },
+    "tools/firmware/jpeg_8k_80/test_menu.c": {
+      "sha256": "1dcd747727a8c34b6d6b4e5821c6a343d4078f3ff5d336b830cc5a4db45e4719",
+      "bytes": 17476
+    },
+    "tools/firmware/localization_70/test_catalog.c": {
+      "sha256": "8f5649a04d206173e37c8aacede3cdd09645fbfb06f53ef9649e834f92e0bc80",
+      "bytes": 3035
+    }
+  },
+  "results": [
+    {
+      "name": "localization_catalog",
+      "compile_argv": [
+        "clang",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-std=c11",
+        "-I",
+        ".",
+        "-isysroot",
+        "${HOST_SDK}",
+        "-DIQ4_L10N_HOST",
+        "tools/firmware/localization_70/localization.c",
+        "tools/firmware/localization_70/test_catalog.c",
+        "-o",
+        "${TEST_OUT}/localization_catalog"
+      ],
+      "compile_exit": 0,
+      "compile_output": "",
+      "runs": [
+        {
+          "args": [],
+          "exit": 0,
+          "stdout": "PASS exact private catalog; Chinese/English/Chinese; every byte capacity valid UTF8 with canary; technical tokens; isolated native title field\n38187 checks\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "name": "jpeg_size_menu",
+      "compile_argv": [
+        "clang",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-std=c11",
+        "-I",
+        ".",
+        "-isysroot",
+        "${HOST_SDK}",
+        "-DIQ4_L10N_HOST",
+        "tools/firmware/localization_70/jpeg_menu.c",
+        "tools/firmware/localization_70/localization.c",
+        "tools/firmware/jpeg_8k_80/test_menu.c",
+        "-o",
+        "${TEST_OUT}/jpeg_size_menu"
+      ],
+      "compile_exit": 0,
+      "compile_output": "",
+      "runs": [
+        {
+          "args": [
+            "analysis/firmware/extracted/P1Linux_6.03.21.bin"
+          ],
+          "exit": 0,
+          "stdout": "PASS actual JPEG submenu callbacks: independent crop Off/eight ratios/Follow intent, bilingual titles/selection, unavailable/busy/wrong-queue guards; only4K/24MP choices with non-contiguous0/2, quality100/status, frozenfailure mode, source details, titled read-only4K/24MP timing, no retired8K labels, Chinese/English, inclusive render timings including independentpacking and bounded formatting\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "name": "jpeg_crop_settings",
+      "compile_argv": [
+        "clang",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-std=c11",
+        "-I",
+        ".",
+        "-isysroot",
+        "${HOST_SDK}",
+        "-DIQ4_JPEG_CROP_SETTINGS_HOST112",
+        "tools/firmware/jpeg_crop_112/settings.c",
+        "tools/firmware/jpeg_crop_112/test_settings.c",
+        "-o",
+        "${TEST_OUT}/jpeg_crop_settings"
+      ],
+      "compile_exit": 0,
+      "compile_output": "",
+      "runs": [
+        {
+          "args": [],
+          "exit": 0,
+          "stdout": "PASS JPEG crop settings: Off default without writes; all ten choices persist; exact previous backup; unknown/version/checksum/links preserved; bounded I/O faults; rename/fsync retry; unrelated temp preservation\n",
+          "stderr": ""
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Existing choice IDs 0..8 and Off default remain unchanged. Choice 9 is configuration intent only; geometry accepts resolved 0..8 outside this change.",
+    "Both UI languages, 10 selection callbacks, unavailable/busy/wrong-queue guards, exact native title1270, v1 backup and unknown record preservation tested.",
+    "No firmware build, device connection, deployment or final image acceptance performed by this check.",
+    "An initial menu regression retained the prior allocation count of30; adding the tenth row correctly creates31 objects. The assertion was updated and all three focused cases were recompiled and passed. This was a host expectation correction, not a device failure."
+  ],
+  "additional_test_inputs": {
+    "analysis/firmware/extracted/P1Linux_6.03.21.bin": {
+      "sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+      "bytes": 11874544
+    },
+    "tools/firmware/localization_70/localization.c": {
+      "sha256": "938d1b24c28e227c6b1fed23468f2c985c5e222a71d59fa094bfbaa36398d7f8",
+      "bytes": 3457
+    },
+    "tools/firmware/localization_70/localization.h": {
+      "sha256": "6348098bd68c76c5c521d3553dd9140d4747f43474ecd0f3d1b980be85c2db8e",
+      "bytes": 789
+    },
+    "tools/firmware/localization_70/language_wrapper.S": {
+      "sha256": "5114c6a12260fa7b9351df235cc50d9e3f1b0da9d562aa83bf2d9844fe35e432",
+      "bytes": 781
+    },
+    "tests/current_host_cases.json": {
+      "sha256": "7bf02695acdb5ebd16e8e14e581ef442e1fd780f13b1cad4af2e0af582846027",
+      "bytes": 20032
+    }
+  }
+}

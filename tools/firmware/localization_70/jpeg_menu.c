@@ -23,7 +23,7 @@ static unsigned building,held;
 static const char *const labels[SIZE_CHOICES]={"4K","24MP"};
 static const uint32_t choices[SIZE_CHOICES]={0,2};
 static const char *const crop_labels[IQ4_JPEG_CROP_CHOICES112]={
-    "Off","XPan 65:24","16:9","3:2","1:1","5:4","7:6","21:9","17:6"};
+    "Off","XPan 65:24","16:9","3:2","1:1","5:4","7:6","21:9","17:6","Follow Ratio Mask"};
 static const char *const timing_labels[TIMING_ITEMS]={"Total","Render request",
     "RAW decode","RAW cache","RAW processing","RGB/mono packing","Assembly","JPEG encoding",
     "Card write","Tiles","Render includes","JPEG Size","Status"};
@@ -232,8 +232,8 @@ void *iq4_stock_jpeg_size_child_02(void *root,void *original,uintptr_t pc) {
     if(!iq4_f4_menu_append_03(size_menu,quality_item))goto fail;
     if(!iq4_f4_menu_append_03(size_menu,status_item))goto fail;
     if(!iq4_f4_menu_append_03(size_menu,tether_item))goto fail;
-    /* Independent JPEG crop selection. Ratio Mask remains a display-only
-     * choice; this native submenu shares only the normal navigator/Back. */
+    /* JPEG crop is stored independently. Follow resolves the current mask
+     * only when capture is admitted; the menu never changes the LV mask. */
     if(!construct(&crop_menu,0x118,0x4e5744,menu_table))goto fail;
     iq4_l10n_title_bind_70(crop_menu,IQ4_L10N_JPEG_CROP112);
     for(unsigned i=0;i<IQ4_JPEG_CROP_CHOICES112;++i){

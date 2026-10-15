@@ -31,6 +31,7 @@
 #include "../jpeg_metadata_97/metadata.h"
 #include "../jpeg_crop_112/settings.h"
 #include "../jpeg_crop_112/crop.h"
+#include "../../../src/display/ratio_mask_menu.h"
 struct Binding {uintptr_t task,group[2],fs[2],power[2],ifm;uint32_t native_out,source,extra_out,sd_source;uintptr_t viewmodel;};
 static Binding binding;
 static uint32_t bound,destination=10,active,job_destination=10,held,catalog_epoch;
@@ -347,10 +348,10 @@ extern "C" int iq4_stock_jpeg_extended_size_set_02(uint32_t choice){
 extern "C" int iq4_jpeg_crop_get_112(uint32_t*out){
  if(!out||!iq4_stock_jpeg_bound_01())return 0;
  const uint32_t value=__atomic_load_n(&crop_choice,__ATOMIC_ACQUIRE);
- if(value>8)return 0;*out=value;return 1;
+ if(value>=IQ4_JPEG_CROP_CHOICES112)return 0;*out=value;return 1;
 }
 extern "C" int iq4_jpeg_crop_set_112(uint32_t value){
- if(value>8||!iq4_stock_jpeg_bound_01()||!receipt_bound||!capture_idle()||
+ if(value>=IQ4_JPEG_CROP_CHOICES112||!iq4_stock_jpeg_bound_01()||!receipt_bound||!capture_idle()||
     !iq4_new_raw_settings_enter_55())return 0;
  uint32_t zero=0;
  if(!__atomic_compare_exchange_n(&active,&zero,2,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){
@@ -534,15 +535,27 @@ static int failed_pending_retire(){
  __atomic_store_n(&pending_scope.active,0,__ATOMIC_RELEASE);return ok;
 }
 static int receipt_read(void*ctx,uintptr_t p,void*out,size_t n){return ctx==&binding&&rd(p,out,n);}
-static int receipt_policy(void*ctx,Iq4NewRawPolicy55*out){
+static int policy_snapshot113(void*ctx,Iq4NewRawPolicy55*out,bool resolve_follow){
  if(ctx!=&binding||!out||!bound||held||!viewmodel_shape())return 0;
  const uint32_t mode=(uint32_t)call(0x495448,binding.viewmodel+0x1d8);
  const uint32_t format=__atomic_load_n(&format_choice,__ATOMIC_ACQUIRE);
  const uint32_t size=__atomic_load_n(&size_choice,__ATOMIC_ACQUIRE);
- const uint32_t crop=__atomic_load_n(&crop_choice,__ATOMIC_ACQUIRE);
- if(mode>5||format>2||crop>8||(size!=0&&size!=2))return 0;
+ uint32_t crop=__atomic_load_n(&crop_choice,__ATOMIC_ACQUIRE);
+ if(mode>5||format>2||crop>=IQ4_JPEG_CROP_CHOICES112||(size!=0&&size!=2))return 0;
+ /* The UI's single atomic mode contains both enable and ratio: 0 is Off,
+  * 1..8 are the shared ratio IDs. Resolve exactly once at admission, then
+  * retain only concrete geometry in the card/tether capture snapshot.
+  * The remembered ratio and opacity are not output-crop settings. */
+ if(crop==IQ4_JPEG_CROP_FOLLOW_MASK112){
+  /* A manual/uncaptured render has no immutable admission record. Do not
+   * silently use a newer LV mask after a missing receipt or lock contention. */
+  if(!resolve_follow){failure(IQ4_JPEG_FAILURE_CROP112,2);return 0;}
+  crop=iq4_f1_mode_get_01();
+  if(crop>IQ4_JPEG_CROP_MODE_17_6_112)return 0;
+ }
  *out={format,size,mode,0,0,__atomic_load_n(&policy_generation,__ATOMIC_ACQUIRE),crop};return 1;
 }
+static int receipt_policy(void*ctx,Iq4NewRawPolicy55*out){return policy_snapshot113(ctx,out,true);}
 static int receipt_catalog(void*ctx,uintptr_t node,uint32_t index,const char*base,uint32_t raw_mask,int after_cleanup){
  if(ctx!=&binding||!node||!base||(raw_mask&~6u)||!iq4_stock_jpeg_bound_01())return 0;
  uintptr_t observed;char name[33]={};if(!catalog_photo((int)index,&observed,name)||observed!=node||strcmp(name,base))return 0;
@@ -652,8 +665,10 @@ class Job {bool installed,returned,deferred;public:
   job_thread=iq4_native_current_tid_01();if(!job_thread){__atomic_store_n(&active,0,__ATOMIC_RELEASE);return false;}installed=true;
   derived74={};job_rgb_seen=0;
   uintptr_t photo;char base[33]={};if(!catalog_photo(index,&photo,base))return false;job_node=photo;job_index=(uint32_t)index;
-  const bool captured=iq4_new_raw_policy_55(photo,(uint32_t)index,&job_policy)==1;
-  if(!captured&&!receipt_policy(&binding,&job_policy))return false;
+  const int snapshot=iq4_new_raw_policy_55(photo,(uint32_t)index,&job_policy);
+  if(snapshot<0){deferred=true;return false;}
+  const bool captured=snapshot==1;
+  if(!captured&&!policy_snapshot113(&binding,&job_policy,false))return false;
   const uint32_t format=job_policy.format;if(!format||job_policy.crop>8||(job_policy.size!=0&&job_policy.size!=2))return false;
   if(format==1&&!archive_allows_only()){failure(IQ4_JPEG_FAILURE_ARCHIVE55,2);return false;}
   const uint32_t sd_mode=job_policy.sd_mode;

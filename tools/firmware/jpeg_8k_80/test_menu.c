@@ -17,7 +17,7 @@ static unsigned region_count,allocations,child_count,chinese,get_unavailable,set
 static uint32_t choice,stage=100,last_failure,last_detail,last_mode=2;
 static void *children[7],*submenu,*timing_page,*timing_children[13];
 static unsigned timing_children_count,timing_present=1,tether_state;
-static void *crop_page,*crop_children[9];
+static void *crop_page,*crop_children[IQ4_JPEG_CROP_CHOICES112];
 static unsigned crop_children_count,crop_choice,crop_get_unavailable,crop_set_rejected,crop_set_calls;
 uint32_t iq4_tether_status_97(void){return tether_state;}
 static struct Iq4Jpeg8kTiming80 timing;
@@ -57,7 +57,7 @@ int iq4_f4_menu_append_03(void *menu,void *child){
     uint32_t title;memcpy(&title,(char*)menu+0x14,4);
     if(submenu==menu){assert(child_count<7);children[child_count++]=child;}
     else if(title==IQ4_L10N_JPEG_CROP112){
-        if(!crop_page)crop_page=menu;assert(crop_page==menu&&crop_children_count<9);
+        if(!crop_page)crop_page=menu;assert(crop_page==menu&&crop_children_count<IQ4_JPEG_CROP_CHOICES112);
         crop_children[crop_children_count++]=child;
     }else{if(!timing_page)timing_page=menu;assert(timing_page==menu&&timing_children_count<13);timing_children[timing_children_count++]=child;}
     return 1;
@@ -81,10 +81,10 @@ int main(int argc,char **argv){
     stage=99;assert(iq4_stock_jpeg_size_child_02(parent,original,0x4f052c)==original&&!allocations);stage=100;
     stock[0x4f04f4-0x400000]^=1;assert(iq4_stock_jpeg_size_child_02(parent,original,0x4f052c)==original&&!allocations);stock[0x4f04f4-0x400000]^=1;
     void *menu=iq4_stock_jpeg_size_child_02(parent,original,0x4f052c);
-    assert(menu!=original&&menu==submenu&&allocations==30&&child_count==7);
-    assert(iq4_stock_jpeg_size_child_02(parent,original,0x4f052c)==menu&&allocations==30);
+    assert(menu!=original&&menu==submenu&&allocations==31&&child_count==7);
+    assert(iq4_stock_jpeg_size_child_02(parent,original,0x4f052c)==menu&&allocations==31);
     assert(timing_page&&children[6]==timing_page&&timing_children_count==13);
-    assert(crop_page&&children[5]==crop_page&&crop_children_count==9);
+    assert(crop_page&&children[5]==crop_page&&crop_children_count==10);
     memcpy(&title,(char *)menu+0x14,4);assert(title==IQ4_L10N_JPEG_SIZE70);
     label(menu,3,"JPEG Size");label(menu,4,"4K");
     label(children[0],3,"4K");label(children[1],3,"24MP");
@@ -195,20 +195,23 @@ int main(int argc,char **argv){
     memset(&timing,0,sizeof timing);label(timing_page,4,"Waiting for 4K / 24MP shot");
     chinese=0;assert(activate(children[0])==1&&choice==0);label(menu,4,"4K");
     /* Crop is independent of both the JPEG Size policy and any LV mask.
-     * The UI shows all eight ratios and Off, with the same callbacks/title
+     * The UI shows eight ratios, Off and Follow, with the same callbacks/title
      * in both languages. Rejected/busy saves never produce a false check. */
-    static const char *crop_names[]={"Off","XPan 65:24","16:9","3:2","1:1","5:4","7:6","21:9","17:6"};
+    static const char *crop_names[]={"Off","XPan 65:24","16:9","3:2","1:1","5:4","7:6","21:9","17:6","Follow Ratio Mask"};
+    static const char *crop_zh[]={"关闭","XPan 65:24","16:9","3:2","1:1","5:4","7:6","21:9","17:6","跟随比例遮罩"};
+    assert(sizeof crop_names/sizeof *crop_names==IQ4_JPEG_CROP_CHOICES112);
+    assert(sizeof crop_zh/sizeof *crop_zh==IQ4_JPEG_CROP_CHOICES112);
     for(chinese=0;chinese<2;++chinese){
         label(crop_page,3,chinese?"JPEG裁切":"JPEG Crop");
         memcpy(&title,(char*)crop_page+0x14,4);assert(title==1270&&title==IQ4_L10N_JPEG_CROP112);
         assert(!strcmp(iq4_l10n_title_text_70(NULL,title),chinese?"JPEG裁切":"JPEG Crop"));
-        for(unsigned selected=0;selected<9;++selected){
+        for(unsigned selected=0;selected<IQ4_JPEG_CROP_CHOICES112;++selected){
             const unsigned before_size=set_calls,old_size=choice;
             assert(activate(crop_children[selected])&&crop_choice==selected);
             assert(set_calls==before_size&&choice==old_size);
-            label(crop_page,4,!selected&&chinese?"关闭":crop_names[selected]);
-            for(unsigned row=0;row<9;++row){
-                label(crop_children[row],3,!row&&chinese?"关闭":crop_names[row]);
+            label(crop_page,4,chinese?crop_zh[selected]:crop_names[selected]);
+            for(unsigned row=0;row<IQ4_JPEG_CROP_CHOICES112;++row){
+                label(crop_children[row],3,chinese?crop_zh[row]:crop_names[row]);
                 label(crop_children[row],4,row==selected?(chinese?"已选择":"Selected"):"");
             }
         }
@@ -217,17 +220,19 @@ int main(int argc,char **argv){
         label(children[3],4,chinese?"JPEG裁切失败":"JPEG crop failed");}
     chinese=0;crop_choice=1;crop_set_rejected=1;
     assert(!activate(crop_children[3])&&crop_choice==1);label(crop_children[1],4,"Selected");
-    label(crop_children[3],4,"");crop_set_rejected=0;
+    label(crop_children[3],4,"");
+    assert(!activate(crop_children[9])&&crop_choice==1);
+    label(crop_children[9],4,"");label(crop_children[1],4,"Selected");crop_set_rejected=0;
     unsigned prior_crop_calls=crop_set_calls;current_queue=0;
     assert(!activate(crop_children[3])&&crop_set_calls==prior_crop_calls&&crop_choice==1);current_queue=(uintptr_t)queue;
     crop_get_unavailable=1;label(crop_page,4,"Unavailable");
-    for(unsigned row=0;row<9;++row)label(crop_children[row],4,"");crop_get_unavailable=0;
-    for(unsigned invalid=9;invalid<=10;++invalid){crop_choice=invalid;label(crop_page,4,"Unavailable");
-        for(unsigned row=0;row<9;++row)label(crop_children[row],4,"");}
-    crop_choice=8;choice=0;assert(activate(children[1])&&choice==2&&crop_choice==8);
+    for(unsigned row=0;row<IQ4_JPEG_CROP_CHOICES112;++row)label(crop_children[row],4,"");crop_get_unavailable=0;
+    for(unsigned invalid=10;invalid<=11;++invalid){crop_choice=invalid;label(crop_page,4,"Unavailable");
+        for(unsigned row=0;row<IQ4_JPEG_CROP_CHOICES112;++row)label(crop_children[row],4,"");}
+    crop_choice=9;choice=0;assert(activate(children[1])&&choice==2&&crop_choice==9);
     prior_crop_calls=crop_set_calls;
     for(unsigned row=0;row<13;++row)assert(!activate(timing_children[row]));
     assert(crop_set_calls==prior_crop_calls);
     for(unsigned i=5;i<region_count;++i)free((void *)regions[i].base);free(stock);
-    puts("PASS actual JPEG submenu callbacks: independent crop Off/eight ratios, bilingual titles/selection, unavailable/busy/wrong-queue guards; only4K/24MP choices with non-contiguous0/2, quality100/status, frozenfailure mode, source details, titled read-only4K/24MP timing, no retired8K labels, Chinese/English, inclusive render timings including independentpacking and bounded formatting");return 0;
+    puts("PASS actual JPEG submenu callbacks: independent crop Off/eight ratios/Follow intent, bilingual titles/selection, unavailable/busy/wrong-queue guards; only4K/24MP choices with non-contiguous0/2, quality100/status, frozenfailure mode, source details, titled read-only4K/24MP timing, no retired8K labels, Chinese/English, inclusive render timings including independentpacking and bounded formatting");return 0;
 }

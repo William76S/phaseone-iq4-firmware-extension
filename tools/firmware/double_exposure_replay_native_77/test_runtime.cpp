@@ -42,6 +42,10 @@ static unsigned available100[2]={1,1},cold_resets100;
 static bool maintenance_cas100;
 static uint32_t extension_size,render_begin_calls,render_end_calls;
 static uint32_t crop_saved,crop_frozen,crop_allocations;
+static uint32_t mask_mode113,mask_reads113;
+static uint32_t crop_policy_reads113;
+static Iq4NewRawOps55 receipt_ops113;
+extern "C" unsigned iq4_f1_mode_get_01(){++mask_reads113;return mask_mode113;}
 static std::vector<uint8_t> crop_source_before;
 static uint64_t timing_now=10000,timing_ns[3];
 static unsigned timing_clock_calls,timing_add_calls,timing_active,timing4k_begin_calls,timing4k_end_calls;
@@ -49,6 +53,7 @@ static int timing4k_result;
 static bool is(const char*s){return !strcmp(scenario,s)||(!strcmp(scenario,"repeat_unknown")&&!strcmp(s,"derived_unknown"));}
 static bool timing_case(){return !strncmp(scenario,"timing_4k_",10);}
 static bool crop_case(){return !strncmp(scenario,"crop_",5);}
+static bool follow_case113(){return strstr(scenario,"follow")!=nullptr;}
 static bool crop_portrait(){return crop_case()&&strstr(scenario,"portrait");}
 static bool native24_case(){return !strncmp(scenario,"native24_",9)||!strncmp(scenario,"crop_24",7);}
 static bool source24_case(){return is("native24_source")||is("native24_source_only");}
@@ -204,12 +209,12 @@ extern "C" int iq4_stock_jpeg_gallery_bind_55(uintptr_t cat){assert(cat==catalog
 extern "C" int iq4_stock_jpeg_gallery_prepare_retire_55(uintptr_t,uintptr_t,uint32_t,uint32_t){return 1;}
 extern "C" int iq4_stock_jpeg_gallery_commit_retire_55(uintptr_t,uintptr_t,uint32_t,uint32_t){return 1;}
 extern "C" int iq4_stock_jpeg_only_gallery_bound_55(){return 1;}
-extern "C" int iq4_new_raw_bind_55(const Iq4NewRawOps55*p){assert(p->xqd_fs==fs[1]&&p->sd_fs==fs[0]&&p->read&&p->policy&&p->catalog&&p->removed);return 1;}
+extern "C" int iq4_new_raw_bind_55(const Iq4NewRawOps55*p){assert(p->xqd_fs==fs[1]&&p->sd_fs==fs[0]&&p->read&&p->policy&&p->catalog&&p->removed);receipt_ops113=*p;return 1;}
 extern "C" int iq4_new_raw_settings_enter_55(){return !receipt_active;}
 extern "C" void iq4_new_raw_settings_leave_55(){}
 extern "C" int iq4_new_raw_backup_suppressed_55(uintptr_t,uint32_t){return 1;}
 extern "C" uint32_t iq4_new_raw_active_55(){return receipt_active;}
-extern "C" int iq4_new_raw_policy_55(uintptr_t n,uint32_t index,Iq4NewRawPolicy55*out){assert(n==node&&index==1);*out={format_saved.mode,extension_size==1?0u:extension_size,sd_mode,0,0,1,crop_frozen};return !is("manual_all");}
+extern "C" int iq4_new_raw_policy_55(uintptr_t n,uint32_t index,Iq4NewRawPolicy55*out){assert(n==node&&index==1);++crop_policy_reads113;if(is("crop_follow_missing"))return 0;if(is("crop_follow_busy")&&crop_policy_reads113==1)return -1;*out={format_saved.mode,extension_size==1?0u:extension_size,sd_mode,0,0,1,crop_frozen};return !is("manual_all");}
 extern "C" int iq4_new_raw_acquire_55(uintptr_t n,uint32_t index,const Iq4NewRawPolicy55*p,uint32_t raw,uint32_t jpeg,Iq4NewRawTicket55*t){assert(n==node&&index==1&&raw==catalog_flags&&p->format==format_saved.mode&&(jpeg&6)&&receipt_state!=2);if(is("unacquired"))return 0;t->serial=8+cycle;receipt_active=1;receipt_state=2;return 1;}
 extern "C" int iq4_new_raw_retry_55(Iq4NewRawTicket55 t){
  assert(t.serial==8+cycle&&receipt_active&&cleanup_done&&!reported_mask&&!ordinary_encodes&&!begin_calls&&!end_calls);
@@ -287,7 +292,7 @@ extern "C" uintptr_t iq4_stock_jpeg_test_call(uintptr_t pc,uintptr_t a,uintptr_t
    assert(c==plan.width&&d==plan.height);
    const uint8_t*src=extra?(extra24?extra24:extra_rgb):(const uint8_t*)ordinary_pixels();
    const uint8_t*out=(const uint8_t*)b;
-   assert(b!=(uintptr_t)src);
+   assert(crop_frozen?b!=(uintptr_t)src:b==(uintptr_t)src);
    if(!pc_case()||extra){
     for(uint32_t y=0;y<plan.height;++y)
      assert(!memcmp(out+(size_t)y*plan.width*3,src+((size_t)(y+plan.y)*pixel_width()+plan.x)*3,(size_t)plan.width*3));
@@ -365,6 +370,11 @@ static void setup(){
  }
  if(crop_case()){
   crop_saved=crop_frozen=is("crop_square")?4u:1u;
+  if(follow_case113()){
+   crop_saved=IQ4_JPEG_CROP_FOLLOW_MASK112;
+   mask_mode113=is("crop_follow_off")?0u:is("crop_24_follow_portrait")?8u:1u;
+   if(is("crop_follow_manual"))crop_saved=3;
+  }
   if(!strncmp(scenario,"crop_settings",13))crop_saved=crop_frozen=0;
   if(is("crop_only"))format_saved.mode=1;
   if(is("crop_archive")){present[0]=present[1]=1;catalog_flags=6;sd_mode=4;}
@@ -385,6 +395,41 @@ int main(int argc,char**argv){assert(argc==2);scenario=argv[1];setup();
  if(crop_case()){
   uint32_t selected=99,stage=99,detail=99;
   assert(iq4_jpeg_crop_get_112(&selected)&&selected==crop_saved);
+  if(follow_case113()){
+   Iq4NewRawPolicy55 snapshot{};
+   // Exercise the real production admission callback, not a menu/disk copy.
+   if(!is("crop_follow_manual")){
+    for(uint32_t ratio=0;ratio<=8;++ratio){
+     mask_mode113=ratio;const uint32_t reads=mask_reads113;
+     assert(receipt_ops113.policy(receipt_ops113.context,&snapshot)==1&&snapshot.crop==ratio);
+     assert(mask_reads113==reads+1);
+    }
+    mask_mode113=9;snapshot.crop=77;
+    assert(!receipt_ops113.policy(receipt_ops113.context,&snapshot)&&snapshot.crop==77);
+    mask_mode113=is("crop_follow_off")?0u:is("crop_24_follow_portrait")?8u:1u;
+   }else mask_mode113=99; // Independent crop must not consult mask state.
+   const uint32_t reads=mask_reads113;
+   assert(receipt_ops113.policy(receipt_ops113.context,&snapshot)==1);
+   crop_frozen=snapshot.crop;
+   assert(crop_frozen==(is("crop_follow_off")?0u:is("crop_24_follow_portrait")?8u:is("crop_follow_manual")?3u:1u));
+   assert(mask_reads113==reads+(is("crop_follow_manual")?0u:1u));
+   mask_mode113=crop_frozen?0u:8u; // UI changes while this photo waits for encoding.
+   if(is("crop_follow_missing")){
+    const uint32_t reads=mask_reads113;pending=1;
+    assert(iq4_stock_jpeg_4k_01(task,1)==3&&mask_reads113==reads);
+    assert(!ordinary_encodes&&!ordinary_publishes&&!derived_encodes&&!derived_publishes);
+    assert(!receipt_retired&&!receipt_active&&!ended_ok&&catalog_flags==2);
+    assert(!requests&&!releases&&pending_clears==1&&!pending&&iq4_stock_jpeg_bound_01());
+    assert(iq4_stock_jpeg_last_failure_55(&stage,&detail)&&stage==IQ4_JPEG_FAILURE_CROP112&&detail==2);
+    puts("PASS crop_follow_missing: missing snapshot never rereads LV mask; exact pending cleanup, no JPEG publication or RAW retirement");
+    for(auto r:ranges)free((void*)r.a);return 0;
+   }
+   if(is("crop_follow_busy")){
+    const uint32_t reads=mask_reads113;pending=1;
+    assert(iq4_stock_jpeg_4k_01(task,1)==7&&mask_reads113==reads);
+    assert(pending==1&&!pending_clears&&!requests&&!releases&&!ordinary_encodes&&!receipt_retired&&iq4_stock_jpeg_bound_01());
+   }
+  }
   if(!strncmp(scenario,"crop_settings",13)){
    const bool bad=is("crop_settings_fail");
    pending=1;assert(!iq4_jpeg_crop_set_112(1)&&!crop_saved);pending=0;
@@ -392,7 +437,9 @@ int main(int argc,char**argv){assert(argc==2);scenario=argv[1];setup();
    receipt_active=1;assert(!iq4_jpeg_crop_set_112(1)&&!crop_saved);receipt_active=0;
    assert(iq4_jpeg_crop_set_112(8)==!bad);
    assert(iq4_jpeg_crop_get_112(&selected)&&selected==(bad?0u:8u));
-   assert(!iq4_jpeg_crop_set_112(9)&&!ordinary_encodes&&!pending_clears);
+   assert(iq4_jpeg_crop_set_112(IQ4_JPEG_CROP_FOLLOW_MASK112)==!bad);
+   assert(iq4_jpeg_crop_get_112(&selected)&&selected==(bad?0u:IQ4_JPEG_CROP_FOLLOW_MASK112));
+   assert(!iq4_jpeg_crop_set_112(10)&&!ordinary_encodes&&!pending_clears);
   }else{
    pending=1;const int result=iq4_stock_jpeg_4k_01(task,1);
    const bool fail=is("crop_memory")||is("crop_throw")||is("crop_encode_fail")||is("crop_write_fail");
@@ -405,6 +452,13 @@ int main(int argc,char**argv){assert(argc==2);scenario=argv[1];setup();
    assert(ordinary_publishes==(is("crop_memory")||is("crop_throw")||is("crop_encode_fail")?0u:is("crop_archive")?2u:1u));
    assert(requests==releases&&!get(power[0]+0x17c,4)&&!get(power[1]+0x17c,4));
    if(!fail&&!pc_case())assert(derived_encodes==1&&derived_publishes==ordinary_publishes);
+   if(follow_case113()){
+    // The encoder used the admitted crop despite the UI change; subsequent
+    // admission resolves the new active mode, leaving the completed one intact.
+    Iq4NewRawPolicy55 next{};assert(receipt_ops113.policy(receipt_ops113.context,&next)==1);
+    assert(next.crop==(is("crop_follow_manual")?3u:mask_mode113));
+    if(is("crop_follow_off"))assert(!crop_allocations);
+   }
   }
   printf("PASS %s: frozen crop geometry, native RGB unchanged, card publication and RAW/lease cleanup\n",scenario);
   for(auto r:ranges)free((void*)r.a);return 0;

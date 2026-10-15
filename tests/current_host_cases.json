@@ -491,6 +491,24 @@
       ],
       [
         "crop_pitch"
+      ],
+      [
+        "crop_follow"
+      ],
+      [
+        "crop_follow_off"
+      ],
+      [
+        "crop_follow_manual"
+      ],
+      [
+        "crop_24_follow_portrait"
+      ],
+      [
+        "crop_follow_missing"
+      ],
+      [
+        "crop_follow_busy"
       ]
     ],
     "c_sources": [
@@ -1069,6 +1087,18 @@
     "defines": [],
     "sources": [
       "tools/firmware/jpeg_crop_112/test_crop.cpp"
+    ]
+  },
+  {
+    "name": "ratio_mask_capture_snapshot",
+    "cxx": false,
+    "defines": [
+      "-DIQ4_L10N_HOST",
+      "-pthread"
+    ],
+    "sources": [
+      "tests/display/test_ratio_mask_snapshot.c",
+      "tools/firmware/localization_70/localization.c"
     ]
   }
 ]

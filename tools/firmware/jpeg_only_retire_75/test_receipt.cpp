@@ -349,6 +349,9 @@ static void cardless_settings_tests110(){
 static void crop_policy_tests112(){
  for(unsigned format:{1u,2u})for(unsigned crop=0;crop<=8;++crop){
   init();requested.format=format;requested.crop=crop;capture(2);
+  Iq4NewRawPolicy55 busy{};busy.crop=77;assert(enter());
+  assert(iq4_new_raw_policy_55(uintptr_t(node.data()),3,&busy)==-1&&busy.crop==77);
+  leave();
   Iq4NewRawPolicy55 frozen{};assert(iq4_new_raw_policy_55(uintptr_t(node.data()),3,&frozen));
   assert(frozen.crop==crop&&tetherPolicy.crop==crop);
   assert(store(2));const uint32_t other=(crop+1)%9;

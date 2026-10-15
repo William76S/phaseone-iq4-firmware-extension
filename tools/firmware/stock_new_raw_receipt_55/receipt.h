@@ -12,7 +12,9 @@ extern "C" {
 struct Iq4NewRawPolicy55 {
  /* Size choice: 0=stock 4K, 2=native low-scale 24MP. Retired choice1 is not admitted. */
  uint32_t format,size,sd_mode,jpeg_mask,raw_mask,generation;
- /* Independent JPEG crop: 0=full image, 1..8 match published ratio IDs.
+ /* Resolved JPEG crop: 0=full image, 1..8 match published ratio IDs.
+  * Follow-mask setting9 is resolved once before capture admission; it must
+  * never enter this snapshot or be reread by a render/retry worker.
   * Extension-owned snapshot only; never written to native RAW metadata. */
  uint32_t crop;
 };
@@ -52,6 +54,9 @@ int iq4_new_raw_retry_55(struct Iq4NewRawTicket55);
  * Failure/unknown preserves RAW. Return OK means every owned source inode was
  * removed and its containing directory synced; native catalog was updated. */
 int iq4_new_raw_end_55(struct Iq4NewRawTicket55,int original_job_ok);
+/* 1: frozen policy copied; 0: no matching policy/invalid output; -1: lock
+ * contention, retry without consulting live settings. Non-success leaves
+ * the caller's output unchanged. */
 int iq4_new_raw_policy_55(uintptr_t catalog_node,uint32_t index,
  struct Iq4NewRawPolicy55*);
 /* Optional frozen native capture time; exact acquired receipt identity only.

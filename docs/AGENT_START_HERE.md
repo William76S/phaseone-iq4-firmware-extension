@@ -17,7 +17,15 @@
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
 
-当前主要变更为[7.1.14延迟入口与原厂工具耦合](RELEASE_7.1.14.md)。先读`analysis/firmware/delay_shortpress_107/`、`delay_tools_107/`和`delay_tools_cancel_107/`：主界面短按Toggle在Show之前，必须在精确已注册DTO/UI线程范围消费该事件，短按／长按共用数值Apply编辑页。两工具原本已进入TechCam delay，`tool_ui_107`只读真实XI计时票据，在Dual按钮／FA可见进度label显示，通过原TimeToCapture订阅／dirty链刷新，不能新建第二timer。FA首帧precommit的Stop／Abort先请求同代取消，并由UI动作立即发准确nativeFAAbort；XI随后清理原timer／Remote／晚事件，必要时重试Abort通知。原FA恢复线程／500ms流程、已commit及已有帧Stop保留，禁止伪造完成或重置RAW/Ready。当前候选未实机验收。
+当前主要变更为[7.1.16待命模式入口与关机提示](RELEASE_7.1.16.md)。Always On 的**菜单选择**包括内部有效态1和LV暂停态2：两种状态都禁止进入原厂Dual EXP／帧平均，也拦截普通LV拍照快门；录像仍交给既有控制器开始／停止，不能因新增守卫丢失停止或已消费按下事件的释放。显示隐藏仍使用有效态，不能把所有状态判断改为同一个谓词。退出LV后的真实清理、重新准入与恢复协议不改。
+
+先读`capture_mode_coupling_79`的工具入口、`f4_shutter_control_64`的触屏／XT输入和`analysis/firmware/standby_lv_input_109/`。关机改动见`analysis/firmware/standby_shutdown_109/`：只有扩展延后退出、原厂待保存计数为零时才抑制错误的保存进度页；不伪造清理完成，不跳过真实RAW／JPEG保存、热保护或原厂关机。用户已确认7.1.15三项显示修复正常；7.1.16设备行为仍待确认，精确构建证据见[本版验证](verification_7.1.16/README.md)。
+
+### 较早改动的阅读线索
+
+以下按当时的实现保留研究背景；其中7.1.10“LV普通快门仍可操作”的输入政策已由上面的7.1.16选择态守卫取代，不应恢复旧行为。
+
+7.1.14变更为[7.1.14延迟入口与原厂工具耦合](RELEASE_7.1.14.md)。先读`analysis/firmware/delay_shortpress_107/`、`delay_tools_107/`和`delay_tools_cancel_107/`：主界面短按Toggle在Show之前，必须在精确已注册DTO/UI线程范围消费该事件，短按／长按共用数值Apply编辑页。两工具原本已进入TechCam delay，`tool_ui_107`只读真实XI计时票据，在Dual按钮／FA可见进度label显示，通过原TimeToCapture订阅／dirty链刷新，不能新建第二timer。FA首帧precommit的Stop／Abort先请求同代取消，并由UI动作立即发准确nativeFAAbort；XI随后清理原timer／Remote／晚事件，必要时重试Abort通知。原FA恢复线程／500ms流程、已commit及已有帧Stop保留，禁止伪造完成或重置RAW/Ready。当前候选未实机验收。
 
 保留[7.1.13快门前景绘制](RELEASE_7.1.13.md)。用户报告7.1.12图标／计数仍持续，旧两个formatterhooks已撤回为原厂。`low_latency_preparation_96/timer_ui.cpp`与`draw_wrappers.S`在原厂`UiBoolButton`底图绘制后按实际active103和精确parent／child／state／Delay身份跳过前景，不再依赖短暂请求／bodypolicy。异常保留原厂绘制；不写UI计时缓存、DTO或采集timer。有效Always On的普通／长曝光overlay也隐藏，Black Ref3／Original／真实Delay／LV暂停原生。先读`analysis/firmware/standby_draw_106/`和待命模块，区分原厂构造／draw模型、生产桥接与实机结果；100px共享底图资源的像素效果未确认。当前候选未实机验收。
 

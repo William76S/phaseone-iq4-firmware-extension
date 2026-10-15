@@ -1,6 +1,8 @@
-# RAW capture modes and the selected output format
+# RAW capture modes, output format and standby selection
 
-This adapter couples the output policy to the original Frame Averaging and Dual EXP tools. These tools depend on the original RAW capture sequence. When the current final output is JPEG Only, opening either tool displays a translated explanation instead of changing the capture configuration. A native message dialog provides the explanation and its original close button returns to the previous screen. A short press of the upper-left physical key also dismisses this warning, without a hold.
+This adapter guards entry to the original Frame Averaging and Dual EXP tools. From 7.1.16, selecting **Always On** rejects entry to either tool before its native show path changes capture configuration, including when standby is temporarily paused for LV. The explanation asks the user to select **Original** first; it does not change the standby selection itself. It reuses the bilingual native warning and its short-press confirmation/back behavior. Ordinary capture, Black Ref and unrelated original dialogs keep their native dispatch.
+
+This adapter also couples the output policy to those RAW tools. These tools depend on the original RAW capture sequence. When the current final output is JPEG Only, opening either tool displays a translated explanation instead of changing the capture configuration. A native message dialog provides the explanation and its original close button returns to the previous screen. A short press of the upper-left physical key also dismisses this warning, without a hold.
 
 The explanation reuses the original MessageDialog and its 800 × 480 logical canvas. The original dialog reserves a left icon column and bottom-anchors its right-hand text; simply hiding its icon leaves the explanation off-centre. The adapter now repositions the existing 612 × 440 text panel and 128 × 128 confirmation target around the logical horizontal centre. The original text label receives explicit line breaks in both languages, because its renderer does not automatically wrap a long line. The default error number is cleared and its footer hidden. No child is attached twice, and the original text alignment, display projection and confirmation observer remain in use.
 
@@ -19,6 +21,8 @@ For verification:
 - Run the repository's `python3 tests/run_current.py`; the `capture_mode_output` case exercises 54 output/card/SD-mode combinations, changing snapshots, active dialogs beneath popups, late card readiness, the Dual pending-start/node-ready case, native warning reuse and closing, worker and wrong-queue refusal, bilingual explanations, and unchanged Black Ref dispatch and exceptions.
 - Run `python3 tools/firmware/capture_mode_coupling_79/check_original.py path/to/P1Linux_6.03.21.bin` to verify the original dispatches, tool launch/start boundaries, node-ready behavior, typed Dual sensor mode, bool setter ordering, intrusive lists and message/event sizes against the exact original hash.
 - Build with the current source recipe. The adapter is compiled as a new AArch64 object; a historical object is not an input.
+
+The selected-standby entry checks must cover both effective and LV-paused states, every output format, a repeated tap while the warning is open, return to Original, and unrelated native dialogs. This UI guard does not expand standby capture admission or change the JPEG Only worker-side safeguards.
 
 These are static and host checks. Current firmware still needs camera acceptance for the warning, repeated mode changes, card insertion and removal, late card readiness, and ordinary/Black Ref capture. The bridges cover the original on-camera model paths; they do not claim to intercept unknown external SDK or service commands. An absent card or uninitialised backend remains unknown rather than being guessed as JPEG Only.
 

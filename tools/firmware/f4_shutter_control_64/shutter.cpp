@@ -11,6 +11,7 @@ namespace {
 template<class T> T get(uintptr_t p,size_t o=0) {T v;memcpy(&v,(const void*)(p+o),sizeof v);return v;}
 static bool pointer(uintptr_t p) {return p>=4096 && !(p&7);}
 extern "C" unsigned iq4_standby_active_103(void);
+extern "C" unsigned iq4_standby_mode_96(void);
 extern "C" void *iq4_f4_current_lv_on_ui_62(void);
 extern "C" void *iq4_f4_current_manager_on_ui_62(void);
 #ifdef IQ4_F4_SHUTTER_HOST62
@@ -116,7 +117,7 @@ extern "C" int iq4_f4_touch_edge_62(uintptr_t property,uint32_t edge,uintptr_t b
             // the next new press must reach normal still/video admission.
             delay_button=delay_property=delay_remote=0;
         }
-        const bool standby=iq4_standby_active_103()==1;
+        const bool standby=iq4_standby_mode_96()==1;
         if(standby_button==button&&standby_property==property&&standby_button) {
             if(!edge){standby_button=standby_property=0;return 1;}
             if(standby)return 1;
@@ -140,6 +141,22 @@ extern "C" int iq4_f4_touch_edge_62(uintptr_t property,uint32_t edge,uintptr_t b
             delay_button=button;delay_property=property;delay_remote=property;return 1;
         }
         if(standby&&human_capture) {
+            /* The selected mode survives LV as a paused preparation. A native
+             * still press would cancel that selection. Only the existing
+             * video controller may own this LV key, including recording stop;
+             * an unarmed still press stays consumed until Original is chosen. */
+            try {
+                if(!iq4_standby_active_103()) {
+                    LvIdentity id{};
+                    if(identity(&id)&&id.button==button&&id.property==property&&
+                       iq4_f4_shutter_request_62(1)==1) {
+                        consumed_lv=id.lv;consumed_button=button;consumed_property=property;return 1;
+                    }
+                }
+            } catch(...) {
+                /* This exact still edge is already refused by the selected
+                 * mode. A failed optional video dispatch cannot release it. */
+            }
             standby_button=button;standby_property=property;return 1;
         }
         LvIdentity id{};
@@ -173,6 +190,11 @@ extern "C" int iq4_f4_xt_forward_62(uintptr_t property,uint32_t edge,uintptr_t s
          * standby RemoteCapture writes do not pass through this UI adapter. */
         if(iq4_delay_cancel_request_105(property)==1)return 1;
         if(iq4_standby_active_103()==1)return 1;
-        return iq4_f4_shutter_request_62(2)==1?1:0;
+        const bool standby=iq4_standby_mode_96()==1;
+        try {if(iq4_f4_shutter_request_62(2)==1)return 1;}
+        catch(...) {/* A refused still key stays refused if video dispatch fails. */}
+        /* Mode 2 is a preserved Always On choice, not Original. Do not let
+         * a physical still-key forward cancel its LV-resume generation. */
+        return standby?1:0;
     } catch(...) {return 0;}
 }

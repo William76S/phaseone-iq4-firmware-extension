@@ -2,6 +2,7 @@
 #include "../native_runtime_01/self_read.h"
 #include "../stock_storage_router_55/plan.h"
 #include "../localization_70/localization.h"
+#include "../low_latency_preparation_96/runtime.h"
 #include "../f4_native_source_05/native_calls.h"
 #include <stddef.h>
 #include <string.h>
@@ -341,6 +342,16 @@ extern "C" void iq4_capture_mode_show_79(void *manager,void *dialog,uintptr_t or
         __atomic_store_n(&ui_manager,(uintptr_t)manager,__ATOMIC_RELEASE);
     if(!raw_dialog((uintptr_t)dialog)||!object((uintptr_t)manager,manager_vt)||
         original!=0x4e28f8){delegate(manager,dialog,original);return;}
+    /* Native Dual OnShow changes sensor mode before capture. Refuse at this
+     * Show boundary, including the selected mode's temporary LV pause;
+     * neither cancel nor rewrite the user's Always On selection. */
+    if(iq4_standby_mode_96()){
+        try{uintptr_t queue;
+            if(pins()&&ui_owner((uintptr_t)manager,&queue))
+                warn(manager,"Always On cannot use\nthis mode. Please select\nOriginal first.");}
+        catch(...){/* Refuse entry even if the warning cannot be displayed. */}
+        return;
+    }
     try{bind_wake(manager);}catch(...){/* Failed attachment cannot authorise a mode. */}
     int only=-1;
     try{only=iq4_stock_storage_jpeg_only_79();}

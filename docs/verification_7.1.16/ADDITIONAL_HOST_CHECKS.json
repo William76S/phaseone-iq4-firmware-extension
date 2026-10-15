@@ -1,0 +1,65 @@
+{
+  "level": "offline_static_host_and_native_instruction_execution",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "firmware": {
+    "path": "deploy/iq4_7.1.16/IQ4_7.1.16.fwp",
+    "bytes": 14869843,
+    "sha256": "0285af8fccc39e952937de9a7c375dc5349068d3b112fe69c406e15d28d938ea"
+  },
+  "build_tool_tests": {
+    "passed": 61,
+    "log_tail": [
+      "----------------------------------------------------------------------",
+      "Ran 61 tests in 1.686s",
+      "",
+      "OK"
+    ]
+  },
+  "native_shutdown_abi": {
+    "passed": 11,
+    "checker": {
+      "path": "tools/firmware/low_latency_preparation_96/test_shutdown_wrappers.py",
+      "bytes": 8414,
+      "sha256": "105c87d759fcc3f06b12f23b58ca7e4b4ca31a691d36a2e01ed7680a17ff74c0"
+    }
+  },
+  "records": [
+    {
+      "path": "analysis/firmware/standby_entry_109/NATIVE_ENTRY.json",
+      "bytes": 1927,
+      "sha256": "1530c7d85a805bbf101ef714dd497adae96ae6f67c77bbafd78db4e71c511d9e"
+    },
+    {
+      "path": "analysis/firmware/standby_entry_109/ORIGINAL_MODE_CHECK.json",
+      "bytes": 2991,
+      "sha256": "6362ae117dab828290bf3ad28716db9145ab568493131d2f82602000e31a6bf5"
+    },
+    {
+      "path": "analysis/firmware/standby_entry_109/LINKED_RUNTIME_PINS.json",
+      "bytes": 104851,
+      "sha256": "fc77341e20817412ca5cae7db06fac94abb5d4c5133e77f80cd2d506db4b5dd6"
+    },
+    {
+      "path": "analysis/firmware/standby_lv_input_109/HOST_AND_NATIVE_CHECKS.json",
+      "bytes": 1900,
+      "sha256": "b4aff9295850270d0cd03fa56a21536cf6e5db17c92fa9538e001d28a81ea515"
+    },
+    {
+      "path": "analysis/firmware/standby_shutdown_109/NATIVE_EVIDENCE.json",
+      "bytes": 4210,
+      "sha256": "37fd362f28fe8de68f9a7fc2370e938a28d10e4b0076094ae4292f735a169fdf"
+    }
+  ],
+  "preservation": {
+    "all_original_object_roles_unchanged": true,
+    "hook_sites_unchanged": true,
+    "stock_input_unchanged": true,
+    "standby_runtime_lifecycle_and_pins_unchanged": true
+  },
+  "limits": [
+    "No device display/input/shutdown acceptance",
+    "Native service boundaries explicitly doubled",
+    "Required shutdown cleanup duration unchanged"
+  ]
+}

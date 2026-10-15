@@ -53,11 +53,12 @@ def object_code(path):
     return bytes(code), addresses, {v:k for k,v in services.items()}
 
 
-def verify(code, entries, services, wrapper, expected_tail, helper, result, delta, request=2):
+def verify(code, entries, services, wrapper, expected_tail, helper, result, delta, request=2, counts=(0, 0)):
     uc = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
     for address in (CODE, SERVICES, STACK-0x8000):
         uc.mem_map(address, 0x10000)
     uc.mem_write(CODE, code)
+    uc.mem_write(STACK+0x38, struct.pack('<II', *counts))
     initial = {UC_ARM64_REG_X0: 0x45678000, UC_ARM64_REG_X1: request,
                UC_ARM64_REG_X2: 1, UC_ARM64_REG_X19: 0xabcdef,
                UC_ARM64_REG_X29: 0x65432000, UC_ARM64_REG_X30: 0x65432100}
@@ -87,7 +88,7 @@ def verify(code, entries, services, wrapper, expected_tail, helper, result, delt
         if delta:
             assert struct.unpack('<QQ', bytes(em.mem_read(STACK+delta, 16))) == (
                 initial[UC_ARM64_REG_X29], initial[UC_ARM64_REG_X30])
-        if expected_tail != 'iq4_standby_native_power_defer_96':
+        if expected_tail not in ('iq4_standby_native_power_defer_96', 'iq4_standby_native_power_return_109'):
             assert em.reg_read(UC_ARM64_REG_X0) == initial[UC_ARM64_REG_X0]
         if expected_tail == 'iq4_standby_native_power_resume_96':
             assert em.reg_read(UC_ARM64_REG_X1) == result
@@ -149,13 +150,18 @@ def main():
     for request, effective in [(0, 0), (2, 2), (2, 3), (99, 99)]:
         verify(code, entries, services, 'iq4_standby_power_entry_96',
                'iq4_standby_native_power_resume_96', 'iq4_standby_power_request_96', effective, -0x40, request)
-    for quiet, tail in [(1, 'iq4_standby_native_pl_write_96'), (0, 'iq4_standby_native_power_defer_96')]:
+    for quiet, counts, tail in [
+            (1, (0, 0), 'iq4_standby_native_pl_write_96'),
+            (0, (0, 0), 'iq4_standby_native_power_return_109'),
+            (0, (0, 1), 'iq4_standby_native_power_defer_96'),
+            (0, (1, 0), 'iq4_standby_native_power_defer_96'),
+            (0, (0xffffffff, 1), 'iq4_standby_native_power_defer_96')]:
         verify(code, entries, services, 'iq4_standby_power_write_wrapper_96',
-               tail, 'iq4_standby_power_gate_96', quiet, 0, 0x479)
+               tail, 'iq4_standby_power_gate_96', quiet, 0, 0x479, counts)
     verify(code, entries, services, 'iq4_standby_thermal_entry_96',
            'iq4_standby_native_thermal_resume_96', 'iq4_standby_emergency_96', 0, -0x20)
     verify_reject(code, entries, services)
-    print('standby AArch64 power/defer/thermal/reject bridges preserve stack, return and native arguments (8 cases)')
+    print('standby AArch64 power/zero-count defer/saving/thermal/reject bridges preserve stack, return and native arguments (11 cases)')
 
 
 if __name__ == '__main__':

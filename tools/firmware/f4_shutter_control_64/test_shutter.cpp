@@ -4,14 +4,14 @@
 #include <stdio.h>
 namespace {
 alignas(8) unsigned char lv[0xb00],manager[0x800],control[0x300],button[0x100],group[0x6000],ready[0xd8],busy[0xd8],sequence[0xd8],tool[0xd8],xt[0x900],self[0x900];
-unsigned standby_mode;
+unsigned standby_mode,throw_video;
 unsigned delay_phase,delay_requests,tool_alias;
 uintptr_t current_lv,current_manager;int allowed_pins=1,is_current=1,admission=1,requests,last_source,ui_reads;
 template<class T> void put(void *p,size_t o,T v) {memcpy((char*)p+o,&v,sizeof v);}
 void binit(void *p,unsigned v) {put<uintptr_t>(p,0,0x9f18e0);put<uint8_t>(p,0xc0,v);}
 void reset() {
  memset(lv,0,sizeof lv);memset(manager,0,sizeof manager);memset(control,0,sizeof control);memset(button,0,sizeof button);memset(group,0,sizeof group);memset(self,0,sizeof self);memset(xt,0,sizeof xt);
- standby_mode=0;standby_button=standby_property=native_button=native_property=delay_button=delay_property=delay_remote=0;
+ standby_mode=throw_video=0;standby_button=standby_property=native_button=native_property=delay_button=delay_property=delay_remote=0;
  delay_phase=delay_requests=tool_alias=0;
  current_lv=(uintptr_t)lv;current_manager=(uintptr_t)manager;allowed_pins=is_current=admission=1;requests=last_source=ui_reads=0;
  put<uintptr_t>(lv,0,0xb9a9d8);put<uintptr_t>(lv,0xb0,(uintptr_t)manager);put<uintptr_t>(manager,0,0xb8f358);put<uintptr_t>(lv,0xaa0,(uintptr_t)control);
@@ -24,6 +24,7 @@ void reset() {
 int edge(unsigned e,uintptr_t p=(uintptr_t)group+0xe0,uintptr_t btn=(uintptr_t)button,uintptr_t setter=0x4149b0) {return iq4_f4_touch_edge_62(p,e,btn,setter);}
 }
 extern "C" unsigned iq4_standby_active_103(void) {return standby_mode==1;}
+extern "C" unsigned iq4_standby_mode_96(void) {return standby_mode?1u:0u;}
 extern "C" int iq4_delay_cancel_request_105(uintptr_t p){
  if(p!=(uintptr_t)group+0xe0||!delay_phase)return 0;
  ++delay_requests;return 1;
@@ -43,7 +44,7 @@ extern "C" void *iq4_f4_current_manager_on_ui_62(void) {++ui_reads;return(void*)
 extern "C" int shutter_test_pins(void) {return allowed_pins;}
 extern "C" int shutter_test_bool(uintptr_t p) {return get<uint8_t>(p,0xc0);}
 extern "C" int shutter_test_current(uintptr_t p) {return p==current_lv&&is_current;}
-extern "C" int iq4_f4_shutter_request_62(uint32_t source) {++requests;last_source=source;return admission;}
+extern "C" int iq4_f4_shutter_request_62(uint32_t source) {++requests;last_source=source;if(throw_video)throw 1;return admission;}
 int main() {
  unsigned cases=0;
  reset();assert(iq4_f4_shutter_admissible_on_ui_62()==1);assert(edge(1)==1&&requests==1&&last_source==1);assert(edge(1)==1&&requests==1);assert(edge(0)==1&&requests==1);++cases;
@@ -90,15 +91,51 @@ int main() {
   * a video-owned release is still consumed if standby changed meanwhile. */
  reset();standby_mode=1;assert(edge(1)==1&&edge(0)==1&&requests==0);
  standby_mode=0;assert(edge(1)==1&&requests==1);standby_mode=1;assert(edge(0)==1&&requests==1);++cases;
- /* Selected Always On is suspended during LV: regular still and armed-video
-  * input must reach their own native/controller admission paths. */
+ /* Paused Always On preserves its choice: an unarmed LV still press is
+  * consumed instead of forwarding native RemoteCapture/canceling standby. */
  reset();standby_mode=2;admission=0;
- assert(edge(1)==0&&edge(0)==0&&requests==1);++cases;
+ assert(edge(1)==1&&edge(1)==1&&edge(0)==1&&requests==1&&standby_mode==2);++cases;
+ /* Video still owns an armed LV press, including an already-running stop. */
  reset();standby_mode=2;
- assert(edge(1)==1&&edge(0)==1&&requests==1);++cases;
+ assert(edge(1)==1&&edge(0)==1&&requests==1&&last_source==1);
+ assert(edge(1)==1&&edge(0)==1&&requests==2);++cases;
+ /* A recorder dispatch failure cannot convert this refused still input
+  * into the native RemoteCapture setter or leak an unmatched release. */
+ reset();standby_mode=2;throw_video=1;
+ assert(edge(1)==1&&edge(1)==1&&edge(0)==1&&requests==1&&standby_mode==2);++cases;
+ /* Changing mode during either kind of consumed press cannot leak its up. */
+ reset();standby_mode=2;admission=0;assert(edge(1)==1);standby_mode=0;
+ assert(edge(0)==1&&edge(1)==0&&edge(0)==0&&requests==2);++cases;
+ reset();standby_mode=2;assert(edge(1)==1);standby_mode=0;admission=0;
+ assert(edge(0)==1&&edge(1)==0&&edge(0)==0&&requests==2);++cases;
+ /* A lost LV up must not keep blocking a later explicit Original choice. */
+ reset();standby_mode=2;admission=0;assert(edge(1)==1);standby_mode=0;
+ assert(edge(1)==0&&edge(0)==0&&requests==2);++cases;
+ /* Native presses from before the pause retain their own release. */
+ reset();admission=0;assert(edge(1)==0);standby_mode=2;
+ assert(edge(0)==0&&edge(1)==1&&edge(0)==1&&requests==2);++cases;
+ /* Pause during page transition still protects the recognized still key;
+  * without an exact LV identity it must not dispatch a video action. */
+ reset();standby_mode=2;current_lv=0;
+ assert(edge(1)==1&&edge(0)==1&&!requests);++cases;
+ reset();standby_mode=2;current_lv=0;
+ assert(edge(1,(uintptr_t)ready)==0&&!requests);++cases;
  /* XT body capture-button event is software forwarding, never PC-sync. */
  reset();standby_mode=1;assert(iq4_f4_xt_forward_62((uintptr_t)group+0xe0,1,(uintptr_t)self)==1&&requests==0&&ui_reads==0);
  standby_mode=0;admission=0;assert(iq4_f4_xt_forward_62((uintptr_t)group+0xe0,1,(uintptr_t)self)==0&&requests==1&&ui_reads==0);++cases;
+ /* XT uses scalar mode/controller state only, never UI pointers. Paused
+  * unarmed still is blocked; armed video/stop and later Original are usable. */
+ reset();standby_mode=2;admission=0;
+ assert(iq4_f4_xt_forward_62((uintptr_t)group+0xe0,1,(uintptr_t)self)==1&&requests==1&&ui_reads==0&&standby_mode==2);
+ assert(iq4_f4_xt_forward_62((uintptr_t)group+0xe0,0,(uintptr_t)self)==0&&requests==1);
+ admission=1;assert(iq4_f4_xt_forward_62((uintptr_t)group+0xe0,1,(uintptr_t)self)==1&&requests==2&&last_source==2&&ui_reads==0);
+ standby_mode=0;admission=0;assert(iq4_f4_xt_forward_62((uintptr_t)group+0xe0,1,(uintptr_t)self)==0&&requests==3&&ui_reads==0);++cases;
+ reset();standby_mode=2;throw_video=1;
+ assert(iq4_f4_xt_forward_62((uintptr_t)group+0xe0,1,(uintptr_t)self)==1&&requests==1&&ui_reads==0&&standby_mode==2);
+ standby_mode=0;assert(iq4_f4_xt_forward_62((uintptr_t)group+0xe0,1,(uintptr_t)self)==0&&requests==2&&ui_reads==0);++cases;
+ /* Paused mode does not broaden the physical adapter's original identity. */
+ reset();standby_mode=2;put<uint8_t>(tool,0xc0,1);
+ assert(iq4_f4_xt_forward_62((uintptr_t)group+0xe0,1,(uintptr_t)self)==0&&!requests&&!ui_reads);++cases;
  /* Zero releases not paired to a consumed press preserve original cleanup. */
  reset();standby_mode=1;assert(edge(0)==0&&requests==0);++cases;
  /* A second press cancels only the admitted delay and consumes its paired

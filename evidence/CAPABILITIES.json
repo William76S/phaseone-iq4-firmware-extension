@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.1.15",
-    "revision": "standby-native-ui-delay-visible",
-    "app_version": "7.01.15",
-    "system_version": "9.01.15",
+    "project_version": "7.1.16",
+    "revision": "standby-tool-lv-shutdown-guards",
+    "app_version": "7.01.16",
+    "system_version": "9.01.16",
     "date": "2026-10-15",
-    "User_bytes": 14868704,
-    "User_sha256": "83cc14403d4774bb8b958f6ec3f20dc1e0078152c05e47ceaedd0af8784a6a9e",
-    "FWP_bytes": 14869779,
-    "FWP_sha256": "719751e7c263b831612edb8e8591245de73b8d483231c8fe2d5f2f022d3f8bb3",
+    "User_bytes": 14868768,
+    "User_sha256": "30d192cecfc887ac15d26999011dfecb6126b05fb6568c3a41317a0cd7769aea",
+    "FWP_bytes": 14869843,
+    "FWP_sha256": "0285af8fccc39e952937de9a7c375dc5349068d3b112fe69c406e15d28d938ea",
     "compiled_objects": 195,
     "hardware_acceptance": false
   },
@@ -20,10 +20,10 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.1.15/SOURCE_BUILD.json",
+    "record": "docs/verification_7.1.16/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two complete 195-object source builds match every object, User and FWP; 157 hooks and 1572 original windows; 56 formal host groups and 61 build-tool tests passed. Original Bool/UInt construction, production timer ticket and tool UI/cancellation chain executed. Final module-specific runtime byte audit accepts all10 groups/182 windows including Manual WB. OS/graphics remain explicit boundary doubles; no device acceptance.",
+    "validation_status": "Two complete195-object source builds match every object, User and FWP;157 hooks,1572 original windows,56 formal host groups,61 build-tool tests;10 module-specific runtime groups accept final User. Native shutdown with production wrapper executed offline; device acceptance pending.",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
     "hooks": 157,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
@@ -136,7 +136,7 @@
       "implementation": "linked",
       "static_and_host": "verified",
       "current_release_hardware_acceptance": "pending",
-      "scope": "Stable effective output on XQD/SD; native Frame Averaging and Dual EXP entry/start rejected only under known JPEG Only; other factory events preserved",
+      "scope": "Stable effective output on XQD/SD: JPEG Only rejects native Frame Averaging/Dual entry and starts. Independent Always On selection now also rejects their UI entry before native OnShow; other factory events retained.",
       "records": [
         "docs/verification_7.0.16/CURRENT_HOST_TESTS.json",
         "docs/verification_7.0.11/HOST_WARNING.json",
@@ -553,7 +553,7 @@
     "mechanical_standby": {
       "implementation": "linked test firmware",
       "static_and_host": "verified within documented fixtures",
-      "current_release_hardware_acceptance": "pending7.1.15;7.1.14 user reported elapsed seconds and shutter foreground still visible",
+      "current_release_hardware_acceptance": "pending7.1.16; user confirmed7.1.15 timer/icon/tool countdown display fixes",
       "entry": "Main > Camera > Standby Mode",
       "options": [
         "Original",
@@ -565,18 +565,18 @@
       "completion": "successful native ordinary RAW enqueue plus native Done plus drained idle interface",
       "black_ref": "native sequencing retained; unsupported initial native plans refuse extension; native appended black is not treated as error",
       "cancel": "native abort cleanup, 100 ms wait slices; matching already-arrived sync wins Off race",
-      "shutdown": "Full CM and interface Done callback lifetime; concurrent active bits, nonblocking native power deferral and manager retry; immediate native thermal/direct exit retained",
+      "shutdown": "Callback lifetime fence and native count/override checks retained. Extension-only deferral with both original unsaved counts zero returns without fake Saving1of0; nonzero and late image publication use native saving path. Existing100ms retry and thermal/direct exit unchanged.",
       "limitations": [
         "ES off, LV off, non-XF technical camera type3; exact class0..3/plan[1,9,0,0]/stage1 or class4/plan[6,9,0,0]/stage6",
         "Not a measured IQ3 Zero Latency equivalent; busy gaps remain",
         "No actual card/sensor/thermal/continuous sync acceptance"
       ],
-      "record": "docs/verification_7.1.15/README.md",
+      "record": "docs/verification_7.1.16/README.md",
       "source": "tools/firmware/low_latency_preparation_96/README.md",
       "admission_repair": "Use type-validated initialized LV/XT capture request DTO payloads instead of uninitialized I+0x6ac notification cache; retain I+0x698 active flag. Original final DbReady and exact native rejection phase4 recovery remain required; no cache writes, blind retries or timeout-based rejection guesses.",
       "native_done_resume": "Owned completed capture on matching interface thread with LV still off skips historical LV restore; no native history byte modification; others delegate",
       "previous_device_report": "7.0.30: virtual shutter in main/LV still starts 10s wait, then abort/Original without sync. Direct mechanical triggering not yet tested.",
-      "human_input": "Effective active mode1 consumes recognized main/LV virtual shutter and XT forwarding; selected-but-LV-paused mode2 permits native LV shutter/video input. Public selection maps modes1/2 to Always On; full silver-back-key mapping still unverified, IQP host capture native.",
+      "human_input": "Selected Always On, including LV-paused mode2, consumes recognized ordinary still touch/XT input. Existing video controller retains start/stop ownership; Original restores native still. Full silver-key and XF variants remain unverified.",
       "reenable": "Explicit re-enable rejects until older native transaction/body retires. A verified LV pause restores automatically only after full LV-off, real cleanup, empty native queue and ordinary admission; CAS and new generation prevent duplicate requests and Off override.",
       "rear_pc_socket_capture_input": {
         "implemented": false,
@@ -745,11 +745,7 @@
         "physical_root_cause_proven": false,
         "record": "analysis/firmware/standby_animation_102/DEVICE_REPORT_718.json"
       },
-      "latest_device_report": {
-        "record": "analysis/firmware/delay_ui_108/DEVICE_REPORT_7.1.14.json",
-        "associated_delivery": "7.1.14",
-        "installed_identity_independently_read": false
-      },
+      "latest_device_report": "analysis/firmware/standby_entry_109/DEVICE_REPORT_7.1.15.json",
       "LV_suspend_auto_resume": {
         "introduced_in": "7.1.10",
         "source": "tools/firmware/low_latency_preparation_96/runtime.cpp",
@@ -830,7 +826,18 @@
         "hardware_acceptance": false,
         "native_cases": 7,
         "wrapper_abi_cases": 4
-      }
+      },
+      "capture_tool_entry": {
+        "selection": "active and LV-paused Always On",
+        "blocked": [
+          "native Dual Exposure",
+          "native Frame Averaging"
+        ],
+        "boundary": "before native OnShow changes capture settings",
+        "warning": "verified native UI queue; English/Chinese; short upper-left key or confirmation closes",
+        "record": "analysis/firmware/standby_entry_109/README.md"
+      },
+      "shutdown_display_record": "analysis/firmware/standby_shutdown_109/README.md"
     },
     "ordinary_JPEG_tether": {
       "implementation": "linked_test_firmware",
@@ -916,7 +923,7 @@
     "delay_capture_numeric_editor": {
       "implementation": "linked",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending7.1.15; 7.1.14 user confirms delay works but icon and tool countdown missing",
+      "current_release_hardware_acceptance": "7.1.15 user reports display fixes normal; retained7.1.16 behavior not separately device-tested",
       "range_seconds": [
         0,
         30
@@ -1096,18 +1103,19 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "delay_shortpress_native_tools_offline_verified",
-    "host_groups": 55,
+    "status": "standby_tool_lv_shutdown_offline_verified",
+    "host_groups": 56,
     "tool_tests": 61,
-    "production_objects": 194,
-    "production_hooks": 155,
+    "production_objects": 195,
+    "production_hooks": 157,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
-    "linked_pin_windows": 1538,
-    "record": "docs/verification_7.1.14/README.md",
-    "perspective_receipt_cases": 129,
-    "native_rotation_audit": "analysis/firmware/portrait_jpeg_save_104/NATIVE_ROTATION_READINESS.json",
-    "fallback": "Finite captured angle outside correction range or unsafe projection saves original RGB as JPEG; identity/source/nonfinite/OOM/cancel/write failures remain failures."
+    "linked_pin_windows": 1572,
+    "record": "docs/verification_7.1.16/README.md",
+    "runtime_pin_groups": 10,
+    "runtime_pin_windows": 182,
+    "native_shutdown_cases": 11,
+    "native_shutdown_executions": 17
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {
@@ -1318,7 +1326,7 @@
     "camera_accessed": false
   },
   "camera_accessed_during_build_phase": false,
-  "camera_access_during_this_revision_note": "Offline candidate only; no camera connection, SDK, automatic firmware write or GitHub publication. User confirms Dual/FA factorydelay already works, while the shortpress clears itssetting and their tool UI lacks countdown.7.1.14 repairs shortpress and shared-ticket display/cancel; device acceptance pending.",
+  "camera_access_during_this_revision_note": "Offline7.1.16; no camera/SDK/write/GitHub. User confirmed7.1.15 display fixes and reported new tool/LV cancellation plus Saving1of0. Current candidate not device-tested.",
   "host_naming_compatibility_candidate": {
     "date": "2026-10-13",
     "application": "Capture One 16.7.7.19",
@@ -1606,5 +1614,19 @@
       "native_rotation_audit": "analysis/firmware/portrait_jpeg_save_104/NATIVE_ROTATION_READINESS.json",
       "fallback": "Finite captured angle outside correction range or unsafe projection saves original RGB as JPEG; identity/source/nonfinite/OOM/cancel/write failures remain failures."
     }
+  },
+  "previous_validation_7_1_14": {
+    "status": "delay_shortpress_native_tools_offline_verified",
+    "host_groups": 55,
+    "tool_tests": 61,
+    "production_objects": 194,
+    "production_hooks": 155,
+    "exact_release_reproduced": true,
+    "hardware_success_claimed": false,
+    "linked_pin_windows": 1538,
+    "record": "docs/verification_7.1.14/README.md",
+    "perspective_receipt_cases": 129,
+    "native_rotation_audit": "analysis/firmware/portrait_jpeg_save_104/NATIVE_ROTATION_READINESS.json",
+    "fallback": "Finite captured angle outside correction range or unsafe projection saves original RGB as JPEG; identity/source/nonfinite/OOM/cancel/write failures remain failures."
   }
 }

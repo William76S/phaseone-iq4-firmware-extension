@@ -6,6 +6,16 @@ Always On requests an ordinary native capture so the back can prepare and wait f
 
 The earlier 7.0.34 repair replaced an uninitialized capture-notification cache check with checks of both initialized native current request DTOs, retaining the native active-capture byte. It also retains 7.0.33 final readiness/rejection recovery, the earlier admission/completion and input/re-enable repairs, and the RAW receipt and read-only diagnostics. Original-instruction emulation and host fixtures establish those software changes, not valid first device photographs or sustained hardware readiness.
 
+## 7.1.16: preserve standby selection at tool and LV inputs
+
+While Always On remains selected, native Dual EXP and Frame Averaging entry is rejected with a bilingual explanation asking for Original. This uses the public selected-mode getter, which includes internal mode 1 (effective) and mode 2 (paused for LV), before the original tool show path can change capture mode. See [capture-mode coupling](../capture_mode_coupling_79/README.md).
+
+Ordinary touch/XT LV photo-shutter input is likewise consumed while Always On is selected. Recording start/stop remains with the existing recording controller; paired releases must not leak into a later ordinary capture. This replaces the earlier 7.1.10 input policy that allowed native LV still capture during the pause. The pause itself, real cleanup and automatic preparation after leaving LV remain unchanged. Display hiding continues to use effective standby, not the broader selection predicate. See [LV input evidence](../../../analysis/firmware/standby_lv_input_109/).
+
+Shutdown still waits for required extension and native cleanup. If extension cleanup alone defers shutdown and the native unsaved-photo count is zero, the extension no longer opens the misleading “Saving 1 of 0” page. Real RAW/JPEG saving and thermal handling retain their native path; this is a progress-display correction, not a promise of faster power-off. See [shutdown evidence](../../../analysis/firmware/standby_shutdown_109/).
+
+The user confirmed the 7.1.15 standby-counter, delay-icon and Dual EXP / Frame Averaging countdown fixes. This does not establish 7.1.16 device acceptance; tool gating, LV transitions, recording controls and shutdown need the [current test procedure](../../../docs/RELEASE_7.1.16.md).
+
 ## 7.1.14: retained standby display, shared native delay
 
 This revision retains the7.1.13 effective-mode foreground gate and its explicit ordinary/long-exposure overlay tradeoff. It does not claim a new Always On device result. Dual Exposure and Frame Averaging countdown presentation now reads the existing TechCam delay ticket and uses native UI property notifications; it does not relax standby admission or add a timer. First-frame FA cancellation uses an immediate native UI Abort followed by owner XI cleanup, preserving native restoration, RAW, Black Ref and readiness. See the [delay module](../delay_capture_98/README.md) and[7.1.14 test notes](../../../docs/RELEASE_7.1.14.md).
@@ -84,7 +94,7 @@ Snapshots and record updates make a single nonblocking attempt. `Observation Los
 
 ## Human input and mode changes
 
-While Always On is effectively active, recognized main-page/LV virtual shutter edges and the existing XT-button forwarder are consumed by `f4_shutter_control_64`. From 7.1.10, its `iq4_standby_active_103()` guard is distinct from the public selected-mode getter: native LV shutter/video input remains available during the temporary LV pause. Mechanical sync and the extension's own native request do not traverse that input hook. Original restores manual capture, preserving paired releases. See [input proof](../f4_shutter_control_64/STANDBY_INPUT_7031.md). The complete silver-back-key dispatch chain is not independently established; IQP host capture remains native and mixed triggering is untested.
+While Always On is selected, recognized ordinary main-page/LV virtual shutter edges and the existing XT-button forwarder are consumed by `f4_shutter_control_64`. The public selected-mode getter includes the temporary LV pause; the effective-only `iq4_standby_active_103()` remains separate for display and active-capture decisions. Recording input still goes through its existing start/stop controller. Mechanical sync and the extension's own native request do not traverse that input hook. Original restores manual capture, preserving paired releases. See [input proof](../f4_shutter_control_64/STANDBY_INPUT_7031.md). The complete silver-back-key dispatch chain is not independently established; IQP host capture remains native and mixed triggering is untested.
 
 Original can always cancel. Re-enable is rejected while an older transaction/body is still present; after its native cleanup and interface retirement, an explicit enable can succeed. The UI does not clear ownership to make it appear idle. Entering verified LV now pauses an owned standby transaction while preserving Always On selection; leaving LV resumes only after real cleanup and full admission. This is sequential operation and does not promise mechanical standby during LV.
 

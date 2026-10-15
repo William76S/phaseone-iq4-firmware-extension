@@ -1,0 +1,120 @@
+{
+  "level": "offline original ARM control-flow plus freshly compiled production assembly",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "stock": {
+    "path": "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+    "bytes": 11874544,
+    "sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb"
+  },
+  "source": {
+    "path": "tools/firmware/low_latency_preparation_96/wrappers.S",
+    "bytes": 4716,
+    "sha256": "bfb4ad02945a9e134c2b7db6243b34766baf52fb33cbc07b1cbc0b51022c1d27"
+  },
+  "checker": {
+    "path": "analysis/firmware/standby_shutdown_109/check_native_shutdown.py",
+    "bytes": 11087,
+    "sha256": "6d8a773b7a35a34312cb2d17de2f481026d2d516e07581c5be1a8851a708516b"
+  },
+  "wrapper_abi_checker": {
+    "path": "tools/firmware/low_latency_preparation_96/test_shutdown_wrappers.py",
+    "bytes": 8414,
+    "sha256": "105c87d759fcc3f06b12f23b58ca7e4b4ca31a691d36a2e01ed7680a17ff74c0"
+  },
+  "temporary_object": {
+    "bytes": 4120,
+    "sha256": "0595097a5c20ea6e3ef1170ead8011bcd835466e825627caaa1c0029b64c499e"
+  },
+  "original_windows": [
+    {
+      "name": "powerdown_reboot",
+      "va": "0x6b5028",
+      "bytes": 848,
+      "sha256": "6216116a87ccab73247b62e295cd976a5335eb4e0c98dc37197845e67b6100b5"
+    },
+    {
+      "name": "pending_count_format",
+      "va": "0x53e328",
+      "bytes": 172,
+      "sha256": "b90c63539986e1a4e693bd005362d7d88e88e575ef634301fabfce43522ed945"
+    },
+    {
+      "name": "native_return",
+      "va": "0x6b5370",
+      "bytes": 8,
+      "sha256": "73e4bbb4da204b4ee22303153d8bc93912641561c99cbef1372a86b6d9da7a6d"
+    }
+  ],
+  "cases": [
+    {
+      "case": "zero counts; callback not quiet; request 1",
+      "saving_dialog_set": false,
+      "hardware_shutdown": false,
+      "native_epilogue_executed": true
+    },
+    {
+      "case": "zero counts; callback not quiet; request 2",
+      "saving_dialog_set": false,
+      "hardware_shutdown": false,
+      "native_epilogue_executed": true
+    },
+    {
+      "case": "zero counts; callback not quiet; request 3",
+      "saving_dialog_set": false,
+      "hardware_shutdown": false,
+      "native_epilogue_executed": true
+    },
+    {
+      "case": "nonzero counts (1, 0)",
+      "native_unsaved_rejection_preserved": true,
+      "override_then_extension_defer_preserves_saving_dialog": true
+    },
+    {
+      "case": "nonzero counts (0, 1)",
+      "native_unsaved_rejection_preserved": true,
+      "override_then_extension_defer_preserves_saving_dialog": true
+    },
+    {
+      "case": "nonzero counts (3, 4)",
+      "native_unsaved_rejection_preserved": true,
+      "override_then_extension_defer_preserves_saving_dialog": true
+    },
+    {
+      "case": "nonzero counts (4294967295, 1)",
+      "native_unsaved_rejection_preserved": true,
+      "override_then_extension_defer_preserves_saving_dialog": true
+    },
+    {
+      "case": "zero counts and quiescent; request 1",
+      "hardware_shutdown_arguments_preserved": true,
+      "native_cleanup_and_return_executed": true
+    },
+    {
+      "case": "zero counts and quiescent; request 2",
+      "hardware_shutdown_arguments_preserved": true,
+      "native_cleanup_and_return_executed": true
+    },
+    {
+      "case": "zero counts and quiescent; request 3",
+      "hardware_shutdown_arguments_preserved": true,
+      "native_cleanup_and_return_executed": true
+    },
+    {
+      "case": "late image published during callback drain",
+      "first_defer_does_not_shut_down": true,
+      "fresh_retry_shows_real_saving": true,
+      "only_zero_count_retry_shuts_down": true
+    }
+  ],
+  "case_count": 11,
+  "scope": "Avoid the misleading Saving 1 of 0 dialog only for callback deferral after original zero-count admission. Required native draining and retry are unchanged.",
+  "service_doubles": [
+    "native DTO getters/setters",
+    "C++ shutdown request and callback fence",
+    "logger",
+    "PL hardware write",
+    "native shutdown joins and terminal events"
+  ],
+  "limits": "No actual RAW/JPEG/Black Ref pipeline or timing measurement. Existing C++ shutdown thread tests cover the unchanged lifecycle gate. Callee-saved registers, original stack and full native count/override/return branches execute."
+}

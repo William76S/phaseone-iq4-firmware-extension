@@ -93,7 +93,18 @@ iq4_standby_power_write_wrapper_96:
  .cfi_def_cfa_offset 0
  .cfi_restore x29
  .cfi_restore x30
- /* Re-enter the native Pending=true branch with its original 0x40 frame. */
+ /* This callsite follows the original unsaved/override checks. Deferring
+  * only for an active CM/Done callback is not an unsaved photograph: the
+  * native dialog formats its first line as 1 of total, even for total zero.
+  * Keep the original stack snapshots and every real saving path intact.
+  * The manager's existing deferred retry rechecks both native counts before
+  * it can shut down; a late RAW/JPEG publication is never discarded here. */
+ ldp w9,w10,[sp,#0x38]
+ orr w9,w9,w10
+ cbnz w9,2f
+ b iq4_standby_native_power_return_109
+2:
+ /* Nonzero counts retain the original Pending=true branch and 0x40 frame. */
  b iq4_standby_native_power_defer_96
  .cfi_endproc
 .size iq4_standby_power_write_wrapper_96,.-iq4_standby_power_write_wrapper_96

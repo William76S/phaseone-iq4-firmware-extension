@@ -18,6 +18,7 @@ static unsigned char cm[0x9000],core[0x700],dual_group[0x200],sensor_group[0x100
 static uint32_t format,mode,presence=2;
 static unsigned pin_ok=1,bound=1,reads=0,flip=0,delegates=0,throw_delegate=0,throw_getter=0;
 static unsigned ui_ctors=0,shows=0,closes=0,hidden=0,binds=0,zh=0;
+static unsigned standby_selection=0;
 static void *message,*observer;static const char *text;static unsigned observer_tag;
 static void *native_event,*native_observer;static uintptr_t current_queue=(uintptr_t)queue;
 static uint64_t tid=1;static unsigned posts=0,starts=0,throw_start=0,locks=0;
@@ -107,6 +108,7 @@ extern "C" uintptr_t iq4_mode_test_call_79(uintptr_t fn,uintptr_t p){
     assert(!"unexpected native call");return 0;
 }
 extern "C" int iq4_mode_test_pins_79(){return pin_ok;}
+extern "C" unsigned iq4_standby_mode_96(){return standby_selection?1u:0u;}
 extern "C" uint64_t iq4_f4_native_tid_02(){return tid;}
 extern "C" int iq4_f4_native_current_02(uintptr_t *out){*out=current_queue;return 1;}
 extern "C" int iq4_f4_native_event_construct_02(void *p,const char *name){
@@ -299,6 +301,38 @@ int main(){
     assert(bool_sets==2&&cm_events==9&&cm_starts==6);pump();tap();
     format=0;throw_cm=1;try{iq4_capture_manager_event_79(cm,event,0x79cb08);assert(false);}catch(const std::runtime_error&){}throw_cm=0;
     assert(cm_events==10);
+    /* Selected Always On (active or LV-paused) refuses entry before native
+     * OnShow can change the sensor mode, independent of card/output format. */
+    const unsigned saved_bool_sets=bool_sets,saved_starts=starts;
+    unsigned standby_cases=0;
+    for(standby_selection=1;standby_selection<=2;++standby_selection)
+    for(zh=0;zh<=1;++zh)for(format=0;format<=2;++format)
+    for(bound=0;bound<=1;++bound)for(void *dialog:{(void*)dual,(void*)frame}){
+        const unsigned before_delegate=delegates,before_show=shows,selected=standby_selection;
+        iq4_capture_mode_show_79(manager,dialog,0x4e28f8);
+        assert(delegates==before_delegate&&shows==before_show+1&&standby_selection==selected);
+        assert(strstr(text,zh?"总是待命":"Always On"));expect_layout();
+        iq4_capture_mode_show_79(manager,dialog,0x4e28f8);
+        assert(delegates==before_delegate&&shows==before_show+1);assert(short_key(0));++standby_cases;
+    }
+    assert(bool_sets==saved_bool_sets&&starts==saved_starts&&ui_ctors==1);
+    standby_selection=1;bound=1;zh=0;format=0;
+    unsigned prior=delegates;
+    iq4_capture_mode_show_79(manager,blackref,0x4e28f8);remove(blackref);
+    iq4_capture_mode_show_79(manager,popup,0x4e28f8);remove(popup);
+    iq4_capture_mode_show_79(manager,dual,0x12345);remove(dual);
+    assert(delegates==prior+3&&standby_selection==1);
+    pin_ok=0;prior=shows;const unsigned kept=delegates;
+    iq4_capture_mode_show_79(manager,dual,0x4e28f8);
+    assert(shows==prior&&delegates==kept&&standby_selection==1);pin_ok=1;
+    current_queue=(uintptr_t)other_queue;tid=2;
+    iq4_capture_mode_show_79(manager,dual,0x4e28f8);
+    assert(shows==prior&&delegates==kept&&standby_selection==1);
+    current_queue=(uintptr_t)queue;tid=1;
+    standby_selection=0;
+    iq4_capture_mode_show_79(manager,dual,0x4e28f8);remove(dual);
+    assert(delegates==kept+1);
+    printf("PASS Always On entry guard: %u active/LV-paused/output/card/language cases; repeated taps, short dismissal, Original recovery, unknown/Black Ref delegates and failed warning pins\n",standby_cases);
     printf("PASS mode/output runtime: %u card/primary/archive/overflow plans; torn/unknown snapshots; native Frame/Dual mode and format gates; late-ready Frame idle start; Dual pending/node-ready consume gate; every CM event retained; safe native UI event warning; ordinary Black Ref dispatch and exceptions\n",plans);
     return 0;
 }

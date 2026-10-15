@@ -5,8 +5,9 @@
 extern "C" {
 #endif
 unsigned iq4_standby_mode_96(void);
-/* User selection remains Always On during a verified LV pause. Shutter input
- * uses this effective state so normal LV/video controls remain available. */
+/* Effective preparation excludes the verified LV pause. The selected-mode
+ * getter above still guards ordinary LV photos/tool entry during that pause;
+ * the existing video controller separately owns recording start/stop. */
 unsigned iq4_standby_active_103(void);
 /* Atomic software phase only: this generation owns an ordinary capture body
  * whose matching DoneFlushing has not returned. Includes native preparation;

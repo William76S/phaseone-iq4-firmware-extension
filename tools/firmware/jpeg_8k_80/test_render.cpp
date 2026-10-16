@@ -1,5 +1,6 @@
 #include "render.h"
 #include "geometry.h"
+#include "../power_diagnostics_116/activity.h"
 #include <assert.h>
 #include <algorithm>
 #include <atomic>
@@ -875,12 +876,15 @@ int main(){
     assert(consumer_raw_acquires==1&&consumer_raw_releases==1&&consumer_mono_acquires==1&&consumer_mono_releases==1);
     assert(raw_refs==1&&mono_refs==1&&producer_loaders==1&&producer_unlocks==1&&producer_closes==1);
     reset();timeout_mode=true;assert(run_small()==11&&native_waits==2&&publishes==0);
+    Iq4PowerRender116 power_sample116{};
+    assert(iq4_power_render_observe_116(&power_sample116)&&power_sample116.phase==2);
     assert(consumer_caches==0&&consumer_files==0&&producer_loaders==1&&producer_unlocks==1&&producer_closes==1);
     assert(raw_refs==2&&mono_refs==2&&node_refs==2&&allocs-frees==2);
     assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==10);
     set(result,0,(uint8_t)0x5a);consume_now();assert(publishes==0&&get<uint8_t>(result,0)==0x5a);
     assert(consumer_caches==1&&consumer_files==0&&consumer_raw_acquires==1&&consumer_raw_releases==1&&consumer_mono_acquires==1&&consumer_mono_releases==1);
     assert(raw_refs==1&&mono_refs==1&&node_refs==1&&allocs==frees);
+    assert(iq4_power_render_observe_116(&power_sample116)&&power_sample116.phase==0);
     foreign_consumer=true;consume_now();assert(foreign_publishes==1&&publishes==0);
     /* A timeout followed by native7 is still an uncompleted consumer, never
      * the completed-render case above. Keep its input/tile owners until the

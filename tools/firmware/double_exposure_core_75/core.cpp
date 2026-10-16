@@ -2,6 +2,7 @@
 #include "../double_exposure_mix_74/mix.h"
 #include "../double_exposure_74/config.h"
 #include "../capture_mode_coupling_79/policy.h"
+#include "../power_diagnostics_116/activity.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -192,6 +193,18 @@ extern "C" int iq4_de_view_74(Iq4DeView74 *out){
             out->phase=IQ4_DE_SECOND74;
     }
     release();return 1;
+}
+extern "C" int iq4_power_de_observe_116(Iq4PowerDe116 *out){
+    if(!out||!take())return 0;
+    /* Pure POD inspection: unlike the UI view, no pending_abort,
+     * normalize_output, video coupling, identity check or memory disposal. */
+    Iq4PowerDe116 v{};v.enabled=state.enabled;v.error=state.error;
+    for(const auto &p:state.pair)if(p.used){
+        ++v.pairs;v.full_leases+=p.full_lease;v.preview_leases+=p.preview_lease;
+        for(const auto &s:p.shot)if(s.worker&&!s.ended)++v.workers;
+        if(!p.cancelled&&p.save&&p.shot[1].ready&&!p.shot[1].ended)++v.pending_second;
+    }
+    release();*out=v;return 1;
 }
 extern "C" int iq4_de_toggle_on_ui_74(){
     if(!take())return 0;pending_abort();initialize();

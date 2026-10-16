@@ -1,5 +1,6 @@
 #include "router.h"
 #include "render.h"
+#include "../power_diagnostics_116/activity.h"
 #include "../perspective_90/resample.h"
 #include <assert.h>
 #include <string.h>
@@ -104,8 +105,11 @@ int main(){
  assert(store()==1&&jpeg_calls==1&&render_calls==1); // same transfer already ACKed
  reset();policy.size=2;admit();assert(store()==1&&render_mode==2&&!raw_calls);
  reset();policy.format=2;admit();ack=false;assert(!store()&&raw_calls==1&&jpeg_calls==1&&free_calls==1);assert(iq4_tether_retry_status_97(u(manager),0)==0);
+ Iq4PowerTether116 power_sample116{};
+ assert(iq4_power_tether_observe_116(&power_sample116)&&power_sample116.pending==1&&power_sample116.failed==1&&!power_sample116.worker);
  stock_retry=1;assert(iq4_tether_retry_status_97(u(manager),0)==1);stock_retry=2;
  ack=true;assert(store()==1&&raw_calls==1&&jpeg_calls==2);assert(iq4_tether_retry_status_97(u(manager),0)==2);
+ assert(iq4_power_tether_observe_116(&power_sample116)&&!power_sample116.pending&&!power_sample116.failed);
  reset();admit();render_result=IQ4_TETHER_RENDER_BUSY97;assert(!store()&&render_calls==120&&sleeps==120&&!raw_calls&&!jpeg_calls);assert(iq4_tether_retry_status_97(u(manager),0)==0);
  reset();admit();pinned=false;assert(!store()&&!raw_calls&&!render_calls&&iq4_tether_retry_status_97(u(manager),0)==0);
  reset();admit();throw_render=true;assert(!store()&&!raw_calls&&!jpeg_calls);

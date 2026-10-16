@@ -2,6 +2,7 @@
 #include "geometry.h"
 #include "../jpeg_24_opt_82/pack.h"
 #include "../native_runtime_01/self_read.h"
+#include "../power_diagnostics_116/activity.h"
 #include <string.h>
 #if !defined(IQ4_JPEG8K_HOST80) && (!defined(__aarch64__) || !defined(__linux__))
 #error "Production native JPEG bridges require AArch64 Linux; use explicit host ports for tests."
@@ -464,6 +465,13 @@ extern "C" uint32_t iq4_jpeg_cached_begin_80(uintptr_t ifm,uint32_t index,uintpt
 extern "C" uint32_t iq4_jpeg8k_failure_80(){return __atomic_load_n(&job.failure,__ATOMIC_ACQUIRE)&0xffff;}
 extern "C" uint32_t iq4_jpeg8k_detail_80(){return __atomic_load_n(&job.failure,__ATOMIC_ACQUIRE)>>16;}
 extern "C" uint32_t iq4_jpeg8k_mode_80(){return __atomic_load_n(&recorded_mode,__ATOMIC_ACQUIRE);}
+extern "C" int iq4_power_render_observe_116(Iq4PowerRender116 *out){
+ if(!out)return 0;
+ /* Unlike timing.active, busy remains2 while a detached consumer may still
+  * process RAW. Neither owning lock nor TimingLock is acquired here. */
+ *out={__atomic_load_n(&job.busy,__ATOMIC_ACQUIRE)};
+ return 1;
+}
 extern "C" int iq4_jpeg8k_timing_80(Iq4Jpeg8kTiming80 *out){
     if(!out)return 0;TimingLock l;*out=timing;return timing.serial?1:0;
 }

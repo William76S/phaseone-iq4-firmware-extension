@@ -9,6 +9,9 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
+#ifndef IQ4_MELODY_UI_HOST99
+#include "../power_diagnostics_116/ui.h"
+#endif
 
 extern "C" uint32_t iq4_extensions_installation_stage_02(void);
 namespace {
@@ -189,7 +192,11 @@ static void append(void *p,void *original){
  for(unsigned i=0;i<Items;++i)if(!construct(items+i,0x38,0x4e9d30,item_table)||
   !iq4_f4_menu_append_03(melody_menu,items[i]))goto fail;
  if(!iq4_f4_menu_append_03(p,melody_menu)||present(p,melody_menu)!=1)goto fail;
- parent_bound=p;bind_wake();building=0;return;
+ parent_bound=p;bind_wake();building=0;
+#ifndef IQ4_MELODY_UI_HOST99
+ iq4_power_menu_append_116(p);
+#endif
+ return;
 fail:
  held=1;building=0; /* Detached/native-owned partial objects remain resident. */
 }

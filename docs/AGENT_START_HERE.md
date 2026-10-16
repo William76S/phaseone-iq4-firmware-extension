@@ -19,7 +19,7 @@
 
 ## 当前改动：独立 JPEG 裁切
 
-本轮测试版为 **7.1.20 · 2026-10-17**，P1Linux/IQ **7.01.20**、System **9.01.20**。生产连接为196个对象、159个hooks；固件主机检查60组、工具测试61项。精确构建和哈希以当前清单及[验证记录](verification_7.1.20/README.md)为准，机内行为尚未验收。
+本轮测试版为 **7.1.21 · 2026-10-17**，P1Linux/IQ **7.01.21**、System **9.01.21**。生产连接为200个对象、159个hooks；固件主机检查64组、工具测试61项。精确构建和哈希以当前清单及[验证记录](verification_7.1.21/README.md)为准，机内行为尚未验收。
 
 [使用说明](features/jpeg-crop.md)与[模块合同](../tools/firmware/jpeg_crop_112/README.md)描述独立 JPEG Crop：Storage Setup → JPEG Size → JPEG Crop，关闭、八种固定比例和“跟随比例遮罩”。默认仍关闭，跟随需选一次；4K／24MP 是裁切前渲染尺寸，按输出方向居中裁、不放大，RAW完整。固定比例与Ratio Mask独立；Follow读取当前生效的遮罩开关／比例，关闭时解析为完整JPEG，不读取透明度或remembered比例。遮罩保存失败不撤销已生效的显示选择，Follow也使用该active值；不能以保存结果判断当前画幅。普通JPEG先透视校正再裁切；两张叠加的参考与混合保持全幅，最终合成按第二张冻结的裁切设置编码。每张普通照片自己的快照不因后续修改而变化。
 
@@ -168,3 +168,5 @@ python3 tools/repro/build.py --jobs 4
 不发布原厂组件、SDK、私人照片、设备备份、安全记录、个人绝对路径。第三方许可原文保留。每次新功能应使用新版本和新证据，不覆盖旧验收记录。
 
 下一步读 [接入范例](ADDING_A_FEATURE.md)、[资源与兼容性说明](DEVELOPMENT.md#兼容性重点) 和 [发布工作流](RELEASE_WORKFLOW.md)。
+
+当前功耗诊断入口：`python3 tools/repro/navigate.py --feature power-diagnostics`。先读模块README；诊断不自动调频，任务观察不能用作全局休眠准入。实际CPUFreq、温度传感器身份和功率均待测。

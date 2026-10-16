@@ -758,6 +758,41 @@
         "The stock formatter and its real failure results remain intact; media or filesystem errors are not bypassed.",
         "Only owned extension resources are drained; no forced unmount, foreign token release or deletion of pending photos."
       ]
+    },
+    {
+      "id": "power-diagnostics",
+      "title": "Read-only power diagnostics",
+      "scope": "production",
+      "summary": "Opt-in 180-second Linux CPU/frequency observations and extension-owner counters; no DVFS changes or watt estimate.",
+      "sources": [
+        "tools/firmware/power_diagnostics_116/telemetry.cpp",
+        "tools/firmware/power_diagnostics_116/activity.cpp",
+        "tools/firmware/power_diagnostics_116/runtime.cpp",
+        "tools/firmware/power_diagnostics_116/ui.cpp"
+      ],
+      "headers": [
+        "tools/firmware/power_diagnostics_116/telemetry.h",
+        "tools/firmware/power_diagnostics_116/activity.h",
+        "tools/firmware/power_diagnostics_116/runtime.h",
+        "tools/firmware/power_diagnostics_116/ui.h"
+      ],
+      "tests": [
+        "tools/firmware/power_diagnostics_116/test_telemetry.cpp",
+        "tools/firmware/power_diagnostics_116/test_activity.cpp",
+        "tools/firmware/power_diagnostics_116/test_runtime.cpp",
+        "tools/firmware/power_diagnostics_116/test_ui.cpp"
+      ],
+      "symbol_prefixes": [
+        "iq4_power_"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py"
+      ],
+      "limitations": [
+        "Device frequency/governor availability and thermal-zone identity require measurement.",
+        "Independent observations do not establish whole-system RAW/Black Ref quiescence or safe sleep admission.",
+        "Power in watts requires an external meter; this firmware does not alter frequencies, voltages or native power management."
+      ]
     }
   ]
 }

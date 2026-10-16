@@ -2,28 +2,28 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.1.20",
-    "revision": "jpeg-perspective-capture-fixes",
-    "app_version": "7.01.20",
-    "system_version": "9.01.20",
+    "project_version": "7.1.21",
+    "revision": "read-only-power-diagnostics",
+    "app_version": "7.01.21",
+    "system_version": "9.01.21",
     "date": "2026-10-17",
-    "User_bytes": 14874008,
-    "User_sha256": "bb0238038645e75b48e458934eac91cbe91f9b86773f6c3dab6324f5e805ca77",
-    "FWP_bytes": 14875083,
-    "FWP_sha256": "f0a6e76eb5fb81645fd9354e5ae0444296816badb62e59904470cea0b701698c",
-    "compiled_objects": 196,
+    "User_bytes": 14885328,
+    "User_sha256": "2c313574721c01507e7c6583ecfb785629c8a9618511964430348112223d5c61",
+    "FWP_bytes": 14886403,
+    "FWP_sha256": "0362bbee6965f28f110b5da63599d7c7aa5da352628c697560fd4bb3859360b9",
+    "compiled_objects": 200,
     "hardware_acceptance": false
   },
   "source_build": {
     "level": "host_verified_source_build",
-    "objects": 196,
+    "objects": 200,
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.1.20/SOURCE_BUILD.json",
+    "record": "docs/verification_7.1.21/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two complete196-object source builds match every object,User andFWP;159 hooks,1572 original windows,60 formal host groups,61 tools. Four crop/perspective lifecycle/status defects fixed in code and verified offline; device pending.",
+    "validation_status": "Two complete200-object builds match every object,User andFWP;159 hooks,1572 original windows,64 formal host groups,61 tool tests. Read-only telemetry/default-off lifecycle and task observations verified on host; device measurement pending.",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
     "hooks": 159,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
@@ -1083,6 +1083,32 @@
       ],
       "follow": "Config9 resolves current active atomic mode0..8 once at capture admission; mode0 outputs full image. Opacity/remembered ratio do not participate; save failure does not change already-active mode.",
       "replay_record_prior": "analysis/firmware/jpeg_crop_112/REPLAY_REVIEW.json"
+    },
+    "power_diagnostics": {
+      "implementation": "linked; opt-in read-only measurement",
+      "static_and_host": "verified",
+      "current_release_hardware_acceptance": "pending; no camera used",
+      "entry": "System Settings > Power Diagnostics",
+      "collection": "manual start; about1Hz; up to180s; stop and refresh; RAM-only",
+      "observations": [
+        "aggregate CPU and User process load",
+        "CPUFreq policy/hardware reports, governor and driver",
+        "labelled thermal_zone0..3 when available",
+        "capture call and validated LCD draw counts",
+        "extension JPEG receipts/private render, tether, DE, video and standby observations"
+      ],
+      "writes_frequency_or_voltage": false,
+      "automatic_DVFS": false,
+      "watts_measured": false,
+      "whole_system_sleep_admission_proved": false,
+      "native_RAW_Black_Ref_async_owners_fully_observed": false,
+      "shutdown": "Stop admission and wake sampler; finish existing read then exit. No blocking join on original shutdown gate.",
+      "limitations": [
+        "A bounded parser/read count is not a timeout for a blocked kernel read.",
+        "Independently sampled owner counters are not a global atomic sleep decision.",
+        "No camera workload, watts, temperatures or frequency transitions measured on this release."
+      ],
+      "record": "docs/RELEASE_7.1.21.md"
     }
   },
   "unimplemented": [
@@ -1141,21 +1167,16 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "jpeg_perspective_capture_handoff_offline_verified",
-    "host_groups": 60,
+    "level": "static_and_host_only",
+    "release": "7.1.21",
+    "source_build": "docs/verification_7.1.21/SOURCE_BUILD.json",
+    "formal_host_groups": 64,
     "tool_tests": 61,
-    "production_objects": 196,
-    "production_hooks": 159,
-    "exact_release_reproduced": true,
-    "hardware_success_claimed": false,
-    "linked_pin_windows": 1572,
-    "record": "docs/verification_7.1.20/README.md",
-    "runtime_pin_groups": 10,
-    "runtime_pin_windows": 182,
-    "receipt_completion_runtime_record": "analysis/firmware/jpeg_pc_fix_114/RECEIPT_RUNTIME_PINS.json",
-    "actual_jpeg_replay_host_cases": 0,
-    "jpeg_worker_host_scenarios": 120,
-    "actual_jpeg_replay_prior_cases": 36
+    "objects": 200,
+    "hooks": 159,
+    "original_pin_windows": 1572,
+    "camera_accessed": false,
+    "hardware_acceptance": false
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {
@@ -1366,7 +1387,7 @@
     "camera_accessed": false
   },
   "camera_accessed_during_build_phase": false,
-  "camera_access_during_this_revision_note": "Offline7.1.16; no camera/SDK/write/GitHub. User confirmed7.1.15 display fixes and reported new tool/LV cancellation plus Saving1of0. Current candidate not device-tested.",
+  "camera_access_during_this_revision_note": "Offline read-only diagnostic implementation/build only. Earlier7.01.19 tether observations are separate and are not7.1.21 validation.",
   "host_naming_compatibility_candidate": {
     "date": "2026-10-13",
     "application": "Capture One 16.7.7.19",
@@ -1825,5 +1846,22 @@
     "ordinary_standby_auto_suspend_confirmed": false,
     "clock_change_developer_stub_CPU_meaning_established": false,
     "idle_heat_optimization_applied": false
+  },
+  "previous_validation_7_1_20": {
+    "status": "jpeg_perspective_capture_handoff_offline_verified",
+    "host_groups": 60,
+    "tool_tests": 61,
+    "production_objects": 196,
+    "production_hooks": 159,
+    "exact_release_reproduced": true,
+    "hardware_success_claimed": false,
+    "linked_pin_windows": 1572,
+    "record": "docs/verification_7.1.20/README.md",
+    "runtime_pin_groups": 10,
+    "runtime_pin_windows": 182,
+    "receipt_completion_runtime_record": "analysis/firmware/jpeg_pc_fix_114/RECEIPT_RUNTIME_PINS.json",
+    "actual_jpeg_replay_host_cases": 0,
+    "jpeg_worker_host_scenarios": 120,
+    "actual_jpeg_replay_prior_cases": 36
   }
 }

@@ -16,6 +16,7 @@
 #include "../stock_storage_router_55/backend.h"
 #include "../stock_storage_router_55/gallery_lease.h"
 #include "../stock_storage_router_55/status.h"
+#include "../power_diagnostics_116/activity.h"
 #include "../stock_storage_router_55/router_pins_55.h"
 #include "../stock_jpeg_gallery_55/gallery.h"
 #include "../stock_new_raw_receipt_55/receipt.h"
@@ -380,6 +381,19 @@ extern "C" int iq4_stock_jpeg_quality_get_02(uint32_t*out){
 static int capture_idle(){uintptr_t vt,fn;
  return word(native_sequence,&vt)&&vt==0xbd0a38&&word(native_sequence+0x298,&vt)&&
   vt==0x9f18e0&&word(vt+0x40,&fn)&&fn==0x41497c&&call(fn,native_sequence+0x298)==0;
+}
+extern "C" int iq4_power_card_observe_116(Iq4PowerCard116 *out){
+ if(!out)return 0;
+ /* Individual own atomic words only. Do not call identities/leases_clear,
+  * normalize_idle or native IFM/card getters from a diagnostic worker. */
+ *out={__atomic_load_n(&bound,__ATOMIC_ACQUIRE),
+       __atomic_load_n(&active,__ATOMIC_ACQUIRE),
+       __atomic_load_n(&held,__ATOMIC_ACQUIRE),
+       __atomic_load_n(&derived_hold74,__ATOMIC_ACQUIRE),
+       __atomic_load_n(&gallery_lease.state,__ATOMIC_ACQUIRE),
+       __atomic_load_n(&maintenance_cards100,__ATOMIC_ACQUIRE),
+       iq4_new_raw_active_55()};
+ return 1;
 }
 extern "C" int iq4_stock_storage_normalize_idle_55(void){
  try{return !__atomic_load_n(&held,__ATOMIC_ACQUIRE)&&identities()&&viewmodel_shape()&&

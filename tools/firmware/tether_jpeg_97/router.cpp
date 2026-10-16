@@ -5,6 +5,7 @@
 #include "../native_runtime_01/self_read.h"
 #include "../perspective_90/resample.h"
 #include "../jpeg_crop_112/crop.h"
+#include "../power_diagnostics_116/activity.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -148,6 +149,21 @@ struct Worker {bool owns;Worker(){unsigned z=0;owns=__atomic_compare_exchange_n(
 struct Jpeg {Iq4TetherJpeg97 value{};~Jpeg(){iq4_tether_jpeg_free_97(&value);}};
 }
 extern "C" uint32_t iq4_tether_status_97(){return __atomic_load_n(&status,__ATOMIC_ACQUIRE);}
+extern "C" int iq4_power_tether_observe_116(Iq4PowerTether116 *out){
+ if(!out)return 0;
+ unsigned zero=0;
+ if(!__atomic_compare_exchange_n(&lock,&zero,1u,false,__ATOMIC_ACQUIRE,__ATOMIC_RELAXED))return 0;
+ Iq4PowerTether116 v{};
+ v.worker=__atomic_load_n(&worker,__ATOMIC_ACQUIRE);
+ v.status=__atomic_load_n(&status,__ATOMIC_ACQUIRE);
+ for(const auto &s:shots){
+  if(!s.node||s.policy.format==0)continue;
+  if(!s.device){++v.unassigned;continue;}
+  if(!s.jpeg_ack||(s.policy.format==2&&!s.raw_ack))++v.pending;
+  if(s.failed)++v.failed;
+ }
+ leave();*out=v;return 1;
+}
 extern "C" void iq4_tether_admit_97(uintptr_t node,uintptr_t raw,uintptr_t meta,uintptr_t payload,uint32_t number,const Iq4NewRawPolicy55*p,const Iq4PcCapture91*pc,uint32_t seconds){
  const uint64_t status_id=node&&raw&&meta&&payload&&pc&&(!p||p->format!=0)?iq4_pc_photo_admit_114():0;
  iq4_tether_admit_114(node,raw,meta,payload,number,p,pc,seconds,status_id);

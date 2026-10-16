@@ -1,6 +1,9 @@
 #include "../f4_quick_control_62/ui.h"
 #include "../../../src/display/ratio_mask_display.h"
 #include <string.h>
+#ifndef IQ4_F4_BORDER_HOST62
+#include "../power_diagnostics_116/runtime.h"
+#endif
 /* 3px screen edges, no allocation and no borrowed source image retained.
  * Restoring only still-red pixels preserves newer native menu/tool painting. */
 enum { WIDTH=800,HEIGHT=480,THICK=3,EDGE_PIXELS=2*WIDTH*THICK+2*(HEIGHT-2*THICK)*THICK };
@@ -65,6 +68,9 @@ void iq4_f4_before_stock_draw_62(const F1Call16*c){
 void iq4_f4_after_stock_draw_62(const F1Call16*c){
  uintptr_t lv,m,s,p,source;uint64_t bytes;frame.ready=0;
  if(!call_valid(c,&lv,&m,&s,&p,&source,&bytes))return;
+#ifndef IQ4_F4_BORDER_HOST62
+ iq4_power_lv_draw_116();
+#endif
  frame.lv=lv;frame.manager=m;frame.surface=s;frame.pixels=p;frame.source=source;frame.source_bytes=bytes;frame.ready=1;
 }
 void iq4_f4_after_composite_62(const F1Call16*c){

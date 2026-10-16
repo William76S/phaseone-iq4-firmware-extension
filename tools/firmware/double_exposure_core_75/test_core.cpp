@@ -142,6 +142,16 @@ static void raw_only_output(){
     assert(!iq4_de_setting_on_ui_74(IQ4_DE_SAVE74,1)&&!view().save);
 }
 int main(){
+    reset();enabled();first(0x10000,1,1);
+    Iq4PowerDe116 power_sample116{};assert(iq4_power_de_observe_116(&power_sample116));
+    assert(power_sample116.pairs==1&&!power_sample116.workers&&!power_sample116.full_leases);
+    // A diagnostic sample must not apply the UI view's video cancellation.
+    video_mode=1;assert(iq4_power_de_observe_116(&power_sample116)&&power_sample116.enabled);
+    assert(state.enabled&&state.pair[0].used);video_mode=0;
+    // Sampling a contended lock is one attempt, preserving output and state.
+    assert(take());const Iq4PowerDe116 old_sample116=power_sample116;
+    assert(!iq4_power_de_observe_116(&power_sample116)&&!memcmp(&old_sample116,&power_sample116,sizeof power_sample116));release();
+    reset();
     names_survive_reboot();
     raw_only_output();
     reference_only();reset();enabled(true);for(unsigned n=0;n<20;++n)complete_pair(n);

@@ -23,7 +23,7 @@
     "record": "docs/verification_7.1.22/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two complete203-object builds match every object,User andFWP;161 hooks,1591 original windows,68 formal host groups,61 tool tests. Opt-in policy gates and races verified on host. Device frequency transitions and power savings pending.",
+    "validation_status": "Two complete203-object builds match every object,User andFWP;161 hooks,1591 original windows,68 formal host groups,61 tool tests. Opt-in policy gates and races verified on host. User now reports one lower/restore cycle; full device compatibility and power savings pending.",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
     "hooks": 161,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
@@ -1115,7 +1115,7 @@
     "automatic_DVFS": {
       "implementation": "linked, opt-in, RAM-only; default Off after every boot",
       "static_and_host": "verified; current source-build and68 host groups pass",
-      "current_release_hardware_acceptance": "pending; no camera access this revision",
+      "current_release_hardware_acceptance": "Partial user-reported transition evidence:1 verified-low count and1 verified-restore count; last hardware report1066MHz. Installed version/hash not independently read; full device compatibility and power/thermal acceptance pending.",
       "entry": "System Settings > Power Diagnostics > Auto Frequency; usable withXF",
       "discovery": "Runtime CPUFreq available table,bounds,governor,driver,related CPUs and observed frequencies; complete observations remain visible when switching is unsupported",
       "frequency_semantics": "Exact stock4.19 show_speed returns policy->cur, not hidden userspace request. Restore writes original visible value and verifies original hardware report within1%, allowing only known policy/OPP representations. Hidden request is not recoverable.",
@@ -1155,7 +1155,8 @@
         "tools/firmware/power_policy_117/README.md",
         "analysis/firmware/power_policy_117/NATIVE_COVERAGE.md",
         "analysis/firmware/power_policy_117/SETSPEED_BOOT_AUDIT.json"
-      ]
+      ],
+      "user_observation": "docs/verification_7.1.22/XF_DVFS_USER_OBSERVATION.json"
     }
   },
   "unimplemented": [
@@ -1434,7 +1435,7 @@
     "camera_accessed": false
   },
   "camera_accessed_during_build_phase": false,
-  "camera_access_during_this_revision_note": "Offline automatic CPU frequency policy implementation/build only. Prior7.01.19 tether observations and7.1.21 user readings are separate;7.1.22 not device accepted.",
+  "camera_access_during_this_revision_note": "Agent implementation/build and current transcription review are offline. User reported one lower/restore cycle in response to the7.1.22 procedure; full device acceptance remains pending.",
   "host_naming_compatibility_candidate": {
     "date": "2026-10-13",
     "application": "Capture One 16.7.7.19",

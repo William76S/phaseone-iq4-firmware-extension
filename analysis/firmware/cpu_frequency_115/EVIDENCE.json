@@ -4,7 +4,7 @@
   "evidence_level": "offline_static_analysis",
   "camera_accessed": false,
   "firmware_or_frequency_modified": false,
-  "probe_sha256": "d3a7dfbc9c701ec97fbee72e6f94a3c41dcbd960d7a82bf609fe55524fa9e0a5",
+  "probe_sha256": "a8b945b131a7844ec2ec6ecb8d1671ce4ce6b52b00a65a38e500b2c975a16d9d",
   "inputs": {
     "FWR_sha256": "a52758ffb163023e5323297e450450f91002175b69bed7590fe2cd037c2ab300",
     "Boot_sha256": "7a3a3d6f62c61e7d627a9f55d844d74be9111b26eb7a7fa42f5bdd7be7dabe9e",
@@ -16,6 +16,10 @@
   },
   "config": [
     {
+      "line": 68,
+      "text": "CONFIG_NO_HZ_IDLE=y"
+    },
+    {
       "line": 164,
       "text": "CONFIG_KALLSYMS=y"
     },
@@ -26,6 +30,22 @@
     {
       "line": 166,
       "text": "CONFIG_KALLSYMS_BASE_RELATIVE=y"
+    },
+    {
+      "line": 407,
+      "text": "CONFIG_SUSPEND=y"
+    },
+    {
+      "line": 408,
+      "text": "CONFIG_SUSPEND_FREEZER=y"
+    },
+    {
+      "line": 409,
+      "text": "# CONFIG_SUSPEND_SKIP_SYNC is not set"
+    },
+    {
+      "line": 412,
+      "text": "CONFIG_PM_AUTOSLEEP=y"
     },
     {
       "line": 437,
@@ -987,6 +1007,130 @@
           "target": "cpu_do_idle"
         }
       ]
+    },
+    {
+      "name": "default_idle_call",
+      "kernel_offset": "0x7e3980",
+      "bytes": 48,
+      "sha256": "c7585417d100404bf77318c1ca6d363dcdf61d6893bbcf6b610d5bf0ce302fec",
+      "direct_branches": [
+        {
+          "site": "0x7e39a4",
+          "instruction": "bl",
+          "target": "arch_cpu_idle"
+        }
+      ]
+    },
+    {
+      "name": "zynqmp_pm_init_suspend_work_fn",
+      "kernel_offset": "0x385ef0",
+      "bytes": 88,
+      "sha256": "fdfcf8e4e3f6c8d925f185d18e883f1aceae620eac66d0986b57a15ed8c4c1c1",
+      "direct_branches": [
+        {
+          "site": "0x385f10",
+          "instruction": "bl",
+          "target": "pm_suspend"
+        },
+        {
+          "site": "0x385f20",
+          "instruction": "bl",
+          "target": "orderly_poweroff"
+        },
+        {
+          "site": "0x385f3c",
+          "instruction": "bl",
+          "target": "printk"
+        },
+        {
+          "site": "0x385f40",
+          "instruction": "b",
+          "target": "#0x385f14"
+        }
+      ]
+    },
+    {
+      "name": "zynqmp_pm_isr",
+      "kernel_offset": "0x385f48",
+      "bytes": 184,
+      "sha256": "c97f8d98da0f0a9f3697d4b4822bbd558a5ad540849513c19f60f54db04386a7",
+      "direct_branches": [
+        {
+          "site": "0x385f80",
+          "instruction": "bl",
+          "target": "zynqmp_pm_invoke_fn"
+        },
+        {
+          "site": "0x385fc8",
+          "instruction": "bl",
+          "target": "orderly_poweroff"
+        },
+        {
+          "site": "0x385fcc",
+          "instruction": "b",
+          "target": "#0x385f90"
+        },
+        {
+          "site": "0x385fd4",
+          "instruction": "bl",
+          "target": "pm_suspend"
+        },
+        {
+          "site": "0x385fd8",
+          "instruction": "b",
+          "target": "#0x385f90"
+        },
+        {
+          "site": "0x385fdc",
+          "instruction": "bl",
+          "target": "__stack_chk_fail"
+        },
+        {
+          "site": "0x385ff4",
+          "instruction": "bl",
+          "target": "printk"
+        },
+        {
+          "site": "0x385ff8",
+          "instruction": "b",
+          "target": "#0x385f90"
+        }
+      ]
+    },
+    {
+      "name": "pm_autosleep_state",
+      "kernel_offset": "0x64250",
+      "bytes": 16,
+      "sha256": "58d5641fa6d38cb88c56facbb28877b4cd4d443b900bad0a075e5a2fb59830e4",
+      "direct_branches": []
+    },
+    {
+      "name": "pm_autosleep_init",
+      "kernel_offset": "0xc09550",
+      "bytes": 128,
+      "sha256": "884825da0ee7d4a965210fe20cbd5dfd354caffd791866b0b46d96913733b237",
+      "direct_branches": [
+        {
+          "site": "0xc09574",
+          "instruction": "bl",
+          "target": "wakeup_source_register"
+        },
+        {
+          "site": "0xc09598",
+          "instruction": "bl",
+          "target": "__alloc_workqueue_key"
+        },
+        {
+          "site": "0xc095b0",
+          "instruction": "bl",
+          "target": "wakeup_source_unregister"
+        },
+        {
+          "site": "0xc095b8",
+          "instruction": "b",
+          "target": "#0xc095c0"
+        }
+      ]
     }
   ],
   "direct_call_scan": {
@@ -1010,7 +1154,451 @@
       }
     ]
   },
-  "architecture_idle_fallback": "arch_cpu_idle -> cpu_do_idle -> DSB SY; WFI; RET",
+  "architecture_idle_fallback": "default_idle_call -> arch_cpu_idle -> cpu_do_idle -> DSB SY; WFI; RET",
+  "idle_and_suspend_windows": [
+    {
+      "name": "default_idle_call",
+      "kernel_offset": "0x7e3980",
+      "sha256": "c7585417d100404bf77318c1ca6d363dcdf61d6893bbcf6b610d5bf0ce302fec",
+      "instructions": [
+        {
+          "offset": "0x7e3980",
+          "instruction": "stp",
+          "args": "x29, x30, [sp, #-0x10]!"
+        },
+        {
+          "offset": "0x7e3984",
+          "instruction": "mrs",
+          "args": "x0, sp_el0"
+        },
+        {
+          "offset": "0x7e3988",
+          "instruction": "mov",
+          "args": "x29, sp"
+        },
+        {
+          "offset": "0x7e398c",
+          "instruction": "ldr",
+          "args": "x0, [x0]"
+        },
+        {
+          "offset": "0x7e3990",
+          "instruction": "tst",
+          "args": "w0, #2"
+        },
+        {
+          "offset": "0x7e3994",
+          "instruction": "b.eq",
+          "args": "#0x7e39a4"
+        },
+        {
+          "offset": "0x7e3998",
+          "instruction": "msr",
+          "args": "daifclr, #2"
+        },
+        {
+          "offset": "0x7e399c",
+          "instruction": "ldp",
+          "args": "x29, x30, [sp], #0x10"
+        },
+        {
+          "offset": "0x7e39a0",
+          "instruction": "ret",
+          "args": ""
+        },
+        {
+          "offset": "0x7e39a4",
+          "instruction": "bl",
+          "args": "#0x6178"
+        },
+        {
+          "offset": "0x7e39a8",
+          "instruction": "ldp",
+          "args": "x29, x30, [sp], #0x10"
+        },
+        {
+          "offset": "0x7e39ac",
+          "instruction": "ret",
+          "args": ""
+        }
+      ]
+    },
+    {
+      "name": "arch_cpu_idle",
+      "kernel_offset": "0x6178",
+      "sha256": "2964ccb2e8d080a7bea8d2d3a9efaf0cd0f4daf6ed564986aa6894ec20080502",
+      "instructions": [
+        {
+          "offset": "0x6178",
+          "instruction": "stp",
+          "args": "x29, x30, [sp, #-0x10]!"
+        },
+        {
+          "offset": "0x617c",
+          "instruction": "mov",
+          "args": "x29, sp"
+        },
+        {
+          "offset": "0x6180",
+          "instruction": "bl",
+          "args": "#0x1d148"
+        },
+        {
+          "offset": "0x6184",
+          "instruction": "msr",
+          "args": "daifclr, #2"
+        },
+        {
+          "offset": "0x6188",
+          "instruction": "ldp",
+          "args": "x29, x30, [sp], #0x10"
+        },
+        {
+          "offset": "0x618c",
+          "instruction": "ret",
+          "args": ""
+        }
+      ]
+    },
+    {
+      "name": "cpu_do_idle",
+      "kernel_offset": "0x1d148",
+      "sha256": "fac0eb7921fb485f6d19a1711451be2430a5e9006bfe9d27b5c5ee336e2f169a",
+      "instructions": [
+        {
+          "offset": "0x1d148",
+          "instruction": "dsb",
+          "args": "sy"
+        },
+        {
+          "offset": "0x1d14c",
+          "instruction": "wfi",
+          "args": ""
+        },
+        {
+          "offset": "0x1d150",
+          "instruction": "ret",
+          "args": ""
+        }
+      ]
+    },
+    {
+      "name": "zynqmp_pm_init_suspend_work_fn",
+      "kernel_offset": "0x385ef0",
+      "sha256": "fdfcf8e4e3f6c8d925f185d18e883f1aceae620eac66d0986b57a15ed8c4c1c1",
+      "instructions": [
+        {
+          "offset": "0x385ef0",
+          "instruction": "stp",
+          "args": "x29, x30, [sp, #-0x10]!"
+        },
+        {
+          "offset": "0x385ef4",
+          "instruction": "mov",
+          "args": "x29, sp"
+        },
+        {
+          "offset": "0x385ef8",
+          "instruction": "ldr",
+          "args": "w2, [x0, #0x20]"
+        },
+        {
+          "offset": "0x385efc",
+          "instruction": "cmp",
+          "args": "w2, #0xcb"
+        },
+        {
+          "offset": "0x385f00",
+          "instruction": "b.eq",
+          "args": "#0x385f1c"
+        },
+        {
+          "offset": "0x385f04",
+          "instruction": "cmp",
+          "args": "w2, #0xc9"
+        },
+        {
+          "offset": "0x385f08",
+          "instruction": "b.ne",
+          "args": "#0x385f2c"
+        },
+        {
+          "offset": "0x385f0c",
+          "instruction": "mov",
+          "args": "w0, #3"
+        },
+        {
+          "offset": "0x385f10",
+          "instruction": "bl",
+          "args": "#0x63c58"
+        },
+        {
+          "offset": "0x385f14",
+          "instruction": "ldp",
+          "args": "x29, x30, [sp], #0x10"
+        },
+        {
+          "offset": "0x385f18",
+          "instruction": "ret",
+          "args": ""
+        },
+        {
+          "offset": "0x385f1c",
+          "instruction": "mov",
+          "args": "w0, #1"
+        },
+        {
+          "offset": "0x385f20",
+          "instruction": "bl",
+          "args": "#0x44828"
+        },
+        {
+          "offset": "0x385f24",
+          "instruction": "ldp",
+          "args": "x29, x30, [sp], #0x10"
+        },
+        {
+          "offset": "0x385f28",
+          "instruction": "ret",
+          "args": ""
+        },
+        {
+          "offset": "0x385f2c",
+          "instruction": "adrp",
+          "args": "x1, #0x863000"
+        },
+        {
+          "offset": "0x385f30",
+          "instruction": "adrp",
+          "args": "x0, #0x9a6000"
+        },
+        {
+          "offset": "0x385f34",
+          "instruction": "add",
+          "args": "x1, x1, #0x2a8"
+        },
+        {
+          "offset": "0x385f38",
+          "instruction": "add",
+          "args": "x0, x0, #0x118"
+        },
+        {
+          "offset": "0x385f3c",
+          "instruction": "bl",
+          "args": "#0x681dc"
+        },
+        {
+          "offset": "0x385f40",
+          "instruction": "b",
+          "args": "#0x385f14"
+        },
+        {
+          "offset": "0x385f44",
+          "instruction": "nop",
+          "args": ""
+        }
+      ]
+    },
+    {
+      "name": "pm_autosleep_state",
+      "kernel_offset": "0x64250",
+      "sha256": "58d5641fa6d38cb88c56facbb28877b4cd4d443b900bad0a075e5a2fb59830e4",
+      "instructions": [
+        {
+          "offset": "0x64250",
+          "instruction": "adrp",
+          "args": "x0, #0xd44000"
+        },
+        {
+          "offset": "0x64254",
+          "instruction": "ldr",
+          "args": "w0, [x0, #0xfc8]"
+        },
+        {
+          "offset": "0x64258",
+          "instruction": "ret",
+          "args": ""
+        },
+        {
+          "offset": "0x6425c",
+          "instruction": "nop",
+          "args": ""
+        }
+      ]
+    },
+    {
+      "name": "pm_autosleep_init",
+      "kernel_offset": "0xc09550",
+      "sha256": "884825da0ee7d4a965210fe20cbd5dfd354caffd791866b0b46d96913733b237",
+      "instructions": [
+        {
+          "offset": "0xc09550",
+          "instruction": "stp",
+          "args": "x29, x30, [sp, #-0x30]!"
+        },
+        {
+          "offset": "0xc09554",
+          "instruction": "mov",
+          "args": "x29, sp"
+        },
+        {
+          "offset": "0xc09558",
+          "instruction": "stp",
+          "args": "x19, x20, [sp, #0x10]"
+        },
+        {
+          "offset": "0xc0955c",
+          "instruction": "adrp",
+          "args": "x19, #0x95c000"
+        },
+        {
+          "offset": "0xc09560",
+          "instruction": "add",
+          "args": "x19, x19, #0x4f8"
+        },
+        {
+          "offset": "0xc09564",
+          "instruction": "str",
+          "args": "x21, [sp, #0x20]"
+        },
+        {
+          "offset": "0xc09568",
+          "instruction": "adrp",
+          "args": "x21, #0xd44000"
+        },
+        {
+          "offset": "0xc0956c",
+          "instruction": "add",
+          "args": "x20, x21, #0xfc0"
+        },
+        {
+          "offset": "0xc09570",
+          "instruction": "mov",
+          "args": "x0, x19"
+        },
+        {
+          "offset": "0xc09574",
+          "instruction": "bl",
+          "args": "#0x4454e8"
+        },
+        {
+          "offset": "0xc09578",
+          "instruction": "str",
+          "args": "x0, [x20, #0x10]"
+        },
+        {
+          "offset": "0xc0957c",
+          "instruction": "cbz",
+          "args": "x0, #0xc095bc"
+        },
+        {
+          "offset": "0xc09580",
+          "instruction": "mov",
+          "args": "w1, #2"
+        },
+        {
+          "offset": "0xc09584",
+          "instruction": "mov",
+          "args": "x0, x19"
+        },
+        {
+          "offset": "0xc09588",
+          "instruction": "movk",
+          "args": "w1, #0xa, lsl #16"
+        },
+        {
+          "offset": "0xc0958c",
+          "instruction": "mov",
+          "args": "x4, #0"
+        },
+        {
+          "offset": "0xc09590",
+          "instruction": "mov",
+          "args": "x3, #0"
+        },
+        {
+          "offset": "0xc09594",
+          "instruction": "mov",
+          "args": "w2, #1"
+        },
+        {
+          "offset": "0xc09598",
+          "instruction": "bl",
+          "args": "#0x3e9d8"
+        },
+        {
+          "offset": "0xc0959c",
+          "instruction": "str",
+          "args": "x0, [x21, #0xfc0]"
+        },
+        {
+          "offset": "0xc095a0",
+          "instruction": "mov",
+          "args": "x1, x0"
+        },
+        {
+          "offset": "0xc095a4",
+          "instruction": "mov",
+          "args": "w0, #0"
+        },
+        {
+          "offset": "0xc095a8",
+          "instruction": "cbnz",
+          "args": "x1, #0xc095c0"
+        },
+        {
+          "offset": "0xc095ac",
+          "instruction": "ldr",
+          "args": "x0, [x20, #0x10]"
+        },
+        {
+          "offset": "0xc095b0",
+          "instruction": "bl",
+          "args": "#0x445cc0"
+        },
+        {
+          "offset": "0xc095b4",
+          "instruction": "mov",
+          "args": "w0, #-0xc"
+        },
+        {
+          "offset": "0xc095b8",
+          "instruction": "b",
+          "args": "#0xc095c0"
+        },
+        {
+          "offset": "0xc095bc",
+          "instruction": "mov",
+          "args": "w0, #-0xc"
+        },
+        {
+          "offset": "0xc095c0",
+          "instruction": "ldp",
+          "args": "x19, x20, [sp, #0x10]"
+        },
+        {
+          "offset": "0xc095c4",
+          "instruction": "ldr",
+          "args": "x21, [sp, #0x20]"
+        },
+        {
+          "offset": "0xc095c8",
+          "instruction": "ldp",
+          "args": "x29, x30, [sp], #0x30"
+        },
+        {
+          "offset": "0xc095cc",
+          "instruction": "ret",
+          "args": ""
+        }
+      ]
+    }
+  ],
+  "PMU_suspend_callback": {
+    "reason_201": "pm_suspend(3), suspend-to-memory",
+    "reason_203": "orderly_poweroff(1)",
+    "ordinary_idle_timer_established": false
+  },
   "userspace_start_registers_periodic_worker_or_scheduler_hook": false,
   "device_trees": [
     {
@@ -1383,7 +1971,37 @@
         ]
       }
     ],
-    "persistent_autostart_hooks_can_override_stock": true
+    "persistent_autostart_hooks_can_override_stock": true,
+    "conditional_PL_power_skip_debug": {
+      "path": "/p1/scripts/10g-network-script.sh",
+      "sha256": "a75ed0d4bf999bc841becc543f1b8fd765a1c25e114049ba4e8e65628de1e312",
+      "selected_lines": [
+        {
+          "line": 6,
+          "text": "USER_STORAGE=\"/run/media/storage\""
+        },
+        {
+          "line": 7,
+          "text": "file_debug=\"${USER_STORAGE}/debug\""
+        },
+        {
+          "line": 9,
+          "text": "if [ -f \"$file_debug\" ]; then"
+        },
+        {
+          "line": 12,
+          "text": "/p1/scripts/bring-up-pl-and-sfp.sh"
+        },
+        {
+          "line": 17,
+          "text": "touch /run/p1LinuxHasRun"
+        },
+        {
+          "line": 20,
+          "text": "touch /run/doNotTouchPlAnd10g"
+        }
+      ]
+    }
   },
   "separate_squashfs": {
     "sha256": "d2fb16e62c0bb7e0b3e4a1d55a13c5f58d603b1d2126377b810f885a6b636372",
@@ -1448,7 +2066,8 @@
     "sha256": "17758ffa648f2ea0e2d71a922f55caea0530c7d0182772fa75bed43a3b8484cd",
     "only_direct_call": "0x74654c",
     "message_VA": "0xda76f8",
-    "interpretation": "Diagnostic reinitialization stub, not an automatic governor."
+    "vtable_entry_VA": "0xda7b50",
+    "interpretation": "IQP developer diagnostic reinitialization stub; clock meaning not established, not evidence that CPUFreq backend is unimplemented."
   },
   "conclusion": {
     "real_frequency_switching_backend": true,

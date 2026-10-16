@@ -105,7 +105,7 @@ def main():
     assert sha(k) == KERNEL_SHA and k[56:60] == b'ARM\x64'
     config = zlib.decompress(boot[0x891de0:], 31)
     config_lines = [{'line': i, 'text': t} for i, t in enumerate(config.decode().splitlines(), 1)
-                    if re.search(r'CONFIG_(CPU_FREQ|CPUFREQ|CPU_IDLE|ARM_CPUIDLE|THERMAL|KALLSYMS)', t)]
+                    if re.search(r'CONFIG_(CPU_FREQ|CPUFREQ|CPU_IDLE|ARM_CPUIDLE|THERMAL|KALLSYMS|SUSPEND|PM_AUTOSLEEP|NO_HZ_IDLE)', t)]
     assert b'CONFIG_CPU_FREQ_DEFAULT_GOV_USERSPACE=y\n' in config
     assert b'# CONFIG_CPU_FREQ_GOV_ONDEMAND is not set\n' in config
     assert b'# CONFIG_CPU_FREQ_GOV_SCHEDUTIL is not set\n' in config
@@ -131,7 +131,9 @@ def main():
               'set_target', 'dev_pm_opp_set_rate', 'dt_cpufreq_probe',
               'zynqmp_clk_divider_set_rate', 'zynqmp_pm_clock_setdivider',
               'zynqmp_pm_clock_setrate', 'zynqmp_pm_get_eemi_ops',
-              'zynqmp_firmware_probe', 'cpu_do_idle', 'arch_cpu_idle']
+              'zynqmp_firmware_probe', 'cpu_do_idle', 'arch_cpu_idle',
+              'default_idle_call', 'zynqmp_pm_init_suspend_work_fn',
+              'zynqmp_pm_isr', 'pm_autosleep_state', 'pm_autosleep_init']
     funcs = [{'name': name, 'kernel_offset': hex(function(name)[0]),
               'bytes': len(function(name)[1]), 'sha256': sha(function(name)[1]),
               'direct_branches': calls(name)} for name in picked]
@@ -177,6 +179,23 @@ def main():
     assert [(i.mnemonic, i.op_str) for i in md.disasm(idle_bytes, a)] == [
         ('dsb', 'sy'), ('wfi', ''), ('ret', '')]
     assert 'cpu_do_idle' in [x['target'] for x in calls('arch_cpu_idle')]
+    assert 'arch_cpu_idle' in [x['target'] for x in calls('default_idle_call')]
+    # PMU callback can request suspend; it is not a normal-standby timer.
+    for name in ('zynqmp_pm_init_suspend_work_fn', 'zynqmp_pm_isr'):
+        assert {'pm_suspend', 'orderly_poweroff'} <= {x['target'] for x in calls(name)}
+    suspend_check = [(i.address, i.mnemonic, i.op_str)
+                     for i in md.disasm(k[0x385ef0:0x385f2c], 0x385ef0)]
+    assert (0x385f04, 'cmp', 'w2, #0xc9') in suspend_check
+    assert (0x385f0c, 'mov', 'w0, #3') in suspend_check
+    assert (0x385f00, 'b.eq', '#0x385f1c') in suspend_check
+    assert (0x385f1c, 'mov', 'w0, #1') in suspend_check
+    idle_windows = []
+    for name in ('default_idle_call', 'arch_cpu_idle', 'cpu_do_idle',
+                 'zynqmp_pm_init_suspend_work_fn', 'pm_autosleep_state', 'pm_autosleep_init'):
+        a, b = function(name)
+        idle_windows.append({'name': name, 'kernel_offset': hex(a), 'sha256': sha(b),
+            'instructions': [{'offset': hex(i.address), 'instruction': i.mnemonic, 'args': i.op_str}
+                             for i in md.disasm(b, a)]})
 
     targets = {by[n]: n for n in ('cpufreq_register_governor', 'cpufreq_register_driver',
                                   'cpufreq_add_update_util_hook', 'dev_pm_opp_set_rate')}
@@ -207,6 +226,7 @@ def main():
     assert magic == 0x27051956 and zlib.crc32(header) == hcrc and zlib.crc32(gz) == dcrc
     disk = zlib.decompress(gz, 31)
     hits, start, counts, modules = [], [], {'entries': 0, 'regular_files': 0, 'ELFs': 0}, []
+    conditional_power_debug = None
     for item, content in m.Ext2(disk).walk():
         p = item['path']
         counts['entries'] += 1
@@ -219,6 +239,12 @@ def main():
         counts['ELFs'] += elf
         if p.endswith('.ko'):
             modules.append(p)
+        if p == '/p1/scripts/10g-network-script.sh':
+            lines = content.decode().splitlines()
+            conditional_power_debug = {'path': p, 'sha256': item['sha256'],
+                'selected_lines': [{'line': i, 'text': line.strip()}
+                                   for i, line in enumerate(lines, 1)
+                                   if i in (6, 7, 9, 12, 17, 20)]}
         found = [t for t in TOKENS if t.encode() in content.lower()]
         if found:
             hits.append({'path': p, 'sha256': item['sha256'], 'tokens': found, 'ELF': elf})
@@ -244,6 +270,8 @@ def main():
     user = checked(users[0]['path'], USER_SHA)
     stub = elf_read(user, 0x872730, 0x34)
     assert [i.mnemonic for i in md.disasm(stub, 0x872730)].count('bl') == 1
+    assert [(i.mnemonic, i.op_str) for i in md.disasm(stub, 0x872730) if i.mnemonic == 'bl'] == [('bl', '#0x74654c')]
+    assert struct.unpack('<Q', elf_read(user, 0xda7b50, 8))[0] == 0x872730
     assert elf_read(user, 0xda76f8, 72).startswith(b'IqpDevCmdAndShellHandler: ReInitializeAfterClockChange not implemented!')
 
     trees = []
@@ -291,18 +319,23 @@ def main():
         'config': config_lines, 'kallsyms': {'count': len(syms), 'markers_and_token_index_verified': True,
                 'offsets': '0x8cc000', 'names': '0x8ed800', 'tokens': '0x953900', 'index': '0x953d00'},
         'callback_table': tables, 'functions': funcs, 'direct_call_scan': xrefs,
-        'architecture_idle_fallback': 'arch_cpu_idle -> cpu_do_idle -> DSB SY; WFI; RET',
+        'architecture_idle_fallback': 'default_idle_call -> arch_cpu_idle -> cpu_do_idle -> DSB SY; WFI; RET',
+        'idle_and_suspend_windows': idle_windows,
+        'PMU_suspend_callback': {'reason_201': 'pm_suspend(3), suspend-to-memory',
+            'reason_203': 'orderly_poweroff(1)', 'ordinary_idle_timer_established': False},
         'userspace_start_registers_periodic_worker_or_scheduler_hook': False,
         'device_trees': trees, 'rootfs': {'sha256': sha(disk), 'CRC_validated': True,
             'survey': counts, 'all_regular_files_scanned': True, 'tokens': list(TOKENS),
             'token_hits': hits, 'loadable_modules': modules, 'startup_chain': start,
-            'persistent_autostart_hooks_can_override_stock': True},
+            'persistent_autostart_hooks_can_override_stock': True,
+            'conditional_PL_power_skip_debug': conditional_power_debug},
         'separate_squashfs': {'sha256': sha(squash), 'bytes': len(squash),
             'listing_tool': '7z l -slt', 'inventory': records,
             'contents': 'Three font files, three symlinks and a checksum text; no executable or policy script.'},
         'users': users, 'old_User_clock_change_stub': {'VA': '0x872730', 'bytes': len(stub),
             'sha256': sha(stub), 'only_direct_call': '0x74654c',
-            'message_VA': '0xda76f8', 'interpretation': 'Diagnostic reinitialization stub, not an automatic governor.'},
+            'message_VA': '0xda76f8', 'vtable_entry_VA': '0xda7b50',
+            'interpretation': 'IQP developer diagnostic reinitialization stub; clock meaning not established, not evidence that CPUFreq backend is unimplemented.'},
         'conclusion': {'real_frequency_switching_backend': True,
             'standard_load_based_governor_compiled': False,
             'standard_governor_registered_in_Image': ['userspace'],

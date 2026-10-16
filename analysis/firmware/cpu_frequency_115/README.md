@@ -28,7 +28,7 @@ Linux 4.19 [官方说明](https://www.kernel.org/doc/html/v4.19/admin-guide/pm/c
 - 确认 BusyBox init → `p1-rcS`／`rcS`，以及 `boot_run_p1linux.sh` → User／Factory 应用启动链；同包脚本没有常规 CPU 调频写入。
 - 独立列出 Boot 的 SquashFS：只有三种字体、三个软链接和校验文本，不含另一个调频守护进程。
 - 精确扫描原厂 P1Linux6.03.21 与6.04.4：未命中 `cpufreq`、`scaling_setspeed`、`scaling_governor`、频率上下限、CPU sysfs 路径或 PM clock setrate／setdivider 命令。字串缺失只是有界否定，不能排除动态拼接路径或直接寄存器操作。
-- 两版均有 `ReInitializeAfterClockChange not implemented!` 字串。旧版 `0x872730` 的对应回调只有一次诊断调用后返回；它是 IQP 开发接口的空实现，**不是 CPUFreq 驱动，也不能由此推出全部调频驱动未实现**。
+- 两版均有 `ReInitializeAfterClockChange not implemented!` 字串。旧版 `0x872730` 的对应回调只有一次诊断调用后返回，虚表项在 `0xda7b50`；它是 IQP 开发接口的空实现。**这个回调的实际重初始化操作未实现，但“clock”具体指什么尚未确认，不能据此推出 CPU 调频驱动或整个电源管理未完成。**
 - 既有[原厂电源管理审查](../idle_power_111/native_power/REVIEW.md)已定位 PL／GTH 的请求与释放和传感器延迟退场。这些是电源域管理，不能替代 CPU 按负载选择频率的策略。
 
 独立重新读取官方 XFSystem8.03.3 包，确认其 Boot4.00.13 与旧输入 SHA-256 相同，所以此处内核、rootfs、DT 结论也适用于该包提供的 Boot。新应用的本次检查仅包括上述 token 与未实现提示字串，不把旧版回调地址套用到新版。
@@ -37,9 +37,22 @@ Linux 4.19 [官方说明](https://www.kernel.org/doc/html/v4.19/admin-guide/pm/c
 
 没有读到当前相机的 `scaling_driver`、`scaling_governor`、实际频率、频率驻留时间、功耗或 SoC 温度；也没有完整审计 PMU／R5 所有私有逻辑。启动链允许持久存储中的 `autostart.sh`／`late-autostart.sh`，设备上的这些文件未读取。实际 DT 选择、驱动 probe 是否成功也需要运行状态确认。
 
-`CONFIG_CPU_IDLE=n` 不能解释成 CPU 一直忙转：本次另确认 `arch_cpu_idle` 调用 `cpu_do_idle`，后者确有 `DSB; WFI; RET`。浅层等待中断、深度 idle、自动调频和 PL 断电是不同机制。热保护及 RAW／Black Ref 流程没有改变。
+`CONFIG_CPU_IDLE=n` 不能解释成 CPU 一直忙转：精确指令确认 `default_idle_call` → `arch_cpu_idle` → `cpu_do_idle`，后者确有 `DSB; WFI; RET`。内核存在默认空闲等待中断的路径，但这里没有测量各 CPU 实际停留的时间。
 
-因此当前最有依据的判断是：**Linux 侧自动调频策略存在明显缺口，而不是 CPU 完全不能调频；它是否造成可观发热，仍需真实频率和功耗对照。** 不应只因找到接口就承诺节能幅度或直接修改时钟。
+整机休眠另有实际入口：`zynqmp_pm_init_suspend_work_fn`（`0x385ef0`）和 `zynqmp_pm_isr`（`0x385f48`）处理 PMU 通知，原因201调用 `pm_suspend(3)`，原因203调用正常关机。`PM_AUTOSLEEP` 框架也编入，但尚未找到普通待机自动启用它的原厂控制者。**收到电源固件通知后可挂起，与用户不操作一段时间后自动挂起，是不同结论。**
+
+原厂还有条件性的 PL 调试旁路：`10g-network-script.sh` 仅在持久存储的 `debug` 文件存在时创建 `doNotTouchPlAnd10g` 标记；应用可因此跳过普通 PL 电源切换。这不是默认开机必然执行的行为，也未检查这台设备是否存在标记。HDMI 设置及其他 PL 客户端也可能保留资源，见已有原厂审查。
+
+因此当前确认的是：**可执行的调频后端和空闲等待路径都存在；普通待机的自动降频策略仍未找到。** 实际待机频率、整机是否深睡、热源和可节省的功耗都不能从这些离线文件确定。浅层等待中断、深度 idle、自动调频和 PL 断电是不同机制。热保护及 RAW／Black Ref 流程没有改变。
+
+## 优化方向及边界
+
+1. 先核原厂 Working／PL／GTH 的真实持有者、断电是否成功、HDMI 需求及调试旁路，避免把仍在工作的组件误算成空闲；原厂已设置约10秒的 Working 退场缓冲。
+2. 现有扩展有可减少的定时唤醒，尤其使用过后仍轮询的音乐／录像 worker。改成明确事件唤醒需要保持开始、停止、退出和资源归还，不能直接删掉等待机制。它们不能独自解释用户报告的原厂待机发热，静态源代码审查见[扩展空闲路径](../idle_power_111/extension_idle.md)，绑定7.1.17，不冒充本轮设备测量。
+3. 在驱动绑定、实际频率和恢复路径验证后，可研究普通空闲降频、拍摄／LV／渲染前恢复的 userspace 策略。当前 OPP 没显示降压，不能承诺温度或续航收益。
+4. 标准自动 governor 或更深的 CPU idle 需要修改 Boot 内核及验证完整唤醒链；当前仅替换 User 的扩展包不能凭空启用未编入的内核代码。
+
+本轮只完成调查，没有修改频率、休眠、FPGA、电源或生产固件。
 
 ## 复现
 

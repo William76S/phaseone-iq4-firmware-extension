@@ -1,0 +1,203 @@
+{
+  "schema": "iq4_jpeg_perspective_compatibility_review_v1",
+  "date": "2026-10-17",
+  "git_revision": "4856d138f7e8c35d4963c4d983d6987218b62b19",
+  "reviewed_release": {
+    "schema": "iq4_clean_source_release_v1",
+    "project_version": "7.1.19",
+    "revision": "jpeg-crop-follow-ratio-mask",
+    "app_version": "7.01.19",
+    "system_version": "9.01.19",
+    "date": "2026-10-16",
+    "User_bytes": 14871336,
+    "User_sha256": "72449510d6366534e5033f8d497d3afec1c8227d080ff55ddf8ee15e74eda3a7",
+    "FWP_bytes": 14872411,
+    "FWP_sha256": "e10b333e501dc26cba762323a81e7896e2b0fc300822a12b3cf6fb8232a143ca",
+    "compiled_objects": 196,
+    "hardware_acceptance": false
+  },
+  "level": "static and bounded host reproduction",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "production_modified": false,
+  "fixes_delivered": false,
+  "findings": [
+    {
+      "id": "PC-CROP-R1",
+      "priority": "P2",
+      "location": {
+        "file": "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+        "line": 681,
+        "end_line": 685
+      },
+      "related": [
+        {
+          "file": "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+          "line": 327
+        },
+        {
+          "file": "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+          "line": 936
+        }
+      ],
+      "title": "Retry transient ticket acquisition instead of skipping perspective correction",
+      "trigger": "An ordinary capture policy exists, but another native capture or RAW consumer temporarily holds the global receipt lock during acquire.",
+      "observed": "The real receipt API returns0 while locked and1 after release for the same valid photograph. The Both worker nevertheless publishes a JPEG with NoCapture and no PC/DE; JPEGOnly terminates pending instead. Crop still applies the already-frozen policy.",
+      "impact": "A corrected-and-cropped request can silently become a cropped but uncorrected JPEG. JPEGOnly can fail instead of retrying.",
+      "suggested_fix": "Distinguish busy from missing/invalid acquisition and retry before native rendering; admitted ordinary captures must not fall into historical/manual stock-only behavior.",
+      "origin": "Existing ticket lifecycle issue; not caused by Follow9 geometry."
+    },
+    {
+      "id": "PC-CROP-R2",
+      "priority": "P2",
+      "location": {
+        "file": "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+        "line": 937,
+        "end_line": 939
+      },
+      "related": [
+        {
+          "file": "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+          "line": 362,
+          "end_line": 366
+        },
+        {
+          "file": "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+          "line": 749,
+          "end_line": 755
+        }
+      ],
+      "title": "Do not retire JPEG work when the perspective snapshot lock is merely busy",
+      "trigger": "A valid acquired ticket is already state2; another thread holds the receipt lock at the PC getter.",
+      "observed": "The actual getter returns0 during contention and1 after release with unchanged metadata. Production worker reports PC_METADATA, publishes no JPEG, clears exact pending and does not retry. Both andJPEGOnly retain RAW. The getter is called even before checking whether PC is enabled.",
+      "impact": "A valid new photograph can fail JPEG export because of transient scheduling, including when perspective correction is disabled.",
+      "suggested_fix": "Handoff the immutable PC snapshot while acquiring the job before rendering/derived observation, or explicitly distinguish busy and safely retry at that pre-RGB boundary. Never use live PC settings as a fallback.",
+      "origin": "Existing PC snapshot lifecycle issue."
+    },
+    {
+      "id": "PC-CROP-R3",
+      "priority": "P2",
+      "location": {
+        "file": "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+        "line": 249,
+        "end_line": 250
+      },
+      "related": [
+        {
+          "file": "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+          "line": 237,
+          "end_line": 242
+        }
+      ],
+      "title": "Freeze perspective configuration once for card and tether output",
+      "trigger": "PC enable/focal changes after IQP admission but before the second card snapshot.",
+      "observed": "Same capture: IQP enabled105mm,pitch12.5; card disabled23mm,pitch0. Format/size/crop snapshot remains shared correctly.",
+      "impact": "The two JPEG outputs for one capture can receive different perspective correction.",
+      "suggested_fix": "Capture PC configuration, pose and timestamp once and reuse those POD values for both card and IQP admission.",
+      "origin": "Existing duplicate PC snapshot; new crop snapshot itself is single-read."
+    },
+    {
+      "id": "PC-CROP-R4",
+      "priority": "P2",
+      "location": {
+        "file": "tools/firmware/tether_jpeg_97/router.cpp",
+        "line": 205,
+        "end_line": 206
+      },
+      "related": [
+        {
+          "file": "tools/firmware/tether_jpeg_97/router.cpp",
+          "line": 162
+        },
+        {
+          "file": "tools/firmware/perspective_90/runtime.inc",
+          "line": 19,
+          "end_line": 25
+        }
+      ],
+      "title": "Update the current tether photograph angle and failure display",
+      "trigger": "Only the IQP path runs, with an older PC display record and no card JPEG operation to initialize the current angle.",
+      "observed": "A successful8-degree IQP JPEG leaves the prior2.5-degree angle. A later12-degree ACK failure leaves PC Saved while tether correctly reports Failed.",
+      "impact": "The PC detail page can show an old angle or success for the latest failed operation; this does not imply its encoded pixels used the old angle.",
+      "suggested_fix": "Initialize and update display from this capture pose, including failures, with photo identity/generation ordering so old or parallel card/IQP jobs cannot overwrite the newer display.",
+      "origin": "Existing tether status coupling issue."
+    }
+  ],
+  "checks_without_confirmed_defect": [
+    "PC completes before center crop; encoder and EXIF receive actual cropped dimensions.",
+    "4K/24MP landscape and90/270 portrait combined worker output bytes match corrected RGB crop rows; out-of-range PC preserves ordinary image then applies crop. Source remains unchanged and exact cleanup completes.",
+    "0/90/180/270 geometry andall crop ratios satisfy bounded source sampling checks across13 focal values and integer pitch-35..35.",
+    "Follow configuration9 resolves once to0..8 at admission; card/IQP crop policy agrees, busy policy lookup retries and missing Follow snapshot never uses current UI state.",
+    "RAW/BlackRef classification and original RAW dimensions unchanged; failure retention remains in force."
+  ],
+  "residual_limits": [
+    "No current on-camera correction/crop, card/IQP scheduling, restart or actual encoder acceptance.",
+    "24MP PC+crop holds up to139652010 bytes of extra private RGB buffers; target free memory/peak not measured, so this is a risk rather than proven OOM.",
+    "IIQ+JPEG same-name replay uses the RAW node and can show full RAW framing. Optional DE composite retains original full-frame mix, then crops with the second shot policy; PC correction of that composite is not implemented."
+  ],
+  "sources": [
+    {
+      "path": "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+      "bytes": 70112,
+      "sha256": "b122250cfa5387e6a538c4b41a6481848ae12979b16f83a1026dc46dd5662ae1"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+      "bytes": 35410,
+      "sha256": "f51db23b307acfceee76775de26d35396dab0167e5412e1380d7d50d958af158"
+    },
+    {
+      "path": "tools/firmware/stock_new_raw_receipt_55/receipt.h",
+      "bytes": 3656,
+      "sha256": "fa6bb066f28e445272cc0d8c5462af74052a6ae295051044732d36973dfc4964"
+    },
+    {
+      "path": "tools/firmware/tether_jpeg_97/router.cpp",
+      "bytes": 12861,
+      "sha256": "bb4fc7f8c121ae09eb19c7e9b1dcb81e91d86430a510e5d54587869e1db7a22d"
+    },
+    {
+      "path": "tools/firmware/tether_jpeg_97/render.cpp",
+      "bytes": 7108,
+      "sha256": "985524a0fba25d2bdedfde1f7c54c0802d259d4ff039cb08b243265e40dfc554"
+    },
+    {
+      "path": "tools/firmware/perspective_90/runtime.inc",
+      "bytes": 6490,
+      "sha256": "e307c3ab48d848c1a41fa1cab3a598de3db117c438f1ee959d086d7e8f186e90"
+    },
+    {
+      "path": "tools/firmware/perspective_90/geometry.h",
+      "bytes": 4772,
+      "sha256": "96f8b6b72c16e27dfa33a10d07636f31bc19c756dbdeac91b7f728ce4de27aa9"
+    },
+    {
+      "path": "tools/firmware/perspective_90/resample.h",
+      "bytes": 2167,
+      "sha256": "9e81d1ecc1bc362c882d2079394fcb31fcd3f051930ee30e466544cad85cd4cd"
+    },
+    {
+      "path": "tools/firmware/jpeg_crop_112/crop.h",
+      "bytes": 6996,
+      "sha256": "d4e39b71d07d6f19fa96bbdb7f48b1e24208d37a56f98858d5894cc06a35c63a"
+    }
+  ],
+  "local_host_evidence": [
+    {
+      "path": "build/jpeg_pc_review_20261017/TETHER_REVIEW.json",
+      "bytes": 9144,
+      "sha256": "f8aff436633af977715499d659f447d15018492d1de8f6d87fc665233fd81fc3"
+    },
+    {
+      "path": "build/jpeg_pc_review_20261017/RECEIPT_CONTENTION_REVIEW.json",
+      "bytes": 23808,
+      "sha256": "1797b7804c9d405185c97ad869312a5197201237c94ac56d48c1000b39176f56"
+    },
+    {
+      "path": "build/jpeg_pc_review_20261017/COMBINED_PIXELS.json",
+      "bytes": 5610,
+      "sha256": "3136f3674687affe0881be6f61fe3138bfc5e6a54afeaf52f3c91b05fbf5ff34"
+    }
+  ],
+  "evidence_note": "Scratch host probes and commands remain in the local ignored build directory; the persisted review binds actual production sources and records triggers/observations. Native services/encoder are explicit host doubles; these results do not establish how often target scheduling triggers a race."
+}

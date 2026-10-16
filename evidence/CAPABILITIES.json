@@ -1948,5 +1948,25 @@
     "original_pin_windows": 1591,
     "camera_accessed": false,
     "hardware_acceptance": false
+  },
+  "idle_domains_static_audit_2026_10_17": {
+    "record": "analysis/firmware/idle_domains_118/README.md",
+    "level": "offline_exact_original_binary_and_current_extension_review",
+    "camera_accessed": false,
+    "production_modified": false,
+    "new_firmware_built": false,
+    "sensor_off_and_sleep_implementation_verified": true,
+    "sensor_idle_power_off_physically_verified": false,
+    "FCLK_driver_references_retained_after_successful_bind": 4,
+    "FCLK_driver_runtime_PM_callbacks_present": false,
+    "FCLK_physical_activity_or_unnecessary_ownership_proven": false,
+    "User_PL_release_return_checked_before_actual_off": false,
+    "User_PL_release_failure_observed_on_device": false,
+    "normal_success_extension_owner_leak_established": false,
+    "event_wait_and_reduced_sampling_optimization_candidates": true,
+    "measured_power_savings": null,
+    "heat_source_determined": false,
+    "current_release_unchanged": "7.1.23",
+    "next_step": "Reduce idle-only polling with reliable wakeups and observe native sensor/PL/GTH/clock state; no blind shared clock or rail writes."
   }
 }

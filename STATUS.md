@@ -1,5 +1,11 @@
 # 当前状态
 
+## 2026-10-17 待机传感器／FPGA／时钟离线核查
+
+原厂确有传感器立即／约1秒延迟关闭及IMX411实际睡眠／唤醒序列，未证实普通空闲漏关。Boot的四路FCLK驱动成功绑定即持有enable引用，仅remove释放且无PM回调，属于需测量的常驻时钟候选；尚未证明实际PL内时钟传播或引用不必要。另确认User调用PMU release后未检查结果即发布PL actual=false，debug skip也能报告off，因此DVFS资源准入不等于物理断电。HDMI需求可保持GTH，网络需求独立于Working／Idle。
+
+当前7.1.23还有旋律20ms、视频100ms、Original／XF500ms、空JPEG worker600ms检查及调频完整采样，可优先改事件等待／精简采样。未发现正常成功完成后持续编码或可证明的扩展资源泄漏；晚结果／未知释放owner不能强清。下一步先减少无任务唤醒并补原厂资源／时钟只读观察，再决定配对门控，保护拍摄／RAW／Black Ref和原厂唤醒顺序。本轮不接相机、不改生产或新建固件，7.1.23身份不变，功耗／温度收益未测。[证据及复现](analysis/firmware/idle_domains_118/README.md)
+
 ## 7.1.23 多档动态调频测试版 · 2026-10-17
 
 **当前安装物：[IQ4_7.1.23.fwp](deploy/iq4_7.1.23/IQ4_7.1.23.fwp)**。P1Linux/IQ **7.01.23**、System **9.01.23**；14969251字节，SHA-256 `b77cb20f5b025dfe4a1be4a42a5be5b025146a7f3abe9c70ae6c7412006ace17`。

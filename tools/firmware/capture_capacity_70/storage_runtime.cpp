@@ -18,9 +18,8 @@
 #include "../stock_storage_router_55/gallery_lease.h"
 #include "../stock_storage_router_55/status.h"
 #include "../power_diagnostics_116/activity.h"
-#if !defined(IQ4_STOCK_JPEG_TEST) || defined(IQ4_DVFS_TEST117)
 #include "../power_policy_117/runtime.h"
-#endif
+#include "../f4_native_source_02/native_calls.h"
 #include "../stock_storage_router_55/router_pins_55.h"
 #include "../stock_jpeg_gallery_55/gallery.h"
 #include "../stock_new_raw_receipt_55/receipt.h"
@@ -40,6 +39,11 @@
 struct Binding {uintptr_t task,group[2],fs[2],power[2],ifm;uint32_t native_out,source,extra_out,sd_source;uintptr_t viewmodel;};
 static Binding binding;
 static uint32_t bound,destination=10,active,job_destination=10,held,catalog_epoch;
+/* DVFS startup belongs to the original JPEG thread, independently of whether
+ * the optional card/gallery/settings extension binds successfully. The native
+ * constructor publishes this task identity only after normal completion. */
+static uintptr_t dvfs_task117;
+static uint32_t dvfs_startup_dispatched117;
 extern "C" int iq4_capacity_storage_binding_70(uintptr_t*vm,uintptr_t*sd,uintptr_t*xqd){
  if(!vm||!sd||!xqd||!__atomic_load_n(&bound,__ATOMIC_ACQUIRE))return 0;
  *vm=binding.viewmodel;*sd=binding.group[0];*xqd=binding.group[1];return 1;
@@ -641,9 +645,31 @@ static int receipt_backup_quiet(void*ctx,uintptr_t ifm,uintptr_t node,uint32_t i
   (flags&6u)==2u&&rd(entry+0x10,&pending,2)&&!(pending&0x80u);
 }
 static int bind_receipt(){Iq4NewRawOps55 ops={&binding,receipt_read,receipt_policy,receipt_catalog,receipt_removed,binding.fs[1],binding.fs[0],receipt_backup_quiet};return iq4_new_raw_bind_55(&ops)==1;}
+static void dvfs_task_ready117(uintptr_t task,uintptr_t sd,uintptr_t ifm,
+                               uintptr_t sd_power,uintptr_t xqd_power){
+ uintptr_t value;uint32_t kind;
+ if(!task||(task&7)||!pins()||!word(task,&value)||value!=0xdbce40||
+    !scalar(task+0x1b8,&kind)||kind!=16||!word(task+0x1c8,&value)||value!=sd||
+    !word(task+0x1d0,&value)||value!=ifm||!word(task+0x1d8,&value)||value!=sd_power||
+    !word(task+0x1e0,&value)||value!=xqd_power)return;
+ uintptr_t none=0;
+ (void)__atomic_compare_exchange_n(&dvfs_task117,&none,task,0,__ATOMIC_RELEASE,__ATOMIC_RELAXED);
+}
+static void dvfs_worker_start117(uintptr_t task){
+ if(__atomic_load_n(&dvfs_startup_dispatched117,__ATOMIC_ACQUIRE)||
+    !task||task!=__atomic_load_n(&dvfs_task117,__ATOMIC_ACQUIRE))return;
+ uintptr_t value,current;
+ /* This avoids performing configuration/sysfs I/O on a menu/constructor
+  * thread even if a foreign caller supplies the real task pointer. */
+ if(!word(task,&value)||value!=0xdbce40||!iq4_native_current_tid_01()||
+    !iq4_f4_native_current_02(&current)||current!=task)return;
+ if(!__atomic_exchange_n(&dvfs_startup_dispatched117,1u,__ATOMIC_ACQ_REL))
+  iq4_dvfs_startup_117();
+}
 extern "C" void iq4_stock_jpeg_ctor_01(uintptr_t task,uintptr_t sd,uintptr_t ifm,uintptr_t sd_power,uintptr_t xqd_power,uintptr_t sd_fs,uintptr_t main_sp){
  /* Preserve the original constructor, including native unwind, first. */
  call(0x8e0928,task,sd,ifm,sd_power,xqd_power,sd_fs);
+ dvfs_task_ready117(task,sd,ifm,sd_power,xqd_power);
  try{uintptr_t registry,array,xqd,vt;uint32_t a,b;Binding candidate={};
   if(bound||!main_sp||!pins()||!word(main_sp+0x460,&registry)||!word(main_sp+0x1b00,&array)||!word(array+8,&xqd)||!group_shape(sd,4)||!group_shape(xqd,2)||!word(task,&vt)||vt!=0xdbce40||!scalar(task+0x1e8,&a)||!scalar(task+0x1ec,&b)||a>=32||b>=32)return;
   candidate.task=task;candidate.group[0]=sd;candidate.group[1]=xqd;candidate.ifm=ifm;candidate.power[0]=sd_power;candidate.power[1]=xqd_power;candidate.fs[0]=sd_fs;candidate.fs[1]=call(0x74e454,registry,11,1);candidate.native_out=a;candidate.source=b;if(!word(main_sp+0x1af0,&candidate.viewmodel)||!word(main_sp+0x1c88,&native_sequence))return;
@@ -1069,6 +1095,7 @@ extern "C" uintptr_t iq4_de_replay_wait_77(uintptr_t task,uint32_t timeout){
   * event on this JPEG task. Never fall back to an infinite wait on a valid
   * worker merely because the request was clear at entry. */
  for(;;){
+  dvfs_worker_start117(task);
   const bool ready=__atomic_load_n(&bound,__ATOMIC_ACQUIRE)!=0;
   if(ready){
    if(task!=binding.task||__atomic_load_n(&held,__ATOMIC_ACQUIRE))

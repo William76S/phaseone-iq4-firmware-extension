@@ -17,11 +17,13 @@
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
 
-## 当前改动：待机自动调频与独立 JPEG 裁切
+## 当前改动：7.5动态调频持久开关与独立 JPEG 裁切
 
-本轮测试版为 **7.1.23 · 2026-10-17**，P1Linux/IQ **7.01.23**、System **9.01.23**。生产连接为203个对象、161个hooks；固件主机检查68组、工具测试61项。精确构建和哈希以当前清单及[验证记录](verification_7.1.23/README.md)为准，机内行为尚未验收。
+本轮候选为 **7.5 · 2026-10-17**（包版本7.5.0），P1Linux/IQ **7.05.0**、System **9.05.0**。对象、hooks、主机检查数量及精确产物身份以当前清单和[验证记录](verification_7.5.0/README.md)的实际结果为准；尚未完成的检查不视为通过，机内行为仍待验收。
 
-自动调频见 [power-policy](../tools/firmware/power_policy_117/README.md)：默认关闭、RAM原可见频率快照、多档慢降快升、原厂Working／PL／GTH与扩展租约共同准入；测试必须区分请求频率和硬件报告。普通RAW／Black Ref及热保护不改。恢复失败不等于已恢复性能，主机通过不等于实机省电。
+7.5（包版本7.5.0，P1Linux/IQ7.05.0、System9.05.0，2026-10-17）见 [power-policy](../tools/firmware/power_policy_117/README.md)：系统设置→动态调频仅保留中英文开／关，UBIFS独立配置只保存选择，首次默认关闭。每次启动重新读取硬件策略，原可见频率快照仍只在RAM；原厂JPEG worker已绑定后的首次等待独立恢复选择，不依赖菜单或插卡。独立诊断采样线程与读数页已删除；启用策略每秒只读取一次CPU和I/O等待增量，已在工作频率且资源忙时跳过整份频率元数据扫描。多档慢降快升、原厂Working／PL／GTH与扩展租约共同准入保持。长曝光、Dual EXP、帧平均、Black Ref及图像消费者在原工作前恢复性能并持有租约，异步晚消费者未退场不提前释放。恢复失败不等于已恢复性能，源检查／主机通过不等于实机省电。[本版说明](RELEASE7.5.0.md)。
+
+透视校正已复核原厂时点：对应照片的姿态在拍摄准备阶段、完整拍摄计划之前冻结，普通RAW入队时复制到卡／联机共享收据；后续JPEG处理不读当前LV角度。菜单的拍摄俯仰属于最近开始JPEG处理的照片，新拍排队时暂留上一张。没有独立姿态采样时间戳，不能承诺精确曝光瞬间。此次不改校正算法，见[核查](../analysis/firmware/perspective_capture_119/README.md)。
 
 [使用说明](features/jpeg-crop.md)与[模块合同](../tools/firmware/jpeg_crop_112/README.md)描述独立 JPEG Crop：Storage Setup → JPEG Size → JPEG Crop，关闭、八种固定比例和“跟随比例遮罩”。默认仍关闭，跟随需选一次；4K／24MP 是裁切前渲染尺寸，按输出方向居中裁、不放大，RAW完整。固定比例与Ratio Mask独立；Follow读取当前生效的遮罩开关／比例，关闭时解析为完整JPEG，不读取透明度或remembered比例。遮罩保存失败不撤销已生效的显示选择，Follow也使用该active值；不能以保存结果判断当前画幅。普通JPEG先透视校正再裁切；两张叠加的参考与混合保持全幅，最终合成按第二张冻结的裁切设置编码。每张普通照片自己的快照不因后续修改而变化。
 
@@ -171,4 +173,4 @@ python3 tools/repro/build.py --jobs 4
 
 下一步读 [接入范例](ADDING_A_FEATURE.md)、[资源与兼容性说明](DEVELOPMENT.md#兼容性重点) 和 [发布工作流](RELEASE_WORKFLOW.md)。
 
-当前功耗诊断入口：`python3 tools/repro/navigate.py --feature power-diagnostics`。先读模块README；诊断不自动调频，任务观察不能用作全局休眠准入。实际CPUFreq、温度传感器身份和功率均待测。
+当前调频实现入口：`python3 tools/repro/navigate.py --feature power-policy`。`power_diagnostics_116`是保留的源码目录名称，当前只提供开关UI、策略所需CPU采样和活动观察；它不再创建独立调试采样线程或显示功耗读数。任务观察不是全局休眠准入，实际温度与瓦数仍需设备测量。

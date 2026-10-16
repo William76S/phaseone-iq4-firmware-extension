@@ -1,0 +1,208 @@
+{
+  "level": [
+    "static_original_instruction_inspection",
+    "host_fixture_execution"
+  ],
+  "camera_accessed": false,
+  "original": {
+    "path": "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+    "bytes": 11874544,
+    "sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb"
+  },
+  "asserted_instructions": [
+    {
+      "va": "0x8e0964",
+      "bytes": "e00305aa",
+      "mnemonic": "mov",
+      "operands": "x0, x5"
+    },
+    {
+      "va": "0x8e0968",
+      "bytes": "1ccaf897",
+      "mnemonic": "bl",
+      "operands": "#0x7131d8"
+    },
+    {
+      "va": "0x8e096c",
+      "bytes": "e0260090",
+      "mnemonic": "adrp",
+      "operands": "x0, #0xdbc000"
+    },
+    {
+      "va": "0x8e0970",
+      "bytes": "01003991",
+      "mnemonic": "add",
+      "operands": "x1, x0, #0xe40"
+    },
+    {
+      "va": "0x8e0978",
+      "bytes": "010000f9",
+      "mnemonic": "str",
+      "operands": "x1, [x0]"
+    },
+    {
+      "va": "0x8e0994",
+      "bytes": "01028052",
+      "mnemonic": "mov",
+      "operands": "w1, #0x10"
+    },
+    {
+      "va": "0x8e0998",
+      "bytes": "01b801b9",
+      "mnemonic": "str",
+      "operands": "w1, [x0, #0x1b8]"
+    },
+    {
+      "va": "0x8e09ac",
+      "bytes": "e12340f9",
+      "mnemonic": "ldr",
+      "operands": "x1, [sp, #0x40]"
+    },
+    {
+      "va": "0x8e09b0",
+      "bytes": "01e400f9",
+      "mnemonic": "str",
+      "operands": "x1, [x0, #0x1c8]"
+    },
+    {
+      "va": "0x8e09b8",
+      "bytes": "e11f40f9",
+      "mnemonic": "ldr",
+      "operands": "x1, [sp, #0x38]"
+    },
+    {
+      "va": "0x8e09bc",
+      "bytes": "01e800f9",
+      "mnemonic": "str",
+      "operands": "x1, [x0, #0x1d0]"
+    },
+    {
+      "va": "0x8e09c4",
+      "bytes": "e11b40f9",
+      "mnemonic": "ldr",
+      "operands": "x1, [sp, #0x30]"
+    },
+    {
+      "va": "0x8e09c8",
+      "bytes": "01ec00f9",
+      "mnemonic": "str",
+      "operands": "x1, [x0, #0x1d8]"
+    },
+    {
+      "va": "0x8e09d0",
+      "bytes": "e11740f9",
+      "mnemonic": "ldr",
+      "operands": "x1, [sp, #0x28]"
+    },
+    {
+      "va": "0x8e09d4",
+      "bytes": "01f000f9",
+      "mnemonic": "str",
+      "operands": "x1, [x0, #0x1e0]"
+    },
+    {
+      "va": "0x7132e0",
+      "bytes": "e01f40f9",
+      "mnemonic": "ldr",
+      "operands": "x0, [sp, #0x38]"
+    },
+    {
+      "va": "0x7132e4",
+      "bytes": "e03300f9",
+      "mnemonic": "str",
+      "operands": "x0, [sp, #0x60]"
+    },
+    {
+      "va": "0x713ef4",
+      "bytes": "e10f40f9",
+      "mnemonic": "ldr",
+      "operands": "x1, [sp, #0x18]"
+    },
+    {
+      "va": "0x713ef8",
+      "bytes": "010000f9",
+      "mnemonic": "str",
+      "operands": "x1, [x0]"
+    },
+    {
+      "va": "0x710b14",
+      "bytes": "130d0094",
+      "mnemonic": "bl",
+      "operands": "#0x713f60"
+    },
+    {
+      "va": "0x713f60",
+      "bytes": "40d03bd5",
+      "mnemonic": "mrs",
+      "operands": "x0, tpidr_el0"
+    },
+    {
+      "va": "0x713f68",
+      "bytes": "00400091",
+      "mnemonic": "add",
+      "operands": "x0, x0, #0x10"
+    },
+    {
+      "va": "0x713f6c",
+      "bytes": "000040f9",
+      "mnemonic": "ldr",
+      "operands": "x0, [x0]"
+    },
+    {
+      "va": "0x8e0c28",
+      "bytes": "e01740f9",
+      "mnemonic": "ldr",
+      "operands": "x0, [sp, #0x28]"
+    },
+    {
+      "va": "0x8e0c30",
+      "bytes": "07cbf897",
+      "mnemonic": "bl",
+      "operands": "#0x71384c"
+    }
+  ],
+  "conclusions": [
+    "Native JPEG constructor 0x8e0928 constructs CThread at the same root, installs vtable 0xdbce40, sets kind16, stores supplied SD/IFM/SD-power/XQD-power arguments at verified offsets.",
+    "New constructor-completion marker publishes only after native constructor normal return and exact fields/pins; extension settings/card/gallery binding success is not required.",
+    "Original wait call 0x8e0c30 passes the JPEG root. Existing current-thread service reads native TLS; dispatch additionally requires current-thread pointer equal to registered JPEG task and nonzero thread ID.",
+    "Startup dispatch happens at most once from the original worker; not from constructor/UI. Native JPEG error guards and existing wait semantics remain intact."
+  ],
+  "test": {
+    "case": "jpeg_worker_replay",
+    "passed": true,
+    "scenario_count": 133,
+    "startup_cases": [
+      "startup_ready",
+      "startup_preconstructor",
+      "startup_constructor_pending",
+      "startup_constructor_throw",
+      "startup_constructor_shape",
+      "startup_bind_failure",
+      "startup_held",
+      "startup_no_card",
+      "startup_no_card_only",
+      "startup_wrong_task",
+      "startup_wrong_thread",
+      "startup_no_tid",
+      "startup_bad_vtable"
+    ],
+    "note": "All133 registered scenarios passed using actual storage_runtime.cpp, exact original byte fixtures and explicit host native/thread/card/codec stubs. Does not establish physical cold boot or hardware frequencies."
+  },
+  "sources": [
+    {
+      "path": "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+      "bytes": 73668,
+      "sha256": "aa3d814c7b6acabccc5c04698a093ae6c8f7a2375e11fa8e0f4da6729990fac8"
+    },
+    {
+      "path": "tools/firmware/double_exposure_replay_native_77/test_runtime.cpp",
+      "bytes": 64522,
+      "sha256": "60ac7490de43ef6a519a97e3f8f4170b96102a2655bc38867f72b97cc459c604"
+    }
+  ],
+  "manifest": {
+    "path": "tests/current_host_cases.json",
+    "bytes": 23878,
+    "sha256": "a0aa60cfbd1e1b8bf3e77c8023023c51960fed3c02d49b49ac62012604eff012"
+  }
+}

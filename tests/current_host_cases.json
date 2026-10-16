@@ -181,6 +181,45 @@
     ],
     "runs": [
       [
+        "startup_ready"
+      ],
+      [
+        "startup_preconstructor"
+      ],
+      [
+        "startup_constructor_pending"
+      ],
+      [
+        "startup_constructor_throw"
+      ],
+      [
+        "startup_constructor_shape"
+      ],
+      [
+        "startup_bind_failure"
+      ],
+      [
+        "startup_held"
+      ],
+      [
+        "startup_no_card"
+      ],
+      [
+        "startup_no_card_only"
+      ],
+      [
+        "startup_wrong_task"
+      ],
+      [
+        "startup_wrong_thread"
+      ],
+      [
+        "startup_no_tid"
+      ],
+      [
+        "startup_bad_vtable"
+      ],
+      [
         "wait_inactive"
       ],
       [
@@ -1186,14 +1225,6 @@
     ]
   },
   {
-    "name": "power_runtime_116",
-    "cxx": true,
-    "defines": [],
-    "sources": [
-      "tools/firmware/power_diagnostics_116/test_runtime.cpp"
-    ]
-  },
-  {
     "name": "power_ui_116",
     "cxx": true,
     "defines": [],
@@ -1238,6 +1269,17 @@
     ],
     "sources": [
       "tools/firmware/f4_video_clean_77/test_control.c"
+    ]
+  },
+  {
+    "name": "power_policy_settings_117",
+    "cxx": false,
+    "defines": [
+      "-DIQ4_DVFS_SETTINGS_HOST117"
+    ],
+    "sources": [
+      "tools/firmware/power_policy_117/settings.c",
+      "tools/firmware/power_policy_117/test_settings.c"
     ]
   }
 ]

@@ -305,8 +305,11 @@ class BundleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'External absolute path'):
             self.f.plan()
         self.assertEqual(bundle.public_json(str(self.root / 'src/example.c'), self.root), '${ROOT}/src/example.c')
-        for v in ('/dev/mtd0', '/lib/ld-linux-aarch64.so.1'):
+        for v in ('/dev/mtd0', '/lib/ld-linux-aarch64.so.1', '/proc/stat'):
             self.assertEqual(bundle.public_json(v, self.root), v)
+        for v in ('/proc/stat/private', '/proc/self/cwd', '/proc/statistics'):
+            with self.assertRaisesRegex(ValueError, 'External absolute path'):
+                bundle.public_json(v, self.root)
 
     def test_existing_publication_refused(self):
         p = self.root / 'docs/verification_7.0.3'

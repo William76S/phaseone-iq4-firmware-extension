@@ -1,5 +1,4 @@
 #include "ui.h"
-#include "runtime.h"
 #include "../power_policy_117/runtime.h"
 #include "../localization_70/localization.h"
 #include "../f4_native_menu_03/native_calls.h"
@@ -10,23 +9,11 @@
 #include <string.h>
 
 namespace {
-enum { AutoFrequency=0,Start=1,Stop=2,Refresh=3,FirstPolicyField=4,PolicyFields=9,
-       FirstField=FirstPolicyField+PolicyFields,Fields=20,
-       Watts=FirstField+Fields,Scope,Items };
+enum { Off=0,On=1,Items=2 };
 static void *parent_bound,*power_menu,*items[Items];
 static uintptr_t queue,manager,menu_table[24],item_table[22];
 static uint64_t ui_tid;
 static unsigned building,held;
-static const char *const policy_fields[PolicyFields]={
- "Frequency Status","Frequencies (kHz)","Work / Target MHz","Visible / Policy / Hardware",
- "Down / Up Count","Native Resources","Frequency Error","Active Leases / CPU","Idle Level"
-};
-static const char *const fields[Fields]={
- "Status","Samples / Time","CPU Load (now/max)","App CPU/core (now/max)",
- "Policy Frequency","Governor","Capture active/total","LV Draws / Interval","JPEG queued/work/render",
- "Video","Idle Check","Sensor Temperature","Sample max / dropped","Frequency Range",
- "CPU Driver","Hardware Frequency","Tether Jobs","DE Workers","CPU Average","Unknown Owners"
-};
 #ifdef IQ4_POWER_UI_HOST116
 extern "C" int power116_ui_host_read(uintptr_t,void *,size_t);
 extern "C" void power116_ui_host_notify(void *);
@@ -81,46 +68,29 @@ static bool active_page(){
 static unsigned index(void *p){
  for(unsigned i=0;i<Items;++i)if(p&&p==items[i])return i;return Items;
 }
-static char *menu_name(void *,char *b,int32_t n){return copy(b,n,"Power Diagnostics");}
-static char *menu_value(void *,char *b,int32_t n){return iq4_power_value_116(0,b,n);}
+static char *menu_name(void *,char *b,int32_t n){return copy(b,n,"Dynamic Frequency");}
+static char *menu_value(void *,char *b,int32_t n){
+ return copy(b,n,iq4_dvfs_desired_117()?"On":"Off");
+}
 static char *item_name(void *p,char *b,int32_t n){
- const unsigned i=index(p);
- return copy(b,n,i==AutoFrequency?"Auto Frequency":i==Start?"Start (180 s)":i==Stop?"Stop":i==Refresh?"Refresh":
-  i>=FirstPolicyField&&i<FirstField?policy_fields[i-FirstPolicyField]:
-  i>=FirstField&&i<Watts?fields[i-FirstField]:i==Watts?"Power (W)":i==Scope?"Sampling":"");
+ const unsigned i=index(p);return copy(b,n,i==Off?"Off":i==On?"On":"");
 }
 static char *item_value(void *p,char *b,int32_t n){
  const unsigned i=index(p);
- if(i==AutoFrequency)return iq4_dvfs_value_117(0,b,n);
- if(i>=FirstPolicyField&&i<FirstField)return iq4_dvfs_value_117(i-FirstPolicyField+1,b,n);
- if(i>=FirstField&&i<Watts)return iq4_power_value_116(i-FirstField,b,n);
- return copy(b,n,i==Watts?"Not measured":i==Scope?"Read-only":"");
+ return copy(b,n,i<Items&&i==iq4_dvfs_desired_117()?"Selected":"");
 }
 static uint32_t enabled(void *p){
- const unsigned i=index(p);
- if(held||i>=Items||!active_page())return 0;
- if(i==AutoFrequency)return 1; /* Independent of the finite sampler. */
- const unsigned state=iq4_power_state_116();
- if(i==Start)return state==0||state==2||state==3||state==4;
- if(i==Stop)return state==1;
- return 1;
+ return !held&&index(p)<Items&&active_page()?1u:0u;
 }
 static uint32_t activate(void *p){
  const unsigned i=index(p);
- if(i>Refresh||!enabled(p))return 0;
- /* Frequency selection changes the separate opt-in controller. Its readback
-  * is authoritative even when enabling is rejected; no UI timer is added. */
- if(i==AutoFrequency){
-  if(iq4_dvfs_enabled_117())iq4_dvfs_disable_117();
-  else (void)iq4_dvfs_enable_117();
- }
- /* Sampler Start queues bounded work and only joins a completed worker;
-  * its Stop is atomic. These sampling actions do not read files or poll. Leaving this page must not stop it:
-  * the user needs to capture photographs and use LV during collection. */
- else if(i==Start)(void)iq4_power_start_116();
- else if(i==Stop)iq4_power_stop_116();
+ if(i>=Items||!enabled(p))return 0;
+ /* The backend owns durable preference, admission and restoration. A failed
+  * save/transition leaves this native choice page open; UI never claims a
+  * new setting from its own optimistic state. No sampling worker is started. */
+ const int accepted=iq4_dvfs_set_desired_117(i);
  try{notify((char*)power_menu+0x60);}catch(...){}
- return 0;
+ return accepted==1?1u:0u;
 }
 static bool construct(void **out,size_t n,uintptr_t ctor,uintptr_t *table){
  if(!iq4_f4_menu_new_03(n,out)||!*out||!iq4_f4_menu_ctor_03(ctor,*out))return false;

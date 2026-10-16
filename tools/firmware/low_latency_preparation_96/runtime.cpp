@@ -8,7 +8,6 @@ extern "C" void iq4_standby_trace_arm_99(unsigned owned);
 #ifndef IQ4_STANDBY_HOST96
 #include "../melody_99/runtime.h"
 #include "../melody_99/ui.h"
-#include "../power_diagnostics_116/runtime.h"
 #endif
 
 /* Native event owners retain every DTO/snapshot. No camera pointer is retained
@@ -618,9 +617,6 @@ extern "C" void iq4_standby_capture_plan_96(void *owner){
      * the native capture decision: ordinary idle CM notifications never enter
      * this scope or reset the policy's idle dwell. */
     Iq4DvfsWork117 performance;
-#ifndef IQ4_STANDBY_HOST96
-    Iq4PowerCaptureScope116 measured_capture;
-#endif
     const uintptr_t cm=(uintptr_t)owner;
     unsigned expected=1;
     const bool owned=get(&requested_cm)==cm&&__atomic_compare_exchange_n(&transaction,&expected,2u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
@@ -748,7 +744,6 @@ extern "C" void iq4_standby_resume_lv_96(void *owner){
 extern "C" unsigned iq4_standby_power_request_96(unsigned request){
     if(request>=1&&request<=3){
 #ifndef IQ4_STANDBY_HOST96
-        iq4_power_quiesce_116();
         iq4_dvfs_shutdown_117();
         iq4_melody_ui_quiesce_99();
         iq4_melody_interrupt_99();
@@ -770,7 +765,6 @@ extern "C" unsigned iq4_standby_power_gate_96(){
 }
 extern "C" void iq4_standby_emergency_96(){
 #ifndef IQ4_STANDBY_HOST96
-    iq4_power_quiesce_116();
     iq4_dvfs_shutdown_117();
     iq4_melody_ui_quiesce_99();
     iq4_melody_interrupt_99();

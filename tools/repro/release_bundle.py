@@ -40,7 +40,7 @@ LICENSES = {
     'README.ijg': '53a3e3c299e08856964f4c5986e242c3695837b73c64625092f70c774e8af5d2',
     'THIRD_PARTY_NOTICES.md': '634d274fbd56c21ed4c225fd8fa90f23d2332c460b9607f5e05198107a3d2f6c',
 }
-CAMERA_PATHS = {'/lib/ld-linux-aarch64.so.1', '/dev/mtd0'}
+CAMERA_PATHS = {'/lib/ld-linux-aarch64.so.1', '/dev/mtd0', '/proc/stat'}
 ABSOLUTE = re.compile(r'(?<![\w$}])/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+')
 
 
@@ -104,7 +104,7 @@ def load(path):
 def public_json(value, root, key=''):
     """Remove the repository location; reject other host locations/secrets.
 
-    The two camera ABI paths and valid JSON-pointer fields are deliberately
+    Fixed public camera ABI paths and valid JSON-pointer fields are deliberately
     retained. All other absolute host locations must be normalised upstream.
     """
     if isinstance(value, dict):

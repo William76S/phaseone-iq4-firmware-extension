@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.1.23",
-    "revision": "dynamic-frequency-policy",
-    "app_version": "7.01.23",
-    "system_version": "9.01.23",
+    "project_version": "7.5.0",
+    "revision": "persistent-dynamic-frequency",
+    "app_version": "7.05.0",
+    "system_version": "9.05.0",
     "date": "2026-10-17",
-    "User_bytes": 14968176,
-    "User_sha256": "d13016875e3d0f81f1c7b0ddd576fdfe399b8e7fac71bde8db8484e32113287e",
-    "FWP_bytes": 14969251,
-    "FWP_sha256": "b77cb20f5b025dfe4a1be4a42a5be5b025146a7f3abe9c70ae6c7412006ace17",
+    "User_bytes": 14962896,
+    "User_sha256": "4184ffdce4495e16baf2b61de6d58ab8dcd5bda41c48ea0491953928aafcc805",
+    "FWP_bytes": 14963964,
+    "FWP_sha256": "40e9b88cf55339f2668498298842d4398a6273d72af6c779945486301e624a8e",
     "compiled_objects": 203,
     "hardware_acceptance": false
   },
@@ -20,10 +20,10 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.1.23/SOURCE_BUILD.json",
+    "record": "docs/verification_7.5.0/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two complete 203-object builds match every object, User and FWP; 161 hooks, 1591 original windows, 68 formal host groups and 61 tool tests pass. Backend/runtime ASan and UBSan plus runtime TSan pass. Current multilevel policy has no device acceptance; earlier 533 MHz feedback belongs to 7.1.22.",
+    "validation_status": "Two complete 203-object builds match every object, User and FWP; 161 hooks, 1591 original windows, 68 formal host groups and 61 tool tests pass. Runtime ASan/UBSan/TSan and settings ASan/UBSan pass. Current release has no device acceptance.",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
     "hooks": 161,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
@@ -1084,45 +1084,17 @@
       "follow": "Config9 resolves current active atomic mode0..8 once at capture admission; mode0 outputs full image. Opacity/remembered ratio do not participate; save failure does not change already-active mode.",
       "replay_record_prior": "analysis/firmware/jpeg_crop_112/REPLAY_REVIEW.json"
     },
-    "power_diagnostics": {
-      "implementation": "linked; opt-in read-only measurement",
-      "static_and_host": "verified",
-      "current_release_hardware_acceptance": "Pending on 7.1.23. Prior read-only XF observations belong to 7.1.21; two-tier frequency readbacks belong to 7.1.22.",
-      "entry": "System Settings > Power Diagnostics",
-      "collection": "manual start; about1Hz; up to180s; stop and refresh; RAM-only",
-      "observations": [
-        "aggregate CPU and User process load",
-        "CPUFreq policy/hardware reports, governor and driver",
-        "labelled thermal_zone0..3 when available",
-        "capture call and validated LCD draw counts",
-        "extension JPEG receipts/private render, tether, DE, video and standby observations"
-      ],
-      "writes_frequency_or_voltage": false,
-      "automatic_DVFS": false,
-      "watts_measured": false,
-      "whole_system_sleep_admission_proved": false,
-      "native_RAW_Black_Ref_async_owners_fully_observed": false,
-      "shutdown": "Stop admission and wake sampler; finish existing read then exit. No blocking join on original shutdown gate.",
-      "limitations": [
-        "A bounded parser/read count is not a timeout for a blocked kernel read.",
-        "Independently sampled owner counters are not a global atomic sleep decision.",
-        "No camera workload, watts, temperatures or frequency transitions measured on this release."
-      ],
-      "record": "docs/RELEASE_7.1.21.md",
-      "user_observation": "docs/verification_7.1.21/XF_IDLE_USER_OBSERVATION.json",
-      "separate_policy": "The read-only sampler now shares its page with the independently enabled automatic_DVFS feature."
-    },
     "automatic_DVFS": {
-      "implementation": "linked, opt-in, RAM-only; default Off after every boot",
-      "static_and_host": "Verified by two matching source builds, 68 formal host groups and ASan/UBSan/TSan fixtures.",
-      "current_release_hardware_acceptance": "Pending on 7.1.23; approximately 400/300 MHz requests, actual hardware readings, sustained residency and all capture modes require device validation.",
-      "entry": "System Settings > Power Diagnostics > Auto Frequency; usable withXF",
-      "discovery": "Runtime CPUFreq available table,bounds,governor,driver,related CPUs and observed frequencies; complete observations remain visible when switching is unsupported",
+      "implementation": "linked; independent persistent On/Off; missing or invalid preference defaults Off",
+      "static_and_host": "Verified current 7.5.0 source builds, formal host groups, constructor identity and sanitizer checks; device acceptance pending.",
+      "current_release_hardware_acceptance": "Pending for 7.5.0. Previous 533MHz hardware report belongs to 7.1.22.",
+      "entry": "System Settings > Dynamic Frequency / 系统设置 > 动态调频; usable with XF",
+      "discovery": "Runtime CPUFreq table, bounds, governor, driver, related CPUs and observed frequencies; recreated for each boot. No saved frequency or policy pointer.",
       "frequency_semantics": "Exact stock4.19 show_speed returns policy->cur, not hidden userspace request. Restore writes original visible value and verifies original hardware report within1%, allowing only known policy/OPP representations. Hidden request is not recoverable.",
       "idle": "Native Working/PL/GTH stable off, all known extension activity valid/idle and no performance scope. Whole-machine CPU <=5%, iowait <=1% continuously about 10s for first low tier, then about 20s per further tier; native resource grace applies. Mixed transition samples and gaps >3s reset downward proof.",
       "low_target": "Runtime table/bounds only: first lower OPP is at least half the original visible frequency; further descending OPPs extend no lower than one quarter. No hardcoded frequency request.",
       "early_restore": "Two native resource-acquire hooks serialize restoration before hardware preparation; complete native capture plan and extension work scopes retain performance through return/cleanup",
-      "capture_scope": "Original/unowned and owned plans, ordinaryRAW, independent/appendedBlackRef,FA andDual; idleCM notifications do not boost",
+      "capture_scope": "Complete native capture plan remains leased during long exposure, Dual EXP, every frame of Frame Averaging, and standalone/appended Black Ref until return or unwind. CPU=0 while waiting cannot authorize lowering.",
       "extension_scopes": [
         "card4K/24MP and composite JPEG",
         "tether JPEG",
@@ -1131,7 +1103,8 @@
         "video start through true stop fence"
       ],
       "writes": [
-        "scaling_setspeed only"
+        "scaling_setspeed",
+        "independent dynamic-frequency On/Off preference only"
       ],
       "unchanged": [
         "governor",
@@ -1151,11 +1124,12 @@
         "All current device capture modes require acceptance"
       ],
       "records": [
-        "docs/RELEASE_7.1.23.md",
+        "docs/RELEASE7.5.0.md",
         "tools/firmware/power_policy_117/README.md",
         "analysis/firmware/power_policy_117/NATIVE_COVERAGE.md",
         "analysis/firmware/power_policy_117/SETSPEED_BOOT_AUDIT.json",
-        "docs/verification_7.1.23/SANITIZER_TESTS.json"
+        "docs/verification_7.5.0/ADDITIONAL_HOST_CHECKS.json",
+        "analysis/firmware/passive_tether_119/EVIDENCE.json"
       ],
       "prior_device_observation_7_1_22": {
         "release": "7.1.22",
@@ -1180,7 +1154,13 @@
       },
       "load_response": "At low frequency: CPU >5% and <=25% holds and resets dwell; >25% and <=50% raises one tier per sample; >50% or iowait >1% restores original. Known owners and unknown state bypass load thresholds and restore original.",
       "level_validation": "First use compares hardware to request * original hardware / canonical work OPP within a conservative tolerance, disambiguated from other tiers. This is an admission model, not proven hardware scaling; mismatch restores original and stops. Accepted hardware readings are retained per level.",
-      "diagnostic_fields": "Work / Target MHz; Down / Up Count; Idle Level 0=work, 1..N=descending low tiers. Low-to-higher-low transitions count as up."
+      "persistence": "Independent checksummed boolean on UBIFS, atomic rename/fsync and preceding valid record backup. Shutdown/thermal stop runtime without changing desired state. Constructor-completed native JPEG worker starts preference restoration independently of card/gallery/JPEG extension admission.",
+      "sampling": "Single bounded /proc/stat CPU/I/O sample per second while enabled; separate diagnostic thread, process/thermal telemetry and debug formatting removed. Busy owners at original frequency skip repeated full CPUFreq scans; each idle decision/actual restore still validates hardware policy.",
+      "passive_tether": "USB connection and Ping paths do not themselves retain a native Working client in exact stock analysis. Passive tethering is eligible for the same idle policy, including without cards. Actual LV, capture, transfers, CPU/I/O work and unknown ownership retain performance protection; no current Capture One trace or device residency measurement."
+    },
+    "power_diagnostics_removed_7_5": {
+      "implementation": "UI, dedicated sampler/thread, debug formatting and obsolete translation strings removed; only minimal CPU sampler and resource observation retained for dynamic policy",
+      "entry": "none"
     }
   },
   "unimplemented": [
@@ -1240,8 +1220,8 @@
   },
   "current_validation": {
     "level": "static_and_host_only",
-    "release": "7.1.23",
-    "source_build": "docs/verification_7.1.23/SOURCE_BUILD.json",
+    "release": "7.5.0",
+    "source_build": "docs/verification_7.5.0/SOURCE_BUILD.json",
     "formal_host_groups": 68,
     "tool_tests": 61,
     "objects": 203,
@@ -1249,7 +1229,8 @@
     "original_pin_windows": 1591,
     "camera_accessed": false,
     "hardware_acceptance": false,
-    "sanitizers": "docs/verification_7.1.23/SANITIZER_TESTS.json"
+    "sanitizers": "docs/verification_7.5.0/SANITIZER_TESTS.json",
+    "additional_checks": "docs/verification_7.5.0/ADDITIONAL_HOST_CHECKS.json"
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {
@@ -1419,6 +1400,34 @@
       },
       "removed_in": "7.0.10",
       "note": "Historical research/results retained as evidence; no selectable8K path in7.0.10."
+    },
+    "power_diagnostics_7_1_21_to_7_1_23": {
+      "implementation": "linked; opt-in read-only measurement",
+      "static_and_host": "verified",
+      "current_release_hardware_acceptance": "Pending on 7.1.23. Prior read-only XF observations belong to 7.1.21; two-tier frequency readbacks belong to 7.1.22.",
+      "entry": "System Settings > Power Diagnostics",
+      "collection": "manual start; about1Hz; up to180s; stop and refresh; RAM-only",
+      "observations": [
+        "aggregate CPU and User process load",
+        "CPUFreq policy/hardware reports, governor and driver",
+        "labelled thermal_zone0..3 when available",
+        "capture call and validated LCD draw counts",
+        "extension JPEG receipts/private render, tether, DE, video and standby observations"
+      ],
+      "writes_frequency_or_voltage": false,
+      "automatic_DVFS": false,
+      "watts_measured": false,
+      "whole_system_sleep_admission_proved": false,
+      "native_RAW_Black_Ref_async_owners_fully_observed": false,
+      "shutdown": "Stop admission and wake sampler; finish existing read then exit. No blocking join on original shutdown gate.",
+      "limitations": [
+        "A bounded parser/read count is not a timeout for a blocked kernel read.",
+        "Independently sampled owner counters are not a global atomic sleep decision.",
+        "No camera workload, watts, temperatures or frequency transitions measured on this release."
+      ],
+      "record": "docs/RELEASE_7.1.21.md",
+      "user_observation": "docs/verification_7.1.21/XF_IDLE_USER_OBSERVATION.json",
+      "separate_policy": "The read-only sampler now shares its page with the independently enabled automatic_DVFS feature."
     }
   },
   "factory_baseline_803_review": {
@@ -1460,7 +1469,7 @@
     "camera_accessed": false
   },
   "camera_accessed_during_build_phase": false,
-  "camera_access_during_this_revision_note": "7.1.23 was built and verified offline. Prior user device reports retain their original version attribution.",
+  "camera_access_during_this_revision_note": "7.5.0 source implementation, exact-binary analysis, host checks and two builds only; no camera access or flashing.",
   "host_naming_compatibility_candidate": {
     "date": "2026-10-13",
     "application": "Capture One 16.7.7.19",
@@ -1968,5 +1977,25 @@
     "heat_source_determined": false,
     "current_release_unchanged": "7.1.23",
     "next_step": "Reduce idle-only polling with reliable wakeups and observe native sensor/PL/GTH/clock state; no blind shared clock or rail writes."
+  },
+  "previous_validation_7_1_23": {
+    "level": "static_and_host_only",
+    "release": "7.1.23",
+    "source_build": "docs/verification_7.1.23/SOURCE_BUILD.json",
+    "formal_host_groups": 68,
+    "tool_tests": 61,
+    "objects": 203,
+    "hooks": 161,
+    "original_pin_windows": 1591,
+    "camera_accessed": false,
+    "hardware_acceptance": false,
+    "sanitizers": "docs/verification_7.1.23/SANITIZER_TESTS.json"
+  },
+  "perspective_capture_angle_review": {
+    "level": "exact_binary_and_host_instruction_emulation",
+    "record": "docs/verification_7.5.0/PERSPECTIVE_CAPTURE.json",
+    "meaning": "Per-photo capture-preparation metadata, copied and frozen by photograph identity before JPEG processing; not a later live-view angle. Exact exposure-instant synchronization is not proven.",
+    "production_logic_changed": false,
+    "hardware_acceptance": false
   }
 }

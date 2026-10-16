@@ -31,6 +31,10 @@ static unsigned present[2]={0,1},catalog_flags=2,sd_mode,backup_mode=1,mode=1,si
 static unsigned ordinary_encodes,derived_encodes,ordinary_publishes,derived_publishes,requests,releases,pending_clears;
 static unsigned replay_pending,replay_offers,replay_drains,wait_calls,video_mode,selfreads;
 static unsigned cold_pending,cold_drains,cold_dirty_calls;
+static unsigned dvfs_startups117;
+static uint64_t host_tid117=77;
+static uintptr_t host_current117;
+static bool native_ctor_inflight117;
 static std::string idle_work_order;
 static unsigned receipt_active,receipt_retired,reported_mask,ended_ok,cleanup_done,receipt_state,receipt_retries,native_attempts;
 static unsigned begin_calls,rgb_calls,end_calls,end_ok,encoded_at_end,published_at_end,unknown_at_end,mask_at_end;
@@ -54,6 +58,7 @@ static uint64_t timing_now=10000,timing_ns[3];
 static unsigned timing_clock_calls,timing_add_calls,timing_active,timing4k_begin_calls,timing4k_end_calls;
 static int timing4k_result;
 static bool is(const char*s){return !strcmp(scenario,s)||(!strcmp(scenario,"repeat_unknown")&&!strcmp(s,"derived_unknown"));}
+static bool startup_case117(){return !strncmp(scenario,"startup_",8);}
 static bool timing_case(){return !strncmp(scenario,"timing_4k_",10);}
 static bool crop_case(){return !strncmp(scenario,"crop_",5);}
 static bool follow_case113(){return strstr(scenario,"follow")!=nullptr;}
@@ -140,7 +145,12 @@ extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void*out,size_t n){++se
  for(auto s:segments)if(p>=s.va&&n<=s.n&&p-s.va<=s.n-n){memcpy(out,image.data()+s.off+p-s.va,n);if(p==0xf55e18&&n==32)memcpy((char*)out+16,fs,8);if(p==0xf55e38&&n==32)memcpy((char*)out+16,fs+1,8);return 1;}
  for(auto r:ranges)if(p>=r.a&&n<=r.n&&p-r.a<=r.n-n){memcpy(out,(void*)p,n);return 1;}return 0;
 }
-extern "C" uint64_t iq4_native_current_tid_01(void){return 77;}
+extern "C" uint64_t iq4_native_current_tid_01(void){return host_tid117;}
+extern "C" int iq4_f4_native_current_02(uintptr_t*out){*out=host_current117;return 1;}
+extern "C" void iq4_dvfs_startup_117(){
+ assert(!native_ctor_inflight117&&host_current117==task&&host_tid117==77);
+ ++dvfs_startups117;
+}
 void *iq4_jpeg_crop_test_allocate_112(size_t n){++crop_allocations;
  if(is("crop_memory"))return nullptr;
  if(is("crop_throw"))throw std::runtime_error("crop allocation fixture");
@@ -160,7 +170,7 @@ extern "C" int iq4_stock_jpeg_publish_01(const char*root,const char*name,const v
  if(is("derived_unknown")||is("archive_derived_unknown"))return -1;
  if(is("derived_write_throw"))throw std::runtime_error("derived publisher fixture");return 1;
 }
-extern "C" Iq4Storage55SettingsResult iq4_storage55_settings_load_01(Iq4Storage55Settings*out){*out=format_saved;return IQ4_STORAGE55_SETTINGS_OK;}
+extern "C" Iq4Storage55SettingsResult iq4_storage55_settings_load_01(Iq4Storage55Settings*out){*out=format_saved;return is("startup_bind_failure")?IQ4_STORAGE55_SETTINGS_IO:IQ4_STORAGE55_SETTINGS_OK;}
 extern "C" Iq4Storage55SettingsResult iq4_storage55_settings_save_01(const Iq4Storage55Settings*in){format_saved=*in;return IQ4_STORAGE55_SETTINGS_OK;}
 extern "C" Iq4Jpeg8k80SettingsResult iq4_jpeg8k80_settings_load_80(Iq4Jpeg8k80Settings*out){out->choice=extension_size;return IQ4_JPEG8K80_SETTINGS_OK;}
 extern "C" Iq4Jpeg8k80SettingsResult iq4_jpeg8k80_settings_save_80(const Iq4Jpeg8k80Settings*value){if(is("size_save_fail"))return IQ4_JPEG8K80_SETTINGS_IO;extension_size=value->choice;return IQ4_JPEG8K80_SETTINGS_OK;}
@@ -224,7 +234,7 @@ extern "C" int iq4_de_gallery_drain_77(){
  assert(cleanup_done&&!receipt_active&&!pending&&!get(power[0]+0x17c,4)&&!get(power[1]+0x17c,4)&&!video_mode);
  ++replay_drains;idle_work_order+='D';if(is("wait_card")&&replay_drains==1)return 3;replay_pending=0;return 2;
 }
-extern "C" int iq4_stock_jpeg_gallery_bind_55(uintptr_t cat){assert(cat==catalog);return 1;}
+extern "C" int iq4_stock_jpeg_gallery_bind_55(uintptr_t cat){assert(cat==catalog);return !is("startup_held")&&!is("startup_no_card_only");}
 extern "C" int iq4_stock_jpeg_gallery_prepare_retire_55(uintptr_t,uintptr_t,uint32_t,uint32_t){return 1;}
 extern "C" int iq4_stock_jpeg_gallery_commit_retire_55(uintptr_t,uintptr_t,uint32_t,uint32_t){return 1;}
 extern "C" int iq4_stock_jpeg_only_gallery_bound_55(){return 1;}
@@ -268,7 +278,8 @@ extern "C" void iq4_de_capture_end_worker_74(const Iq4DeCapture74*c,int ok,const
  if(is("end_throw"))throw std::runtime_error("end fixture");
 }
 extern "C" uintptr_t iq4_stock_jpeg_test_call(uintptr_t pc,uintptr_t a,uintptr_t b,uintptr_t c,uintptr_t d,uintptr_t e,uintptr_t f,uintptr_t g){
- if(pc==0x71384c){++wait_calls;assert(a==task||is("wait_wrong")||is("cold_wrong"));
+ if(pc==0x71384c){++wait_calls;assert(a==task||is("wait_wrong")||is("cold_wrong")||startup_case117());
+  if(startup_case117())return 0x12345678;
   if(!strncmp(scenario,"cold_",5)){
    if(is("cold_wrong")){assert(b==0);return 0x12345678;}
    if(is("cold_late_request")||is("cold_late_request_short")){
@@ -288,7 +299,13 @@ extern "C" uintptr_t iq4_stock_jpeg_test_call(uintptr_t pc,uintptr_t a,uintptr_t
   else assert(b==(is("wait_wrong")?0u:600u));
   return 0x12345678;
  }
- if(pc==0x8e0928){assert(a==task&&b==group[0]&&c==ifm&&d==power[0]&&e==power[1]&&f==fs[0]);put(task,0xdbce40);put(task+0x1b0,fs[0]);put(task+0x1b8,16,4);put(task+0x1c8,b);put(task+0x1d0,c);put(task+0x1d8,d);put(task+0x1e0,e);put(task+0x1e8,0,4);put(task+0x1ec,0,4);put(task+0x1f0,encoder);put(power[0]+0x70,0xdbc878);put(power[1]+0x70,0xdbc878);return 0;}
+ if(pc==0x8e0928){native_ctor_inflight117=true;assert(a==task&&b==group[0]&&c==ifm&&d==power[0]&&e==power[1]&&f==fs[0]);put(task,0xdbce40);put(task+0x1b0,fs[0]);put(task+0x1b8,16,4);put(task+0x1c8,b);put(task+0x1d0,c);put(task+0x1d8,d);put(task+0x1e0,e);put(task+0x1e8,0,4);put(task+0x1ec,0,4);put(task+0x1f0,encoder);put(power[0]+0x70,0xdbc878);put(power[1]+0x70,0xdbc878);
+  if(is("startup_constructor_pending")){
+   assert(iq4_de_replay_wait_77(task,0)==0x12345678&&!dvfs_startups117);
+  }
+  if(is("startup_constructor_throw")){native_ctor_inflight117=false;throw std::runtime_error("native ctor failure fixture");}
+  if(is("startup_constructor_shape"))put(task,0);
+  native_ctor_inflight117=false;return 0;}
  if(pc==0x74e454){assert(b==11&&c==1);return fs[1];}
  if(pc==0x8ca3ec){assert((a==power[1]||a==power[0])&&get(a+0x78)==0);put(a+0x78,b);return 1;}
  if(pc==0x8ca888){unsigned i=a==power[1];assert(a==power[i]&&b<2&&c==6000);++requests;put(a+0x17c,get(a+0x17c,4)|(1u<<b),4);put(a+0x320,1,4);
@@ -376,7 +393,7 @@ extern "C" uintptr_t iq4_stock_jpeg_test_call(uintptr_t pc,uintptr_t a,uintptr_t
 static void setup(){
  FILE*f=fopen("analysis/firmware/extracted/P1Linux_6.03.21.bin","rb");assert(f);fseek(f,0,SEEK_END);long n=ftell(f);rewind(f);image.resize((size_t)n);assert(fread(image.data(),1,image.size(),f)==image.size());fclose(f);
  uint64_t phoff;uint16_t esz,count;memcpy(&phoff,image.data()+32,8);memcpy(&esz,image.data()+54,2);memcpy(&count,image.data()+56,2);for(unsigned i=0;i<count;++i){const unsigned char*p=image.data()+phoff+i*esz;uint32_t type;uint64_t off,va,bytes;memcpy(&type,p,4);memcpy(&off,p+8,8);memcpy(&va,p+16,8);memcpy(&bytes,p+32,8);if(type==1)segments.push_back({(uintptr_t)va,(size_t)bytes,(size_t)off});}
- task=alloc(0x64003f0);ifm=alloc(0x1000);catalog=alloc(0x800);put(ifm,0xb7f960);put(ifm+0xfa8,catalog);put(catalog,0xb7ece0);put(catalog+0x328,ifm);node=alloc(0x100);strcpy((char*)(node+0x25),"IMG0001.IIQ");map_entry=alloc(40);put(map_entry+0x20,node);put(catalog+0x1b8,2,4);put(catalog+0x1b0,catalog+0x100);encoder=alloc(0x480);put(encoder,0xdce100);sp=alloc(0x2100);viewmodel=alloc(0x400);put(viewmodel,0xbbd068);put(sp+0x1af0,viewmodel);sequence_group=alloc(0x500);put(sequence_group,0xbd0a38);put(sequence_group+0x298,0x9f18e0);put(sp+0x1c88,sequence_group);array=alloc(24);put(sp+0x460,0x1234);put(sp+0x1b00,array);
+ task=alloc(0x64003f0);host_current117=task;ifm=alloc(0x1000);catalog=alloc(0x800);put(ifm,0xb7f960);put(ifm+0xfa8,catalog);put(catalog,0xb7ece0);put(catalog+0x328,ifm);node=alloc(0x100);strcpy((char*)(node+0x25),"IMG0001.IIQ");map_entry=alloc(40);put(map_entry+0x20,node);put(catalog+0x1b8,2,4);put(catalog+0x1b0,catalog+0x100);encoder=alloc(0x480);put(encoder,0xdce100);sp=alloc(0x2100);viewmodel=alloc(0x400);put(viewmodel,0xbbd068);put(sp+0x1af0,viewmodel);sequence_group=alloc(0x500);put(sequence_group,0xbd0a38);put(sequence_group+0x298,0x9f18e0);put(sp+0x1c88,sequence_group);array=alloc(24);put(sp+0x460,0x1234);put(sp+0x1b00,array);
  for(unsigned i=0;i<2;++i){group[i]=alloc(0x1400);put(group[i],0xbca228);put(group[i]+0x13f3,i?2:4,1);put(group[i]+0x468,0x9f18e0);put(group[i]+0x540,0x9f18e0);if(i==0)put(group[i]+0x1c8,0xbca8c8);power[i]=alloc(0x400);put(power[i],0xdb6628);put(power[i]+0x80,0xdbcf98);put(power[i]+0x68,i?0x9f3fe8:0x9f4000);fs[i]=alloc(0x218);put(fs[i],0xd91450);strcpy((char*)(fs[i]+0x15),i?"/run/media/xqdcard/":"/run/media/sdcard/");}put(array+8,group[1]);put(array+16,group[0]);put(catalog+0x7a0,fs[0]);put(catalog+0x7d0,fs[1]);
  put(viewmodel+0x1c8,group[0]+8);put(viewmodel+0x2b8,group[0]+0xe8);put(viewmodel+0x2c8,group[0]+0x1c8);
  if(is("sd_only")||is("replay_busy_sd_only")){present[0]=1;present[1]=0;catalog_flags=4;sd_mode=5;}
@@ -421,10 +438,44 @@ static void setup(){
   crop_source_before.assign(ordinary,ordinary+bytes);
  }
  if(is("native24_size_set"))extension_size=0;
+ if(is("startup_no_card")||is("startup_no_card_only"))present[0]=present[1]=0;
+ if(is("startup_held")||is("startup_no_card_only"))format_saved.mode=1;
  if(!present[0])put(power[0]+0x178,1,1);
- iq4_stock_jpeg_ctor_01(task,group[0],ifm,power[0],power[1],fs[0],sp);assert(iq4_stock_jpeg_bound_01());
+ if(is("startup_preconstructor")){
+  assert(iq4_de_replay_wait_77(task,0)==0x12345678&&!dvfs_startups117);
+ }
+ try{iq4_stock_jpeg_ctor_01(task,group[0],ifm,power[0],power[1],fs[0],sp);}
+ catch(const std::runtime_error&){assert(is("startup_constructor_throw"));}
+ assert(!dvfs_startups117); /* Never from the constructing/UI thread. */
+ if(is("startup_bind_failure")||is("startup_held")||is("startup_no_card_only")||is("startup_constructor_throw")||is("startup_constructor_shape"))
+  assert(!iq4_stock_jpeg_bound_01());
+ else assert(iq4_stock_jpeg_bound_01());
 }
 int main(int argc,char**argv){assert(argc==2||argc==7);scenario=argv[1];if(argc==7){review_w=(uint32_t)strtoul(argv[2],0,10);review_h=(uint32_t)strtoul(argv[3],0,10);review_rotation=(int32_t)strtol(argv[4],0,10);review_crop=(uint32_t)strtoul(argv[5],0,10);review_pitch=strtof(argv[6],0);}setup();
+ if(startup_case117()){
+  if(is("startup_wrong_task")){
+   const uintptr_t foreign=alloc(0x200);put(foreign,0xdbce40);
+   assert(iq4_de_replay_wait_77(foreign,0)==0x12345678&&!dvfs_startups117);
+  }
+  if(is("startup_wrong_thread")){
+   host_current117=alloc(0x200);put(host_current117,0xb91f48);
+   assert(iq4_de_replay_wait_77(task,0)==0x12345678&&!dvfs_startups117);
+   host_current117=task;
+  }
+  if(is("startup_no_tid")){
+   host_tid117=0;assert(iq4_de_replay_wait_77(task,0)==0x12345678&&!dvfs_startups117);host_tid117=77;
+  }
+  if(is("startup_bad_vtable")){
+   put(task,0);assert(iq4_de_replay_wait_77(task,0)==0x12345678&&!dvfs_startups117);put(task,0xdbce40);
+  }
+  const unsigned expected=(is("startup_constructor_throw")||is("startup_constructor_shape"))?0u:1u;
+  const unsigned initial_reads=selfreads;
+  assert(iq4_de_replay_wait_77(task,0)==0x12345678&&dvfs_startups117==expected);
+  assert(iq4_de_replay_wait_77(task,0)==0x12345678&&dvfs_startups117==expected);
+  assert(!requests&&!releases&&!native_attempts&&!ordinary_encodes&&!ordinary_publishes);
+  printf("PASS %s: correct original worker dispatch=%u, no camera/card/codec work, read delta=%u\n",scenario,dvfs_startups117,selfreads-initial_reads);
+  for(auto r:ranges)free((void*)r.a);return 0;
+ }
  if(crop_case()){
   uint32_t selected=99,stage=99,detail=99;
   assert(iq4_jpeg_crop_get_112(&selected)&&selected==crop_saved);
@@ -766,7 +817,7 @@ int main(int argc,char**argv){assert(argc==2||argc==7);scenario=argv[1];if(argc=
   for(auto r:ranges)free((void*)r.a);
   printf("PASS cold worker %s dirty=%u drain=%u waits=%u order=%s; idle/card/native-event fixtures\n",scenario,cold_dirty_calls,cold_drains,wait_calls,idle_work_order.c_str());return 0;
  }
- if(is("wait_inactive")){unsigned reads=selfreads;assert(iq4_de_replay_wait_77(task,0)==0x12345678&&wait_calls==1&&selfreads==reads&&!replay_drains);for(auto r:ranges)free((void*)r.a);printf("PASS wait77 %s offers=%u drain=%u waits=%u\n",scenario,replay_offers,replay_drains,wait_calls);return 0;}
+ if(is("wait_inactive")){unsigned reads=selfreads;assert(iq4_de_replay_wait_77(task,0)==0x12345678&&wait_calls==1&&selfreads>reads&&dvfs_startups117==1&&!replay_drains);for(auto r:ranges)free((void*)r.a);printf("PASS wait77 %s offers=%u drain=%u waits=%u\n",scenario,replay_offers,replay_drains,wait_calls);return 0;}
  if(!strncmp(scenario,"wait_",5)){
   assert(iq4_stock_jpeg_4k_01(task,1)==0&&replay_offers==1&&replay_pending==1&&cleanup_done&&!receipt_active);
   if(is("wait_timeout")||is("wait_event"))video_mode=1;

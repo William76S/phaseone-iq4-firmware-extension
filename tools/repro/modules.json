@@ -760,75 +760,52 @@
       ]
     },
     {
-      "id": "power-diagnostics",
-      "title": "Read-only power diagnostics",
-      "scope": "production",
-      "summary": "Opt-in 180-second read-only sampling of CPU/frequency and extension owners. Separate power-policy switch now shares this page; sampling itself neither changes frequency nor measures watts.",
-      "sources": [
-        "tools/firmware/power_diagnostics_116/telemetry.cpp",
-        "tools/firmware/power_diagnostics_116/activity.cpp",
-        "tools/firmware/power_diagnostics_116/runtime.cpp",
-        "tools/firmware/power_diagnostics_116/ui.cpp"
-      ],
-      "headers": [
-        "tools/firmware/power_diagnostics_116/telemetry.h",
-        "tools/firmware/power_diagnostics_116/activity.h",
-        "tools/firmware/power_diagnostics_116/runtime.h",
-        "tools/firmware/power_diagnostics_116/ui.h"
-      ],
-      "tests": [
-        "tools/firmware/power_diagnostics_116/test_telemetry.cpp",
-        "tools/firmware/power_diagnostics_116/test_activity.cpp",
-        "tools/firmware/power_diagnostics_116/test_runtime.cpp",
-        "tools/firmware/power_diagnostics_116/test_ui.cpp"
-      ],
-      "symbol_prefixes": [
-        "iq4_power_"
-      ],
-      "host_commands": [
-        "python3 tests/run_current.py"
-      ],
-      "limitations": [
-        "Device frequency/governor availability and thermal-zone identity require measurement.",
-        "Independent observations do not establish whole-system RAW/Black Ref quiescence or safe sleep admission.",
-        "Power in watts requires an external meter. The sampler is read-only; the separately enabled power-policy module can change the userspace frequency request."
-      ]
-    },
-    {
       "id": "power-policy",
-      "title": "Opt-in multi-level dynamic CPU frequency policy",
+      "title": "Persistent opt-in dynamic CPU frequency",
       "scope": "production",
-      "summary": "Runtime CPUFreq table discovery, original visible/hardware RAM snapshot, verified level transitions, slow idle descent and fast load-driven rise. Native/extension work restores original performance before processing. No voltage/governor/limit writes or forced suspend.",
+      "summary": "System Settings On/Off saved atomically across boots; re-admits the current hardware policy at startup. Single CPU/I/O sampler, staged idle descent, immediate original-frequency restoration before native/extension work. Complete capture-plan lease covers long exposure, frame averaging, Dual EXP and Black Ref, independent of CPU utilization.",
       "sources": [
         "tools/firmware/power_policy_117/backend.cpp",
         "tools/firmware/power_policy_117/runtime.cpp",
         "tools/firmware/power_policy_117/native.cpp",
-        "tools/firmware/power_diagnostics_116/ui.cpp"
+        "tools/firmware/power_diagnostics_116/ui.cpp",
+        "tools/firmware/power_diagnostics_116/telemetry.cpp",
+        "tools/firmware/power_diagnostics_116/activity.cpp",
+        "tools/firmware/power_policy_117/settings.c"
       ],
       "headers": [
         "tools/firmware/power_policy_117/backend.h",
         "tools/firmware/power_policy_117/runtime.h",
         "tools/firmware/power_policy_117/native.h",
-        "tools/firmware/power_policy_117/native_pins.h"
+        "tools/firmware/power_policy_117/native_pins.h",
+        "tools/firmware/power_diagnostics_116/telemetry.h",
+        "tools/firmware/power_diagnostics_116/activity.h",
+        "tools/firmware/power_diagnostics_116/ui.h",
+        "tools/firmware/power_policy_117/settings.h"
       ],
       "tests": [
         "tools/firmware/power_policy_117/test_backend.cpp",
         "tools/firmware/power_policy_117/test_runtime.cpp",
-        "tools/firmware/power_policy_117/native_test.cpp"
+        "tools/firmware/power_policy_117/native_test.cpp",
+        "tools/firmware/power_diagnostics_116/test_telemetry.cpp",
+        "tools/firmware/power_diagnostics_116/test_activity.cpp",
+        "tools/firmware/power_diagnostics_116/test_ui.cpp",
+        "tools/firmware/power_policy_117/test_settings.c"
       ],
       "symbol_prefixes": [
         "iq4_dvfs_",
-        "iq4_power_backend_"
+        "iq4_power_"
       ],
       "docs": [
         "tools/firmware/power_policy_117/README.md",
-        "tools/firmware/power_policy_117/README_BACKEND.md"
+        "tools/firmware/power_policy_117/README_BACKEND.md",
+        "tools/firmware/power_diagnostics_116/README.md"
       ],
       "host_commands": [
         "python3 tests/run_current.py"
       ],
       "limitations": [
-        "7.1.22 user reports1066MHz work/restored and533MHz idle. New multi-level behavior and400/300MHz requests require device acceptance, as do full capture compatibility and energy savings.",
+        "The 7.1.22 user observation supports1066MHz work/restored and533MHz idle. 7.5 persistent startup, deeper levels, full capture compatibility and energy savings still require device acceptance; host long-exposure tests cannot measure watts.",
         "Detected external policy changes disable control. Sysfs has no atomic ownership transaction with other writers.",
         "Restore I/O failure may leave a low rate; preserve snapshot and stop further lowering rather than report restored."
       ]

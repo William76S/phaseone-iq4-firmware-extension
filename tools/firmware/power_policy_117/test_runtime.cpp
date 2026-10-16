@@ -7,12 +7,17 @@
 #include <thread>
 #include <stdexcept>
 static bool native_idle=true,known=true,extension_busy=false,check_ok=true,restore_ok=true,prepare_ok=true,launch_ok=true,level_ok=true;
-static unsigned prepares,low_writes,restores,joins,launches;
+static unsigned prepares,low_writes,restores,joins,launches,checks;
 static uint64_t clock_ns=UINT64_C(1000000000);
 static std::atomic<bool> pause_low(false),low_entered(false),release_low(false);
 static std::atomic<bool> pause_prepare(false),prepare_entered(false),release_prepare(false);
 static std::atomic<unsigned> io_wakes(0),stop_wakes(0),restore_calls(0);
-static bool sample_shutdown;
+static bool sample_shutdown,save_shutdown;
+static uint32_t saved_preference;
+static int load_result=IQ4_DVFS_SETTINGS_ABSENT117,save_result=IQ4_DVFS_SETTINGS_OK117;
+static unsigned preference_reads,preference_writes;
+extern "C" int iq4_dvfs_settings_load_117(uint32_t *v){++preference_reads;*v=saved_preference;return load_result;}
+extern "C" int iq4_dvfs_settings_save_117(uint32_t v){++preference_writes;if(!save_result){saved_preference=v;load_result=IQ4_DVFS_SETTINGS_OK117;}if(save_shutdown)iq4_dvfs_shutdown_117();return save_result;}
 static void *(*entry)(void*);
 extern "C" uint64_t iq4_standby_trace_clock_99(){return clock_ns;}
 extern "C" int dvfs117_host_pins(){return 1;}
@@ -24,8 +29,7 @@ extern "C" int iq4_dvfs_native_idle_117(){return native_idle;}
 extern "C" unsigned iq4_dvfs_native_bound_117(){return native_idle?7:3;}
 extern "C" int iq4_power_activity_observe_116(Iq4PowerActivity116 *a){*a={};a->valid=known?63:31;a->busy=extension_busy?1:0;return 1;}
 extern "C" void iq4_power_telemetry_reset_116(Iq4PowerTelemetryState116 *s){*s={};}
-extern "C" void iq4_power_telemetry_sample_116(Iq4PowerTelemetryState116*,Iq4PowerTelemetry116 *s){*s={};s->cpu_busy_permille=10;if(sample_shutdown)iq4_dvfs_shutdown_117();}
-extern "C" char *iq4_l10n_copy_70(char *b,int32_t n,const char *s){if(n>0)snprintf(b,(size_t)n,"%s",s);return b;}
+extern "C" void iq4_power_cpu_sample_116(Iq4PowerTelemetryState116*,Iq4PowerTelemetry116 *s){*s={};s->cpu_busy_permille=10;if(sample_shutdown)iq4_dvfs_shutdown_117();}
 extern "C" void iq4_power_backend_init_117(Iq4PowerBackend117 *b){assert(!b->restore_needed);*b={};b->active_level=UINT32_MAX;}
 extern "C" int iq4_power_backend_prepare_117(Iq4PowerBackend117 *b){
  if(pause_prepare){prepare_entered=true;while(!release_prepare)std::this_thread::yield();}
@@ -37,7 +41,7 @@ extern "C" int iq4_power_backend_prepare_117(Iq4PowerBackend117 *b){
  b->snapshot_valid=1;b->low_request_khz=600000;b->status=IQ4_POWER_BACKEND_READY117;
  b->level_count=3;b->level_request_khz[0]=600000;b->level_request_khz[1]=400000;b->level_request_khz[2]=300000;return 1;
 }
-extern "C" int iq4_power_backend_check_117(Iq4PowerBackend117 *b){if(!check_ok){b->disabled=1;b->status=IQ4_POWER_BACKEND_EXTERNAL117;b->error=IQ4_POWER_BACKEND_CHANGED117;}return check_ok;}
+extern "C" int iq4_power_backend_check_117(Iq4PowerBackend117 *b){++checks;if(!check_ok){b->disabled=1;b->status=IQ4_POWER_BACKEND_EXTERNAL117;b->error=IQ4_POWER_BACKEND_CHANGED117;}return check_ok;}
 extern "C" int iq4_power_backend_set_level_117(Iq4PowerBackend117 *b,unsigned level){
  assert(get(&io)&&!get(&refs));++low_writes;
  if(pause_low){low_entered=true;while(!release_low)std::this_thread::yield();}
@@ -58,9 +62,11 @@ static Iq4PowerTelemetry116 sample(){Iq4PowerTelemetry116 s{};s.cpu_busy_permill
 static void reset(){
  assert(!io&&!io_waiters&&!refs);control=requested=closed=gate_needed=sequence=live=done=created=stop=reason=down_count=boost_count=0;
  thread=quiet_since=last_tick_ns=seen_sequence=cpu=settle_sample=0;backend={};baseline={};
+ preference_control=preference_loaded=desired=saved_preference=preference_reads=preference_writes=0;
+ load_result=IQ4_DVFS_SETTINGS_ABSENT117;save_result=IQ4_DVFS_SETTINGS_OK117;
  native_idle=known=check_ok=restore_ok=prepare_ok=launch_ok=level_ok=true;extension_busy=false;
- prepares=low_writes=restores=joins=launches=0;pause_low=low_entered=release_low=false;clock_ns=UINT64_C(1000000000);
- pause_prepare=prepare_entered=release_prepare=false;io_wakes=stop_wakes=restore_calls=0;sample_shutdown=false;
+ prepares=low_writes=restores=joins=launches=checks=0;pause_low=low_entered=release_low=false;clock_ns=UINT64_C(1000000000);
+ pause_prepare=prepare_entered=release_prepare=false;io_wakes=stop_wakes=restore_calls=0;sample_shutdown=save_shutdown=false;
 }
 static void advance_to(unsigned seconds,const Iq4PowerTelemetry116 &s=sample()){
  const uint64_t end=(uint64_t)seconds*UINT64_C(1000000000);
@@ -162,21 +168,100 @@ int main(){
  reset();assert(iq4_dvfs_enable_117());idle();restore_ok=false;iq4_dvfs_boost_117();assert(!requested&&reason==FAULT&&restores==1&&restore_calls==1&&backend.restore_needed);
  iq4_dvfs_boost_117();iq4_dvfs_disable_117();assert(restores==1);entry(nullptr);assert(!iq4_dvfs_enable_117());
  reset();prepare_ok=false;assert(!iq4_dvfs_enable_117()&&!launches&&!low_writes&&reason==FAULT);
- {char values[96];assert(!backend.snapshot_valid&&backend.observed_valid);
-  assert(strstr(iq4_dvfs_value_117(2,values,96),"300000 / 400000 / 600000 / 1200000"));
-  assert(!strcmp(iq4_dvfs_value_117(3,values,96),"1066 / - MHz"));
-  assert(!strcmp(iq4_dvfs_value_117(4,values,96),"1066 / 1066 / 1066 MHz"));}
  reset();launch_ok=false;assert(!iq4_dvfs_enable_117()&&!requested&&!live&&!low_writes);
  // Worker stops on explicit disable (host timed wait), not a spin timer.
  reset();assert(iq4_dvfs_enable_117());entry(nullptr);assert(done&&!live&&!requested);
- char b[96];assert(!strcmp(iq4_dvfs_value_117(0,b,96),"Off"));
- assert(strstr(iq4_dvfs_value_117(2,b,96),"600000"));
- reset();assert(iq4_dvfs_enable_117());advance_to(53);
- assert(!strcmp(iq4_dvfs_value_117(3,b,96),"1066 / 300 MHz"));
- assert(!strcmp(iq4_dvfs_value_117(9,b,96),"3 / 3"));iq4_dvfs_boost_117();
- assert(!strcmp(iq4_dvfs_value_117(3,b,96),"1066 / 600 MHz"));
- assert(!strcmp(iq4_dvfs_value_117(9,b,96),"0 / 3"));
  // Uncontended polling/values do not make pointless futex wake syscalls.
  reset();assert(iq4_dvfs_enable_117());idle();assert(!io_wakes&&!stop_wakes);
- puts("DVFS runtime: three-tier hysteresis, interval/gap settling, pre-work restore at every tier, real lower/enter and enable/Off races, shutdown, unknown/clock vetoes and fault latching pass");
+ // Long exposure is waiting, not idleness: from EACH low tier, the full
+ // capture-plan lease must restore first and then veto all lowering for ten
+ // minutes even with reported CPU=0%, I/O=0 and native/extension-idle stubs.
+ // Nested frame work and appended Black Ref must not shorten the outer plan.
+ for(unsigned tier=0;tier<3;++tier){
+  reset();assert(iq4_dvfs_enable_117());advance_to(11+21*tier);
+  const unsigned writes_before=low_writes;auto zero_cpu=sample();zero_cpu.cpu_busy_permille=0;
+  unsigned at=11+21*tier;
+  {
+   Iq4DvfsWork117 capture_plan;assert(refs==1&&!backend.restore_needed&&backend.last_hardware_khz==1066000);
+   at+=600;advance_to(at,zero_cpu);
+   assert(refs==1&&low_writes==writes_before&&backend.active_level==UINT32_MAX);
+   for(unsigned frame=0;frame<8;++frame){
+    {Iq4DvfsWork117 averaging_frame;assert(refs==2);at+=30;advance_to(at,zero_cpu);}
+    assert(refs==1&&low_writes==writes_before&&!backend.restore_needed);
+   }
+   {Iq4DvfsWork117 appended_black_reference;assert(refs==2);at+=600;advance_to(at,zero_cpu);}
+   assert(refs==1&&low_writes==writes_before&&backend.active_level==UINT32_MAX);
+   // An inner native exception releases only its own scope, not the plan.
+   try{Iq4DvfsWork117 frame;throw std::runtime_error("frame");}catch(const std::runtime_error&){}
+   at+=60;advance_to(at,zero_cpu);assert(refs==1&&low_writes==writes_before);
+  }
+  assert(!refs&&!backend.restore_needed);
+  // Pending native resource ownership after the CPU scope is still a veto.
+  native_idle=false;at+=120;advance_to(at,zero_cpu);assert(low_writes==writes_before);
+  native_idle=true;advance_to(at+10,zero_cpu);assert(low_writes==writes_before);
+  advance_to(at+11,zero_cpu);assert(low_writes==writes_before+1&&backend.active_level==0);
+ }
+ // A restore I/O failure cannot prove physical high-frequency. It must stop
+ // the policy, retain its outstanding restore obligation and make NO further
+ // downshift for the entire waiting capture/Black Ref; native work is not
+ // canceled or forged to hide this fault.
+ reset();assert(iq4_dvfs_enable_117());advance_to(53);const unsigned failed_writes=low_writes;
+ restore_ok=false;
+ {Iq4DvfsWork117 capture_plan;assert(!requested&&reason==FAULT&&gate_needed&&backend.restore_needed&&restores==1);
+  auto zero_cpu=sample();zero_cpu.cpu_busy_permille=0;advance_to(653,zero_cpu);
+  {Iq4DvfsWork117 black_reference;advance_to(1253,zero_cpu);assert(refs==2);}
+  assert(refs==1&&low_writes==failed_writes&&restores==1&&!requested);
+ }
+ assert(!refs&&gate_needed&&backend.restore_needed&&low_writes==failed_writes);
+ // Sustained native/extension work at the original work tier performs no
+ // redundant full sysfs scan. First idle evaluation still detects and yields
+ // an external policy change before any lowering is allowed.
+ reset();assert(iq4_dvfs_enable_117());native_idle=false;advance_to(40);assert(!checks&&!low_writes);
+ native_idle=true;check_ok=false;advance_to(41);assert(checks==1&&!requested&&!low_writes);
+ // Fresh boot has no write and no startup worker when absent/corrupt/Off.
+ for(int status:{IQ4_DVFS_SETTINGS_ABSENT117,IQ4_DVFS_SETTINGS_INVALID117,IQ4_DVFS_SETTINGS_IO117}){
+  reset();saved_preference=1;load_result=status;iq4_dvfs_startup_117();iq4_dvfs_startup_117();
+  assert(!desired&&!requested&&!preference_writes&&!prepares&&preference_reads==1);
+ }
+ reset();load_result=IQ4_DVFS_SETTINGS_OK117;iq4_dvfs_startup_117();
+ assert(!desired&&!requested&&!preference_writes&&preference_reads==1);
+ // On is a persisted desire; boot loads it once and samples THIS boot, never
+ // persisting/adopting the previous session's lowered-frequency snapshot.
+ reset();saved_preference=1;load_result=IQ4_DVFS_SETTINGS_OK117;iq4_dvfs_startup_117();
+ assert(desired&&requested&&preference_reads==1&&!preference_writes&&prepares==1&&!low_writes);
+ iq4_dvfs_startup_117();assert(prepares==1&&preference_reads==1);advance_to(53);
+ iq4_dvfs_shutdown_117();entry(nullptr);assert(desired&&saved_preference&&!requested&&!backend.restore_needed&&!preference_writes);
+ iq4_dvfs_startup_117();assert(prepares==1&&!iq4_dvfs_set_desired_117(0)&&!preference_writes);
+ // Unsupported per-boot policy is never written or enabled. Saved user intent
+ // is retained so a transient backend fault does not silently erase settings.
+ reset();saved_preference=1;load_result=IQ4_DVFS_SETTINGS_OK117;prepare_ok=false;iq4_dvfs_startup_117();
+ assert(desired&&!requested&&!low_writes&&!preference_writes&&prepares==1);iq4_dvfs_startup_117();assert(prepares==1);
+ // First-use menu On performs admission before atomic publication; failed
+ // admission or failed save never leaves an unacknowledged running policy.
+ reset();assert(iq4_dvfs_set_desired_117(1)&&desired&&requested&&saved_preference&&preference_writes==1);
+ idle();assert(iq4_dvfs_set_desired_117(0)&&!desired&&!requested&&!saved_preference&&!backend.restore_needed);
+ entry(nullptr);assert(iq4_dvfs_set_desired_117(1)&&prepares==2&&saved_preference);iq4_dvfs_startup_117();assert(prepares==2);
+ reset();prepare_ok=false;assert(!iq4_dvfs_set_desired_117(1)&&!desired&&!requested&&!preference_writes);
+ reset();save_result=IQ4_DVFS_SETTINGS_IO117;assert(!iq4_dvfs_set_desired_117(1)&&!desired&&!requested&&preference_writes==1);entry(nullptr);
+ reset();assert(iq4_dvfs_set_desired_117(1));idle();save_result=IQ4_DVFS_SETTINGS_IO117;
+ assert(!iq4_dvfs_set_desired_117(0)&&desired&&!requested&&!backend.restore_needed);entry(nullptr);
+ save_result=IQ4_DVFS_SETTINGS_OK117;assert(iq4_dvfs_set_desired_117(0)&&!desired&&!saved_preference);
+ // Off cannot report success while a failed restore still owns a low request.
+ reset();assert(iq4_dvfs_set_desired_117(1));idle();restore_ok=false;
+ assert(!iq4_dvfs_set_desired_117(0)&&desired&&backend.restore_needed&&gate_needed&&preference_writes==1);
+ // A completed save racing shutdown is still the next-boot preference, but
+ // setter cannot promise runtime activation after shutdown has revoked it.
+ reset();save_shutdown=true;assert(!iq4_dvfs_set_desired_117(1));
+ assert(closed&&desired&&saved_preference&&!requested&&preference_writes==1);entry(nullptr);
+ // Concurrent startup/menu never load twice, launch twice, or change saved
+ // intent after shutdown. Preference writes do not hold the work-frequency gate.
+ reset();saved_preference=1;load_result=IQ4_DVFS_SETTINGS_OK117;pause_prepare=true;
+ std::thread starting([]{iq4_dvfs_startup_117();});while(!prepare_entered)std::this_thread::yield();
+ iq4_dvfs_startup_117();assert(!iq4_dvfs_set_desired_117(0));release_prepare=true;starting.join();
+ assert(preference_reads==1&&prepares==1&&requested&&!preference_writes);
+ reset();saved_preference=1;load_result=IQ4_DVFS_SETTINGS_OK117;pause_prepare=true;
+ std::thread late_start([]{iq4_dvfs_startup_117();});while(!prepare_entered)std::this_thread::yield();
+ std::thread boot_shutdown([]{iq4_dvfs_shutdown_117();});while(!get(&closed))std::this_thread::yield();
+ release_prepare=true;late_start.join();boot_shutdown.join();assert(closed&&!requested&&!launches&&!preference_writes&&saved_preference);
+ puts("DVFS runtime: long-exposure/FA/Black Ref zero-CPU hold at all tiers, nested scopes, fault retention, three-tier hysteresis, persistence, startup/shutdown and real-thread races pass");
 }

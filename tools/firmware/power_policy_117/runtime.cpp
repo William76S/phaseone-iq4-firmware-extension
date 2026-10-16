@@ -1,9 +1,9 @@
 #include "runtime.h"
 #include "backend.h"
+#include "settings.h"
 #include "native.h"
 #include "../power_diagnostics_116/activity.h"
 #include "../power_diagnostics_116/telemetry.h"
-#include "../localization_70/localization.h"
 #include <stddef.h>
 #ifndef IQ4_DVFS_HOST117
 #include "../f4_native_source_02/thread_calls.h"
@@ -18,6 +18,9 @@ template<class T> void put(T *p,T v){__atomic_store_n(p,v,__ATOMIC_RELEASE);}
  * have likewise already been set before the two reviewed dispatch hooks. */
 static uint32_t io,io_waiters,control,requested,closed,gate_needed,refs,sequence;
 static uint32_t live,done,created,stop,reason,down_count,boost_count;
+/* Preference I/O is serialized independently of frequency I/O. A shutdown
+ * revokes runtime admission without ever rewriting the saved user choice. */
+static uint32_t preference_control,preference_loaded,desired;
 static uint64_t thread,quiet_since,last_tick_ns;
 static uint32_t seen_sequence,cpu,settle_sample;
 static Iq4PowerBackend117 backend;
@@ -97,8 +100,12 @@ static uint32_t owners_idle(){
 static void tick(uint64_t now,const Iq4PowerTelemetry116 &sample){
  Guard lock;
  if(!get(&requested)||get(&closed))return;
- if(!iq4_power_backend_check_117(&backend)){fault();return;}
  uint32_t why=owners_idle();
+ /* Busy/unknown resources cannot authorize a downshift. At the original
+  * work tier there is nothing to restore, so do not reread the whole sysfs
+  * policy each second during capture/LV/JPEG work. A real restore validates
+  * ownership itself; an idle decision still checks the complete policy. */
+ if(why==LOW&&!iq4_power_backend_check_117(&backend)){fault();return;}
  const uint32_t seq=get(&sequence);cpu=sample.cpu_busy_permille;
  const bool sample_gap=last_tick_ns&&now>last_tick_ns&&now-last_tick_ns>UINT64_C(3000000000);
  if(why==LOW&&(sample.cpu_interval.status!=IQ4_TELEM_OK_116||!now||now<last_tick_ns||
@@ -145,7 +152,7 @@ static void *worker(void*){
   if(!now||now<last||now>UINT64_MAX-UINT64_C(1000000000)){Guard lock;fault();break;}
   last=now;
   if(now>=next){next=now+UINT64_C(1000000000);Iq4PowerTelemetry116 s{};
-   iq4_power_telemetry_sample_116(&baseline,&s);tick(now,s);
+   iq4_power_cpu_sample_116(&baseline,&s);tick(now,s);
   }
   if(!get(&stop)&&!get(&closed))wait(&stop,0,1);
  }
@@ -155,12 +162,6 @@ static void *worker(void*){
  }
  put(&live,0u);put(&done,1u);return nullptr;
 }
-struct Text {
- char *b;size_t n,at;
- Text(char *p,int32_t z):b(p),n(z>0?(size_t)z:0),at(0){if(n)b[0]=0;}
- void add(const char *s){if(n){while(*s&&at+1<n)b[at++]=*s++;b[at]=0;}}
- void integer(uint64_t v){char d[24];unsigned i=0;do{d[i++]=(char)('0'+v%10);v/=10;}while(v);while(i){char c[2]={d[--i],0};add(c);}}
-};
 }
 extern "C" int iq4_dvfs_enable_117(){
  if(__atomic_exchange_n(&control,1u,__ATOMIC_ACQUIRE))return 0;
@@ -192,6 +193,49 @@ extern "C" void iq4_dvfs_disable_117(){
 }
 extern "C" void iq4_dvfs_shutdown_117(){put(&closed,1u);iq4_dvfs_disable_117();}
 extern "C" unsigned iq4_dvfs_enabled_117(){return get(&requested);}
+namespace {
+static void load_preference(){
+ if(get(&preference_loaded))return;
+ uint32_t value=0;
+ const int status=iq4_dvfs_settings_load_117(&value);
+ put(&desired,status==IQ4_DVFS_SETTINGS_OK117&&value==1?1u:0u);
+ put(&preference_loaded,1u);
+}
+}
+extern "C" void iq4_dvfs_startup_117(){
+ /* Invoked by the existing, validated native JPEG-thread wait lifecycle after
+  * the owning task is bound. No constructor-time sysfs/file I/O and no polling
+  * for startup. Both menu and startup serialize this single preference load. */
+ if(get(&closed)||get(&preference_loaded)||__atomic_exchange_n(&preference_control,1u,__ATOMIC_ACQUIRE))return;
+ load_preference();
+ if(get(&desired)&&!get(&closed))(void)iq4_dvfs_enable_117();
+ put(&preference_control,0u);
+}
+extern "C" unsigned iq4_dvfs_desired_117(){return get(&desired);}
+extern "C" int iq4_dvfs_set_desired_117(unsigned value){
+ if(value>1||get(&closed)||__atomic_exchange_n(&preference_control,1u,__ATOMIC_ACQUIRE))return 0;
+ load_preference();
+ int result=0;
+ if(!get(&closed)){
+  bool ready=true;
+  if(!value){
+   iq4_dvfs_disable_117();
+   Guard lock;
+   ready=!backend.restore_needed&&!get(&requested);
+  }
+  if(ready&&(!value||get(&requested)||iq4_dvfs_enable_117())){
+   /* Persist only after an On request has passed this boot's full userspace
+    * admission. Off restores first. No old-session frequency is ever loaded. */
+   if(!get(&closed)&&iq4_dvfs_settings_save_117(value)==IQ4_DVFS_SETTINGS_OK117){
+    put(&desired,value);
+    /* Shutdown may race a durable user preference write. Retain the saved
+     * next-boot choice, but never acknowledge a now-closed runtime as applied. */
+    result=!get(&closed)&&(!value||get(&requested));
+   }else if(value)iq4_dvfs_disable_117();
+  }
+ }
+ put(&preference_control,0u);return result;
+}
 extern "C" void iq4_dvfs_enter_117(){
  __atomic_add_fetch(&refs,1u,__ATOMIC_ACQ_REL);__atomic_add_fetch(&sequence,1u,__ATOMIC_ACQ_REL);
  if(!get(&gate_needed))return;
@@ -200,24 +244,3 @@ extern "C" void iq4_dvfs_enter_117(){
 }
 extern "C" void iq4_dvfs_leave_117(){__atomic_sub_fetch(&refs,1u,__ATOMIC_ACQ_REL);}
 extern "C" void iq4_dvfs_boost_117(){Iq4DvfsWork117 work;}
-extern "C" char *iq4_dvfs_value_117(unsigned field,char *b,int32_t n){
- if(!b||n<=0)return (char*)"";
- if(field==0)return iq4_l10n_copy_70(b,n,get(&requested)?"On (test)":"Off");
- if(field==1){const char *names[]={"Off","Checking frequencies","Performance for work","Native resources active","Ownership unknown","CPU work detected","Waiting for idle","Idle frequency active","Frequency policy stopped","Stopping for power"};
-  const unsigned r=get(&reason);return iq4_l10n_copy_70(b,n,r<10?names[r]:"Unavailable");}
- Guard lock(true);if(!lock.acquired)return iq4_l10n_copy_70(b,n,"Busy");
- Text o(b,n);
- if(field==6){o.integer(iq4_dvfs_native_bound_117());o.add(" / 7");return b;}
- if(field==7){o.integer(backend.error);o.add(" / ");if(backend.os_error<0)o.add("-");o.integer(backend.os_error<0?-(int64_t)backend.os_error:backend.os_error);return b;}
- if(!backend.observed_valid)return iq4_l10n_copy_70(b,n,"Unavailable");
- const Iq4PowerPolicySnapshot117 &visible=backend.observed;
- switch(field){
- case 2:for(unsigned i=0;i<visible.frequency_count;++i){if(i)o.add(" / ");o.integer(visible.frequencies_khz[i]);}o.add(" kHz");break;
- case 3:o.integer((backend.snapshot_valid?backend.original.visible_khz:visible.visible_khz)/1000);o.add(" / ");if(backend.level_count)o.integer(backend.level_request_khz[backend.active_level==UINT32_MAX?0:backend.active_level]/1000);else{o.add("-");}o.add(" MHz");break;
- case 4:o.integer(backend.last_visible_khz/1000);o.add(" / ");o.integer(backend.last_policy_khz/1000);o.add(" / ");o.integer(backend.last_hardware_khz/1000);o.add(" MHz");break;
- case 5:o.integer(down_count);o.add(" / ");o.integer(boost_count);break;
- case 8:o.integer(get(&refs));o.add(" / ");o.integer(cpu/10);o.add(".");o.integer(cpu%10);o.add("%");break;
- case 9:o.integer(backend.active_level==UINT32_MAX?0:backend.active_level+1);o.add(" / ");o.integer(backend.level_count);break;
- default:break;
- }return b;
-}

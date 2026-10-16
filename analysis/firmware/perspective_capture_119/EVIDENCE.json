@@ -1,0 +1,210 @@
+{
+  "level": "exact-binary static analysis plus host/instruction emulation",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "production_modified": false,
+  "sensor_sample_timestamp_known": false,
+  "shutter_instant_sampling_proven": false,
+  "original": {
+    "path": "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+    "bytes": 11874544,
+    "sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb"
+  },
+  "checked_instructions": [
+    {
+      "va": "0x79cd18",
+      "bytes": "eae2ff97",
+      "instruction": "bl #0x7958c0"
+    },
+    {
+      "va": "0x795aac",
+      "bytes": "818240f9",
+      "instruction": "ldr x1, [x20, #0x100]"
+    },
+    {
+      "va": "0x795ab4",
+      "bytes": "20d440fd",
+      "instruction": "ldr d0, [x1, #0x1a8]"
+    },
+    {
+      "va": "0x795ab8",
+      "bytes": "0008a00e",
+      "instruction": "rev64 v0.2s, v0.2s"
+    },
+    {
+      "va": "0x795abc",
+      "bytes": "604209fc",
+      "instruction": "stur d0, [x19, #0x94]"
+    },
+    {
+      "va": "0x79cd94",
+      "bytes": "8dfdff97",
+      "instruction": "bl #0x79c3c8"
+    },
+    {
+      "va": "0x79ce68",
+      "bytes": "002040f9",
+      "instruction": "ldr x0, [x0, #0x40]"
+    },
+    {
+      "va": "0x79ce6c",
+      "bytes": "074f84d2",
+      "instruction": "mov x7, #0x2278"
+    },
+    {
+      "va": "0x79ce70",
+      "bytes": "029d84d2",
+      "instruction": "mov x2, #0x24e8"
+    },
+    {
+      "va": "0x79ce74",
+      "bytes": "6102078b",
+      "instruction": "add x1, x19, x7"
+    },
+    {
+      "va": "0x79ce78",
+      "bytes": "4ecffd97",
+      "instruction": "bl #0x710bb0"
+    },
+    {
+      "va": "0x79d300",
+      "bytes": "7aa10494",
+      "instruction": "bl #0x8c58e8"
+    }
+  ],
+  "source_members": [
+    {
+      "path": "analysis/firmware/perspective_capture_119/check_capture.py",
+      "bytes": 6722,
+      "sha256": "75e4e8b0faf0090495a764878a987663f7db3d3238b4557bd943ec5c72e32089"
+    },
+    {
+      "path": "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+      "bytes": 72448,
+      "sha256": "0dc207150d3b151497e831726c28c615c13fa89a04a7d2d819e1f0f873017497"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+      "bytes": 36616,
+      "sha256": "4de5d48bebb0e5fe619d385fa021696c4c96d60b695c358d1c5a0482b0c9859c"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
+      "bytes": 46396,
+      "sha256": "0550af5c74b6123ac70f1c64213b4d0b3c002fd11f0bec9e12022b91bcb28133"
+    },
+    {
+      "path": "tools/firmware/perspective_90/capture.h",
+      "bytes": 2479,
+      "sha256": "8c9afa0fb04056d8e65db633b0180f8e954458f83b6a41308ee4f75f0bf25eac"
+    },
+    {
+      "path": "tools/firmware/perspective_90/capture_pins.h",
+      "bytes": 4868,
+      "sha256": "a5a5b94dd3768e766cb73ac33343975cc9c961177596bc0730409a74010864d7"
+    },
+    {
+      "path": "tools/firmware/perspective_90/capture_ready_pins104.h",
+      "bytes": 1404,
+      "sha256": "3be4e2388b60a0906b50e8c46bf39d3c9b69ed199987cf21694523e3ae54b756"
+    },
+    {
+      "path": "tools/firmware/perspective_90/menu.inc",
+      "bytes": 4684,
+      "sha256": "abf8e099c6846b14d02a206db43f0ccd5116d5e20437d49e2133965e2f513f01"
+    },
+    {
+      "path": "tools/firmware/perspective_90/runtime.inc",
+      "bytes": 8237,
+      "sha256": "9ca29a1f88d899c74409bfb49a61cc1446ab907947946a8be5decccd40cdaaa8"
+    },
+    {
+      "path": "tools/firmware/perspective_90/test_photo_status.c",
+      "bytes": 6434,
+      "sha256": "b9f9702332a6ca53e9802d5a9c256e1233b78a64e4ec33017f0f27f653499c1c"
+    },
+    {
+      "path": "tools/firmware/perspective_90/verify_capture_metadata.py",
+      "bytes": 3488,
+      "sha256": "0dbc6b2fae9e574d15ed109f76358c8ba7489c4c6e1f60c50c177083907e71f5"
+    },
+    {
+      "path": "tools/firmware/tether_jpeg_97/router.cpp",
+      "bytes": 15608,
+      "sha256": "eba507257067df67b0b2bdd6f477c60f8f8dbf1362a16bf2c6b7119c17a0aa34"
+    },
+    {
+      "path": "tools/firmware/tether_jpeg_97/test_router.cpp",
+      "bytes": 20441,
+      "sha256": "6b93f10101df821a7ccaefb2df742476b1cefa5fea669fb61eab7d8147478b1d"
+    }
+  ],
+  "source_members_note": "Relevant explicit source members; not the compiler preprocessing closure.",
+  "host_cases": [
+    {
+      "name": "jpeg_receipt_retry",
+      "exit": 0,
+      "stdout": "PASS snapshot114: one PC/time/status admission, atomic ready handoff, initial/final lock retry, frozen rotation and native RAW/BlackRef exclusions\nPASS perspective receipt: late native catalog orientation, recycled nodes, frozen retry pose and failed-source RAW preservation\nPASS 217 focused groups; actual host inode/files, native objects/ABI/pixel/JPEG data are fixtures; camera not accessed\n"
+    },
+    {
+      "name": "perspective_photo_status",
+      "exit": 0,
+      "stdout": "PASS photograph status: ordered shared tokens, late card/IQP results, first failure precedence, immutable angle, invalid metadata, coherent atomic word, legacy isolation, concurrent admission and exhaustion\n"
+    },
+    {
+      "name": "tether_jpeg_router",
+      "exit": 0,
+      "stdout": "tether router: policy/phase ACK/no-card/busy/failure/identity/perspective, late pixel-angle freeze, independent crop after perspective, snapshot/dimensions/portrait/OOM/retry cleanup, shared photo status ID/current angle/failure/old completion OK\n"
+    }
+  ],
+  "native_emulation": {
+    "level": "AArch64 instruction emulation",
+    "camera_accessed": false,
+    "hardware_acceptance": false,
+    "user_sha256": "d13016875e3d0f81f1c7b0ddd576fdfe399b8e7fac71bde8db8484e32113287e",
+    "executed_native_windows": [
+      "0x795a9c..0x795abc",
+      "0x79ce68..0x79ce78",
+      "0x710bb0 memcpy wrapper"
+    ],
+    "mocked_boundaries": [
+      "orientation sensor values",
+      "8c2750 return",
+      "libc memcpy"
+    ],
+    "tests": [
+      {
+        "roll": -25.0,
+        "pitch": 12.5,
+        "metadata_pitch": 12.5,
+        "later_live_pose_ignored": true
+      },
+      {
+        "roll": 31.0,
+        "pitch": -7.25,
+        "metadata_pitch": -7.25,
+        "later_live_pose_ignored": true
+      },
+      {
+        "roll": 16.0,
+        "pitch": 0.0,
+        "metadata_pitch": 0.0,
+        "later_live_pose_ignored": true
+      }
+    ],
+    "copy_lengths": [
+      9448,
+      9448,
+      9448
+    ],
+    "all_passed": true
+  },
+  "conclusion": {
+    "native_stage": "native metadata preparation, before the complete native capture-plan call",
+    "extension_freeze": "this photograph metadata at ordinary RAW enqueue",
+    "async_destinations": "card and IQP consume the same immutable admitted snapshot",
+    "last_jpeg_display": "newest admitted photograph that has begun JPEG processing; pending newer captures do not relabel old results",
+    "later_live_pose_used_for_capture": false
+  },
+  "all_passed": true
+}

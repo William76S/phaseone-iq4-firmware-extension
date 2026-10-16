@@ -2,30 +2,30 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.1.21",
-    "revision": "read-only-power-diagnostics",
-    "app_version": "7.01.21",
-    "system_version": "9.01.21",
+    "project_version": "7.1.22",
+    "revision": "idle-frequency-policy",
+    "app_version": "7.01.22",
+    "system_version": "9.01.22",
     "date": "2026-10-17",
-    "User_bytes": 14885328,
-    "User_sha256": "2c313574721c01507e7c6583ecfb785629c8a9618511964430348112223d5c61",
-    "FWP_bytes": 14886403,
-    "FWP_sha256": "0362bbee6965f28f110b5da63599d7c7aa5da352628c697560fd4bb3859360b9",
-    "compiled_objects": 200,
+    "User_bytes": 14966368,
+    "User_sha256": "689d9d9a06bd71fcf2335b189cf601add44aa5af83888aebcf9b9a066e50779a",
+    "FWP_bytes": 14967443,
+    "FWP_sha256": "e83a048877332748a2dcc8906afbf671d3be32555307eef912b9de658d852c5d",
+    "compiled_objects": 203,
     "hardware_acceptance": false
   },
   "source_build": {
     "level": "host_verified_source_build",
-    "objects": 200,
+    "objects": 203,
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.1.21/SOURCE_BUILD.json",
+    "record": "docs/verification_7.1.22/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two complete200-object builds match every object,User andFWP;159 hooks,1572 original windows,64 formal host groups,61 tool tests. Read-only telemetry/default-off lifecycle and task observations verified on host; device measurement pending.",
+    "validation_status": "Two complete203-object builds match every object,User andFWP;161 hooks,1591 original windows,68 formal host groups,61 tool tests. Opt-in policy gates and races verified on host. Device frequency transitions and power savings pending.",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
-    "hooks": 159,
+    "hooks": 161,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
     "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
   },
@@ -1087,7 +1087,7 @@
     "power_diagnostics": {
       "implementation": "linked; opt-in read-only measurement",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "Partial user-reported XF diagnostic values obtained; installed identity not independently read. Frequency changes, watts, thermal benefit and full feature acceptance remain unverified.",
+      "current_release_hardware_acceptance": "Pending on7.1.22; prior user-reported XF values belong to7.1.21 and do not establish frequency transitions.",
       "entry": "System Settings > Power Diagnostics",
       "collection": "manual start; about1Hz; up to180s; stop and refresh; RAM-only",
       "observations": [
@@ -1109,7 +1109,53 @@
         "No camera workload, watts, temperatures or frequency transitions measured on this release."
       ],
       "record": "docs/RELEASE_7.1.21.md",
-      "user_observation": "docs/verification_7.1.21/XF_IDLE_USER_OBSERVATION.json"
+      "user_observation": "docs/verification_7.1.21/XF_IDLE_USER_OBSERVATION.json",
+      "separate_policy": "The read-only sampler now shares its page with the independently enabled automatic_DVFS feature."
+    },
+    "automatic_DVFS": {
+      "implementation": "linked, opt-in, RAM-only; default Off after every boot",
+      "static_and_host": "verified; current source-build and68 host groups pass",
+      "current_release_hardware_acceptance": "pending; no camera access this revision",
+      "entry": "System Settings > Power Diagnostics > Auto Frequency; usable withXF",
+      "discovery": "Runtime CPUFreq available table,bounds,governor,driver,related CPUs and observed frequencies; complete observations remain visible when switching is unsupported",
+      "frequency_semantics": "Exact stock4.19 show_speed returns policy->cur, not hidden userspace request. Restore writes original visible value and verifies original hardware report within1%, allowing only known policy/OPP representations. Hidden request is not recoverable.",
+      "idle": "Native Working/PL/GTH stable off, all known extension activity valid/idle, no performance scope, CPU<=5%,iowait<=1% continuously>=10s; native resource grace additionally applies",
+      "low_target": "Greatest lower runtime OPP within existing limits and at least half the original visible frequency; no fixed300/600MHz",
+      "early_restore": "Two native resource-acquire hooks serialize restoration before hardware preparation; complete native capture plan and extension work scopes retain performance through return/cleanup",
+      "capture_scope": "Original/unowned and owned plans, ordinaryRAW, independent/appendedBlackRef,FA andDual; idleCM notifications do not boost",
+      "extension_scopes": [
+        "card4K/24MP and composite JPEG",
+        "tether JPEG",
+        "private renderer including late consumers",
+        "gallery decode/publication",
+        "video start through true stop fence"
+      ],
+      "writes": [
+        "scaling_setspeed only"
+      ],
+      "unchanged": [
+        "governor",
+        "voltage",
+        "policy limits",
+        "RAW pixel/bitdepth/compression",
+        "BlackRef data/classification",
+        "calibration",
+        "thermal protection",
+        "native save/suspend admission"
+      ],
+      "limitations": [
+        "No watts or thermal benefit measured",
+        "Restore failure may leave reduced frequency; stopped is not restored",
+        "External writers cannot be atomically excluded; detected changes yield; hidden same-frequency requests are unobservable",
+        "No whole-system suspend admission proof; native replay asynchronous gaps retain documented coverage limits",
+        "All current device capture modes require acceptance"
+      ],
+      "records": [
+        "docs/RELEASE_7.1.22.md",
+        "tools/firmware/power_policy_117/README.md",
+        "analysis/firmware/power_policy_117/NATIVE_COVERAGE.md",
+        "analysis/firmware/power_policy_117/SETSPEED_BOOT_AUDIT.json"
+      ]
     }
   },
   "unimplemented": [
@@ -1169,13 +1215,13 @@
   },
   "current_validation": {
     "level": "static_and_host_only",
-    "release": "7.1.21",
-    "source_build": "docs/verification_7.1.21/SOURCE_BUILD.json",
-    "formal_host_groups": 64,
+    "release": "7.1.22",
+    "source_build": "docs/verification_7.1.22/SOURCE_BUILD.json",
+    "formal_host_groups": 68,
     "tool_tests": 61,
-    "objects": 200,
-    "hooks": 159,
-    "original_pin_windows": 1572,
+    "objects": 203,
+    "hooks": 161,
+    "original_pin_windows": 1591,
     "camera_accessed": false,
     "hardware_acceptance": false
   },
@@ -1388,7 +1434,7 @@
     "camera_accessed": false
   },
   "camera_accessed_during_build_phase": false,
-  "camera_access_during_this_revision_note": "Offline read-only diagnostic implementation/build only. Earlier7.01.19 tether observations are separate and are not7.1.21 validation.",
+  "camera_access_during_this_revision_note": "Offline automatic CPU frequency policy implementation/build only. Prior7.01.19 tether observations and7.1.21 user readings are separate;7.1.22 not device accepted.",
   "host_naming_compatibility_candidate": {
     "date": "2026-10-13",
     "application": "Capture One 16.7.7.19",

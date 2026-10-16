@@ -1,6 +1,7 @@
 #include "pair.h"
 #include "pins.h"
 #include "../native_runtime_01/self_read.h"
+#include "../power_policy_117/native.h"
 #include <stddef.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -26,7 +27,12 @@ static int rd(uintptr_t p,void*out,size_t n){return p>=4096&&n&&p<=UINTPTR_MAX-n
 template<class T>static int stable(uintptr_t p,T*out){T second;return rd(p,out,sizeof(T))&&rd(p,&second,sizeof(T))&&!memcmp(out,&second,sizeof(T));}
 static int exact_pins(){
  for(const auto&p:JpegPairPins61){unsigned char bytes[64];
-  if(p.bytes>sizeof bytes||!rd(p.address,bytes,p.bytes)||memcmp(bytes,p.expected,p.bytes))return 0;
+  if(p.bytes>sizeof bytes||!rd(p.address,bytes,p.bytes))return 0;
+#ifdef IQ4_JPEG_PAIR_TEST
+  if(memcmp(bytes,p.expected,p.bytes))return 0;
+#else
+  if(!iq4_dvfs_native_pin_117(p.address,bytes,p.expected,p.bytes))return 0;
+#endif
  }return 1;
 }
 static int fail(uintptr_t sp){

@@ -18,8 +18,10 @@ static std::vector<Block> blocks;
 static void *host_queue,*host_manager,*host_dialog;
 static unsigned allocations,fail_allocation,appends,fail_append,starts,stops,notifications;
 static unsigned state_sample,value_reads,last_field;
+static unsigned frequency_enabled,frequency_enables,frequency_disables,frequency_reads,last_frequency_field;
+static const char *frequency_status="Checking frequencies";
 static uint64_t host_tid=1;
-static bool missing_thread,reject_start,throw_notify,fail_table;
+static bool missing_thread,reject_start,throw_notify,fail_table,reject_frequency_enable;
 static int chinese;
 static void *make(size_t n){void *p=calloc(1,n);assert(p);blocks.push_back({(uintptr_t)p,n});return p;}
 static void memory(void *p,size_t o,uintptr_t v){memcpy((char*)p+o,&v,8);}
@@ -45,6 +47,15 @@ extern "C" char *iq4_power_value_116(unsigned field,char *b,int32_t n){
  if(!field)return iq4_l10n_copy_70(b,n,state_sample==1?"Collecting":"Stopped");
  if(n>0)snprintf(b,(size_t)n,"field %u",field);return b;
 }
+extern "C" int iq4_dvfs_enable_117(){++frequency_enables;if(reject_frequency_enable)return 0;frequency_enabled=1;return 1;}
+extern "C" void iq4_dvfs_disable_117(){++frequency_disables;frequency_enabled=0;}
+extern "C" unsigned iq4_dvfs_enabled_117(){return frequency_enabled;}
+extern "C" char *iq4_dvfs_value_117(unsigned field,char *b,int32_t n){
+ ++frequency_reads;last_frequency_field=field;
+ if(!field)return iq4_l10n_copy_70(b,n,frequency_enabled?"On (test)":"Off");
+ if(field==1)return iq4_l10n_copy_70(b,n,frequency_status);
+ if(n>0)snprintf(b,(size_t)n,"frequency %u",field);return b;
+}
 extern "C" int iq4_f4_menu_new_03(size_t n,void **out){
  if(++allocations==fail_allocation)return 0;*out=make(n);return 1;
 }
@@ -64,7 +75,9 @@ static void reset(){
  memset(items,0,sizeof items);memset(menu_table,0,sizeof menu_table);memset(item_table,0,sizeof item_table);
  queue=manager=ui_tid=building=held=0;allocations=fail_allocation=appends=fail_append=starts=stops=notifications=0;
  state_sample=value_reads=last_field=0;host_tid=1;chinese=0;
- missing_thread=reject_start=throw_notify=fail_table=false;
+ frequency_enabled=frequency_enables=frequency_disables=frequency_reads=last_frequency_field=0;
+ frequency_status="Checking frequencies";
+ missing_thread=reject_start=throw_notify=fail_table=reject_frequency_enable=false;
  host_queue=make(0x200);host_manager=make(0x100);host_dialog=nullptr;
  memory(host_queue,0,0xb91f48);memory(host_queue,0x1c8,(uintptr_t)host_manager);
  memory(host_manager,0,0xb8f358);memory(host_manager,8,(uintptr_t)host_queue);
@@ -87,6 +100,7 @@ static uint32_t is_enabled(void *p){return ((uint32_t(*)(void*))((uintptr_t*)val
 int main(){
  reset();void *p=parent();iq4_power_menu_append_116(p);
  assert(parent_bound==p&&present(p,power_menu)==1&&appends==Items+1&&starts==0&&stops==0);
+ assert(AutoFrequency==0&&!frequency_enabled&&!frequency_enables&&!frequency_disables);
  assert(value32(power_menu,0x14)==1271&&IQ4_L10N_POWER116==1271);
  char b[96];assert(!strcmp(name(power_menu,b),"Power Diagnostics"));
  assert(!strcmp(iq4_l10n_title_text_70(nullptr,1271),"Power Diagnostics"));
@@ -94,26 +108,58 @@ int main(){
   * naming/action/availability slots. Actual callbacks use native vtable+2. */
  for(unsigned i=0;i<24;++i){uintptr_t native;assert(word(0xb8f9a8+8*i,&native));if(i!=5&&i!=6)assert(menu_table[i]==native);}
  for(unsigned i=0;i<22;++i){uintptr_t native;assert(word(0xb90738+8*i,&native));if(i!=5&&i!=6&&i!=12&&i!=14)assert(item_table[i]==native);}
- assert(select(items[Start])==0&&starts==0);page();assert(is_enabled(items[Start])&&!is_enabled(items[Stop]));
- assert(select(items[Start])==0&&starts==1&&state_sample==1&&notifications==1);
+ assert(select(items[Start])==0&&starts==0);
+ assert(select(items[AutoFrequency])==0&&!frequency_enables);
+ page();assert(is_enabled(items[Start])&&!is_enabled(items[Stop])&&is_enabled(items[AutoFrequency]));
+ assert(!strcmp(name(items[AutoFrequency],b),"Auto Frequency")&&!strcmp(detail(items[AutoFrequency],b),"Off"));
+ unsigned before=notifications;
+ assert(select(items[AutoFrequency])==0&&frequency_enabled&&frequency_enables==1&&notifications==before+1);
+ assert(!strcmp(detail(items[AutoFrequency],b),"On (test)")&&!starts&&!stops);
+ assert(select(items[AutoFrequency])==0&&!frequency_enabled&&frequency_disables==1);
+ reject_frequency_enable=true;select(items[AutoFrequency]);
+ assert(!frequency_enabled&&frequency_enables==2&&!strcmp(detail(items[AutoFrequency],b),"Off"));
+ reject_frequency_enable=false;before=notifications;
+ assert(select(items[Start])==0&&starts==1&&state_sample==1&&notifications==before+1);
  assert(!is_enabled(items[Start])&&select(items[Start])==0&&starts==1);
  for(unsigned i=0;i<Fields;++i){detail(items[FirstField+i],b);assert(last_field==i);}
- unsigned before=notifications;assert(!strcmp(detail(items[Watts],b),"Not measured"));
+ for(unsigned i=0;i<PolicyFields;++i){detail(items[FirstPolicyField+i],b);assert(last_frequency_field==i+1);}
+ before=notifications;assert(!strcmp(detail(items[Watts],b),"Not measured"));
+ assert(!strcmp(name(items[Scope],b),"Sampling"));
  assert(!strcmp(detail(items[Scope],b),"Read-only")&&starts==1&&stops==0&&notifications==before);
  assert(select(items[Refresh])==0&&notifications==before+1&&starts==1&&stops==0);
+ select(items[AutoFrequency]);assert(frequency_enabled&&frequency_enables==3&&starts==1&&state_sample==1);
  /* No UI polling/subscription: leaving for LV/capture does not stop the
   * runtime. Actions from covered/foreign menus or threads are rejected. */
  memory(host_dialog,0x128+0x318,(uintptr_t)p);
  assert(select(items[Stop])==0&&stops==0&&state_sample==1);
+ assert(select(items[AutoFrequency])==0&&frequency_enabled&&frequency_disables==1);
  memory(host_dialog,0x128+0x318,(uintptr_t)power_menu);
  memory(host_manager,0x58,(uintptr_t)p);assert(select(items[Stop])==0&&stops==0);
+ assert(select(items[AutoFrequency])==0&&frequency_enabled&&frequency_disables==1);
  memory(host_manager,0x58,(uintptr_t)host_manager+0x50);
- host_tid=2;assert(select(items[Stop])==0&&stops==0);host_tid=1;
- missing_thread=true;assert(select(items[Stop])==0&&stops==0);missing_thread=false;
+ host_tid=2;assert(select(items[Stop])==0&&stops==0);
+ assert(select(items[AutoFrequency])==0&&frequency_enabled&&frequency_disables==1);host_tid=1;
+ missing_thread=true;assert(select(items[Stop])==0&&stops==0);
+ assert(select(items[AutoFrequency])==0&&frequency_enabled&&frequency_disables==1);missing_thread=false;
  assert(select(items[Stop])==0&&stops==1&&state_sample==2);
- for(unsigned i=FirstField;i<Items;++i)assert(select(items[i])==0&&starts==1&&stops==1);
+ for(unsigned i=FirstPolicyField;i<Items;++i)assert(select(items[i])==0&&starts==1&&stops==1&&frequency_enabled&&frequency_disables==1);
  chinese=1;assert(!strcmp(name(power_menu,b),"功耗诊断"));
  assert(!strcmp(iq4_l10n_title_text_70(nullptr,1271),"功耗诊断"));
+ assert(!strcmp(name(items[AutoFrequency],b),"自动调频"));
+ assert(!strcmp(detail(items[AutoFrequency],b),"开启（测试）"));
+ select(items[AutoFrequency]);assert(!frequency_enabled&&frequency_disables==2&&!strcmp(detail(items[AutoFrequency],b),"关闭"));
+ select(items[AutoFrequency]);assert(frequency_enabled&&frequency_enables==4&&!strcmp(detail(items[AutoFrequency],b),"开启（测试）"));
+ const char *const policy_chinese[]={"调频状态","可用频率（千赫）","工作／待机（兆赫）","可见／策略／硬件（兆赫）",
+  "降频／恢复次数","原厂资源状态","调频错误","活动租约／CPU"};
+ for(unsigned i=0;i<PolicyFields;++i)assert(!strcmp(name(items[FirstPolicyField+i],b),policy_chinese[i]));
+ const char *const statuses[][2]={
+  {"Checking frequencies","正在检查频率"},{"Performance for work","工作频率已恢复"},
+  {"Native resources active","原厂资源活动中"},{"CPU work detected","检测到CPU活动"},
+  {"Waiting for idle","等待空闲"},{"Idle frequency active","待机频率已生效"},
+  {"Frequency policy stopped","调频策略已停止"}
+ };
+ for(const auto &s:statuses){frequency_status=s[0];assert(!strcmp(detail(items[FirstPolicyField],b),s[1]));}
+ assert(!strcmp(name(items[Scope],b),"采样"));
  assert(!strcmp(name(items[Start],b),"开始采集（180秒）"));
  assert(!strcmp(name(items[FirstField+8],b),"JPEG排队／执行／渲染"));
  assert(!strcmp(name(items[FirstField+14],b),"CPU驱动"));
@@ -122,9 +168,11 @@ int main(){
  assert(!strcmp(detail(items[Watts],b),"未测量")&&!strcmp(detail(items[Scope],b),"只读"));
  assert(!strcmp(detail(power_menu,b),"已停止"));
  chinese=0;assert(!strcmp(name(power_menu,b),"Power Diagnostics"));
+ for(const auto &s:statuses){frequency_status=s[0];assert(!strcmp(detail(items[FirstPolicyField],b),s[0]));}
+ select(items[AutoFrequency]);assert(!frequency_enabled&&frequency_disables==3&&!strcmp(detail(items[AutoFrequency],b),"Off"));
  for(unsigned state=0;state<7;++state){state_sample=state;
   assert(is_enabled(items[Start])==(state==0||state==2||state==3||state==4));
-  assert(is_enabled(items[Stop])==(state==1));}
+  assert(is_enabled(items[Stop])==(state==1)&&is_enabled(items[AutoFrequency]));}
  state_sample=4;reject_start=true;select(items[Start]);assert(state_sample==4&&starts==2);
  reject_start=false;throw_notify=true;assert(select(items[Start])==0&&state_sample==1&&starts==3);
  unsigned allocated=allocations;iq4_power_menu_append_116(p);assert(allocations==allocated);
@@ -133,11 +181,11 @@ int main(){
   case 0:u32(p,0x14,0x178);break;case 1:memory(p,0,0xb8f958);break;
   case 2:memory(p,0x20,0);break;case 3:missing_thread=true;break;
   case 4:host_tid=0;break;case 5:memory(host_manager,8,0);break;}
-  iq4_power_menu_append_116(p);assert(!parent_bound&&!allocations&&!starts&&!stops);}
+  iq4_power_menu_append_116(p);assert(!parent_bound&&!allocations&&!starts&&!stops&&!frequency_enables&&!frequency_disables);}
  for(unsigned fail=1;fail<=Items+1;++fail){reset();p=parent();fail_allocation=fail;
-  iq4_power_menu_append_116(p);assert(held&&!building&&!parent_bound&&present(p,power_menu)==0&&!starts&&!stops);}
+  iq4_power_menu_append_116(p);assert(held&&!building&&!parent_bound&&present(p,power_menu)==0&&!starts&&!stops&&!frequency_enables&&!frequency_disables);}
  for(unsigned fail=1;fail<=Items+1;++fail){reset();p=parent();fail_append=fail;
-  iq4_power_menu_append_116(p);assert(held&&!building&&!parent_bound&&present(p,power_menu)==0&&!starts&&!stops);}
+  iq4_power_menu_append_116(p);assert(held&&!building&&!parent_bound&&present(p,power_menu)==0&&!starts&&!stops&&!frequency_enables&&!frequency_disables);}
  reset();p=parent();fail_table=true;iq4_power_menu_append_116(p);assert(held&&!allocations&&!parent_bound);
- reset();puts("power UI: native virtual slots, bilingual title, bounded actions, retained collection, ownership and failure paths pass");
+ reset();puts("power UI: native virtual slots, bilingual frequency toggle/status, read-only sampling, covered-page rejection, retained collection and failure paths pass");
 }

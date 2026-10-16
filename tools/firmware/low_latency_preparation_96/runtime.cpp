@@ -1,5 +1,6 @@
 #include "runtime.h"
 #include "../native_runtime_01/self_read.h"
+#include "../power_policy_117/runtime.h"
 #include <stddef.h>
 #include <string.h>
 extern "C" uint64_t iq4_standby_trace_clock_99(void);
@@ -611,6 +612,12 @@ extern "C" void iq4_standby_raw_queued_96(uintptr_t cm,uint32_t){
 }
 
 extern "C" void iq4_standby_capture_plan_96(void *owner){
+    /* Native Working/PL admission already restores before early preparation.
+     * Retain full performance across this entire real capture plan, including
+     * Original/unowned, FA, independent and appended Black Ref. This is below
+     * the native capture decision: ordinary idle CM notifications never enter
+     * this scope or reset the policy's idle dwell. */
+    Iq4DvfsWork117 performance;
 #ifndef IQ4_STANDBY_HOST96
     Iq4PowerCaptureScope116 measured_capture;
 #endif
@@ -742,6 +749,7 @@ extern "C" unsigned iq4_standby_power_request_96(unsigned request){
     if(request>=1&&request<=3){
 #ifndef IQ4_STANDBY_HOST96
         iq4_power_quiesce_116();
+        iq4_dvfs_shutdown_117();
         iq4_melody_ui_quiesce_99();
         iq4_melody_interrupt_99();
 #endif
@@ -763,6 +771,7 @@ extern "C" unsigned iq4_standby_power_gate_96(){
 extern "C" void iq4_standby_emergency_96(){
 #ifndef IQ4_STANDBY_HOST96
     iq4_power_quiesce_116();
+    iq4_dvfs_shutdown_117();
     iq4_melody_ui_quiesce_99();
     iq4_melody_interrupt_99();
 #endif

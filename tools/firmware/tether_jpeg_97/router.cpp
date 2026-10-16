@@ -6,6 +6,9 @@
 #include "../perspective_90/resample.h"
 #include "../jpeg_crop_112/crop.h"
 #include "../power_diagnostics_116/activity.h"
+#if !defined(IQ4_TETHER_ROUTER_HOST97) || defined(IQ4_DVFS_TEST117)
+#include "../power_policy_117/runtime.h"
+#endif
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -186,6 +189,11 @@ extern "C" int iq4_tether_store_97(uintptr_t device,uintptr_t node,uintptr_t fs,
  if(enter()){if(auto*p=find(node)){p->device=device;shot=*p;found=true;}leave();}
  // Black reference, calibration and any unclassified capture stay native.
  if(!found||shot.policy.format==0)return (int)call(0x8dcf98,device,node,fs,constants,identity,firmware,(uintptr_t)pattern);
+#if !defined(IQ4_TETHER_ROUTER_HOST97) || defined(IQ4_DVFS_TEST117)
+ /* Rendering, pixel transforms, encoding and transfer all belong to this
+  * synchronous worker. A timed-out private consumer retains its own lease. */
+ Iq4DvfsWork117 performance;
+#endif
  Worker own;if(!own.owns){report(IQ4_TETHER_BUSY97);return 0;}
  bool pc_started=false;
  auto fail=[&](unsigned why=PC91_SAVE_FAILED){

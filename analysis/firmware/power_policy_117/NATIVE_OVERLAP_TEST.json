@@ -1,0 +1,94 @@
+{
+  "schema": "iq4_dvfs_native_overlap117_v1",
+  "level": "host execution of production comparator",
+  "stock_input_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "camera_accessed": false,
+  "overlaps": [
+    {
+      "consumer": "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+      "table": "tools/firmware/jpeg_binding_fix_57/stock_pins_57.h",
+      "symbol": "StockHalfStockBytes57_19",
+      "va": "0x8ca598",
+      "bytes": 368,
+      "chunk_bytes": 64,
+      "stock_sha256": "78bbd803ddfa309053ee9acb2b166dd601cefc2895f96bf9a18ea8628e755d97",
+      "sites": [
+        "0x8ca6cc"
+      ],
+      "host_stock_macro": "IQ4_STOCK_JPEG_TEST",
+      "stock_accepted": true,
+      "exact_linked_bl_accepted": true,
+      "individual_changed_bytes_rejected": 368
+    },
+    {
+      "consumer": "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+      "table": "tools/firmware/jpeg_binding_fix_57/stock_pins_57.h",
+      "symbol": "StockHalfStockBytes57_21",
+      "va": "0x8ca888",
+      "bytes": 424,
+      "chunk_bytes": 64,
+      "stock_sha256": "4279ab0385627d53e9e3ad68c5e6adb6fe8fabd6d4c797a9353b359c4bf5c12d",
+      "sites": [
+        "0x8ca9cc"
+      ],
+      "host_stock_macro": "IQ4_STOCK_JPEG_TEST",
+      "stock_accepted": true,
+      "exact_linked_bl_accepted": true,
+      "individual_changed_bytes_rejected": 424
+    },
+    {
+      "consumer": "tools/firmware/jpeg_pair_delete_61/pair.cpp",
+      "table": "tools/firmware/jpeg_pair_delete_61/pins.h",
+      "symbol": "JpegPairBytes61_61",
+      "va": "0x8ca9c8",
+      "bytes": 64,
+      "chunk_bytes": 64,
+      "stock_sha256": "ff888e6417dd971d78fc114c4118e991ad235783d022fef6dd7dacb14e735304",
+      "sites": [
+        "0x8ca9cc"
+      ],
+      "host_stock_macro": "IQ4_JPEG_PAIR_TEST",
+      "stock_accepted": true,
+      "exact_linked_bl_accepted": true,
+      "individual_changed_bytes_rejected": 64
+    },
+    {
+      "consumer": "tools/firmware/f4_card_acquire_64/card.c",
+      "table": "tools/firmware/f3_native_card_bridge_06/signatures.inc",
+      "symbol": "sig_DeviceRequest_wait_request",
+      "va": "0x8ca888",
+      "bytes": 368,
+      "chunk_bytes": 128,
+      "stock_sha256": "e0a67fda2fab69817e110e7523075bcda5e438d8792e11cfd67b15ffff0dfe55",
+      "sites": [
+        "0x8ca9cc"
+      ],
+      "host_stock_macro": "IQ4_CARD_HOST_TEST117",
+      "stock_accepted": true,
+      "exact_linked_bl_accepted": true,
+      "individual_changed_bytes_rejected": 368
+    },
+    {
+      "consumer": "tools/firmware/f4_card_acquire_64/card.c",
+      "table": "tools/firmware/f3_native_card_bridge_06/signatures.inc",
+      "symbol": "sig_DeviceRequest_request",
+      "va": "0x8ca598",
+      "bytes": 368,
+      "chunk_bytes": 128,
+      "stock_sha256": "78bbd803ddfa309053ee9acb2b166dd601cefc2895f96bf9a18ea8628e755d97",
+      "sites": [
+        "0x8ca6cc"
+      ],
+      "host_stock_macro": "IQ4_CARD_HOST_TEST117",
+      "stock_accepted": true,
+      "exact_linked_bl_accepted": true,
+      "individual_changed_bytes_rejected": 368
+    }
+  ],
+  "comparator_source_sha256": "0a63f3fed08eb3e3ef27c385d69e08c5378ea07724a1f91b254340ca096cea84",
+  "test_source_sha256": "6e9cdf0241f8ad89267a45b85d7b8a652b6119013d629198d0a4fb0d821fab98",
+  "limitations": [
+    "Host targets are deterministic nearby addresses; full build must also prove the actual BL encodings.",
+    "Consumer host macros intentionally retain original-byte tables, not target hook validation."
+  ]
+}

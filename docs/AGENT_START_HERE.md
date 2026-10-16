@@ -17,9 +17,11 @@
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
 
-## 当前改动：独立 JPEG 裁切
+## 当前改动：待机自动调频与独立 JPEG 裁切
 
-本轮测试版为 **7.1.21 · 2026-10-17**，P1Linux/IQ **7.01.21**、System **9.01.21**。生产连接为200个对象、159个hooks；固件主机检查64组、工具测试61项。精确构建和哈希以当前清单及[验证记录](verification_7.1.21/README.md)为准，机内行为尚未验收。
+本轮测试版为 **7.1.22 · 2026-10-17**，P1Linux/IQ **7.01.22**、System **9.01.22**。生产连接为203个对象、161个hooks；固件主机检查68组、工具测试61项。精确构建和哈希以当前清单及[验证记录](verification_7.1.22/README.md)为准，机内行为尚未验收。
+
+自动调频见 [power-policy](../tools/firmware/power_policy_117/README.md)：默认关闭、RAM原可见频率快照、实际允许档位、原厂Working／PL／GTH与扩展租约共同准入；测试必须区分请求频率和硬件报告。普通RAW／Black Ref及热保护不改。恢复失败不等于已恢复性能，主机通过不等于实机省电。
 
 [使用说明](features/jpeg-crop.md)与[模块合同](../tools/firmware/jpeg_crop_112/README.md)描述独立 JPEG Crop：Storage Setup → JPEG Size → JPEG Crop，关闭、八种固定比例和“跟随比例遮罩”。默认仍关闭，跟随需选一次；4K／24MP 是裁切前渲染尺寸，按输出方向居中裁、不放大，RAW完整。固定比例与Ratio Mask独立；Follow读取当前生效的遮罩开关／比例，关闭时解析为完整JPEG，不读取透明度或remembered比例。遮罩保存失败不撤销已生效的显示选择，Follow也使用该active值；不能以保存结果判断当前画幅。普通JPEG先透视校正再裁切；两张叠加的参考与混合保持全幅，最终合成按第二张冻结的裁切设置编码。每张普通照片自己的快照不因后续修改而变化。
 

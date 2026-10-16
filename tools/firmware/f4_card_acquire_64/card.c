@@ -1,4 +1,5 @@
 #include "../f3_native_card_bridge_06/card.h"
+#include "../power_policy_117/native.h"
 #include <string.h>
 #include "../f3_native_card_bridge_06/signatures.inc"
 static uintptr_t sole_task;
@@ -7,7 +8,14 @@ static const char client_name[]="Iq4F3Storage05";
 static int rd(struct F3Card05*c,uintptr_t p,void*out,size_t n){return p&&n&&p<=UINTPTR_MAX-n&&c->memory.read(c->memory.context,p,out,n)==1;}
 #include "mode_pins.inc"
 static int twice(struct F3Card05*c,uintptr_t p,void*out,size_t n){unsigned char other[512];return n<=sizeof(other)&&rd(c,p,out,n)&&rd(c,p,other,n)&&!memcmp(out,other,n);}
-static int signature(struct F3Card05*c){unsigned char chunk[128];for(size_t i=0;i<sizeof(f3_signatures05)/sizeof(f3_signatures05[0]);++i){const struct F3Signature05*s=&f3_signatures05[i];for(size_t off=0;off<s->size;off+=sizeof(chunk)){size_t n=s->size-off;if(n>sizeof(chunk))n=sizeof(chunk);if(!rd(c,s->va+off,chunk,n)||memcmp(chunk,s->data+off,n))return 0;}}return mode_pins64(c);}
+static int resource_pins_equal117(uintptr_t va,const void*got,const void*expected,size_t n){
+#ifdef IQ4_CARD_HOST_TEST117
+ (void)va;return !memcmp(got,expected,n);
+#else
+ return iq4_dvfs_native_pin_117(va,got,expected,n);
+#endif
+}
+static int signature(struct F3Card05*c){unsigned char chunk[128];for(size_t i=0;i<sizeof(f3_signatures05)/sizeof(f3_signatures05[0]);++i){const struct F3Signature05*s=&f3_signatures05[i];for(size_t off=0;off<s->size;off+=sizeof(chunk)){size_t n=s->size-off;if(n>sizeof(chunk))n=sizeof(chunk);if(!rd(c,s->va+off,chunk,n)||!resource_pins_equal117(s->va+off,chunk,s->data+off,n))return 0;}}return mode_pins64(c);}
 static int power_shape(struct F3Card05*c,unsigned i,int require_bit,int require_mode){uintptr_t vt=0,name=0,client=0;uint32_t mask=0,mode=0;uint8_t disabled=1;
  if(!c->power[i]||!twice(c,c->power[i],&vt,8)||vt!=0xdb6628||!twice(c,c->power[i]+0x68,&name,8)||name!=(i?0x9f3fe8:0x9f4000)||!twice(c,c->power[i]+0x178,&disabled,1)||disabled)return 0;
  if(c->registered[i]&&(!twice(c,c->power[i]+0x70+8*c->client[i],&client,8)||client!=(uintptr_t)client_name))return 0;

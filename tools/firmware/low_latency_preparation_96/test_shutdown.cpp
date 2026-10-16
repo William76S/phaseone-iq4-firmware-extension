@@ -13,6 +13,11 @@
 #include <vector>
 #include <atomic>
 
+/* This fixture does not enter capture plans; their performance-scope lifetime
+ * is exercised by test_runtime.cpp. Keep the shutdown native ports isolated. */
+extern "C" void iq4_dvfs_enter_117(){}
+extern "C" void iq4_dvfs_leave_117(){}
+
 namespace {
 struct Block {uintptr_t address;size_t size;};
 static std::vector<Block> blocks;

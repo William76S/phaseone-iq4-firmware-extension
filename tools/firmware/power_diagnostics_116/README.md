@@ -1,6 +1,6 @@
 # Power diagnostics
 
-This module supplies an opt-in, read-only measurement build. It does not implement a CPU governor or change frequency, voltage, power domains, auto power-down, display timeout, RAW processing, Black Ref, card policy or capture settings.
+This module supplies an opt-in, read-only measurement sampler. Since 7.1.22 its menu also exposes the separate [idle-frequency policy](../power_policy_117/README.md); that policy has its own switch and worker. It does not implement a CPU governor or change frequency, voltage, power domains, auto power-down, display timeout, RAW processing, Black Ref, card policy or capture settings.
 
 System Settings → Power Diagnostics starts a bounded 180-second run. A single lazy pthread reads Linux counters about once per second. Stop requests cancellation and wakes its own futex; a shutdown or critical-temperature request permanently closes diagnostic admission for that application run. The worker finishes any already-started read, then exits. No recurring diagnostic timer remains after completion. A later explicit Start joins the completed thread before resetting its state. No log is written to card, persistent storage or the network. Last readings and peaks remain in RAM until restart; use Refresh to redraw the menu. The diagnostic menu deliberately does not post periodic UI events or acquire a native Working/power lease.
 
@@ -21,7 +21,7 @@ All component observations are independently sampled. The summary is not a globa
 
 ## First device observation
 
-On 7.1.21 (P1Linux 7.01.21 / System 9.01.21, 2026-10-17), use Original standby, exit LV and allow pending saves to complete. Start collection, return to the normal capture screen for approximately 30 seconds, then Stop and Refresh. Record CPU Load, App CPU, Policy Frequency, Governor and JPEG queued/work/render first; preserve any unavailable status/errno exactly. No repeated capture sequence is required. A subsequent independent run can compare LV or a single normal JPEG save under the same supply and display conditions. Starting a run resets its samples and peaks.
+On 7.1.21 (P1Linux 7.01.21 / System 9.01.21, 2026-10-17), on XF keep the normal XF configuration; on a non-XF setup use Original standby. Exit LV and allow pending saves to complete. Start collection, return to the normal capture screen for approximately 30 seconds, then Stop and Refresh. Record CPU Load, App CPU, Policy Frequency, Governor and JPEG queued/work/render first; preserve any unavailable status/errno exactly. No repeated capture sequence is required. A subsequent independent run can compare LV or a single normal JPEG save under the same supply and display conditions. Starting a run resets its samples and peaks.
 
 The user-facing instructions are in [the 7.1.21 release note](../../../docs/RELEASE_7.1.21.md). This build is the measurement prerequisite for a future idle-frequency policy; it neither changes frequency nor proves that every high-power task has drained before suspend.
 

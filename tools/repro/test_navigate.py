@@ -29,7 +29,7 @@ class NavigationTests(unittest.TestCase):
 
     def test_list_and_feature_selectors(self):
         expected = {"jpeg", "jpeg-crop", "ratio-mask", "dual-exp", "overlay", "video", "output-policy",
-                    "localization", "capacity", "manual-white-balance", "perspective-guide", "mechanical-standby", "delay-capture", "melody", "storage-maintenance", "power-diagnostics", "build", "lut-host"}
+                    "localization", "capacity", "manual-white-balance", "perspective-guide", "mechanical-standby", "delay-capture", "melody", "storage-maintenance", "power-diagnostics", "power-policy", "build", "lut-host"}
         result = self.cli("--list", "--json")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual({f["id"] for f in json.loads(result.stdout)["features"]}, expected)
@@ -112,7 +112,7 @@ class NavigationTests(unittest.TestCase):
                                  set(feature["tests"]) & set(navigate.case_paths(case)))
                 covered.update(row["matched_anchors"])
             self.assertEqual(set(feature["additional_test_anchors"]), set(feature["tests"]) - covered)
-        self.assertFalse(self.features["video"]["current_host_cases"])
+        self.assertIn("video_dvfs_activity", {case["name"] for case in self.features["video"]["current_host_cases"]})
         self.assertTrue(self.features["video"]["additional_test_anchors"])
 
     def test_resolution_reads_changed_manifests_not_copied_inventory(self):

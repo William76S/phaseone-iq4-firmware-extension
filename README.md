@@ -2,11 +2,11 @@
 
 本项目为 Phase One IQ4 数码后背增加外接机械快门待命模式、手动白平衡、构图遮罩、JPEG 保存与按比例裁切、原厂 Dual EXP 曝光差调节、两张叠加和机内录像，复用后背原厂菜单、Live View 与存储服务。
 
-**当前测试版：7.1.21 · 2026-10-17**，P1Linux/IQ **7.01.21**、System **9.01.21**。新增默认关闭的“系统设置 → 功耗诊断”，手动采集CPU占用、频率、调频策略和扩展后台任务状态，每轮最多180秒。用于确定后续待机降频的条件；**本版不改变频率，也未测得实际功率（瓦）**。保留7.1.20的JPEG裁切／透视兼容修复。[最短30秒测量步骤](docs/RELEASE_7.1.21.md)。
+**当前测试版：7.1.22 · 2026-10-17**，P1Linux/IQ **7.01.22**、System **9.01.22**。系统设置 → 功耗诊断新增默认关闭的“自动调频”：读取实际档位，在确认空闲后降低CPU频率，原厂工作请求和扩展图像处理前恢复开启时的原频率。保留独立的180秒只读采样。[使用步骤](docs/RELEASE_7.1.22.md)。
 
-**7.1.21尚待实机确认。** 静态与主机检查不等于设备功耗、温度或全部功能验收。任务计数是独立观察，不能当成RAW／Black Ref及全部任务已经停止的证明，也不会用于强制休眠或中止照片保存。
+**7.1.22尚待实机确认。** 原厂RAW、Black Ref、保存和热保护流程保留；实际频率转换、节电、温度及全部功能兼容性需要设备验证。状态不明不降频，检测到外部策略变化时让出；恢复失败明确停止策略，不能当作已恢复性能。没有强制休眠或取消照片处理。
 
-[7.1.21固件](deploy/iq4_7.1.21/IQ4_7.1.21.fwp) · [English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.1.21.md) · [安装与恢复](deploy/iq4_7.1.21/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [手动白平衡](docs/features/manual-white-balance.md) · [JPEG使用与限制](docs/features/jpeg-8k.md) · [JPEG裁切](docs/features/jpeg-crop.md) · [耗时测量](docs/JPEG_8K_TIMING.md)
+[7.1.22固件](deploy/iq4_7.1.22/IQ4_7.1.22.fwp) · [English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.1.22.md) · [安装与恢复](deploy/iq4_7.1.22/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [手动白平衡](docs/features/manual-white-balance.md) · [JPEG使用与限制](docs/features/jpeg-8k.md) · [JPEG裁切](docs/features/jpeg-crop.md) · [耗时测量](docs/JPEG_8K_TIMING.md)
 
 新开发者或 agent 从[接入指南](docs/AGENT_START_HERE.md)开始，用 `python3 tools/repro/navigate.py --feature jpeg`（裁切用 `--feature jpeg-crop`） 查实际源码、连接点与测试。仓库包含自行编写的扩展源码；**原厂应用只有经过版本检查的二进制输入，没有原厂完整源码**。匹配基线是 XFSystem8.02.0 中的 P1Linux6.03.21。安装包仅替换 Linux User 应用，不替换内核、FPGA或XF/XT机身固件；7.x是本项目版本。
 

@@ -694,7 +694,8 @@
     "name": "jpeg_24mp_render",
     "cxx": true,
     "defines": [
-      "-DIQ4_JPEG8K_HOST80"
+      "-DIQ4_JPEG8K_HOST80",
+      "-DIQ4_DVFS_TEST117"
     ],
     "sources": [
       "tools/firmware/jpeg_8k_80/render.cpp",
@@ -1198,6 +1199,45 @@
     "defines": [],
     "sources": [
       "tools/firmware/power_diagnostics_116/test_ui.cpp"
+    ]
+  },
+  {
+    "name": "power_backend_117",
+    "cxx": true,
+    "defines": [],
+    "sources": [
+      "tools/firmware/power_policy_117/backend.cpp",
+      "tools/firmware/power_policy_117/test_backend.cpp"
+    ]
+  },
+  {
+    "name": "power_policy_runtime_117",
+    "cxx": true,
+    "defines": [],
+    "sources": [
+      "tools/firmware/power_policy_117/test_runtime.cpp"
+    ]
+  },
+  {
+    "name": "power_native_117",
+    "cxx": true,
+    "defines": [
+      "-DIQ4_DVFS_NATIVE_HOST117"
+    ],
+    "sources": [
+      "tools/firmware/power_policy_117/native.cpp",
+      "tools/firmware/power_policy_117/native_test.cpp"
+    ]
+  },
+  {
+    "name": "video_dvfs_activity",
+    "cxx": false,
+    "defines": [
+      "-DIQ4_DVFS_TEST117",
+      "-pthread"
+    ],
+    "sources": [
+      "tools/firmware/f4_video_clean_77/test_control.c"
     ]
   }
 ]

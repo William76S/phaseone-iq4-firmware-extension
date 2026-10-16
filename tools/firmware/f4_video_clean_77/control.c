@@ -13,6 +13,14 @@
 #include "../f4_control_62/control.h"
 #include "../f4_native_stop_06/liveness.h"
 #include "../f4_quick_control_62/ui.h"
+#if !defined(IQ4_F4_CONTROL_HOST77) || defined(IQ4_DVFS_TEST117)
+#include "../power_policy_117/runtime.h"
+static void performance_enter117(void){iq4_dvfs_enter_117();}
+static void performance_leave117(void){iq4_dvfs_leave_117();}
+#else
+static void performance_enter117(void){}
+static void performance_leave117(void){}
+#endif
 /* Process-lifetime native ownership. Never initialise UI in a constructor,
  * overwrite a vptr on the old page or free an unknown observer/worker. */
 static void*source,*session;static unsigned char*arena,*packet,*hash;
@@ -35,12 +43,16 @@ static int ended_activity(const Iq4F4UiView03*v){
   * release; the actual owned-source fence is independently required here. */
  if(iq4_f4_source_fence_02(source)!=IQ4_F4_SRC_OK||
   iq4_activity_release_01(&movie_activity)!=IQ4_ACTIVITY_OK01){activity_hold();return 0;}
- memset(&movie_activity,0,sizeof movie_activity);activity_live=0;return 1;
+ memset(&movie_activity,0,sizeof movie_activity);activity_live=0;
+ performance_leave117();return 1;
 }
 static int acquire_activity(void){
  if(activity_live){if(iq4_activity_valid_01(&movie_activity)==IQ4_ACTIVITY_OK01)return 1;activity_hold();return 0;}
+ /* This owner spans preparation, recording, finalize and the actual source
+  * fence. HOLD keeps it alive, even after the start/stop call has returned. */
+ performance_enter117();
  struct Iq4ActivityLease01 a={0};int r=iq4_activity_try_01(IQ4_ACTIVITY_MOVIE01,&movie_activity,&a);
- if(r!=IQ4_ACTIVITY_OK01)return 0;movie_activity=a;activity_live=1;return 1;
+ if(r!=IQ4_ACTIVITY_OK01){performance_leave117();return 0;}movie_activity=a;activity_live=1;return 1;
 }
 static int lazy_view(void*ctx,Iq4F4UiView03*out){(void)ctx;if(!out)return 0;
  if(failed){
@@ -58,6 +70,7 @@ static int lazy_view(void*ctx,Iq4F4UiView03*out){(void)ctx;if(!out)return 0;
 }
 static int allocate(size_t n,void**out){if(!iq4_f4_menu_new_03(n,out)||!*out||((uintptr_t)*out&15)!=0)return 0;memset(*out,0,n);return 1;}
 static int initialise(void){if(ready)return 1;if(failed||building)return 0;building=1;
+ performance_enter117(); /* Mode selection may initialise before START. */
  /* 2*8MiB owned RGB slots: actual higher modes are rejected, never rescaled.
   * 16MiB bounded H264 packet and independent64KiB whole-file hash scratch. Native
   * allocators are called before any source Lock; failure retains partials. */
@@ -74,8 +87,8 @@ static int initialise(void){if(ready)return 1;if(failed||building)return 0;build
  Iq4F4MoviePorts02 m=iq4_f4_movie_binding_ports_02(movie);diagnose(109,0,0);
  if(iq4_f4_session_init_on_ui_02(session,iq4_f4_session_storage_bytes_02(),source,iq4_native_self_read_01,0,packet,packet_cap,100,&m)!=IQ4_F4_UI_COMPLETE)goto fail;
  diagnose(110,0,0);if(iq4_f4_source_bind_page_guard_on_ui_02(source,iq4_f4_lv_guard_on_ui_62,0)!=IQ4_F4_SRC_OK)goto fail;
- ready=1;building=0;diagnose(111,0,0);return 1;
- fail:{uint32_t step=__atomic_load_n(&diagnostic.stage,__ATOMIC_ACQUIRE);diagnose(step,step,1);activity_hold();return 0;}
+ ready=1;building=0;diagnose(111,0,0);performance_leave117();return 1;
+ fail:{uint32_t step=__atomic_load_n(&diagnostic.stage,__ATOMIC_ACQUIRE);diagnose(step,step,1);activity_hold();performance_leave117();return 0;}
 }
 static int lazy_action(void*ctx,uint32_t action){(void)ctx;
  if(failed)return IQ4_F4_UI_UNKNOWN;

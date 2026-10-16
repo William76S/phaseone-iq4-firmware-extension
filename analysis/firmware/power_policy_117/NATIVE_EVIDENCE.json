@@ -1,0 +1,167 @@
+{
+  "schema": "iq4_dvfs_native117_v1",
+  "stock_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "validation": "offline exact original instructions; no device or physical-power measurement",
+  "hooks": [
+    {
+      "va": 9217740,
+      "old_hex": "60003fd6",
+      "target_symbol": "iq4_dvfs_native_request_117"
+    },
+    {
+      "va": 9218508,
+      "old_hex": "80003fd6",
+      "target_symbol": "iq4_dvfs_native_request_wait_117"
+    }
+  ],
+  "ranges": [
+    {
+      "name": "central_async_request",
+      "va": 9217432,
+      "bytes": 368,
+      "sha256": "78bbd803ddfa309053ee9acb2b166dd601cefc2895f96bf9a18ea8628e755d97"
+    },
+    {
+      "name": "central_blocking_request",
+      "va": 9218184,
+      "bytes": 368,
+      "sha256": "e0a67fda2fab69817e110e7523075bcda5e438d8792e11cfd67b15ffff0dfe55"
+    },
+    {
+      "name": "base_ctor_mask_name_shutdown_global_registry",
+      "va": 9216612,
+      "bytes": 300,
+      "sha256": "1375e07a29362a7b52eb35ab677369647186d79cfe5f301f8db2d0a2d15c0877"
+    },
+    {
+      "name": "async_ctor_type_fields",
+      "va": 9219220,
+      "bytes": 180,
+      "sha256": "582366f76dc424bc4828621827b69db78da2074dc5edf48401cfde1612a2db11"
+    },
+    {
+      "name": "async_request_release",
+      "va": 9219732,
+      "bytes": 296,
+      "sha256": "df0b3e6795710c869b35b74ef2f59314fbe37adfc71a289c96e7e4f4049efecf"
+    },
+    {
+      "name": "async_actual_publish",
+      "va": 9221740,
+      "bytes": 132,
+      "sha256": "e48000927fed7d9b0bfbcee73fb3a4e5dd053aec601d06c8f255430cc62789a9"
+    },
+    {
+      "name": "actual_enum_get",
+      "va": 7016680,
+      "bytes": 52,
+      "sha256": "53263626f75b7beffcfb0c8393ec28592fbf28003b5a1aa31e9d8e98a256d153"
+    },
+    {
+      "name": "actual_enum_set",
+      "va": 9222476,
+      "bytes": 116,
+      "sha256": "d245d477aa8d38f01c646deb5b8733bc55813601863c33690f1f065a6a37c6a2"
+    },
+    {
+      "name": "working_ctor",
+      "va": 9225784,
+      "bytes": 112,
+      "sha256": "3c2f2ebc429322f94136113a1645f62df1de6bf8caca750d079d5e549d0a6869"
+    },
+    {
+      "name": "working_request_release",
+      "va": 9226256,
+      "bytes": 344,
+      "sha256": "ee26bb883d4b750577381af434a637baad5b8225d9d9525a0792bd31b59bc93c"
+    },
+    {
+      "name": "gth_ctor",
+      "va": 9227676,
+      "bytes": 212,
+      "sha256": "a2a282dba80e1cceaf41772b58931c3bb5e0294221dccf3962af89b7915b952c"
+    },
+    {
+      "name": "gth_request_release_actual",
+      "va": 9228156,
+      "bytes": 392,
+      "sha256": "134710a462e750760748259e4c6dacc7f8fbb46640f123b93cdeb0498e1d4d61"
+    },
+    {
+      "name": "main_pl_working",
+      "va": 4296636,
+      "bytes": 72,
+      "sha256": "264e4b5d103e58a3fa699ddeb2efbb902b5077140bf91cc9a88d80c85649c2f4"
+    },
+    {
+      "name": "main_gth",
+      "va": 4314240,
+      "bytes": 140,
+      "sha256": "5aa8583a265704d92d555801b1219d0af5f31ad313888eb3d9331e9b62df6b74"
+    },
+    {
+      "name": "pl_table",
+      "va": 14378536,
+      "bytes": 72,
+      "sha256": "a609bf5e1af5f812b7b0e62d7c6fa017b067cdee9f5d858d6f8b105e7f4691f9"
+    },
+    {
+      "name": "working_table",
+      "va": 14379552,
+      "bytes": 72,
+      "sha256": "7a31c4982622bcb9d579f94a5edfc2fbc793ab86010a643d75397cc57142ed49"
+    },
+    {
+      "name": "gth_table",
+      "va": 14380576,
+      "bytes": 72,
+      "sha256": "d98ae4c45373fb28fc89e874911b2e52bf3a3bc121f443f30833a95b7291d3bd"
+    },
+    {
+      "name": "pl_working_names",
+      "va": 10436560,
+      "bytes": 16,
+      "sha256": "7f626b1a0267329b2eedcb7d5a08d4be861d50870168be764ea31db194ee285d"
+    },
+    {
+      "name": "gth_name",
+      "va": 10440184,
+      "bytes": 10,
+      "sha256": "2b8803f7b1119570bdac6bdaa4aec684c850ead3b89ec585a7134805582353ec"
+    }
+  ],
+  "owner_mask_store_sites": [
+    9217704,
+    9218460
+  ],
+  "identities": [
+    {
+      "name": "Working",
+      "table": 14379552,
+      "literal": 10436568,
+      "actual": 800,
+      "requested": 576
+    },
+    {
+      "name": "PL",
+      "table": 14378536,
+      "literal": 10436560,
+      "actual": 800,
+      "requested": 576
+    },
+    {
+      "name": "PL_MGT_EN",
+      "table": 14380576,
+      "literal": 10440184,
+      "actual": 668,
+      "requested": 672
+    }
+  ],
+  "required_controller_contract": [
+    "Serialize synchronous enter and downshift with the same frequency I/O gate.",
+    "Call native_idle only under that gate and combine it with all extension worker admissions.",
+    "Unknown/busy/binding/pin failures prohibit every downshift.",
+    "Restore failures must disable future downshifts and preserve original native callback dispatch.",
+    "No RAW/BlackRef/FA/DE classification may bypass these central native requests."
+  ]
+}

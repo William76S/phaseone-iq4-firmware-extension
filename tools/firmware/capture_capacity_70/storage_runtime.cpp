@@ -4,6 +4,7 @@
 #include "../f3_stock_jpeg_xqd_01/stock.h"
 #include "../f3_stock_jpeg_xqd_01/settings.h"
 #include "../jpeg_binding_fix_57/stock_pins_57.h"
+#include "../power_policy_117/native.h"
 #include "../jpeg_4k_rollback_61/size.h"
 #include "../double_exposure_74/core.h"
 #include "../double_exposure_gallery_77/gallery.h"
@@ -17,6 +18,9 @@
 #include "../stock_storage_router_55/gallery_lease.h"
 #include "../stock_storage_router_55/status.h"
 #include "../power_diagnostics_116/activity.h"
+#if !defined(IQ4_STOCK_JPEG_TEST) || defined(IQ4_DVFS_TEST117)
+#include "../power_policy_117/runtime.h"
+#endif
 #include "../stock_storage_router_55/router_pins_55.h"
 #include "../stock_jpeg_gallery_55/gallery.h"
 #include "../stock_new_raw_receipt_55/receipt.h"
@@ -126,7 +130,14 @@ static int scalar(uintptr_t p,uint32_t*out){uint32_t q;return rd(p,out,4)&&rd(p,
 static void put(uintptr_t p,uintptr_t v){memcpy((void*)p,&v,8);}
 static void put32(uintptr_t p,uint32_t v){memcpy((void*)p,&v,4);}
 static int replay_pins77();
-static int pins(){if(!replay_pins77())return 0;unsigned char data[64];for(const auto&p:StorageRouterPins55)for(size_t off=0;off<p.bytes;off+=sizeof data){size_t n=p.bytes-off;if(n>sizeof data)n=sizeof data;if(!rd(p.va+off,data,n)||!iq4_jpeg8k_normalize_pins_80(p.va+off,data,n)||memcmp(data,p.data+off,n))return 0;}for(const auto&p:StockHalfStockPins57)for(size_t off=0;off<p.bytes;off+=sizeof data){size_t n=p.bytes-off;if(n>sizeof data)n=sizeof data;if(!rd(p.va+off,data,n)||!iq4_jpeg8k_normalize_pins_80(p.va+off,data,n)||memcmp(data,p.data+off,n))return 0;}
+static int resource_pins_equal117(uintptr_t va,const void*got,const void*expected,size_t n){
+#ifdef IQ4_STOCK_JPEG_TEST
+ (void)va;return !memcmp(got,expected,n);
+#else
+ return iq4_dvfs_native_pin_117(va,got,expected,n);
+#endif
+}
+static int pins(){if(!replay_pins77())return 0;unsigned char data[64];for(const auto&p:StorageRouterPins55)for(size_t off=0;off<p.bytes;off+=sizeof data){size_t n=p.bytes-off;if(n>sizeof data)n=sizeof data;if(!rd(p.va+off,data,n)||!iq4_jpeg8k_normalize_pins_80(p.va+off,data,n)||memcmp(data,p.data+off,n))return 0;}for(const auto&p:StockHalfStockPins57)for(size_t off=0;off<p.bytes;off+=sizeof data){size_t n=p.bytes-off;if(n>sizeof data)n=sizeof data;if(!rd(p.va+off,data,n)||!iq4_jpeg8k_normalize_pins_80(p.va+off,data,n)||!resource_pins_equal117(p.va+off,data,p.data+off,n))return 0;}
 
 #ifndef IQ4_STOCK_JPEG_TEST
  uint32_t opcode;
@@ -736,6 +747,11 @@ static int retire_raw_ticket(int result,int allow_delete){
  return result;
 }
 static int job(uintptr_t pc,uintptr_t task,int index){
+#if !defined(IQ4_STOCK_JPEG_TEST) || defined(IQ4_DVFS_TEST117)
+ /* Enter before route/source preparation, native render or the unbound
+  * fallback. This scope includes DE mixing, encoding and card retirement. */
+ Iq4DvfsWork117 performance;
+#endif
  /* The stock dispatcher explicitly retries 7 and retains pending256 (the
   * pinned 8e0fbc/8e0fc0 branch and 600ms timer). This path acquires no node,
   * card, RGB or receipt, so it must never use terminal-failure retirement. */
@@ -1075,10 +1091,15 @@ extern "C" uintptr_t iq4_de_replay_wait_77(uintptr_t task,uint32_t timeout){
    const unsigned video=iq4_f4_mode_enabled_62();
 #endif
    if(!video&&iq4_stock_storage_normalize_idle_55()){
-    if(iq4_de_gallery_pending_77()){
-     if(iq4_de_gallery_drain_77()<0)return call(0x71384c,task,timeout);
-    }else if(iq4_stock_jpeg_gallery_cold_pending_55()&&
-             iq4_stock_jpeg_gallery_cold_drain_55()<0)return call(0x71384c,task,timeout);
+    int drained=0;
+    {
+#if !defined(IQ4_STOCK_JPEG_TEST) || defined(IQ4_DVFS_TEST117)
+     Iq4DvfsWork117 performance; /* Finite gallery work only, never the wait. */
+#endif
+     if(iq4_de_gallery_pending_77())drained=iq4_de_gallery_drain_77();
+     else if(iq4_stock_jpeg_gallery_cold_pending_55())drained=iq4_stock_jpeg_gallery_cold_drain_55();
+    }
+    if(drained<0)return call(0x71384c,task,timeout);
    }
   }
   /* Preserve every real event and consume only timeout NULL internally:

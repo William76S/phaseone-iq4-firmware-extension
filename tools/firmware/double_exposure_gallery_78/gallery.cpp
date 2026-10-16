@@ -7,6 +7,9 @@
 #include "../stock_jpeg_decode_55/decode.h"
 #include "../stock_storage_router_55/gallery_lease.h"
 #include "../native_runtime_01/self_read.h"
+#if !defined(IQ4_JPEG_GALLERY_TEST) || defined(IQ4_DVFS_TEST117)
+#include "../power_policy_117/runtime.h"
+#endif
 #include <string.h>
 #ifndef IQ4_JPEG_GALLERY_TEST
 #include <fcntl.h>
@@ -55,6 +58,11 @@ class Lock55 {alignas(8) unsigned char value[32];bool owns;public:
  ~Lock55(){if(owns)try{call(0x411bf4,(uintptr_t)value);}catch(...){setHeld();}}
 };
 class Lease55 {uint32_t card;bool owns;public:
+#if !defined(IQ4_JPEG_GALLERY_TEST) || defined(IQ4_DVFS_TEST117)
+ /* Construct before card admission; destroy after its release. All owned
+  * JPEG preview/decode/retirement work is synchronous inside this lease. */
+ Iq4DvfsWork117 performance;
+#endif
  explicit Lease55(uint32_t c):card(c),owns(false){int rc=iq4_stock_jpeg_gallery_card_enter_55(c);owns=rc==1;if(rc<0)setHeld();}
  ~Lease55(){if(owns&&iq4_stock_jpeg_gallery_card_leave_55(card)!=1)setHeld();}
  bool good()const{return owns&&!getHeld()&&iq4_stock_jpeg_gallery_card_guard_55(card)==1;}

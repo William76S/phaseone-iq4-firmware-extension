@@ -23,7 +23,10 @@ static bool periodic_queue;
 static unsigned queue_clock,producer_next,producer_events;
 static uint64_t diagnostic_clock;
 static unsigned trace_arms,trace_owned_arms;
+static unsigned performance_entered,performance_left,performance_active,idle_cm_events;
 static uint32_t last_maintenance_token;
+extern "C" void iq4_dvfs_enter_117(){++performance_entered;++performance_active;}
+extern "C" void iq4_dvfs_leave_117(){assert(performance_active);--performance_active;++performance_left;}
 extern "C" uint64_t iq4_standby_trace_clock_99(void){return __atomic_add_fetch(&diagnostic_clock,100u,__ATOMIC_RELAXED);}
 extern "C" void iq4_standby_trace_arm_99(unsigned owned){assert(owned<=1);++trace_arms;trace_owned_arms+=owned;}
 static uintptr_t make(size_t n) {void *p=calloc(1,n);assert(p);memory.push_back({(uintptr_t)p,n});return (uintptr_t)p;}
@@ -71,12 +74,15 @@ extern "C" uintptr_t standby96_host_call(uintptr_t f,uintptr_t a,uintptr_t b,uin
     case 0x79d830:assert(a==cm);++resume_calls;return 0;
     case 0x7856b8:assert(a==word(cm+0x20a8)&&b==0&&c==1000&&d==0&&e==1);++arm_calls;if(off_after_arm)iq4_standby_set_mode_96(0);return 0;
     case 0x79c3c8:
+        assert(performance_active==1); // Before all original plan work, including exceptions.
         assert(a==cm);++plan_calls;if(throw_plan)throw std::runtime_error("native plan");
         if(run_capture){
             const unsigned result=iq4_standby_capture_body_96((void*)cm,number(cm+0x2718));assert(result==body_result);
             if(queue_photo)iq4_standby_raw_queued_96(cm,42);
         }
         return 0;
+    case 0x79cb08:
+        assert(a==cm&&!performance_active);++idle_cm_events;return 0;
     case 0x799b78:
         assert(a==cm);++body_calls;last_body_stage=(unsigned)b;
         if(throw_body)throw std::runtime_error("native body");
@@ -107,6 +113,8 @@ extern "C" uintptr_t standby96_host_call(uintptr_t f,uintptr_t a,uintptr_t b,uin
     }
 }
 static void reset(){
+    assert(performance_entered==performance_left&&!performance_active);
+    performance_entered=performance_left=idle_cm_events=0;
     for(const auto &m:memory)free((void*)m.p);memory.clear();queue_replies.clear();snapshot_replies.clear();
     queue_index=snapshot_index=0;mode=halt=dispatch_state=touched=transaction=0;epoch=1;
     requested_cm=requested_interface=requested_db=body_cm=0;requested_epoch=queued_epoch=done_epoch=body_epoch=body_waited=body_canceled=0;
@@ -1119,7 +1127,33 @@ static void live_view_suspend_resume(){
     assert(!mode&&!remote_starts);
     puts("PASS LV suspension: retained user choice, exact native Done drain, one resumed request, receipt failures and explicit/safety stops");
 }
+static void capture_performance_lifetime(){
+    // Ordinary ready/timer notifications that do not enter a real plan must
+    // not reset DVFS idle dwell. Original native dispatch still runs.
+    reset();for(unsigned i=0;i<100;++i)iq4_standby_cm_event_96((void*)cm,(void*)0x20001000,0x79cb08);
+    assert(idle_cm_events==100&&!performance_entered&&!performance_left);
+    // Original and extension-owned captures share the same complete scope.
+    // This fixture delegates native processing; it checks that no RAW class,
+    // independent Black Ref, FA or Dual setting bypasses the performance hold.
+    for(unsigned owned=0;owned<2;++owned)for(unsigned kind=0;kind<5;++kind){
+        reset();if(owned)enable_and_request();
+        if(kind==1)write<uint32_t>(cm+0x26fc,4);
+        if(kind==2)write<uint32_t>(cm+0x26fc,5);
+        if(kind==3)write<uint32_t>(settings+0x3798,1);
+        if(kind==4)write<uint32_t>(settings+0xf08,3);
+        iq4_standby_capture_plan_96((void*)cm);
+        assert(plan_calls==1&&performance_entered==1&&performance_left==1&&!performance_active);
+    }
+    for(unsigned owned=0;owned<2;++owned)for(unsigned body=0;body<2;++body){
+        reset();if(owned)enable_and_request();
+        run_capture=body;throw_body=body;throw_plan=!body;bool caught=false;
+        try{iq4_standby_capture_plan_96((void*)cm);}catch(const std::runtime_error&){caught=true;}
+        assert(caught&&plan_calls==1&&performance_entered==1&&performance_left==1&&!performance_active);
+    }
+    reset();puts("PASS capture performance lifetime: idle CM notifications do not boost; Original/owned RAW, Black Ref, FA/Dual delegation and plan/body exceptions balance scope");
+}
 int main(){
+    capture_performance_lifetime();
     live_view_suspend_resume();
     display_body_ownership();
     card_maintenance_pause();

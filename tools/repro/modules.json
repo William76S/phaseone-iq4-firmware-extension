@@ -763,7 +763,7 @@
       "id": "power-diagnostics",
       "title": "Read-only power diagnostics",
       "scope": "production",
-      "summary": "Opt-in 180-second Linux CPU/frequency observations and extension-owner counters; no DVFS changes or watt estimate.",
+      "summary": "Opt-in 180-second read-only sampling of CPU/frequency and extension owners. Separate power-policy switch now shares this page; sampling itself neither changes frequency nor measures watts.",
       "sources": [
         "tools/firmware/power_diagnostics_116/telemetry.cpp",
         "tools/firmware/power_diagnostics_116/activity.cpp",
@@ -791,7 +791,46 @@
       "limitations": [
         "Device frequency/governor availability and thermal-zone identity require measurement.",
         "Independent observations do not establish whole-system RAW/Black Ref quiescence or safe sleep admission.",
-        "Power in watts requires an external meter; this firmware does not alter frequencies, voltages or native power management."
+        "Power in watts requires an external meter. The sampler is read-only; the separately enabled power-policy module can change the userspace frequency request."
+      ]
+    },
+    {
+      "id": "power-policy",
+      "title": "Opt-in idle CPU frequency policy",
+      "scope": "production",
+      "summary": "Runtime CPUFreq discovery, exact original RAM snapshot/restore, synchronous pre-work boost and conservative native/extension idle admission. No voltage/governor/limit writes or forced suspend; device acceptance pending.",
+      "sources": [
+        "tools/firmware/power_policy_117/backend.cpp",
+        "tools/firmware/power_policy_117/runtime.cpp",
+        "tools/firmware/power_policy_117/native.cpp",
+        "tools/firmware/power_diagnostics_116/ui.cpp"
+      ],
+      "headers": [
+        "tools/firmware/power_policy_117/backend.h",
+        "tools/firmware/power_policy_117/runtime.h",
+        "tools/firmware/power_policy_117/native.h",
+        "tools/firmware/power_policy_117/native_pins.h"
+      ],
+      "tests": [
+        "tools/firmware/power_policy_117/test_backend.cpp",
+        "tools/firmware/power_policy_117/test_runtime.cpp",
+        "tools/firmware/power_policy_117/native_test.cpp"
+      ],
+      "symbol_prefixes": [
+        "iq4_dvfs_",
+        "iq4_power_backend_"
+      ],
+      "docs": [
+        "tools/firmware/power_policy_117/README.md",
+        "tools/firmware/power_policy_117/README_BACKEND.md"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py"
+      ],
+      "limitations": [
+        "Host verified; actual frequency transitions, complete capture compatibility and power savings need device testing.",
+        "Detected external policy changes disable control. Sysfs has no atomic ownership transaction with other writers.",
+        "Restore I/O failure may leave a low rate; preserve snapshot and stop further lowering rather than report restored."
       ]
     }
   ]

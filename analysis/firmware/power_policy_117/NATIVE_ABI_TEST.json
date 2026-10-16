@@ -1,0 +1,77 @@
+{
+  "level": "host execution of original AArch64 instruction windows with exact proposed BLs",
+  "camera_accessed": false,
+  "stock_input_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "test_source_sha256": "b4ba371a174664e395af0bb968c8ca4fc27f4054bd8f307c982bff88d334ae9b",
+  "generator_sha256": "8f3e49c2a94a9f8ec661b289a2142cb9382f23a8f1dd136f33ed729d0d29e006",
+  "cases": [
+    {
+      "blocking": false,
+      "initial_mask": 0,
+      "shutdown": 0,
+      "wrapper_calls": 1,
+      "owner_bit_visible_before_wrapper": true,
+      "original_arguments_frame_return_preserved": true
+    },
+    {
+      "blocking": false,
+      "initial_mask": 1,
+      "shutdown": 0,
+      "wrapper_calls": 1,
+      "owner_bit_visible_before_wrapper": true,
+      "original_arguments_frame_return_preserved": true
+    },
+    {
+      "blocking": false,
+      "initial_mask": 4,
+      "shutdown": 0,
+      "wrapper_calls": 1,
+      "owner_bit_visible_before_wrapper": true,
+      "original_arguments_frame_return_preserved": true
+    },
+    {
+      "blocking": false,
+      "initial_mask": 0,
+      "shutdown": 1,
+      "wrapper_calls": 0,
+      "owner_bit_visible_before_wrapper": false,
+      "original_arguments_frame_return_preserved": true
+    },
+    {
+      "blocking": true,
+      "initial_mask": 0,
+      "shutdown": 0,
+      "wrapper_calls": 1,
+      "owner_bit_visible_before_wrapper": true,
+      "original_arguments_frame_return_preserved": true
+    },
+    {
+      "blocking": true,
+      "initial_mask": 1,
+      "shutdown": 0,
+      "wrapper_calls": 1,
+      "owner_bit_visible_before_wrapper": true,
+      "original_arguments_frame_return_preserved": true
+    },
+    {
+      "blocking": true,
+      "initial_mask": 4,
+      "shutdown": 0,
+      "wrapper_calls": 1,
+      "owner_bit_visible_before_wrapper": true,
+      "original_arguments_frame_return_preserved": true
+    },
+    {
+      "blocking": true,
+      "initial_mask": 0,
+      "shutdown": 1,
+      "wrapper_calls": 0,
+      "owner_bit_visible_before_wrapper": false,
+      "original_arguments_frame_return_preserved": true
+    }
+  ],
+  "limitations": [
+    "Mutex, log, controller and hardware callbacks stubbed.",
+    "C++ exception unwinding tested separately by native_test.cpp."
+  ]
+}

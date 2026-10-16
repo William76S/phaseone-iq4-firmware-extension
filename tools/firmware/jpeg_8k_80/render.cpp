@@ -3,6 +3,9 @@
 #include "../jpeg_24_opt_82/pack.h"
 #include "../native_runtime_01/self_read.h"
 #include "../power_diagnostics_116/activity.h"
+#if !defined(IQ4_JPEG8K_HOST80) || defined(IQ4_DVFS_TEST117)
+#include "../power_policy_117/runtime.h"
+#endif
 #include <string.h>
 #if !defined(IQ4_JPEG8K_HOST80) && (!defined(__aarch64__) || !defined(__linux__))
 #error "Production native JPEG bridges require AArch64 Linux; use explicit host ports for tests."
@@ -220,6 +223,11 @@ static void cleanup(){
     dispose((void*)job.tile.pixels);job.tile.pixels=0;
     dispose((void*)job.gray.pixels);job.gray.pixels=0;
     __atomic_store_n(&job.busy,0,__ATOMIC_RELEASE);
+#if !defined(IQ4_JPEG8K_HOST80) || defined(IQ4_DVFS_TEST117)
+    /* Only this complete fence releases the asynchronous performance owner.
+     * A timeout or unknown native release must keep the lease outstanding. */
+    iq4_dvfs_leave_117();
+#endif
 }
 static void finish_cleanup(){try{cleanup();}catch(...){
     /* An unknown native pool release must never expose these resources to a
@@ -381,7 +389,17 @@ extern "C" int iq4_jpeg8k_normalize_pins_80(uintptr_t va,void *bytes,size_t n){
 }
 static uint32_t begin_cached(uintptr_t task,uintptr_t ifm,uint32_t index,uintptr_t node,uint32_t mode,
                              uintptr_t encoder,uintptr_t output,uint32_t capacity){
-    unsigned zero=0;if(!__atomic_compare_exchange_n(&job.busy,&zero,3,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return 10;
+#if !defined(IQ4_JPEG8K_HOST80) || defined(IQ4_DVFS_TEST117)
+    /* Reserve before publishing preparation. On admission it belongs to the
+     * job, not this producer's stack: late consumers may outlive end_80. */
+    iq4_dvfs_enter_117();
+#endif
+    unsigned zero=0;if(!__atomic_compare_exchange_n(&job.busy,&zero,3,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){
+#if !defined(IQ4_JPEG8K_HOST80) || defined(IQ4_DVFS_TEST117)
+        iq4_dvfs_leave_117();
+#endif
+        return 10;
+    }
     {Lock l;memset((char*)&job+offsetof(Job,failure),0,sizeof job - offsetof(Job,failure));
         job.task=task;job.ifm=ifm;job.index=index;job.owner=tid();job.mode=mode;
         job.cached_network=encoder!=0;job.external_encoder=encoder;
@@ -581,6 +599,9 @@ extern "C" void iq4_jpeg8k_dispatch_80(uintptr_t property,int32_t index){
     signal_result(!iq4_jpeg8k_failure_80());
 }
 extern "C" void iq4_jpeg8k_load_80(uintptr_t manager,int32_t index,uintptr_t rgb,uint32_t cap,uintptr_t mono){
+#if !defined(IQ4_JPEG8K_HOST80) || defined(IQ4_DVFS_TEST117)
+    Iq4DvfsWork117 performance; /* Native preparation, including 4K/replay. */
+#endif
     if(!owner()||!job.borrowed||(uint32_t)index!=job.index){
         uint64_t serial=0;uintptr_t expected_ifm=0,actual_ifm=0;
         if(native_timing_owner()){
@@ -812,6 +833,11 @@ static void consumer_finished_80(){
     __atomic_store_n(&job.terminal,1,__ATOMIC_RELEASE);
 }
 extern "C" void iq4_jpeg8k_consume_80(uintptr_t thread){
+#if !defined(IQ4_JPEG8K_HOST80) || defined(IQ4_DVFS_TEST117)
+    /* The complete native consumer includes final destructors and unwind;
+     * producer wait/timeout alone is never its completion boundary. */
+    Iq4DvfsWork117 performance;
+#endif
     try{native<void(*)(uintptr_t)>(0x7b749c)(thread);}
     catch(...){consumer_finished_80();native_consumer_finished();throw;}
     consumer_finished_80();native_consumer_finished();

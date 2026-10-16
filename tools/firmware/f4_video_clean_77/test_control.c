@@ -3,7 +3,14 @@
 #include <stdio.h>
 #include <string.h>
 #include <pthread.h>
+#define IQ4_F4_CONTROL_HOST77 1
 #include "control.c"
+#ifdef IQ4_DVFS_TEST117
+static unsigned performance_leases117,performance_enters117,performance_leaves117;
+void iq4_dvfs_enter_117(void){++performance_leases117;++performance_enters117;}
+void iq4_dvfs_leave_117(void){assert(performance_leases117);--performance_leases117;++performance_leaves117;}
+void iq4_dvfs_boost_117(void){}
+#endif
 static int lv=1,ui_thread=1,safe=1,starts,stops,posts,refreshes,fence_ok=1,released=1;
 static int start_unknown,cancel_sync;
 static unsigned native_high,request_calls,measured_high=1,request_result=IQ4_F4_SRC_OK;
@@ -15,7 +22,12 @@ int iq4_f4_native_current_02(uintptr_t*out){*out=ui_thread?0x4000:0x5000;return 
 int iq4_native_self_read_01(void*c,uintptr_t a,void*b,size_t n){(void)c;assert(a==0x3008&&n==8);uintptr_t q=0x4000;memcpy(b,&q,8);return 1;}
 int iq4_f4_shutter_admissible_on_ui_62(void){assert(ui_thread);return safe;}
 void iq4_f4_ui_refresh_on_ui_62(void){assert(ui_thread);++refreshes;}
-int iq4_f4_menu_new_03(size_t n,void**out){*out=calloc(1,n);return *out!=0;}
+int iq4_f4_menu_new_03(size_t n,void**out){
+#ifdef IQ4_DVFS_TEST117
+ assert(performance_leases117); // Mode initialisation restores before its first allocation.
+#endif
+ *out=calloc(1,n);return *out!=0;
+}
 size_t iq4_f4_source_storage_bytes_02(void){return 64;}
 size_t iq4_f4_session_storage_bytes_02(void){return 64;}
 int iq4_f4_source_init_02(void*p,size_t n,Iq4F4SelfRead02 r,void*c,unsigned char*a,size_t z,uint32_t slots,uint32_t cap){assert(p&&n==64&&r&&!c&&a&&z==2*cap&&slots==2);return IQ4_F4_SRC_OK;}
@@ -46,14 +58,26 @@ int iq4_f4_source_measure_on_ui_02(void*s,Iq4F4FrameMetadata02*m){assert(s&&ui_t
 int main(void){
  assert(!iq4_f4_mode_enabled_62()&&!iq4_f4_shutter_request_62(1));
  assert(iq4_f4_mode_toggle_on_ui_62()==1&&initialise_count==1&&starts==0&&!leases);
+#ifdef IQ4_DVFS_TEST117
+ assert(!performance_leases117&&performance_enters117==performance_leaves117);
+#endif
  assert(iq4_f4_mode_enabled_62()&&!iq4_f4_recording_active_on_ui_62());
  assert(iq4_f4_shutter_request_62(1)==1&&starts==0&&posts==1);
  iq4_f4_control_tick_on_ui_62();assert(starts==1&&leases&&v.phase==IQ4_F4_UI_PREPARING&&!iq4_f4_recording_active_on_ui_62());
+#ifdef IQ4_DVFS_TEST117
+ assert(performance_leases117==1); // Asynchronous preparation outlives START.
+#endif
  v.phase=IQ4_F4_UI_RECORDING;assert(iq4_f4_recording_active_on_ui_62());
  safe=0;ui_thread=0;assert(iq4_f4_shutter_request_62(2)==1&&stops==0);ui_thread=1;
  iq4_f4_control_tick_on_ui_62();assert(stops==1&&v.phase==IQ4_F4_UI_FINALIZING&&iq4_f4_mode_enabled_62()&&!iq4_f4_recording_active_on_ui_62());safe=1;
+#ifdef IQ4_DVFS_TEST117
+ assert(performance_leases117==1); // STOP is not the source/card release fence.
+#endif
  v.phase=IQ4_F4_UI_ERROR;v.error=4;v.card_request_held=0;released=1;
  iq4_f4_control_tick_on_ui_62();assert(!leases&&release_count==1); /* finite clean error releases project activity */
+#ifdef IQ4_DVFS_TEST117
+ assert(!performance_leases117&&performance_enters117==performance_leaves117);
+#endif
  safe=0;iq4_f4_control_tick_on_ui_62();int prior_posts=posts;assert(iq4_f4_shutter_request_62(2)==1&&posts==prior_posts);
  safe=1;iq4_f4_control_tick_on_ui_62();assert(iq4_f4_shutter_request_62(1));
  safe=0;iq4_f4_control_tick_on_ui_62();assert(starts==1); /* queued event rechecks tool/LV on UI */
@@ -105,6 +129,9 @@ int main(void){
  iq4_f4_control_tick_on_ui_62();assert(posts==prior_posts&&starts==prior_starts&&failed);
  assert(iq4_f4_mode_toggle_on_ui_62()==1&&!iq4_f4_mode_enabled_62());
  assert(!iq4_f4_shutter_request_62(1)&&!iq4_f4_shutter_request_62(2));
+#ifdef IQ4_DVFS_TEST117
+ assert(performance_leases117==1&&performance_enters117==performance_leaves117+1); // HOLD is retained.
+#endif
  puts("mode/deferred start/stop/cleanup plus Hold consumes human shutter without enqueue or factory fallback; modeOff routes factory PASS (synthetic native ports)");
  return 0;
 }

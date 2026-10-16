@@ -12,6 +12,13 @@
 #include <thread>
 #include <vector>
 
+#ifdef IQ4_DVFS_TEST117
+static std::atomic<unsigned> performance_leases117{0},performance_enters117{0},performance_leaves117{0};
+extern "C" void iq4_dvfs_enter_117(){++performance_leases117;++performance_enters117;}
+extern "C" void iq4_dvfs_leave_117(){assert(performance_leases117.fetch_sub(1)>0);++performance_leaves117;}
+extern "C" void iq4_dvfs_boost_117(){}
+#endif
+
 namespace {
 using Request=Iq4Jpeg8kRequest80;
 struct RGB {uint32_t format,width,height,stride;uintptr_t pixels;};
@@ -88,6 +95,9 @@ template<class T>T get(const Request&r,size_t off){T x;memcpy(&x,(const char*)&r
 template<class T>void set(Request&r,size_t off,T x){memcpy((char*)&r+off,&x,sizeof x);}
 template<class T>void poke(unsigned char *p,size_t off,T x){memcpy(p+off,&x,sizeof x);}
 static void reset(){
+#ifdef IQ4_DVFS_TEST117
+    assert(performance_leases117==0&&performance_enters117==performance_leaves117);
+#endif
     profile_clock_ns=1000000;profile_clock_bad=false;
     assert(allocs==frees);assert(raw_refs==1&&mono_refs==1&&node_refs==1&&refs==0);
     for(const Allocation &a:allocations)assert(!a.live);
@@ -444,6 +454,9 @@ static void consume_native4(){
 }
 static void load_native4(int32_t,uintptr_t,uint32_t,uintptr_t);
 static void consumer(uintptr_t){
+#ifdef IQ4_DVFS_TEST117
+    assert(performance_leases117>0); // Native/foreign replay also enters before computation.
+#endif
     tail_done=false;if(native4_mode){
         if(native4_case==Native4Case::EARLY_ENTRY){
             /* ICE entered its loop before the producer created a timing
@@ -625,6 +638,9 @@ extern "C" uint64_t iq4_jpeg8k_test_clock_80(){
 }
 extern "C" int iq4_jpeg8k_test_pins_80(){return pins_ok;}
 extern "C" void *iq4_jpeg8k_test_alloc_80(size_t n){
+#ifdef IQ4_DVFS_TEST117
+    assert(performance_leases117>0); // Private preparation must boost before allocation.
+#endif
     if(alloc_fail)return nullptr;
     auto *storage=(unsigned char*)malloc(n+64);assert(storage);
     memset(storage,0x91,32);memset(storage+32,0xcd,n);memset(storage+32+n,0xe3,32);
@@ -878,13 +894,22 @@ int main(){
     reset();timeout_mode=true;assert(run_small()==11&&native_waits==2&&publishes==0);
     Iq4PowerRender116 power_sample116{};
     assert(iq4_power_render_observe_116(&power_sample116)&&power_sample116.phase==2);
+#ifdef IQ4_DVFS_TEST117
+    assert(performance_leases117==1); // Producer returned; asynchronous owner remains.
+#endif
     assert(consumer_caches==0&&consumer_files==0&&producer_loaders==1&&producer_unlocks==1&&producer_closes==1);
     assert(raw_refs==2&&mono_refs==2&&node_refs==2&&allocs-frees==2);
     assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==10);
+#ifdef IQ4_DVFS_TEST117
+    assert(performance_leases117==1); // Refused contender releases only its temporary lease.
+#endif
     set(result,0,(uint8_t)0x5a);consume_now();assert(publishes==0&&get<uint8_t>(result,0)==0x5a);
     assert(consumer_caches==1&&consumer_files==0&&consumer_raw_acquires==1&&consumer_raw_releases==1&&consumer_mono_acquires==1&&consumer_mono_releases==1);
     assert(raw_refs==1&&mono_refs==1&&node_refs==1&&allocs==frees);
     assert(iq4_power_render_observe_116(&power_sample116)&&power_sample116.phase==0);
+#ifdef IQ4_DVFS_TEST117
+    assert(performance_leases117==0);
+#endif
     foreign_consumer=true;consume_now();assert(foreign_publishes==1&&publishes==0);
     /* A timeout followed by native7 is still an uncompleted consumer, never
      * the completed-render case above. Keep its input/tile owners until the
@@ -953,6 +978,9 @@ int main(){
     assert(iq4_jpeg_cached_begin_80(ifm,42,(uintptr_t)node,0,(uintptr_t)codec,(uintptr_t)raw_package,104857600)==0);
     stored_output=iq4_jpeg8k_borrow_80(ifm);iq4_jpeg8k_dispatch_80(ifm+0xb58,42);
     release_ifm(ifm);assert(iq4_jpeg8k_end_80(0)==11&&raw_refs==2&&node_refs==2&&!refs);
+#ifdef IQ4_DVFS_TEST117
+    assert(performance_leases117==1); // Tether timeout has the same retained owner.
+#endif
     /* Caller codec/JPEG may be destroyed after return; late native consumer
      * accesses only separately retained source/tile/gray resources. */
     memset(codec,0xcc,sizeof codec);consume_now();

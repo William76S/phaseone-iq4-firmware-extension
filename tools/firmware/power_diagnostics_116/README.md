@@ -38,3 +38,5 @@ The user-facing instructions are in [the 7.1.21 release note](../../../docs/RELE
 Host tests exercise read-only calls, parse failures, counter resets, cancellation before thread entry, stop during sampling, finite timeout, no sampling while disabled, failed thread creation/join, retained late consumers and UI owner checks. Original instruction pins, complete source builds and package identity remain required. These tests do not establish real device frequencies, governor binding, watts, temperatures, a safe low-frequency state or successful camera sleep.
 
 Before implementing a frequency policy, obtain actual low-load and active observations on this build. Then verify driver binding, an original-state snapshot and rollback, early performance restoration for every capture path including Black Ref, and complete ownership/drain semantics. Power savings require an external meter covering the actual supply path; this package reports Power(W) as not measured.
+
+7.1.23的独立自动调频控制器使用多档动态策略，增加“待机档位”，并将计数命名为“降档／升档次数”；该采样器本身仍只读。操作和精确阈值见[7.1.23说明](../../../docs/RELEASE_7.1.23.md)。

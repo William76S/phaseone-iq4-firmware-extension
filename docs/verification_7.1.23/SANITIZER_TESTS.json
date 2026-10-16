@@ -1,0 +1,133 @@
+{
+  "schema": "iq4_dynamic_dvfs_host_sanitizers_v1",
+  "utc": "2026-10-16T21:35:44.773734+00:00",
+  "scope": "Host-only multilevel CPUFreq transaction and runtime hysteresis/concurrency tests. No camera access, hardware frequency qualification, power or temperature measurement. Hashes bind the named sources, not a full compiler/system header closure.",
+  "sources": {
+    "tools/firmware/power_policy_117/backend.h": {
+      "sha256": "50c8113cffcf4978e5578c02407f4c5c829e1d6d6e52928a957c08e7bd12d24a",
+      "bytes": 3929
+    },
+    "tools/firmware/power_policy_117/backend.cpp": {
+      "sha256": "8ab289cffc63385a6364dbdf3043214e66cc917ae31b13e55fd37ac9b39291e7",
+      "bytes": 20204
+    },
+    "tools/firmware/power_policy_117/test_backend.cpp": {
+      "sha256": "c1cd8594f7fd35ca8e65df46bcfe021d30ba16afcc956ba7804e7341d7a75241",
+      "bytes": 21589
+    },
+    "tools/firmware/power_policy_117/runtime.h": {
+      "sha256": "af52dcee63f381b645a62bfba2f8a1c19662cfafc24b7b14adf1bdd480f06485",
+      "bytes": 1157
+    },
+    "tools/firmware/power_policy_117/runtime.cpp": {
+      "sha256": "c5286831be0623b23928c1273b998b406a0ae7abfd7a6a417b7bdd04c11d8e93",
+      "bytes": 12230
+    },
+    "tools/firmware/power_policy_117/test_runtime.cpp": {
+      "sha256": "74c25d77d4b057543660c2f7e537dc63afa1c92be41e95ade9c3d7879450fdac",
+      "bytes": 14484
+    },
+    "tools/firmware/power_policy_117/native.h": {
+      "sha256": "cb5c2c4962784c7802ab5c62329b6b57ac83c98d485ff391af1ab1495485143e",
+      "bytes": 1440
+    },
+    "tools/firmware/power_diagnostics_116/activity.h": {
+      "sha256": "3b3cdb7ca90dee3545b245cbfbcb517a62cd1acbb968f2635e0612059fabb091",
+      "bytes": 2323
+    },
+    "tools/firmware/power_diagnostics_116/telemetry.h": {
+      "sha256": "3a702dfb95eb7b2edcdfc5e840e85451214b2b0c7dc4f8fe0981556a35215966",
+      "bytes": 2926
+    },
+    "tools/firmware/localization_70/localization.h": {
+      "sha256": "62df3e8dec020a55a0209d6f1c71b11d598762e615f752514c2ba74d5a684b4e",
+      "bytes": 807
+    }
+  },
+  "sources_unchanged": true,
+  "checks": [
+    {
+      "name": "backend_asan_ubsan",
+      "compile_command": [
+        "clang++",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-isystem",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1",
+        "-std=c++17",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-pthread",
+        "-fsanitize=address,undefined",
+        "tools/firmware/power_policy_117/backend.cpp",
+        "tools/firmware/power_policy_117/test_backend.cpp",
+        "-o",
+        "build/dynamic-dvfs-checks/backend_asan_ubsan"
+      ],
+      "run_command": [
+        "build/dynamic-dvfs-checks/backend_asan_ubsan"
+      ],
+      "compile_returncode": 0,
+      "run_returncode": 0,
+      "elapsed_seconds": 1.405,
+      "log_path": "backend_asan_ubsan.log",
+      "log_sha256": "8df0218908c23be64b7d222cb6d513cd018e07b2e7728a50c7fd65975febee47"
+    },
+    {
+      "name": "runtime_asan_ubsan",
+      "compile_command": [
+        "clang++",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-isystem",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1",
+        "-std=c++17",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-pthread",
+        "-fsanitize=address,undefined",
+        "tools/firmware/power_policy_117/test_runtime.cpp",
+        "-o",
+        "build/dynamic-dvfs-checks/runtime_asan_ubsan"
+      ],
+      "run_command": [
+        "build/dynamic-dvfs-checks/runtime_asan_ubsan"
+      ],
+      "compile_returncode": 0,
+      "run_returncode": 0,
+      "elapsed_seconds": 1.076,
+      "log_path": "runtime_asan_ubsan.log",
+      "log_sha256": "edf1ac7ee67164744b2063e9e99d8902280c288788914d6b417a360b67a691d7"
+    },
+    {
+      "name": "runtime_tsan",
+      "compile_command": [
+        "clang++",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-isystem",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1",
+        "-std=c++17",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-pthread",
+        "-fsanitize=thread",
+        "tools/firmware/power_policy_117/test_runtime.cpp",
+        "-o",
+        "build/dynamic-dvfs-checks/runtime_tsan"
+      ],
+      "run_command": [
+        "build/dynamic-dvfs-checks/runtime_tsan"
+      ],
+      "compile_returncode": 0,
+      "run_returncode": 0,
+      "elapsed_seconds": 0.985,
+      "log_path": "runtime_tsan.log",
+      "log_sha256": "edf1ac7ee67164744b2063e9e99d8902280c288788914d6b417a360b67a691d7"
+    }
+  ],
+  "all_passed": true
+}

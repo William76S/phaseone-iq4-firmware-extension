@@ -18,8 +18,8 @@ template<class T> void put(T *p,T v){__atomic_store_n(p,v,__ATOMIC_RELEASE);}
  * have likewise already been set before the two reviewed dispatch hooks. */
 static uint32_t io,io_waiters,control,requested,closed,gate_needed,refs,sequence;
 static uint32_t live,done,created,stop,reason,down_count,boost_count;
-static uint64_t thread,quiet_since;
-static uint32_t seen_sequence,cpu;
+static uint64_t thread,quiet_since,last_tick_ns;
+static uint32_t seen_sequence,cpu,settle_sample;
 static Iq4PowerBackend117 backend;
 static Iq4PowerTelemetryState116 baseline;
 enum { OFF,STARTING,WORK,NATIVE_BUSY,UNKNOWN,CPU_BUSY,DWELL,LOW,FAULT,CLOSING };
@@ -74,7 +74,15 @@ static void fault(bool restore_original=true){
 static bool restore(){
  if(!backend.restore_needed)return true;
  if(!iq4_power_backend_restore_117(&backend)){fault(false);return false;}
- ++boost_count;return true;
+ ++boost_count;settle_sample=1;return true;
+}
+static bool change_level(unsigned level){
+ const unsigned previous=backend.active_level;
+ if(previous==level)return true;
+ if(!iq4_power_backend_set_level_117(&backend,level)){fault();return false;}
+ if(previous==UINT32_MAX||level>previous)++down_count;else ++boost_count;
+ settle_sample=1;
+ return true;
 }
 static uint32_t owners_idle(){
  if(get(&refs))return WORK;
@@ -92,19 +100,43 @@ static void tick(uint64_t now,const Iq4PowerTelemetry116 &sample){
  if(!iq4_power_backend_check_117(&backend)){fault();return;}
  uint32_t why=owners_idle();
  const uint32_t seq=get(&sequence);cpu=sample.cpu_busy_permille;
- if(why==LOW&&(sample.cpu_interval.status!=IQ4_TELEM_OK_116||!now))why=UNKNOWN;
- if(why==LOW&&(sample.cpu_busy_permille>50||sample.cpu_iowait_permille>10))why=CPU_BUSY;
+ const bool sample_gap=last_tick_ns&&now>last_tick_ns&&now-last_tick_ns>UINT64_C(3000000000);
+ if(why==LOW&&(sample.cpu_interval.status!=IQ4_TELEM_OK_116||!now||now<last_tick_ns||
+               cpu>1000||sample.cpu_iowait_permille>1000))why=UNKNOWN;
+ if(now>=last_tick_ns)last_tick_ns=now;
+ if(why==LOW&&(cpu>500||sample.cpu_iowait_permille>10))why=CPU_BUSY;
  if(seq!=seen_sequence){seen_sequence=seq;quiet_since=0;if(why==LOW)why=DWELL;}
  if(why!=LOW){quiet_since=0;if(restore())put(&reason,why);return;}
- if(quiet_since&&now<quiet_since){quiet_since=0;if(restore())put(&reason,(uint32_t)UNKNOWN);return;}
+ const bool reduced=backend.active_level!=UINT32_MAX;
+ /* /proc/stat describes the interval since the previous worker sample. The
+  * first valid interval after any transition can straddle two frequencies.
+  * It may request more performance, but cannot contribute idle dwell. This
+  * flag is also set by work-side restoration under this same I/O gate. */
+ const bool crossed_frequency=settle_sample!=0||sample_gap;settle_sample=0;
+ /* CPU load may select another admitted frequency only when ALL real native
+  * and extension owners are idle. Image/hardware work bypasses this policy and
+  * restores original performance in enter(), before calling original code. */
+ if(cpu>250){
+  quiet_since=0;
+  if(reduced&&backend.active_level>0){
+   if(change_level(backend.active_level-1))put(&reason,(uint32_t)CPU_BUSY);
+  }else if(restore())put(&reason,(uint32_t)CPU_BUSY);
+  return;
+ }
+ if(cpu>50){quiet_since=0;put(&reason,reduced?(uint32_t)LOW:(uint32_t)CPU_BUSY);return;}
+ if(reduced&&backend.active_level+1>=backend.level_count){
+  quiet_since=0;put(&reason,(uint32_t)LOW);return;
+ }
+ if(crossed_frequency){quiet_since=now;put(&reason,(uint32_t)DWELL);return;}
  if(!quiet_since){quiet_since=now;put(&reason,(uint32_t)DWELL);return;}
- if(now-quiet_since<UINT64_C(10000000000)){put(&reason,(uint32_t)DWELL);return;}
- if(backend.status==IQ4_POWER_BACKEND_LOW117){put(&reason,(uint32_t)LOW);return;}
+ const uint64_t dwell=reduced?UINT64_C(20000000000):UINT64_C(10000000000);
+ if(now-quiet_since<dwell){put(&reason,(uint32_t)DWELL);return;}
  /* If a new producer races this point, its enter() waits on this same gate,
   * then restores performance BEFORE calling original hardware/compute. */
- if(get(&sequence)!=seq||owners_idle()!=LOW){quiet_since=0;put(&reason,(uint32_t)WORK);return;}
- if(!iq4_power_backend_set_low_117(&backend)){fault();return;}
- ++down_count;put(&reason,(uint32_t)LOW);
+ if(get(&sequence)!=seq||owners_idle()!=LOW){quiet_since=0;if(restore())put(&reason,(uint32_t)WORK);return;}
+ if(!change_level(reduced?backend.active_level+1:0))return;
+ /* A delayed sample never catches up by skipping several frequency levels. */
+ quiet_since=now;put(&reason,(uint32_t)LOW);
 }
 static void *worker(void*){
  uint64_t next=0,last=0;
@@ -139,8 +171,8 @@ extern "C" int iq4_dvfs_enable_117(){
   if(!get(&closed)&&!backend.restore_needed&&pins()){
    put(&gate_needed,1u);put(&reason,(uint32_t)STARTING);iq4_power_backend_init_117(&backend);
    if(iq4_power_backend_prepare_117(&backend)&&!get(&closed)){
-    iq4_power_telemetry_reset_116(&baseline);quiet_since=0;seen_sequence=get(&sequence);
-    down_count=boost_count=cpu=0;put(&stop,0u);put(&done,0u);put(&live,1u);put(&requested,1u);
+    iq4_power_telemetry_reset_116(&baseline);quiet_since=last_tick_ns=0;seen_sequence=get(&sequence);
+    down_count=boost_count=cpu=settle_sample=0;put(&stop,0u);put(&done,0u);put(&live,1u);put(&requested,1u);
     if(launch(worker)){put(&created,1u);result=1;}
     else{put(&live,0u);put(&done,1u);fault();}
    }else fault();
@@ -181,10 +213,11 @@ extern "C" char *iq4_dvfs_value_117(unsigned field,char *b,int32_t n){
  const Iq4PowerPolicySnapshot117 &visible=backend.observed;
  switch(field){
  case 2:for(unsigned i=0;i<visible.frequency_count;++i){if(i)o.add(" / ");o.integer(visible.frequencies_khz[i]);}o.add(" kHz");break;
- case 3:o.integer((backend.snapshot_valid?backend.original.visible_khz:visible.visible_khz)/1000);o.add(" / ");if(backend.low_request_khz)o.integer(backend.low_request_khz/1000);else{o.add("-");}o.add(" MHz");break;
+ case 3:o.integer((backend.snapshot_valid?backend.original.visible_khz:visible.visible_khz)/1000);o.add(" / ");if(backend.level_count)o.integer(backend.level_request_khz[backend.active_level==UINT32_MAX?0:backend.active_level]/1000);else{o.add("-");}o.add(" MHz");break;
  case 4:o.integer(backend.last_visible_khz/1000);o.add(" / ");o.integer(backend.last_policy_khz/1000);o.add(" / ");o.integer(backend.last_hardware_khz/1000);o.add(" MHz");break;
  case 5:o.integer(down_count);o.add(" / ");o.integer(boost_count);break;
  case 8:o.integer(get(&refs));o.add(" / ");o.integer(cpu/10);o.add(".");o.integer(cpu%10);o.add("%");break;
+ case 9:o.integer(backend.active_level==UINT32_MAX?0:backend.active_level+1);o.add(" / ");o.integer(backend.level_count);break;
  default:break;
  }return b;
 }

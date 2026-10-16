@@ -10,7 +10,7 @@
 #include <string.h>
 
 namespace {
-enum { AutoFrequency=0,Start=1,Stop=2,Refresh=3,FirstPolicyField=4,PolicyFields=8,
+enum { AutoFrequency=0,Start=1,Stop=2,Refresh=3,FirstPolicyField=4,PolicyFields=9,
        FirstField=FirstPolicyField+PolicyFields,Fields=20,
        Watts=FirstField+Fields,Scope,Items };
 static void *parent_bound,*power_menu,*items[Items];
@@ -18,8 +18,8 @@ static uintptr_t queue,manager,menu_table[24],item_table[22];
 static uint64_t ui_tid;
 static unsigned building,held;
 static const char *const policy_fields[PolicyFields]={
- "Frequency Status","Frequencies (kHz)","Work / Idle MHz","Visible / Policy / Hardware",
- "Idle / Restore Count","Native Resources","Frequency Error","Active Leases / CPU"
+ "Frequency Status","Frequencies (kHz)","Work / Target MHz","Visible / Policy / Hardware",
+ "Down / Up Count","Native Resources","Frequency Error","Active Leases / CPU","Idle Level"
 };
 static const char *const fields[Fields]={
  "Status","Samples / Time","CPU Load (now/max)","App CPU/core (now/max)",

@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.1.22",
-    "revision": "idle-frequency-policy",
-    "app_version": "7.01.22",
-    "system_version": "9.01.22",
+    "project_version": "7.1.23",
+    "revision": "dynamic-frequency-policy",
+    "app_version": "7.01.23",
+    "system_version": "9.01.23",
     "date": "2026-10-17",
-    "User_bytes": 14966368,
-    "User_sha256": "689d9d9a06bd71fcf2335b189cf601add44aa5af83888aebcf9b9a066e50779a",
-    "FWP_bytes": 14967443,
-    "FWP_sha256": "e83a048877332748a2dcc8906afbf671d3be32555307eef912b9de658d852c5d",
+    "User_bytes": 14968176,
+    "User_sha256": "d13016875e3d0f81f1c7b0ddd576fdfe399b8e7fac71bde8db8484e32113287e",
+    "FWP_bytes": 14969251,
+    "FWP_sha256": "b77cb20f5b025dfe4a1be4a42a5be5b025146a7f3abe9c70ae6c7412006ace17",
     "compiled_objects": 203,
     "hardware_acceptance": false
   },
@@ -20,10 +20,10 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.1.22/SOURCE_BUILD.json",
+    "record": "docs/verification_7.1.23/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two complete203-object builds match every object,User andFWP;161 hooks,1591 original windows,68 formal host groups,61 tool tests. Opt-in policy gates and races verified on host. User now reports one lower/restore cycle; full device compatibility and power savings pending.",
+    "validation_status": "Two complete 203-object builds match every object, User and FWP; 161 hooks, 1591 original windows, 68 formal host groups and 61 tool tests pass. Backend/runtime ASan and UBSan plus runtime TSan pass. Current multilevel policy has no device acceptance; earlier 533 MHz feedback belongs to 7.1.22.",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
     "hooks": 161,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
@@ -1087,7 +1087,7 @@
     "power_diagnostics": {
       "implementation": "linked; opt-in read-only measurement",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "Pending on7.1.22; prior user-reported XF values belong to7.1.21 and do not establish frequency transitions.",
+      "current_release_hardware_acceptance": "Pending on 7.1.23. Prior read-only XF observations belong to 7.1.21; two-tier frequency readbacks belong to 7.1.22.",
       "entry": "System Settings > Power Diagnostics",
       "collection": "manual start; about1Hz; up to180s; stop and refresh; RAM-only",
       "observations": [
@@ -1114,13 +1114,13 @@
     },
     "automatic_DVFS": {
       "implementation": "linked, opt-in, RAM-only; default Off after every boot",
-      "static_and_host": "verified; current source-build and68 host groups pass",
-      "current_release_hardware_acceptance": "Partial user-reported transition evidence:1 verified-low count and1 verified-restore count; original/restored visible-policy-hardware1066/1066/1066MHz, low533/533/533MHz. Installed version/hash not independently read; sustained residency, full device compatibility,300MHz and power/thermal acceptance pending.",
+      "static_and_host": "Verified by two matching source builds, 68 formal host groups and ASan/UBSan/TSan fixtures.",
+      "current_release_hardware_acceptance": "Pending on 7.1.23; approximately 400/300 MHz requests, actual hardware readings, sustained residency and all capture modes require device validation.",
       "entry": "System Settings > Power Diagnostics > Auto Frequency; usable withXF",
       "discovery": "Runtime CPUFreq available table,bounds,governor,driver,related CPUs and observed frequencies; complete observations remain visible when switching is unsupported",
       "frequency_semantics": "Exact stock4.19 show_speed returns policy->cur, not hidden userspace request. Restore writes original visible value and verifies original hardware report within1%, allowing only known policy/OPP representations. Hidden request is not recoverable.",
-      "idle": "Native Working/PL/GTH stable off, all known extension activity valid/idle, no performance scope, CPU<=5%,iowait<=1% continuously>=10s; native resource grace additionally applies",
-      "low_target": "Greatest lower runtime OPP within existing limits and at least half the original visible frequency; no fixed300/600MHz",
+      "idle": "Native Working/PL/GTH stable off, all known extension activity valid/idle and no performance scope. Whole-machine CPU <=5%, iowait <=1% continuously about 10s for first low tier, then about 20s per further tier; native resource grace applies. Mixed transition samples and gaps >3s reset downward proof.",
+      "low_target": "Runtime table/bounds only: first lower OPP is at least half the original visible frequency; further descending OPPs extend no lower than one quarter. No hardcoded frequency request.",
       "early_restore": "Two native resource-acquire hooks serialize restoration before hardware preparation; complete native capture plan and extension work scopes retain performance through return/cleanup",
       "capture_scope": "Original/unowned and owned plans, ordinaryRAW, independent/appendedBlackRef,FA andDual; idleCM notifications do not boost",
       "extension_scopes": [
@@ -1151,28 +1151,36 @@
         "All current device capture modes require acceptance"
       ],
       "records": [
-        "docs/RELEASE_7.1.22.md",
+        "docs/RELEASE_7.1.23.md",
         "tools/firmware/power_policy_117/README.md",
         "analysis/firmware/power_policy_117/NATIVE_COVERAGE.md",
-        "analysis/firmware/power_policy_117/SETSPEED_BOOT_AUDIT.json"
+        "analysis/firmware/power_policy_117/SETSPEED_BOOT_AUDIT.json",
+        "docs/verification_7.1.23/SANITIZER_TESTS.json"
       ],
-      "user_observation": "docs/verification_7.1.22/XF_DVFS_USER_OBSERVATION.json",
-      "latest_user_status": {
-        "native_bound_mask": "7/7",
-        "backend_error": "0/0",
-        "status": "Native resources active",
-        "meaning": "Native and CPU gates clear, quiet dwell admits idle; user reports all three low frequency readings533MHz versus original/restored1066MHz. Residency and energy benefit remain pending.",
-        "subsequent_sequence": [
-          "CPU work detected",
-          "Waiting for idle",
-          "Idle frequency active"
-        ],
-        "low_visible_policy_hardware_mhz": [
-          533,
-          533,
-          533
-        ]
-      }
+      "prior_device_observation_7_1_22": {
+        "release": "7.1.22",
+        "record": "docs/verification_7.1.22/XF_DVFS_USER_OBSERVATION.json",
+        "acceptance": "Partial user-reported transition evidence:1 verified-low count and1 verified-restore count; original/restored visible-policy-hardware1066/1066/1066MHz, low533/533/533MHz. Installed version/hash not independently read; sustained residency, full device compatibility,300MHz and power/thermal acceptance pending.",
+        "status_sequence": {
+          "native_bound_mask": "7/7",
+          "backend_error": "0/0",
+          "status": "Native resources active",
+          "meaning": "Native and CPU gates clear, quiet dwell admits idle; user reports all three low frequency readings533MHz versus original/restored1066MHz. Residency and energy benefit remain pending.",
+          "subsequent_sequence": [
+            "CPU work detected",
+            "Waiting for idle",
+            "Idle frequency active"
+          ],
+          "low_visible_policy_hardware_mhz": [
+            533,
+            533,
+            533
+          ]
+        }
+      },
+      "load_response": "At low frequency: CPU >5% and <=25% holds and resets dwell; >25% and <=50% raises one tier per sample; >50% or iowait >1% restores original. Known owners and unknown state bypass load thresholds and restore original.",
+      "level_validation": "First use compares hardware to request * original hardware / canonical work OPP within a conservative tolerance, disambiguated from other tiers. This is an admission model, not proven hardware scaling; mismatch restores original and stops. Accepted hardware readings are retained per level.",
+      "diagnostic_fields": "Work / Target MHz; Down / Up Count; Idle Level 0=work, 1..N=descending low tiers. Low-to-higher-low transitions count as up."
     }
   },
   "unimplemented": [
@@ -1232,15 +1240,16 @@
   },
   "current_validation": {
     "level": "static_and_host_only",
-    "release": "7.1.22",
-    "source_build": "docs/verification_7.1.22/SOURCE_BUILD.json",
+    "release": "7.1.23",
+    "source_build": "docs/verification_7.1.23/SOURCE_BUILD.json",
     "formal_host_groups": 68,
     "tool_tests": 61,
     "objects": 203,
     "hooks": 161,
     "original_pin_windows": 1591,
     "camera_accessed": false,
-    "hardware_acceptance": false
+    "hardware_acceptance": false,
+    "sanitizers": "docs/verification_7.1.23/SANITIZER_TESTS.json"
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {
@@ -1451,7 +1460,7 @@
     "camera_accessed": false
   },
   "camera_accessed_during_build_phase": false,
-  "camera_access_during_this_revision_note": "Agent implementation/build and current transcription review are offline. User reported one lower/restore cycle in response to the7.1.22 procedure; full device acceptance remains pending.",
+  "camera_access_during_this_revision_note": "7.1.23 was built and verified offline. Prior user device reports retain their original version attribution.",
   "host_naming_compatibility_candidate": {
     "date": "2026-10-13",
     "application": "Capture One 16.7.7.19",
@@ -1927,5 +1936,17 @@
     "actual_jpeg_replay_host_cases": 0,
     "jpeg_worker_host_scenarios": 120,
     "actual_jpeg_replay_prior_cases": 36
+  },
+  "previous_validation_7_1_22": {
+    "level": "static_and_host_only",
+    "release": "7.1.22",
+    "source_build": "docs/verification_7.1.22/SOURCE_BUILD.json",
+    "formal_host_groups": 68,
+    "tool_tests": 61,
+    "objects": 203,
+    "hooks": 161,
+    "original_pin_windows": 1591,
+    "camera_accessed": false,
+    "hardware_acceptance": false
   }
 }

@@ -9,6 +9,10 @@ void iq4_dvfs_disable_117(void);
 void iq4_dvfs_shutdown_117(void);
 unsigned iq4_dvfs_enabled_117(void);
 char *iq4_dvfs_value_117(unsigned field,char *,int32_t);
+/* Value field 9 is the current low-tier step / available low tiers; step zero
+ * denotes original performance. Requests and hardware reports remain separate.
+ * Field 5 counts successful requested downward / upward transitions, including
+ * verified restoration; admission's same-visible-value write is not a step. */
 /* Balanced lifetime spanning native request or image work. Atomic counters
  * stay active while disabled so enabling cannot miss an existing owner. */
 void iq4_dvfs_enter_117(void);

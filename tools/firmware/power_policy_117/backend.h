@@ -16,6 +16,7 @@ enum Iq4PowerBackendError117 {
  IQ4_POWER_BACKEND_VERIFY117=6, IQ4_POWER_BACKEND_RESTORE117=7
 };
 enum { IQ4_POWER_BACKEND_MAX_FREQUENCIES117=64 };
+#define IQ4_POWER_BACKEND_WORK_LEVEL117 UINT32_MAX
 typedef struct Iq4PowerPolicySnapshot117 {
  uint32_t path; /* 1: policy0, 2: cpu0/cpufreq; never switched after capture. */
  uint32_t frequency_count, frequencies_khz[IQ4_POWER_BACKEND_MAX_FREQUENCIES117];
@@ -32,6 +33,12 @@ typedef struct Iq4PowerBackend117 {
  uint32_t low_request_khz,expected_request_khz,last_policy_khz,last_hardware_khz;
  uint32_t low_policy_khz,low_hardware_khz,writes;
  uint32_t restore_opp_khz,last_visible_khz,observed_valid;
+ /* Descending lower requests; index 0 is the previous conservative candidate.
+  * Actual per-level reports are retained only after successful verification. */
+ uint32_t level_count,level_request_khz[IQ4_POWER_BACKEND_MAX_FREQUENCIES117];
+ uint32_t level_policy_khz[IQ4_POWER_BACKEND_MAX_FREQUENCIES117];
+ uint32_t level_hardware_khz[IQ4_POWER_BACKEND_MAX_FREQUENCIES117];
+ uint32_t active_level,previous_level,transition_pending;
  /* Complete readable data survives unsupported admission; it never authorizes
   * writing and does not establish the original restoration snapshot. */
  Iq4PowerPolicySnapshot117 observed;
@@ -48,9 +55,12 @@ void iq4_power_backend_init_117(Iq4PowerBackend117 *);
 int iq4_power_backend_prepare_117(Iq4PowerBackend117 *);
 /* Read-only ownership/policy/actual-frequency verification. Faults latch. */
 int iq4_power_backend_check_117(Iq4PowerBackend117 *);
-/* Requires READY; repeats all ownership checks. A failed low transaction makes
- * at most one guarded restore attempt before returning failure. */
+/* Selects index 0; compatibility entry for the conservative lower tier. */
 int iq4_power_backend_set_low_117(Iq4PowerBackend117 *);
+/* READY or LOW only. Index must be < level_count. Caller serializes this with
+ * every other backend call. On any failed transition, at most one guarded
+ * restoration is to the original work frequency, never the previous low tier. */
+int iq4_power_backend_set_level_117(Iq4PowerBackend117 *,uint32_t level);
 /* Writes the original visible value, restoring verified hardware performance;
  * this does not recover the unreadable original userspace request. A
  * detected external change yields without overwriting it. Restoration failures

@@ -149,8 +149,8 @@ int main(){
  assert(!strcmp(detail(items[AutoFrequency],b),"开启（测试）"));
  select(items[AutoFrequency]);assert(!frequency_enabled&&frequency_disables==2&&!strcmp(detail(items[AutoFrequency],b),"关闭"));
  select(items[AutoFrequency]);assert(frequency_enabled&&frequency_enables==4&&!strcmp(detail(items[AutoFrequency],b),"开启（测试）"));
- const char *const policy_chinese[]={"调频状态","可用频率（千赫）","工作／待机（兆赫）","可见／策略／硬件（兆赫）",
-  "降频／恢复次数","原厂资源状态","调频错误","活动租约／CPU"};
+ const char *const policy_chinese[]={"调频状态","可用频率（千赫）","工作／目标（兆赫）","可见／策略／硬件（兆赫）",
+  "降档／升档次数","原厂资源状态","调频错误","活动租约／CPU","待机档位"};
  for(unsigned i=0;i<PolicyFields;++i)assert(!strcmp(name(items[FirstPolicyField+i],b),policy_chinese[i]));
  const char *const statuses[][2]={
   {"Checking frequencies","正在检查频率"},{"Performance for work","工作频率已恢复"},

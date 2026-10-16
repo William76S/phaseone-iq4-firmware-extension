@@ -5,6 +5,7 @@
 #include <cstring>
 #include <map>
 #include <string>
+#include <sstream>
 #include <vector>
 
 namespace {
@@ -18,23 +19,28 @@ std::string selected=policy;
 int mock_errno;long next_fd=20;
 unsigned opens,reads,closes,sleeps;
 unsigned delay_snapshots,pending_delay;
-uint32_t pending_request,original_request;
+uint32_t pending_request,original_request,wrong_actual;
 bool lock_frequency,fail_restore,short_write,write_eintr,write_error,close_write_error,sleep_error,alter_bounds_on_write;
 bool change_actual_on_prepare,unknown_request_on_write;
 std::string text(uint32_t n){return std::to_string(n)+"\n";}
 void put(const char *suffix,const std::string &value){files[selected+suffix].text=value;}
 void apply_request(uint32_t n){
- uint32_t nominal=n==original_request?1200000:n;
+ uint32_t nominal=n;
+ if(n==original_request){uint32_t f,best=0;std::istringstream values(files[selected+"scaling_available_frequencies"].text);
+  while(values>>f)if(f>=n&&(!best||f<best))best=f;
+  if(best)nominal=best;
+ }
  put("scaling_setspeed",text(nominal));put("scaling_cur_freq",text(nominal));
  if(lock_frequency||(fail_restore&&n==original_request))return;
- uint32_t actual=n==original_request?1066666:711111;
+ uint32_t actual=n==original_request?1066666:(uint32_t)(((uint64_t)n*8)/9);
+ if(wrong_actual&&n!=original_request){actual=wrong_actual;wrong_actual=0;}
  if(change_actual_on_prepare&&n==original_request)actual=800000;
  put("cpuinfo_cur_freq",text(actual));
 }
 void setup(){
  assert(handles.empty());files.clear();requests.clear();selected=policy;
  opens=reads=closes=sleeps=0;delay_snapshots=pending_delay=pending_request=0;
- original_request=1066666;mock_errno=0;
+ original_request=1066666;wrong_actual=0;mock_errno=0;
  lock_frequency=fail_restore=short_write=write_eintr=write_error=close_write_error=sleep_error=alter_bounds_on_write=false;
  change_actual_on_prepare=unknown_request_on_write=false;
  put("scaling_governor","userspace\n");put("scaling_driver","cpufreq-dt\n");
@@ -71,6 +77,79 @@ void readback_and_rounding(){
  assert(b.low_request_khz==800000&&iq4_power_backend_set_low_117(&b)&&iq4_power_backend_restore_117(&b));
  assert(requests.back()==1100000); // Restore the original visible input, not a guessed hidden request.
 }
+void setup_observed_table(){
+ setup();put("scaling_min_freq","299999\n");put("cpuinfo_min_freq","299999\n");
+ put("scaling_available_frequencies","299999 399999 599999 1199999\n");
+}
+void multiple_levels_and_rounding(){
+ setup_observed_table();auto b=ready();
+ assert(b.level_count==3&&b.level_request_khz[0]==599999&&b.level_request_khz[1]==399999&&b.level_request_khz[2]==299999);
+ assert(b.active_level==IQ4_POWER_BACKEND_WORK_LEVEL117&&b.low_request_khz==599999);
+ const unsigned sequence[]={0,1,2,1,0,2};
+ for(unsigned level:sequence){
+  const size_t before=requests.size();assert(iq4_power_backend_set_level_117(&b,level));
+  assert(requests.size()==before+1&&requests.back()==b.level_request_khz[level]&&b.active_level==level);
+  assert(b.level_hardware_khz[level]==b.level_request_khz[level]*8/9&&b.level_policy_khz[level]==b.level_request_khz[level]);
+  assert(iq4_power_backend_check_117(&b));
+  put("scaling_setspeed",text(b.level_hardware_khz[level]));put("scaling_cur_freq",text(b.level_hardware_khz[level]));
+  assert(iq4_power_backend_check_117(&b));
+  assert(iq4_power_backend_set_level_117(&b,level)&&requests.size()==before+1);
+ }
+ assert(b.low_hardware_khz==533332&&b.low_request_khz==599999);
+ assert(iq4_power_backend_restore_117(&b)&&b.active_level==IQ4_POWER_BACKEND_WORK_LEVEL117&&!b.restore_needed);
+ assert(b.level_hardware_khz[2]==266665); // No original-half floor rejects quarter-speed PLL rounding.
+ const size_t before=requests.size();assert(!iq4_power_backend_set_level_117(&b,3)&&requests.size()==before&&!b.disabled);
+ assert(!iq4_power_backend_set_level_117(&b,UINT32_MAX)&&requests.size()==before);
+ assert(iq4_power_backend_set_low_117(&b)&&b.active_level==0&&iq4_power_backend_restore_117(&b));
+ // The accepted per-level hardware value remains bound on later uses.
+ assert(iq4_power_backend_set_level_117(&b,2));put("cpuinfo_cur_freq","280000\n");
+ assert(!iq4_power_backend_check_117(&b)&&b.disabled);assert(iq4_power_backend_restore_117(&b));
+}
+void table_bounds_and_quarter_floor(){
+ setup();put("scaling_available_frequencies","1200000 800000 600000 400000 300000 200000\n");
+ put("cpuinfo_min_freq","200000\n");put("scaling_min_freq","200000\n");auto b=ready();
+ assert(b.level_count==4&&b.level_request_khz[3]==300000); // 200 MHz is below quarter of initial visible.
+ setup_observed_table();put("scaling_min_freq","399999\n");b=ready();
+ assert(b.level_count==2&&b.level_request_khz[1]==399999);
+ setup_observed_table();put("scaling_min_freq","599999\n");b=ready();assert(b.level_count==1);
+}
+void cross_level_faults_restore_original(){
+ setup_observed_table();auto b=ready();assert(iq4_power_backend_set_level_117(&b,0));
+ lock_frequency=true;assert(!iq4_power_backend_set_level_117(&b,1));
+ assert(b.disabled&&b.restore_needed&&b.status==IQ4_POWER_BACKEND_RESTORE_FAILED117);
+ assert(requests==std::vector<uint32_t>({1066666,599999,399999,1066666}));
+ const size_t before=requests.size();assert(!iq4_power_backend_restore_117(&b)&&requests.size()==before);
+ // A wrong target readback is rejected, even though lower than work frequency.
+ setup_observed_table();b=ready();assert(iq4_power_backend_set_level_117(&b,0));wrong_actual=266665;
+ assert(!iq4_power_backend_set_level_117(&b,1)&&b.disabled&&!b.restore_needed&&b.active_level==IQ4_POWER_BACKEND_WORK_LEVEL117);
+ assert(requests.back()==1066666&&requests[requests.size()-2]==399999);
+ // A legal but nonlinear/unexpected hardware result is conservatively refused.
+ setup_observed_table();b=ready();wrong_actual=300000;
+ assert(!iq4_power_backend_set_level_117(&b,2)&&b.disabled&&!b.restore_needed&&requests.back()==1066666);
+ // Failed 600->400 write leaves 600 active; restoring work may itself be delayed.
+ setup_observed_table();b=ready();assert(iq4_power_backend_set_level_117(&b,0));short_write=true;delay_snapshots=2;
+ assert(!iq4_power_backend_set_level_117(&b,1));
+ assert(b.disabled&&!b.restore_needed&&b.status==IQ4_POWER_BACKEND_DISABLED117&&b.active_level==IQ4_POWER_BACKEND_WORK_LEVEL117);
+ assert(requests==std::vector<uint32_t>({1066666,599999,399999,1066666}));
+ // A lower request delayed beyond verification cannot remain queued after
+ // seeing the still-original hardware: restoration must supersede the request.
+ setup_observed_table();b=ready();delay_snapshots=8;
+ assert(!iq4_power_backend_set_level_117(&b,0)&&b.disabled&&!b.restore_needed);
+ assert(requests==std::vector<uint32_t>({1066666,599999,1066666}));
+ assert(pending_request==1066666);
+ // Raising from the deepest tier is checked, too; a rejected raise restores work.
+ setup_observed_table();b=ready();assert(iq4_power_backend_set_level_117(&b,2));wrong_actual=266665;
+ assert(!iq4_power_backend_set_level_117(&b,0)&&b.disabled&&!b.restore_needed&&requests.back()==1066666);
+ // An observed external tier change is never silently adopted or overwritten.
+ setup_observed_table();b=ready();assert(iq4_power_backend_set_level_117(&b,0));
+ put("scaling_setspeed","399999\n");put("scaling_cur_freq","399999\n");put("cpuinfo_cur_freq","355554\n");
+ assert(!iq4_power_backend_set_level_117(&b,2)&&b.status==IQ4_POWER_BACKEND_EXTERNAL117&&requests.size()==2);
+ assert(!iq4_power_backend_restore_117(&b)&&requests.size()==2);
+ setup_observed_table();b=ready();assert(iq4_power_backend_set_level_117(&b,2));put("scaling_max_freq","599999\n");
+ assert(!iq4_power_backend_set_level_117(&b,0)&&b.status==IQ4_POWER_BACKEND_EXTERNAL117&&requests.size()==2);
+ assert(!iq4_power_backend_restore_117(&b)&&requests.size()==2);
+}
+
 void unsupported_observations_remain_visible(){
  setup();put("scaling_governor","performance\n");auto b=fresh();
  assert(!iq4_power_backend_prepare_117(&b)&&b.observed_valid&&!b.snapshot_valid&&!b.restore_needed&&requests.empty());
@@ -127,11 +206,11 @@ void rejected_low_and_write_failures(){
  assert(requests==std::vector<uint32_t>({1066666,800000,1066666}));
  assert(!iq4_power_backend_set_low_117(&b)&&requests.size()==3);
  setup();b=ready();short_write=true;assert(!iq4_power_backend_set_low_117(&b));
- assert(b.disabled&&!b.restore_needed&&requests.size()==2); // Unapplied short write needs no rewrite.
+ assert(b.disabled&&!b.restore_needed&&requests.size()==3); // Reassert work after an ambiguous lower transaction.
  setup();b=ready();write_eintr=true;assert(!iq4_power_backend_set_low_117(&b));
- assert(b.disabled&&!b.restore_needed&&b.os_error==4&&requests.size()==2);
+ assert(b.disabled&&!b.restore_needed&&b.os_error==4&&requests.size()==3);
  setup();b=ready();write_error=true;assert(!iq4_power_backend_set_low_117(&b));
- assert(b.disabled&&!b.restore_needed&&b.os_error==13&&requests.size()==2);
+ assert(b.disabled&&!b.restore_needed&&b.os_error==13&&requests.size()==3);
  setup();b=ready();close_write_error=true;assert(!iq4_power_backend_set_low_117(&b));
  assert(b.disabled&&!b.restore_needed&&requests.size()==3); // Applied low, then exact guarded restoration.
  setup();change_actual_on_prepare=true;b=fresh();assert(!iq4_power_backend_prepare_117(&b));
@@ -215,10 +294,11 @@ extern "C" long iq4_f3_original_syscall_03(long call,...){
  va_end(ap);return result;
 }
 int main(){
- readback_and_rounding();unsupported_observations_remain_visible();missing_and_fallback();malformed_and_locked();bounded_io_and_delay();
+ readback_and_rounding();multiple_levels_and_rounding();table_bounds_and_quarter_floor();cross_level_faults_restore_original();unsupported_observations_remain_visible();missing_and_fallback();malformed_and_locked();bounded_io_and_delay();
  rejected_low_and_write_failures();external_change_yields();restore_failure_latches();
  iq4_power_backend_init_117(nullptr);assert(!iq4_power_backend_prepare_117(nullptr));
+ assert(!iq4_power_backend_set_level_117(nullptr,0));
  assert(!iq4_power_backend_check_117(nullptr)&&!iq4_power_backend_set_low_117(nullptr)&&!iq4_power_backend_restore_117(nullptr));
  assert(handles.empty());
- std::puts("power backend: dynamic OPP selection, visible input/rounded hardware restoration, policy ownership, bounded delayed reads, short writes and restore failure passed");
+ std::puts("power backend: multi-tier OPP selection, per-tier PLL verification, cross-tier faults/original restoration, visible input/rounded hardware restoration, policy ownership, bounded delayed reads, short writes and restore failure passed");
 }

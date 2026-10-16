@@ -796,9 +796,9 @@
     },
     {
       "id": "power-policy",
-      "title": "Opt-in idle CPU frequency policy",
+      "title": "Opt-in multi-level dynamic CPU frequency policy",
       "scope": "production",
-      "summary": "Runtime CPUFreq discovery, exact original RAM snapshot/restore, synchronous pre-work boost and conservative native/extension idle admission. No voltage/governor/limit writes or forced suspend; device acceptance pending.",
+      "summary": "Runtime CPUFreq table discovery, original visible/hardware RAM snapshot, verified level transitions, slow idle descent and fast load-driven rise. Native/extension work restores original performance before processing. No voltage/governor/limit writes or forced suspend.",
       "sources": [
         "tools/firmware/power_policy_117/backend.cpp",
         "tools/firmware/power_policy_117/runtime.cpp",
@@ -828,7 +828,7 @@
         "python3 tests/run_current.py"
       ],
       "limitations": [
-        "Host verified; actual frequency transitions, complete capture compatibility and power savings need device testing.",
+        "7.1.22 user reports1066MHz work/restored and533MHz idle. New multi-level behavior and400/300MHz requests require device acceptance, as do full capture compatibility and energy savings.",
         "Detected external policy changes disable control. Sysfs has no atomic ownership transaction with other writers.",
         "Restore I/O failure may leave a low rate; preserve snapshot and stop further lowering rather than report restored."
       ]

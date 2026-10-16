@@ -135,23 +135,44 @@ static bool original_actual(const Iq4PowerBackend117 &b,const Iq4PowerPolicySnap
  const bool policy=near(s.policy_khz,b.original.policy_khz)||s.policy_khz==b.restore_opp_khz||near(s.policy_khz,b.original.hardware_khz);
  return visible&&policy&&near(s.hardware_khz,b.original.hardware_khz);
 }
-static bool lower(uint32_t value,uint32_t reference){
- return value&&value<reference&&reference-value>tolerance(reference)&&(uint64_t)value*2+tolerance(reference)>=reference;
+static uint32_t level_expected_hardware(const Iq4PowerBackend117 &b,uint32_t level){
+ // This table is the clock driver's nominal OPP domain. Calibrate its PLL
+ // scaling with the admitted work OPP and hardware report; do not invent a
+ // frequency or accept a broad half-to-full interval for every lower request.
+ return (uint32_t)(((uint64_t)b.level_request_khz[level]*b.original.hardware_khz+b.restore_opp_khz/2)/b.restore_opp_khz);
 }
-static bool low_actual(const Iq4PowerBackend117 &b,const Iq4PowerPolicySnapshot117 &s){
- const bool visible=s.visible_khz==b.low_request_khz||near(s.visible_khz,s.hardware_khz);
- const bool policy=s.policy_khz==b.low_request_khz||near(s.policy_khz,s.hardware_khz);
- return visible&&policy&&lower(s.hardware_khz,b.original.hardware_khz)&&
-  (!b.low_hardware_khz||near(s.hardware_khz,b.low_hardware_khz));
+static uint32_t distance(uint32_t a,uint32_t b){return a>b?a-b:b-a;}
+static bool level_hardware(const Iq4PowerBackend117 &b,const Iq4PowerPolicySnapshot117 &s,uint32_t level){
+ if(level>=b.level_count)return false;
+ const uint32_t expected=level_expected_hardware(b,level);
+ if(!near(s.hardware_khz,expected)||s.hardware_khz>=b.original.hardware_khz||
+    b.original.hardware_khz-s.hardware_khz<=tolerance(b.original.hardware_khz)||
+    (b.level_hardware_khz[level]&&!near(s.hardware_khz,b.level_hardware_khz[level])))return false;
+ // In unusually dense tables the 1% windows can overlap. A readback must be
+ // unambiguously closest to this target, never another OPP or the work tier.
+ const uint32_t d=distance(s.hardware_khz,expected);
+ if(distance(s.hardware_khz,b.original.hardware_khz)<=d)return false;
+ for(unsigned i=0;i<b.level_count;++i)
+  if(i!=level&&distance(s.hardware_khz,level_expected_hardware(b,i))<=d)return false;
+ return true;
+}
+static bool level_actual(const Iq4PowerBackend117 &b,const Iq4PowerPolicySnapshot117 &s,uint32_t level){
+ if(level==IQ4_POWER_BACKEND_WORK_LEVEL117)return original_actual(b,s);
+ if(!level_hardware(b,s,level))return false;
+ const uint32_t request=b.level_request_khz[level];
+ return (s.visible_khz==request||near(s.visible_khz,s.hardware_khz))&&
+        (s.policy_khz==request||near(s.policy_khz,s.hardware_khz));
 }
 static void observed(Iq4PowerBackend117 &b,const Iq4PowerPolicySnapshot117 &s){
  b.observed=s;b.observed_valid=1;b.last_visible_khz=s.visible_khz;b.last_policy_khz=s.policy_khz;b.last_hardware_khz=s.hardware_khz;
 }
-static bool known_visible(const Iq4PowerBackend117 &b,const Iq4PowerPolicySnapshot117 &s,bool low){
- if(!low)return near(s.visible_khz,b.original.visible_khz)||s.visible_khz==b.restore_opp_khz||near(s.visible_khz,b.original.hardware_khz);
- return s.visible_khz==b.low_request_khz||
-  (lower(s.hardware_khz,b.original.hardware_khz)&&near(s.visible_khz,s.hardware_khz))||
-  (b.low_hardware_khz&&near(s.visible_khz,b.low_hardware_khz));
+static bool known_visible(const Iq4PowerBackend117 &b,const Iq4PowerPolicySnapshot117 &s,uint32_t level){
+ if(level==IQ4_POWER_BACKEND_WORK_LEVEL117)
+  return near(s.visible_khz,b.original.visible_khz)||s.visible_khz==b.restore_opp_khz||near(s.visible_khz,b.original.hardware_khz);
+ if(level>=b.level_count)return false;
+ return s.visible_khz==b.level_request_khz[level]||
+  (level_hardware(b,s,level)&&near(s.visible_khz,s.hardware_khz))||
+  (b.level_hardware_khz[level]&&near(s.visible_khz,b.level_hardware_khz[level]));
 }
 static void fail(Iq4PowerBackend117 &b,Error e,bool external=false){
  b.disabled=1;b.error=e.code;b.os_error=e.os;
@@ -166,8 +187,9 @@ static bool wait_transition(Iq4PowerBackend117 &b){
 }
 static bool owned_read(Iq4PowerBackend117 &b,Iq4PowerPolicySnapshot117 &s,bool allow_original){
  Error e=read_snapshot(b.original.path,s);if(e.code){fail(b,e);return false;}observed(b,s);
- const bool low=b.expected_request_khz==b.low_request_khz;
- if(!metadata(b.original,s)||(!known_visible(b,s,low)&&!(allow_original&&known_visible(b,s,false)))){
+ const bool current=known_visible(b,s,b.active_level);
+ const bool previous=b.transition_pending&&known_visible(b,s,b.previous_level);
+ if(!metadata(b.original,s)||(!current&&!previous&&!(allow_original&&known_visible(b,s,IQ4_POWER_BACKEND_WORK_LEVEL117)))){
   fail(b,{IQ4_POWER_BACKEND_CHANGED117,0},true);return false;
  }
  return true;
@@ -189,18 +211,25 @@ static Error write_request(Iq4PowerBackend117 &b,uint32_t value){
  if(iq4_f3_original_syscall_03(Close,fd)<0&&!e.code)e={IQ4_POWER_BACKEND_WRITE117,os_error()};
  return e;
 }
-static bool verify(Iq4PowerBackend117 &b,uint32_t target,bool low,uint32_t previous){
+static bool verify(Iq4PowerBackend117 &b,uint32_t level,uint32_t previous){
  for(unsigned attempt=0;attempt<VerifyAttempts;++attempt){
   Iq4PowerPolicySnapshot117 s{};Error e=read_snapshot(b.original.path,s);
   if(e.code){fail(b,e);return false;}observed(b,s);
-  const bool previous_low=previous==b.low_request_khz;
-  if(!metadata(b.original,s)||(!known_visible(b,s,low)&&!known_visible(b,s,previous_low))){
+  const bool earlier=b.transition_pending&&known_visible(b,s,b.previous_level);
+  if(!metadata(b.original,s)||(!known_visible(b,s,level)&&!known_visible(b,s,previous)&&!earlier)){
    fail(b,{IQ4_POWER_BACKEND_CHANGED117,0},true);return false;
   }
-  if(low?low_actual(b,s):original_actual(b,s)){
-   b.expected_request_khz=target;
-   if(low){b.low_policy_khz=s.policy_khz;b.low_hardware_khz=s.hardware_khz;b.status=IQ4_POWER_BACKEND_LOW117;}
-   else{b.restore_needed=0;b.status=b.disabled?IQ4_POWER_BACKEND_DISABLED117:IQ4_POWER_BACKEND_READY117;}
+  if(level_actual(b,s,level)){
+   b.active_level=level;b.transition_pending=0;b.previous_level=IQ4_POWER_BACKEND_WORK_LEVEL117;
+   if(level!=IQ4_POWER_BACKEND_WORK_LEVEL117){
+    b.expected_request_khz=b.level_request_khz[level];
+    b.level_policy_khz[level]=s.policy_khz;b.level_hardware_khz[level]=s.hardware_khz;
+    if(level==0){b.low_policy_khz=s.policy_khz;b.low_hardware_khz=s.hardware_khz;}
+    b.status=IQ4_POWER_BACKEND_LOW117;
+   }else{
+    b.expected_request_khz=b.original.visible_khz;b.restore_needed=0;
+    b.status=b.disabled?IQ4_POWER_BACKEND_DISABLED117:IQ4_POWER_BACKEND_READY117;
+   }
    return true;
   }
   if(attempt+1<VerifyAttempts&&!wait_transition(b))return false;
@@ -218,20 +247,24 @@ static int restore(Iq4PowerBackend117 &b){
   if(b.status!=IQ4_POWER_BACKEND_EXTERNAL117)b.status=IQ4_POWER_BACKEND_RESTORE_FAILED117;
   return 0;
  }
- if(original_actual(b,s)){
+ // A failed lower transaction may not yet be visible. Reassert work once to
+ // supersede that potential late request, even if hardware still reads work.
+ const bool pending_lower=b.transition_pending&&b.active_level!=IQ4_POWER_BACKEND_WORK_LEVEL117;
+ if(original_actual(b,s)&&!pending_lower){
   b.expected_request_khz=b.original.visible_khz;b.restore_needed=0;
+  b.active_level=IQ4_POWER_BACKEND_WORK_LEVEL117;b.previous_level=IQ4_POWER_BACKEND_WORK_LEVEL117;b.transition_pending=0;
   b.restore_attempted=0;
   b.status=b.disabled?IQ4_POWER_BACKEND_DISABLED117:IQ4_POWER_BACKEND_READY117;return 1;
  }
  if(!b.restore_needed){fail(b,{IQ4_POWER_BACKEND_VERIFY117,0});return 0;}
- const uint32_t previous=b.expected_request_khz;
+ const uint32_t previous=b.active_level;
  // A second complete read brackets the last ownership decision before write.
  if(!owned_read(b,s,true)){
   if(b.status!=IQ4_POWER_BACKEND_EXTERNAL117)b.status=IQ4_POWER_BACKEND_RESTORE_FAILED117;
   return 0;
  }
  Error e=write_request(b,b.original.visible_khz);
- const bool valid=verify(b,b.original.visible_khz,false,previous);
+ const bool valid=verify(b,IQ4_POWER_BACKEND_WORK_LEVEL117,previous);
  if(!e.code&&valid){b.restore_attempted=0;return 1;}
  if(e.code&&b.status!=IQ4_POWER_BACKEND_EXTERNAL117)fail(b,e);
  if(b.status!=IQ4_POWER_BACKEND_EXTERNAL117)b.status=IQ4_POWER_BACKEND_RESTORE_FAILED117;
@@ -239,7 +272,9 @@ static int restore(Iq4PowerBackend117 &b){
 }
 } // namespace
 
-extern "C" void iq4_power_backend_init_117(Iq4PowerBackend117 *b){if(b)clear(b,sizeof *b);}
+extern "C" void iq4_power_backend_init_117(Iq4PowerBackend117 *b){
+ if(b){clear(b,sizeof *b);b->active_level=IQ4_POWER_BACKEND_WORK_LEVEL117;b->previous_level=IQ4_POWER_BACKEND_WORK_LEVEL117;}
+}
 extern "C" int iq4_power_backend_prepare_117(Iq4PowerBackend117 *b){
  if(!b||b->snapshot_valid||b->restore_needed||b->status!=IQ4_POWER_BACKEND_EMPTY117)return 0;
  Iq4PowerPolicySnapshot117 first{},second{};Error e=read_snapshot(1,first);
@@ -263,9 +298,16 @@ extern "C" int iq4_power_backend_prepare_117(Iq4PowerBackend117 *b){
   fail(*b,{IQ4_POWER_BACKEND_CHANGED117,0},true);return 0;
  }
  b->original=first;b->snapshot_valid=1;b->low_request_khz=low;b->restore_opp_khz=restore_opp;
+ // Start at the previous conservative tier; deeper requests must come from
+ // the same admitted table/bounds and remain at least one quarter of visible.
+ for(unsigned i=first.frequency_count;i>0;--i){const uint32_t f=first.frequencies_khz[i-1];
+  if(f<=low&&f>=first.policy_min_khz&&f<=first.policy_max_khz&&(uint64_t)f*4>=first.visible_khz)
+   b->level_request_khz[b->level_count++]=f;
+ }
+ b->active_level=IQ4_POWER_BACKEND_WORK_LEVEL117;b->previous_level=IQ4_POWER_BACKEND_WORK_LEVEL117;
  b->expected_request_khz=first.visible_khz;observed(*b,second);
  e=write_request(*b,first.visible_khz);
- const bool valid=verify(*b,first.visible_khz,false,first.visible_khz);
+ const bool valid=verify(*b,IQ4_POWER_BACKEND_WORK_LEVEL117,IQ4_POWER_BACKEND_WORK_LEVEL117);
  if(!e.code&&valid){b->status=IQ4_POWER_BACKEND_READY117;return 1;}
  if(e.code&&b->status!=IQ4_POWER_BACKEND_EXTERNAL117)fail(*b,e);
  if(b->restore_needed&&b->status!=IQ4_POWER_BACKEND_EXTERNAL117)(void)restore(*b);
@@ -274,22 +316,25 @@ extern "C" int iq4_power_backend_prepare_117(Iq4PowerBackend117 *b){
 extern "C" int iq4_power_backend_check_117(Iq4PowerBackend117 *b){
  if(!b||!b->snapshot_valid||b->disabled)return 0;
  Iq4PowerPolicySnapshot117 s{};if(!owned_read(*b,s,false))return 0;
- const bool valid=b->status==IQ4_POWER_BACKEND_LOW117?low_actual(*b,s):original_actual(*b,s);
+ const bool valid=level_actual(*b,s,b->active_level);
  if(!valid){fail(*b,{IQ4_POWER_BACKEND_VERIFY117,0});return 0;}return 1;
 }
-extern "C" int iq4_power_backend_set_low_117(Iq4PowerBackend117 *b){
- if(!b||b->disabled||!b->snapshot_valid)return 0;
- if(b->status==IQ4_POWER_BACKEND_LOW117)return iq4_power_backend_check_117(b);
- if(b->status!=IQ4_POWER_BACKEND_READY117||!iq4_power_backend_check_117(b))return 0;
+extern "C" int iq4_power_backend_set_level_117(Iq4PowerBackend117 *b,uint32_t level){
+ if(!b||b->disabled||!b->snapshot_valid||level>=b->level_count)return 0;
+ if(b->status!=IQ4_POWER_BACKEND_READY117&&b->status!=IQ4_POWER_BACKEND_LOW117)return 0;
+ if(!iq4_power_backend_check_117(b))return 0;
+ if(b->active_level==level)return 1;
  Iq4PowerPolicySnapshot117 s{};if(!owned_read(*b,s,false))return 0;
- if(!original_actual(*b,s)){fail(*b,{IQ4_POWER_BACKEND_VERIFY117,0});return 0;}
- const uint32_t previous=b->expected_request_khz;
- b->expected_request_khz=b->low_request_khz;b->restore_attempted=0;
- Error e=write_request(*b,b->low_request_khz);
- const bool valid=verify(*b,b->low_request_khz,true,previous);
+ if(!level_actual(*b,s,b->active_level)){fail(*b,{IQ4_POWER_BACKEND_VERIFY117,0});return 0;}
+ const uint32_t previous=b->active_level;
+ b->previous_level=previous;b->transition_pending=1;b->active_level=level;
+ b->expected_request_khz=b->level_request_khz[level];b->restore_attempted=0;
+ Error e=write_request(*b,b->level_request_khz[level]);
+ const bool valid=verify(*b,level,previous);
  if(!e.code&&valid)return 1;
  if(e.code&&b->status!=IQ4_POWER_BACKEND_EXTERNAL117)fail(*b,e);
  if(b->restore_needed&&b->status!=IQ4_POWER_BACKEND_EXTERNAL117)(void)restore(*b);
  return 0;
 }
+extern "C" int iq4_power_backend_set_low_117(Iq4PowerBackend117 *b){return iq4_power_backend_set_level_117(b,0);}
 extern "C" int iq4_power_backend_restore_117(Iq4PowerBackend117 *b){return b?restore(*b):0;}

@@ -1,0 +1,120 @@
+{
+  "date": "2026-10-17",
+  "timezone": "Asia/Shanghai",
+  "scope": "Read-only property/log observation, native Live View start and stop; no photos, SDK, firmware installation or device power/security/config changes.",
+  "device": {
+    "model": "IQ4 150MP",
+    "firmware_read_back": "7.01.19",
+    "exact_installed_payload_hash_read_back": false,
+    "standby_mode": "Original",
+    "mode_source": "direct user confirmation",
+    "usb_link_advertised": "5Gb/s",
+    "power_source_property": "Local Only"
+  },
+  "camera_control_owner": "Capture One only",
+  "observed_live_view": {
+    "frames": 9165,
+    "first": "2026-10-17 03:27:00.475",
+    "last": "2026-10-17 03:29:28.761",
+    "seconds": 148.286,
+    "delivered_fps": 61.799495569372695,
+    "interarrival_ms_median": 16.0,
+    "interarrival_ms_p95": 17.0,
+    "adjacent_repeated_frame_numbers": 0,
+    "counter_resets_or_reversals": 14
+  },
+  "dimensions": [
+    {
+      "width": 660,
+      "height": 496,
+      "frames": 4
+    },
+    {
+      "width": 1024,
+      "height": 764,
+      "frames": 9161
+    }
+  ],
+  "early_delivery_fps": 61.69134320394825,
+  "late_delivery_fps": 61.82679160969754,
+  "transport": {
+    "format": ".rgb",
+    "dominant_payload_bytes": 2347164,
+    "rgb_bytes_1024x764": 2347008,
+    "remaining_header_bytes": 156,
+    "compressed_video_stream_observed": false,
+    "median_host_reported_latency_ms": 10
+  },
+  "cfexpress_temperature_c": {
+    "first": 33,
+    "observed_max": 40,
+    "later_UI": 39,
+    "label": "About > CFexpress Card > Current Temperature",
+    "not_soc_temperature": true
+  },
+  "not_measured": [
+    "Camera CPU utilization and per-thread CPU time",
+    "Actual CPU frequency or throttling",
+    "PS/PL/DDR power state",
+    "SoC and sensor-board temperature",
+    "Whole-device watts, ambient and surface temperatures",
+    "Unmodified stock firmware A/B",
+    "Sustained thermal equilibrium or long thermal-soak performance"
+  ],
+  "conclusions": [
+    {
+      "claim": "Current short LV reception does not exhibit sustained throughput degradation.",
+      "level": "current physical device observation",
+      "limit": "148.286seconds is not a long thermal soak; host delivery counters do not establish distinct sensor exposures."
+    },
+    {
+      "claim": "This measured Mac tether stream is RGB1024x764, not1080pH264/HEVC.",
+      "level": "current native receiver log observation",
+      "limit": "Does not describe HDMI or every other CaptureOne configuration."
+    },
+    {
+      "claim": "The retained internal movie implementation uses CPUOpenH264. Earlier reported75-89ms encode time identifies that implementation stage as its bottleneck.",
+      "level": "current source plus earlier user timings",
+      "limit": "No new encoded-video measurement in this session; does not prove a hardware encoder is absent or SoC is globally slow."
+    },
+    {
+      "claim": "The cause and fraction of present heat attributable to software versus hardware are undetermined.",
+      "level": "measurement gap",
+      "limit": "Card temperature and USB current descriptor are notSoCtemperature or whole-device power."
+    }
+  ],
+  "cleanup": {
+    "live_view_stopped": true,
+    "native_camera_ready_observed": true,
+    "firmware_unchanged": true,
+    "security_settings_unchanged": true
+  },
+  "inputs": [
+    {
+      "path": "tools/diagnostics/captureone_lv_telemetry.py",
+      "sha256": "35c4aaa9b7a90b59355d492fe3e0cba9bdca56f722e6fb34bc8a1b6e8aec6ad1"
+    },
+    {
+      "path": "tools/diagnostics/test_captureone_lv_telemetry.py",
+      "sha256": "c8a6ba70a08bf3539768ce89ab4e428cad5c8d7eb8b03a5fab7056e6e93ca39d"
+    },
+    {
+      "path": "analysis/thermal_20261017/FIRST_LV.json",
+      "sha256": "7904680be0e117ffd2842d09fc877f0a043b6e0c811524850a9aaf14639e012e"
+    },
+    {
+      "path": "analysis/thermal_20261017/LV_10_SECOND_WINDOWS.csv",
+      "sha256": "d74225ee69c7e4cd3cfac854cd5be24653f63ab91f0bffb9ab3b6bc439e13b27"
+    },
+    {
+      "path": "tools/firmware/f4_video_clean_77/encoder.cpp",
+      "sha256": "8aa6ea4e81a1c3d2c2a9e9bc35963f1ff333159db2b068ebf70f807d14a4a4ba"
+    }
+  ],
+  "parser_tests": {
+    "cases": 3,
+    "passed": true,
+    "coverage": "time window and counter resets; private/unverified-property rejection; empty result and upper bound"
+  },
+  "no_hardware_quality_verdict": true
+}

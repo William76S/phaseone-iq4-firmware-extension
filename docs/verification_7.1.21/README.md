@@ -7,3 +7,5 @@ The four new host groups cover bounded read-only Linux counter parsing, unavaila
 No camera was accessed or updated. Frequency changes, watts, real sensor identity, native async RAW/Black Ref quiescence and safe low-frequency/sleep admission remain unmeasured. Firmware intentionally has no frequency/voltage write or automatic governor policy. User procedure: [release notes](../RELEASE_7.1.21.md).
 
 PackageSHA-256: `0362bbee6965f28f110b5da63599d7c7aa5da352628c697560fd4bb3859360b9`.
+
+Subsequent user-reported XF idle readings are recorded separately in [XF_IDLE_USER_OBSERVATION.json](XF_IDLE_USER_OBSERVATION.json). They do not turn the frozen host receipts into hardware acceptance. Successful sampled frequencies remained1066MHz; runtime allowed frequency bounds, actual watts and safe transitions remain unknown.

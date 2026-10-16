@@ -1,0 +1,92 @@
+{
+  "schema": "iq4_user_reported_power_observation_v1",
+  "date": "2026-10-17",
+  "level": "user_reported_device_observation",
+  "source": "User transcribed camera diagnostic menu; no direct device log or screenshot captured by agent.",
+  "release_context": "7.1.21 supplied immediately before this test; version page and installed hash were not independently read back.",
+  "candidate_FWP_sha256": "0362bbee6965f28f110b5da63599d7c7aa5da352628c697560fd4bb3859360b9",
+  "conditions": {
+    "body": "XF connected; Standby Mode option not applicable",
+    "procedure": "Requested no capture, exit LV, return to shooting screen and idle. Exact USB, supply, elapsed time after startup/LV and screen state not separately recorded."
+  },
+  "raw_menu_values_in_order": [
+    "52/51s",
+    "1.2/34.6",
+    "5.0/91.3",
+    "1066mhz",
+    "userspace",
+    "0/0",
+    "0",
+    "0/0/0",
+    "无",
+    "仅已知",
+    "不可用1/2",
+    "0.5ms/0",
+    "1066/1066",
+    "cpufreq-qt",
+    "1066",
+    "0/0/0",
+    "0/0/0",
+    "11.7",
+    "0",
+    "未测量",
+    "只读"
+  ],
+  "values": {
+    "samples": 52,
+    "elapsed_seconds": 51,
+    "cpu_percent_last": 1.2,
+    "cpu_percent_peak": 34.6,
+    "cpu_percent_mean": 11.7,
+    "app_percent_one_core_last": 5.0,
+    "app_percent_one_core_peak": 91.3,
+    "policy_MHz_last": 1066,
+    "policy_MHz_min": 1066,
+    "policy_MHz_max": 1066,
+    "governor": "userspace",
+    "driver_verbatim": "cpufreq-qt",
+    "driver_spelling_verified": false,
+    "hardware_report_MHz_last": 1066,
+    "capture_active_total": [
+      0,
+      0
+    ],
+    "LCD_draws_last_interval": 0,
+    "JPEG_last": [
+      0,
+      0,
+      0
+    ],
+    "tether_last": [
+      0,
+      0,
+      0
+    ],
+    "DE_last": [
+      0,
+      0,
+      0
+    ],
+    "movie_last": "none",
+    "unknown_owners_last": 0,
+    "thermal_status": 1,
+    "thermal_errno": 2,
+    "max_sampling_wall_ms": 0.5,
+    "publication_drops": 0,
+    "watts": null
+  },
+  "conclusions": [
+    "No change is visible in the successful sampled policy frequency range. This range is NOT scaling_min_freq/scaling_max_freq limits.",
+    "Last CPU interval was low; the whole run mean11.7% and peak34.6% do not establish sustained1.2% idle.",
+    "No covered extension job is shown in the final snapshot; this is not continuous job history or whole-system sleep admission.",
+    "userspace does not itself implement load-based frequency selection; external/private controllers are not excluded by this observation."
+  ],
+  "unknown": [
+    "Allowed runtime OPP/frequency table, policy bounds, requested setpoint and transition latency",
+    "Driver name spelling (qt reported; stock binary dt evidence is separate)",
+    "Complete native XF/RAW/Black Ref busy ownership and earliest performance restoration point",
+    "Physical watts, SoC temperature, thermal benefit and safe clock-change behavior"
+  ],
+  "firmware_or_device_modified_during_this_observation": false,
+  "agent_accessed_camera": false
+}

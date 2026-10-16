@@ -1,0 +1,1472 @@
+{
+  "schema": "iq4_cpufreq_binary_audit_v1",
+  "date": "2026-10-17",
+  "evidence_level": "offline_static_analysis",
+  "camera_accessed": false,
+  "firmware_or_frequency_modified": false,
+  "probe_sha256": "d3a7dfbc9c701ec97fbee72e6f94a3c41dcbd960d7a82bf609fe55524fa9e0a5",
+  "inputs": {
+    "FWR_sha256": "a52758ffb163023e5323297e450450f91002175b69bed7590fe2cd037c2ab300",
+    "Boot_sha256": "7a3a3d6f62c61e7d627a9f55d844d74be9111b26eb7a7fa42f5bdd7be7dabe9e",
+    "kernel_sha256": "b3e801100db33beeae16213f909e51c0be83b3955b56519497a36899b7feb042",
+    "kernel_offset_in_Boot": "0x97400",
+    "kernel_bytes": 13881352,
+    "new_8_03_3_archive_sha256": "289a0f4087b5f59505d06328d9ad0837bb30a3d6eb4d33f13adda63f82f710b8",
+    "new_8_03_3_Boot_identical": true
+  },
+  "config": [
+    {
+      "line": 164,
+      "text": "CONFIG_KALLSYMS=y"
+    },
+    {
+      "line": 165,
+      "text": "# CONFIG_KALLSYMS_ALL is not set"
+    },
+    {
+      "line": 166,
+      "text": "CONFIG_KALLSYMS_BASE_RELATIVE=y"
+    },
+    {
+      "line": 437,
+      "text": "# CONFIG_CPU_IDLE is not set"
+    },
+    {
+      "line": 442,
+      "text": "CONFIG_CPU_FREQ=y"
+    },
+    {
+      "line": 443,
+      "text": "# CONFIG_CPU_FREQ_STAT is not set"
+    },
+    {
+      "line": 444,
+      "text": "# CONFIG_CPU_FREQ_DEFAULT_GOV_PERFORMANCE is not set"
+    },
+    {
+      "line": 445,
+      "text": "# CONFIG_CPU_FREQ_DEFAULT_GOV_POWERSAVE is not set"
+    },
+    {
+      "line": 446,
+      "text": "CONFIG_CPU_FREQ_DEFAULT_GOV_USERSPACE=y"
+    },
+    {
+      "line": 447,
+      "text": "# CONFIG_CPU_FREQ_DEFAULT_GOV_ONDEMAND is not set"
+    },
+    {
+      "line": 448,
+      "text": "# CONFIG_CPU_FREQ_DEFAULT_GOV_CONSERVATIVE is not set"
+    },
+    {
+      "line": 449,
+      "text": "# CONFIG_CPU_FREQ_DEFAULT_GOV_SCHEDUTIL is not set"
+    },
+    {
+      "line": 450,
+      "text": "# CONFIG_CPU_FREQ_GOV_PERFORMANCE is not set"
+    },
+    {
+      "line": 451,
+      "text": "# CONFIG_CPU_FREQ_GOV_POWERSAVE is not set"
+    },
+    {
+      "line": 452,
+      "text": "CONFIG_CPU_FREQ_GOV_USERSPACE=y"
+    },
+    {
+      "line": 453,
+      "text": "# CONFIG_CPU_FREQ_GOV_ONDEMAND is not set"
+    },
+    {
+      "line": 454,
+      "text": "# CONFIG_CPU_FREQ_GOV_CONSERVATIVE is not set"
+    },
+    {
+      "line": 455,
+      "text": "# CONFIG_CPU_FREQ_GOV_SCHEDUTIL is not set"
+    },
+    {
+      "line": 460,
+      "text": "CONFIG_CPUFREQ_DT=y"
+    },
+    {
+      "line": 461,
+      "text": "CONFIG_CPUFREQ_DT_PLATDEV=y"
+    },
+    {
+      "line": 2146,
+      "text": "# CONFIG_THERMAL is not set"
+    }
+  ],
+  "kallsyms": {
+    "count": 34114,
+    "markers_and_token_index_verified": true,
+    "offsets": "0x8cc000",
+    "names": "0x8ed800",
+    "tokens": "0x953900",
+    "index": "0x953d00"
+  },
+  "callback_table": [
+    {
+      "table_offset": "0xcfbef8",
+      "target": "cpufreq_userspace_policy_init",
+      "target_kernel_offset": "0x5950d0"
+    },
+    {
+      "table_offset": "0xcfbf00",
+      "target": "cpufreq_userspace_policy_exit",
+      "target_kernel_offset": "0x595088"
+    },
+    {
+      "table_offset": "0xcfbf08",
+      "target": "cpufreq_userspace_policy_start",
+      "target_kernel_offset": "0x595118"
+    },
+    {
+      "table_offset": "0xcfbf10",
+      "target": "cpufreq_userspace_policy_stop",
+      "target_kernel_offset": "0x594fd0"
+    },
+    {
+      "table_offset": "0xcfbf18",
+      "target": "cpufreq_userspace_policy_limits",
+      "target_kernel_offset": "0x594f08"
+    },
+    {
+      "table_offset": "0xcfbf28",
+      "target": "cpufreq_set",
+      "target_kernel_offset": "0x594e50"
+    },
+    {
+      "table_offset": "0xcfc048",
+      "target": "cpufreq_init",
+      "target_kernel_offset": "0x5953a0"
+    },
+    {
+      "table_offset": "0xcfc068",
+      "target": "set_target",
+      "target_kernel_offset": "0x595260"
+    },
+    {
+      "table_offset": "0xcfc090",
+      "target": "cpufreq_generic_get",
+      "target_kernel_offset": "0x5901a0"
+    },
+    {
+      "table_offset": "0x8abc50",
+      "target": "zynqmp_pm_clock_setdivider",
+      "target_kernel_offset": "0x5bb5d0"
+    }
+  ],
+  "functions": [
+    {
+      "name": "cpufreq_gov_userspace_init",
+      "kernel_offset": "0xc20d84",
+      "bytes": 28,
+      "sha256": "e6d21764509d86b2fd7c4c9fbe20ce008709a66b624e72ae13ce9660d988a97f",
+      "direct_branches": [
+        {
+          "site": "0xc20d94",
+          "instruction": "bl",
+          "target": "cpufreq_register_governor"
+        }
+      ]
+    },
+    {
+      "name": "cpufreq_default_governor",
+      "kernel_offset": "0x5951c0",
+      "bytes": 16,
+      "sha256": "f7a933735006a16a4c78b5104ce96af491cead139e2755cde9059ac7e6dc4541",
+      "direct_branches": []
+    },
+    {
+      "name": "cpufreq_set",
+      "kernel_offset": "0x594e50",
+      "bytes": 184,
+      "sha256": "fd17943a768f6c526d605624bb75b7185b8bc0596208ecfe72fd08a6e2f5828a",
+      "direct_branches": [
+        {
+          "site": "0x594e88",
+          "instruction": "bl",
+          "target": "mutex_lock"
+        },
+        {
+          "site": "0x594ebc",
+          "instruction": "bl",
+          "target": "__cpufreq_driver_target"
+        },
+        {
+          "site": "0x594ec8",
+          "instruction": "bl",
+          "target": "mutex_unlock"
+        },
+        {
+          "site": "0x594ef4",
+          "instruction": "bl",
+          "target": "__dynamic_pr_debug"
+        },
+        {
+          "site": "0x594ef8",
+          "instruction": "b",
+          "target": "#0x594e7c"
+        },
+        {
+          "site": "0x594f00",
+          "instruction": "b",
+          "target": "#0x594ec4"
+        }
+      ]
+    },
+    {
+      "name": "cpufreq_userspace_policy_start",
+      "kernel_offset": "0x595118",
+      "bytes": 168,
+      "sha256": "7ad5bb99b1f2d053e16ba1873eddb677d78e015799fdfbd757b555b3fd14734a",
+      "direct_branches": [
+        {
+          "site": "0x59515c",
+          "instruction": "bl",
+          "target": "mutex_lock"
+        },
+        {
+          "site": "0x59518c",
+          "instruction": "bl",
+          "target": "mutex_unlock"
+        },
+        {
+          "site": "0x5951b4",
+          "instruction": "bl",
+          "target": "__dynamic_pr_debug"
+        },
+        {
+          "site": "0x5951b8",
+          "instruction": "b",
+          "target": "#0x59514c"
+        }
+      ]
+    },
+    {
+      "name": "cpufreq_userspace_policy_limits",
+      "kernel_offset": "0x594f08",
+      "bytes": 200,
+      "sha256": "2b2a0ecbae0f14867c7f658c2967ee5cdf968e50796d10d8e1193aaa7bab9eba",
+      "direct_branches": [
+        {
+          "site": "0x594f2c",
+          "instruction": "bl",
+          "target": "mutex_lock"
+        },
+        {
+          "site": "0x594f68",
+          "instruction": "bl",
+          "target": "__cpufreq_driver_target"
+        },
+        {
+          "site": "0x594f70",
+          "instruction": "bl",
+          "target": "mutex_unlock"
+        },
+        {
+          "site": "0x594f88",
+          "instruction": "b",
+          "target": "#0x594f60"
+        },
+        {
+          "site": "0x594f94",
+          "instruction": "bl",
+          "target": "__cpufreq_driver_target"
+        },
+        {
+          "site": "0x594f9c",
+          "instruction": "bl",
+          "target": "mutex_unlock"
+        },
+        {
+          "site": "0x594fc8",
+          "instruction": "bl",
+          "target": "__dynamic_pr_debug"
+        },
+        {
+          "site": "0x594fcc",
+          "instruction": "b",
+          "target": "#0x594f44"
+        }
+      ]
+    },
+    {
+      "name": "set_target",
+      "kernel_offset": "0x595260",
+      "bytes": 128,
+      "sha256": "9a818e92a9efffa88935942874fe57122ded6ea0480d4021b1a44e1bf900ae26",
+      "direct_branches": [
+        {
+          "site": "0x59529c",
+          "instruction": "bl",
+          "target": "dev_pm_opp_set_rate"
+        },
+        {
+          "site": "0x5952c8",
+          "instruction": "bl",
+          "target": "arch_set_freq_scale"
+        }
+      ]
+    },
+    {
+      "name": "dev_pm_opp_set_rate",
+      "kernel_offset": "0x58cfc0",
+      "bytes": 1384,
+      "sha256": "180e665aaef28210e1d00e090bc86eda51a1dd5b94677d94d9faf6ab641fffd4",
+      "direct_branches": [
+        {
+          "site": "0x58cff4",
+          "instruction": "bl",
+          "target": "_find_opp_table"
+        },
+        {
+          "site": "0x58d018",
+          "instruction": "bl",
+          "target": "clk_round_rate"
+        },
+        {
+          "site": "0x58d030",
+          "instruction": "bl",
+          "target": "clk_get_rate"
+        },
+        {
+          "site": "0x58d050",
+          "instruction": "bl",
+          "target": "_find_freq_ceil"
+        },
+        {
+          "site": "0x58d068",
+          "instruction": "bl",
+          "target": "_find_freq_ceil"
+        },
+        {
+          "site": "0x58d0d8",
+          "instruction": "bl",
+          "target": "memset"
+        },
+        {
+          "site": "0x58d0f0",
+          "instruction": "bl",
+          "target": "memcpy"
+        },
+        {
+          "site": "0x58d108",
+          "instruction": "bl",
+          "target": "dev_pm_opp_put"
+        },
+        {
+          "site": "0x58d118",
+          "instruction": "b",
+          "target": "#0x58d13c"
+        },
+        {
+          "site": "0x58d138",
+          "instruction": "bl",
+          "target": "_dev_err"
+        },
+        {
+          "site": "0x58d140",
+          "instruction": "bl",
+          "target": "dev_pm_opp_put_opp_table"
+        },
+        {
+          "site": "0x58d1a8",
+          "instruction": "bl",
+          "target": "dev_pm_genpd_set_performance_state"
+        },
+        {
+          "site": "0x58d1bc",
+          "instruction": "bl",
+          "target": "clk_set_rate"
+        },
+        {
+          "site": "0x58d1d8",
+          "instruction": "b",
+          "target": "#0x58d104"
+        },
+        {
+          "site": "0x58d1f8",
+          "instruction": "bl",
+          "target": "_dev_err"
+        },
+        {
+          "site": "0x58d200",
+          "instruction": "b",
+          "target": "#0x58d148"
+        },
+        {
+          "site": "0x58d23c",
+          "instruction": "bl",
+          "target": "__dynamic_dev_dbg"
+        },
+        {
+          "site": "0x58d240",
+          "instruction": "b",
+          "target": "#0x58d13c"
+        },
+        {
+          "site": "0x58d264",
+          "instruction": "bl",
+          "target": "_dev_err"
+        },
+        {
+          "site": "0x58d268",
+          "instruction": "b",
+          "target": "#0x58d060"
+        },
+        {
+          "site": "0x58d270",
+          "instruction": "bl",
+          "target": "dev_pm_opp_put"
+        },
+        {
+          "site": "0x58d278",
+          "instruction": "b",
+          "target": "#0x58d13c"
+        },
+        {
+          "site": "0x58d298",
+          "instruction": "bl",
+          "target": "_dev_err"
+        },
+        {
+          "site": "0x58d29c",
+          "instruction": "b",
+          "target": "#0x58d148"
+        },
+        {
+          "site": "0x58d2c4",
+          "instruction": "bl",
+          "target": "_dev_err"
+        },
+        {
+          "site": "0x58d2c8",
+          "instruction": "b",
+          "target": "#0x58d10c"
+        },
+        {
+          "site": "0x58d2d4",
+          "instruction": "bl",
+          "target": "memcpy"
+        },
+        {
+          "site": "0x58d2d8",
+          "instruction": "b",
+          "target": "#0x58d0dc"
+        },
+        {
+          "site": "0x58d31c",
+          "instruction": "bl",
+          "target": "clk_set_rate"
+        },
+        {
+          "site": "0x58d348",
+          "instruction": "bl",
+          "target": "_dev_err"
+        },
+        {
+          "site": "0x58d35c",
+          "instruction": "bl",
+          "target": "_set_opp_voltage"
+        },
+        {
+          "site": "0x58d364",
+          "instruction": "b",
+          "target": "#0x58d104"
+        },
+        {
+          "site": "0x58d370",
+          "instruction": "bl",
+          "target": "clk_set_rate"
+        },
+        {
+          "site": "0x58d380",
+          "instruction": "b",
+          "target": "#0x58d104"
+        },
+        {
+          "site": "0x58d3a0",
+          "instruction": "bl",
+          "target": "_dev_err"
+        },
+        {
+          "site": "0x58d3a8",
+          "instruction": "b",
+          "target": "#0x58d104"
+        },
+        {
+          "site": "0x58d3c0",
+          "instruction": "bl",
+          "target": "_dev_err"
+        },
+        {
+          "site": "0x58d3c8",
+          "instruction": "b",
+          "target": "#0x58d104"
+        },
+        {
+          "site": "0x58d3e8",
+          "instruction": "bl",
+          "target": "__dynamic_dev_dbg"
+        },
+        {
+          "site": "0x58d3ec",
+          "instruction": "b",
+          "target": "#0x58d08c"
+        },
+        {
+          "site": "0x58d3f8",
+          "instruction": "bl",
+          "target": "_set_opp_voltage"
+        },
+        {
+          "site": "0x58d40c",
+          "instruction": "bl",
+          "target": "clk_set_rate"
+        },
+        {
+          "site": "0x58d418",
+          "instruction": "b",
+          "target": "#0x58d32c"
+        },
+        {
+          "site": "0x58d438",
+          "instruction": "bl",
+          "target": "_dev_err"
+        },
+        {
+          "site": "0x58d44c",
+          "instruction": "bl",
+          "target": "dev_pm_genpd_set_performance_state"
+        },
+        {
+          "site": "0x58d454",
+          "instruction": "b",
+          "target": "#0x58d104"
+        },
+        {
+          "site": "0x58d460",
+          "instruction": "bl",
+          "target": "dev_pm_genpd_set_performance_state"
+        },
+        {
+          "site": "0x58d474",
+          "instruction": "bl",
+          "target": "clk_set_rate"
+        },
+        {
+          "site": "0x58d498",
+          "instruction": "bl",
+          "target": "_dev_err"
+        },
+        {
+          "site": "0x58d4b0",
+          "instruction": "bl",
+          "target": "_dev_err"
+        },
+        {
+          "site": "0x58d4b4",
+          "instruction": "b",
+          "target": "#0x58d43c"
+        },
+        {
+          "site": "0x58d4c0",
+          "instruction": "bl",
+          "target": "_set_opp_voltage"
+        },
+        {
+          "site": "0x58d4d4",
+          "instruction": "bl",
+          "target": "clk_set_rate"
+        },
+        {
+          "site": "0x58d4f8",
+          "instruction": "bl",
+          "target": "_dev_err"
+        },
+        {
+          "site": "0x58d510",
+          "instruction": "bl",
+          "target": "_dev_err"
+        },
+        {
+          "site": "0x58d514",
+          "instruction": "b",
+          "target": "#0x58d34c"
+        },
+        {
+          "site": "0x58d524",
+          "instruction": "bl",
+          "target": "__stack_chk_fail"
+        }
+      ]
+    },
+    {
+      "name": "dt_cpufreq_probe",
+      "kernel_offset": "0x5956c0",
+      "bytes": 472,
+      "sha256": "7ddd7ae356dbf5ce62152ab23141ea6a41597d34c413602a825c62a4e4d3b3cd",
+      "direct_branches": [
+        {
+          "site": "0x5956dc",
+          "instruction": "bl",
+          "target": "get_cpu_device"
+        },
+        {
+          "site": "0x5956ec",
+          "instruction": "bl",
+          "target": "clk_get"
+        },
+        {
+          "site": "0x5956f8",
+          "instruction": "bl",
+          "target": "clk_put"
+        },
+        {
+          "site": "0x595700",
+          "instruction": "bl",
+          "target": "find_supply_name"
+        },
+        {
+          "site": "0x595710",
+          "instruction": "bl",
+          "target": "regulator_get_optional"
+        },
+        {
+          "site": "0x595724",
+          "instruction": "bl",
+          "target": "regulator_put"
+        },
+        {
+          "site": "0x59575c",
+          "instruction": "bl",
+          "target": "cpufreq_register_driver"
+        },
+        {
+          "site": "0x5957c8",
+          "instruction": "bl",
+          "target": "_dev_err"
+        },
+        {
+          "site": "0x5957f4",
+          "instruction": "b",
+          "target": "#0x595744"
+        },
+        {
+          "site": "0x595828",
+          "instruction": "bl",
+          "target": "__dynamic_dev_dbg"
+        },
+        {
+          "site": "0x59582c",
+          "instruction": "b",
+          "target": "#0x595768"
+        },
+        {
+          "site": "0x595840",
+          "instruction": "bl",
+          "target": "_dev_err"
+        },
+        {
+          "site": "0x595844",
+          "instruction": "b",
+          "target": "#0x595768"
+        },
+        {
+          "site": "0x595854",
+          "instruction": "bl",
+          "target": "__dynamic_dev_dbg"
+        },
+        {
+          "site": "0x595858",
+          "instruction": "b",
+          "target": "#0x595768"
+        },
+        {
+          "site": "0x59587c",
+          "instruction": "bl",
+          "target": "__dynamic_dev_dbg"
+        },
+        {
+          "site": "0x595880",
+          "instruction": "b",
+          "target": "#0x595768"
+        },
+        {
+          "site": "0x595890",
+          "instruction": "bl",
+          "target": "printk"
+        },
+        {
+          "site": "0x595894",
+          "instruction": "b",
+          "target": "#0x595768"
+        }
+      ]
+    },
+    {
+      "name": "zynqmp_clk_divider_set_rate",
+      "kernel_offset": "0x378518",
+      "bytes": 360,
+      "sha256": "ce4487a79d020a6dbb6dd664e4a765b5a829c46cfaecd64db71ca1345e285b04",
+      "direct_branches": [
+        {
+          "site": "0x378538",
+          "instruction": "bl",
+          "target": "clk_hw_get_name"
+        },
+        {
+          "site": "0x378544",
+          "instruction": "bl",
+          "target": "zynqmp_pm_get_eemi_ops"
+        },
+        {
+          "site": "0x378648",
+          "instruction": "bl",
+          "target": "printk"
+        },
+        {
+          "site": "0x37866c",
+          "instruction": "b",
+          "target": "#0x3785e0"
+        },
+        {
+          "site": "0x37867c",
+          "instruction": "b",
+          "target": "#0x3785c8"
+        }
+      ]
+    },
+    {
+      "name": "zynqmp_pm_clock_setdivider",
+      "kernel_offset": "0x5bb5d0",
+      "bytes": 48,
+      "sha256": "5723ed04e25ba172c8a3ce2799a39880bbf4b71d10d315a83f2532201df26e0e",
+      "direct_branches": [
+        {
+          "site": "0x5bb5f0",
+          "instruction": "bl",
+          "target": "zynqmp_pm_invoke_fn"
+        }
+      ]
+    },
+    {
+      "name": "zynqmp_pm_clock_setrate",
+      "kernel_offset": "0x5bb5a0",
+      "bytes": 48,
+      "sha256": "e8989ddac6e1a4a632dded693a1f1310ce282ab9908de5af25efed0ecfd54ef3",
+      "direct_branches": [
+        {
+          "site": "0x5bb5c4",
+          "instruction": "bl",
+          "target": "zynqmp_pm_invoke_fn"
+        }
+      ]
+    },
+    {
+      "name": "zynqmp_pm_get_eemi_ops",
+      "kernel_offset": "0x5ba3e0",
+      "bytes": 24,
+      "sha256": "8f80c5ce6f5303acecdca1d3c91ab40f40927b0dd7258c1497c3fa0dbf4c7a86",
+      "direct_branches": []
+    },
+    {
+      "name": "zynqmp_firmware_probe",
+      "kernel_offset": "0x5ba750",
+      "bytes": 856,
+      "sha256": "d4c5dae8349dcfbca448810a386d4d29ffc185ff42f9b322f0f629a7232b95f2",
+      "direct_branches": [
+        {
+          "site": "0x5ba784",
+          "instruction": "bl",
+          "target": "of_find_compatible_node"
+        },
+        {
+          "site": "0x5ba798",
+          "instruction": "bl",
+          "target": "of_node_put"
+        },
+        {
+          "site": "0x5ba7ac",
+          "instruction": "bl",
+          "target": "of_property_read_string"
+        },
+        {
+          "site": "0x5ba7c4",
+          "instruction": "bl",
+          "target": "__pi_strcmp"
+        },
+        {
+          "site": "0x5ba7d8",
+          "instruction": "bl",
+          "target": "__pi_strcmp"
+        },
+        {
+          "site": "0x5ba804",
+          "instruction": "bl",
+          "target": "zynqmp_pm_get_api_version.part.1"
+        },
+        {
+          "site": "0x5ba83c",
+          "instruction": "bl",
+          "target": "panic"
+        },
+        {
+          "site": "0x5ba850",
+          "instruction": "b",
+          "target": "#0x5ba7f0"
+        },
+        {
+          "site": "0x5ba85c",
+          "instruction": "bl",
+          "target": "of_find_compatible_node"
+        },
+        {
+          "site": "0x5ba874",
+          "instruction": "b",
+          "target": "#0x5ba790"
+        },
+        {
+          "site": "0x5ba8a4",
+          "instruction": "bl",
+          "target": "__stack_chk_fail"
+        },
+        {
+          "site": "0x5ba8bc",
+          "instruction": "bl",
+          "target": "printk"
+        },
+        {
+          "site": "0x5ba8c0",
+          "instruction": "b",
+          "target": "#0x5ba87c"
+        },
+        {
+          "site": "0x5ba8dc",
+          "instruction": "bl",
+          "target": "printk"
+        },
+        {
+          "site": "0x5ba8e0",
+          "instruction": "b",
+          "target": "#0x5ba87c"
+        },
+        {
+          "site": "0x5ba900",
+          "instruction": "bl",
+          "target": "printk"
+        },
+        {
+          "site": "0x5ba934",
+          "instruction": "bl",
+          "target": "panic"
+        },
+        {
+          "site": "0x5ba93c",
+          "instruction": "bl",
+          "target": "zynqmp_pm_feature"
+        },
+        {
+          "site": "0x5ba958",
+          "instruction": "bl",
+          "target": "panic"
+        },
+        {
+          "site": "0x5ba970",
+          "instruction": "bl",
+          "target": "printk"
+        },
+        {
+          "site": "0x5ba98c",
+          "instruction": "bl",
+          "target": "kobject_create_and_add"
+        },
+        {
+          "site": "0x5ba9a4",
+          "instruction": "bl",
+          "target": "printk"
+        },
+        {
+          "site": "0x5ba9b8",
+          "instruction": "bl",
+          "target": "printk"
+        },
+        {
+          "site": "0x5ba9c0",
+          "instruction": "b",
+          "target": "#0x5ba87c"
+        },
+        {
+          "site": "0x5ba9c8",
+          "instruction": "bl",
+          "target": "sysfs_create_group"
+        },
+        {
+          "site": "0x5ba9e4",
+          "instruction": "bl",
+          "target": "printk"
+        },
+        {
+          "site": "0x5ba9e8",
+          "instruction": "b",
+          "target": "#0x5ba9a8"
+        },
+        {
+          "site": "0x5ba9f0",
+          "instruction": "bl",
+          "target": "zynqmp_pm_ggs_init"
+        },
+        {
+          "site": "0x5baa0c",
+          "instruction": "bl",
+          "target": "printk"
+        },
+        {
+          "site": "0x5baa10",
+          "instruction": "b",
+          "target": "#0x5ba9a8"
+        },
+        {
+          "site": "0x5baa14",
+          "instruction": "bl",
+          "target": "zynqmp_pm_api_debugfs_init"
+        },
+        {
+          "site": "0x5baa34",
+          "instruction": "bl",
+          "target": "mfd_add_devices"
+        },
+        {
+          "site": "0x5baa50",
+          "instruction": "bl",
+          "target": "_dev_err"
+        },
+        {
+          "site": "0x5baa58",
+          "instruction": "b",
+          "target": "#0x5ba87c"
+        },
+        {
+          "site": "0x5baa6c",
+          "instruction": "bl",
+          "target": "of_platform_populate"
+        },
+        {
+          "site": "0x5baa78",
+          "instruction": "b",
+          "target": "#0x5ba87c"
+        },
+        {
+          "site": "0x5baaa4",
+          "instruction": "b",
+          "target": "#0x5ba90c"
+        }
+      ]
+    },
+    {
+      "name": "cpu_do_idle",
+      "kernel_offset": "0x1d148",
+      "bytes": 12,
+      "sha256": "fac0eb7921fb485f6d19a1711451be2430a5e9006bfe9d27b5c5ee336e2f169a",
+      "direct_branches": []
+    },
+    {
+      "name": "arch_cpu_idle",
+      "kernel_offset": "0x6178",
+      "bytes": 24,
+      "sha256": "2964ccb2e8d080a7bea8d2d3a9efaf0cd0f4daf6ed564986aa6894ec20080502",
+      "direct_branches": [
+        {
+          "site": "0x6180",
+          "instruction": "bl",
+          "target": "cpu_do_idle"
+        }
+      ]
+    }
+  ],
+  "direct_call_scan": {
+    "cpufreq_register_governor": [
+      {
+        "site": "0xc20d94",
+        "caller": "cpufreq_gov_userspace_init"
+      }
+    ],
+    "cpufreq_register_driver": [
+      {
+        "site": "0x59575c",
+        "caller": "dt_cpufreq_probe"
+      }
+    ],
+    "cpufreq_add_update_util_hook": [],
+    "dev_pm_opp_set_rate": [
+      {
+        "site": "0x59529c",
+        "caller": "set_target"
+      }
+    ]
+  },
+  "architecture_idle_fallback": "arch_cpu_idle -> cpu_do_idle -> DSB SY; WFI; RET",
+  "userspace_start_registers_periodic_worker_or_scheduler_hook": false,
+  "device_trees": [
+    {
+      "boot_offset": "0x86430",
+      "sha256": "e084f1bbe9bb3161449f68813c019c773c7a0e6862c8bc278199f12f60a80224",
+      "CPU0_properties": [
+        {
+          "path": "/cpus/cpu@0",
+          "name": "compatible",
+          "hex": "61726d2c636f727465782d6135330061726d2c61726d763800",
+          "offset_in_dtb": 216,
+          "printable": "arm,cortex-a53\u0000arm,armv8"
+        },
+        {
+          "path": "/cpus/cpu@0",
+          "name": "operating-points-v2",
+          "hex": "00000001",
+          "offset_in_dtb": 292,
+          "printable": null
+        },
+        {
+          "path": "/cpus/cpu@0",
+          "name": "clocks",
+          "hex": "000000030000000a",
+          "offset_in_dtb": 340,
+          "printable": null
+        }
+      ],
+      "OPPs": [
+        {
+          "path": "/cpu_opp_table/opp00",
+          "hz": 1199999988
+        },
+        {
+          "path": "/cpu_opp_table/opp01",
+          "hz": 599999994
+        },
+        {
+          "path": "/cpu_opp_table/opp02",
+          "hz": 399999996
+        },
+        {
+          "path": "/cpu_opp_table/opp03",
+          "hz": 299999997
+        }
+      ]
+    },
+    {
+      "boot_offset": "0xdd4440",
+      "sha256": "7158b89a3c1308093dcb506f5ea4f5785b8a0ac6c37e920b6e4fd0f776411b10",
+      "CPU0_properties": [
+        {
+          "path": "/cpus/cpu@0",
+          "name": "compatible",
+          "hex": "61726d2c636f727465782d6135330061726d2c61726d763800",
+          "offset_in_dtb": 208,
+          "printable": "arm,cortex-a53\u0000arm,armv8"
+        },
+        {
+          "path": "/cpus/cpu@0",
+          "name": "operating-points-v2",
+          "hex": "00000001",
+          "offset_in_dtb": 284,
+          "printable": null
+        },
+        {
+          "path": "/cpus/cpu@0",
+          "name": "clocks",
+          "hex": "000000030000000a",
+          "offset_in_dtb": 332,
+          "printable": null
+        }
+      ],
+      "OPPs": [
+        {
+          "path": "/cpu_opp_table/opp00",
+          "hz": 1199999988
+        },
+        {
+          "path": "/cpu_opp_table/opp01",
+          "hz": 599999994
+        },
+        {
+          "path": "/cpu_opp_table/opp02",
+          "hz": 399999996
+        },
+        {
+          "path": "/cpu_opp_table/opp03",
+          "hz": 299999997
+        }
+      ]
+    }
+  ],
+  "rootfs": {
+    "sha256": "2ca2a497fb22cb3b16009f5dab2aad1f744982aaafb6c928ac688c0a3f9dbccb",
+    "CRC_validated": true,
+    "survey": {
+      "entries": 3047,
+      "regular_files": 2156,
+      "ELFs": 330
+    },
+    "all_regular_files_scanned": true,
+    "tokens": [
+      "cpufreq",
+      "scaling_governor",
+      "scaling_setspeed",
+      "scaling_min_freq",
+      "scaling_max_freq",
+      "cpupower",
+      "cpufreqd",
+      "pm_clock_setrate",
+      "pm_clock_setdivider",
+      "/sys/devices/system/cpu",
+      "a53_freq",
+      "acpu_freq"
+    ],
+    "token_hits": [
+      {
+        "path": "/sbin/ldconfig",
+        "sha256": "ccb2c5e4de7e724fa899d87306e82c09406f40c67baf2cb9cd8729888b7f763d",
+        "tokens": [
+          "/sys/devices/system/cpu"
+        ],
+        "ELF": true
+      },
+      {
+        "path": "/lib/modules/4.19.0-p1-iq4-82477-gff46069/modules.builtin",
+        "sha256": "118431310550f84294e5f4ac5c31b8ebf6b1aa7111f4a32ac3d53b7e44c44689",
+        "tokens": [
+          "cpufreq"
+        ],
+        "ELF": false
+      },
+      {
+        "path": "/lib/libc-2.28.so",
+        "sha256": "0618e1d7f7731c5e07a201cb89e6a9e62db34ff0ee96e80fee781ac4193437dd",
+        "tokens": [
+          "/sys/devices/system/cpu"
+        ],
+        "ELF": true
+      }
+    ],
+    "loadable_modules": [
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/drivers/dma/xilinx/xilinx_ps_pcie_dma.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/drivers/dma/xilinx/xilinx_ps_pcie_dma_client.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/drivers/hwmon/ads1015.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/drivers/hwmon/lm75.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/drivers/hwmon/lm95241.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/drivers/hwmon/ltc2945.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/drivers/iio/temperature/tmp007.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/drivers/net/phy/xilinx_phy.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/drivers/net/dummy.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/drivers/net/macvlan.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/drivers/net/wireless/marvell/mwifiex/mwifiex.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/drivers/net/wireless/marvell/mwifiex/mwifiex_sdio.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/drivers/nvme/host/nvme-core.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/drivers/nvme/host/nvme.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/net/802/p8022.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/net/802/psnap.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/net/802/stp.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/net/bridge/br_netfilter.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/net/bridge/bridge.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/net/ipv4/netfilter/ip_tables.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/net/ipv4/netfilter/ipt_REJECT.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/net/ipv4/netfilter/iptable_filter.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/net/ipv4/netfilter/nf_log_ipv4.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/net/ipv4/netfilter/nf_reject_ipv4.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/net/llc/llc.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/net/netfilter/nf_log_common.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/net/netfilter/x_tables.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/net/netfilter/xt_conntrack.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/kernel/net/netfilter/xt_tcpudp.ko",
+      "/lib/modules/4.19.0-p1-iq4-82477-gff46069/extra/xqd.ko"
+    ],
+    "startup_chain": [
+      {
+        "path": "/etc/rcS.d/S44p1-create-zynqmp-pl-links.sh",
+        "target": "../init.d/p1-create-zynqmp-pl-links.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S57p1-mount-squashfs.sh",
+        "target": "../init.d/p1-mount-squashfs.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S02sysfs.sh",
+        "target": "../init.d/sysfs.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S07p1-link-to-user-storage.sh",
+        "target": "../init.d/p1-link-to-user-storage.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S94p1-enable-dev-services-if-debug-board.sh",
+        "target": "../init.d/p1-enable-dev-services-if-debug-board.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S03mountall.sh",
+        "target": "../init.d/mountall.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S90syslog",
+        "target": "../init.d/syslog"
+      },
+      {
+        "path": "/etc/rcS.d/S46p1-setup-debug-network.sh",
+        "target": "../init.d/p1-setup-debug-network.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S04p1-mdev.sh",
+        "target": "../init.d/p1-mdev.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S60p1-usb-gadget-device.sh",
+        "target": "../init.d/p1-usb-gadget-device.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S61p1-release-userapp.sh",
+        "target": "../init.d/p1-release-userapp.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S95p1-late-userhook.sh",
+        "target": "../init.d/p1-late-userhook.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S37populate-volatile.sh",
+        "target": "../init.d/populate-volatile.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S19p1-init-hwclock.sh",
+        "target": "../init.d/p1-init-hwclock.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S05p1-mount-qspi-partitions.sh",
+        "target": "../init.d/p1-mount-qspi-partitions.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S38p1-create-user-or-factory-state.sh",
+        "target": "../init.d/p1-create-user-or-factory-state.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S40userhook.sh",
+        "target": "../init.d/userhook.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S45networking.sh",
+        "target": "../init.d/networking"
+      },
+      {
+        "path": "/etc/rcS.d/S05modutils.sh",
+        "target": "../init.d/modutils.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S39devpts.sh",
+        "target": "../init.d/devpts.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S55bootmisc.sh",
+        "target": "../init.d/bootmisc.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S29read-only-rootfs-hook.sh",
+        "target": "../init.d/read-only-rootfs-hook.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S06checkroot.sh",
+        "target": "../init.d/checkroot.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S30urandom.sh",
+        "target": "../init.d/urandom"
+      },
+      {
+        "path": "/etc/rcS.d/S42hostname.sh",
+        "target": "../init.d/hostname.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S80mdns.sh",
+        "target": "../init.d/mdnsd.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S08core_pattern.sh",
+        "target": "../init.d/core_pattern.sh"
+      },
+      {
+        "path": "/etc/rcS.d/S20hwclock.sh",
+        "target": "../init.d/hwclock.sh"
+      },
+      {
+        "path": "/etc/init.d/p1-mount-squashfs.sh",
+        "sha256": "01ded1b78e15c390f43e10c341d41ea034a81b567af7ea19727fa499dce9316d",
+        "selected_lines": [
+          {
+            "line": 65,
+            "text": "DESTDIR=/mnt/squashfs"
+          }
+        ]
+      },
+      {
+        "path": "/etc/init.d/p1-late-userhook.sh",
+        "sha256": "05d910a27ca5a329a53ebfa4382485d21cf39a877ad2e81a2a4c755a36293844",
+        "selected_lines": [
+          {
+            "line": 7,
+            "text": "USERHOOK=${USER_STORAGE}/late-autostart.sh"
+          },
+          {
+            "line": 10,
+            "text": "sh $USERHOOK"
+          }
+        ]
+      },
+      {
+        "path": "/etc/init.d/rcS",
+        "sha256": "063f8864603b46f8d2898773b07b3e961922a6eb080929cbfac6afd634b948e0",
+        "selected_lines": [
+          {
+            "line": 7,
+            "text": "for i in /etc/rcS.d/S??* /etc/rc5.d/S??* ;do"
+          }
+        ]
+      },
+      {
+        "path": "/etc/init.d/userhook.sh",
+        "sha256": "f7fdce1a5aaadc74da7400ae0b8597d5317c588ef1e7be9cf608eba304bee14e",
+        "selected_lines": [
+          {
+            "line": 10,
+            "text": "USERHOOK=${USER_STORAGE}/autostart.sh"
+          },
+          {
+            "line": 13,
+            "text": "sh $USERHOOK"
+          }
+        ]
+      },
+      {
+        "path": "/etc/inittab",
+        "sha256": "da1a356326c458b73d1abb187e9eb537c7d9ac86b7bb4cf3c567edb43115f535",
+        "selected_lines": [
+          {
+            "line": 7,
+            "text": "::sysinit:/etc/init.d/p1-rcS"
+          },
+          {
+            "line": 18,
+            "text": "null::sysinit:/bin/busybox hostname -F /etc/hostname"
+          },
+          {
+            "line": 20,
+            "text": "ttyPS0::respawn:/p1/scripts/boot_run_p1linux.sh"
+          }
+        ]
+      },
+      {
+        "path": "/p1/scripts/boot_run_p1linux.sh",
+        "sha256": "fe57b899f3a583e1058e4e856cf80704d902d6989b802154d02e77bc93305e88",
+        "selected_lines": [
+          {
+            "line": 61,
+            "text": "P1LINUX_PATH=${FACTORYMODE_PATH}/p1linux"
+          },
+          {
+            "line": 65,
+            "text": "P1LINUX_PATH=${USERMODE_PATH}/p1linux"
+          },
+          {
+            "line": 157,
+            "text": "${P1LINUX_PATH} ${P1LINUX_ARGS}"
+          }
+        ]
+      }
+    ],
+    "persistent_autostart_hooks_can_override_stock": true
+  },
+  "separate_squashfs": {
+    "sha256": "d2fb16e62c0bb7e0b3e4a1d55a13c5f58d603b1d2126377b810f885a6b636372",
+    "bytes": 41173245,
+    "listing_tool": "7z l -slt",
+    "inventory": [
+      {
+        "Path": "Chinese_1.00.0.otf",
+        "Size": "16412332",
+        "Mode": "-rw-rw-rw-"
+      },
+      {
+        "Path": "Japanese_1.00.0.otf",
+        "Size": "16427228",
+        "Mode": "-rw-rw-rw-"
+      },
+      {
+        "Path": "Korean_1.00.0.otf",
+        "Size": "16457008",
+        "Mode": "-rw-rw-rw-"
+      },
+      {
+        "Path": "chinese.otf",
+        "Size": "18",
+        "Mode": "lrwxrwxrwx"
+      },
+      {
+        "Path": "japanese.otf",
+        "Size": "19",
+        "Mode": "lrwxrwxrwx"
+      },
+      {
+        "Path": "korean.otf",
+        "Size": "17",
+        "Mode": "lrwxrwxrwx"
+      },
+      {
+        "Path": "md5sums.txt",
+        "Size": "297",
+        "Mode": "-rw-r--r--"
+      }
+    ],
+    "contents": "Three font files, three symlinks and a checksum text; no executable or policy script."
+  },
+  "users": [
+    {
+      "path": "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+      "sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+      "frequency_control_tokens": [],
+      "clock_change_unimplemented_message": true
+    },
+    {
+      "path": "analysis/firmware/vendor_downloads/stock_fwp_803_95/P1Linux_6.04.4.bin",
+      "sha256": "f0cfe4943e0f1dc2743a265a42ac34866390cf536b29ca34e432e9d4bd851bb1",
+      "frequency_control_tokens": [],
+      "clock_change_unimplemented_message": true
+    }
+  ],
+  "old_User_clock_change_stub": {
+    "VA": "0x872730",
+    "bytes": 52,
+    "sha256": "17758ffa648f2ea0e2d71a922f55caea0530c7d0182772fa75bed43a3b8484cd",
+    "only_direct_call": "0x74654c",
+    "message_VA": "0xda76f8",
+    "interpretation": "Diagnostic reinitialization stub, not an automatic governor."
+  },
+  "conclusion": {
+    "real_frequency_switching_backend": true,
+    "standard_load_based_governor_compiled": false,
+    "standard_governor_registered_in_Image": [
+      "userspace"
+    ],
+    "stock_userspace_CPU_frequency_policy_found": false,
+    "actual_device_frequency_measured": false,
+    "all_private_firmware_paths_proven_absent": false,
+    "heat_cause_determined": false
+  },
+  "limits": [
+    "All-file token survey is not exhaustive proof against computed paths, direct MMIO or private firmware policy.",
+    "Persistent user autostart/late-autostart files and running DT/governor were not read from the camera.",
+    "PMU/R5 firmware internals are not exhaustively audited for autonomous control.",
+    "OPP availability and callback code do not prove driver binding or successful runtime transitions.",
+    "CONFIG_CPU_IDLE=n does not remove the verified arch_cpu_idle -> cpu_do_idle -> WFI fallback.",
+    "No power, thermal protection, calibration, RAW or Black Ref changes."
+  ]
+}

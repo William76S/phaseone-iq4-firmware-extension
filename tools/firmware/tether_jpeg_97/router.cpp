@@ -12,7 +12,7 @@
 namespace {
 struct Shot {
  uintptr_t node,raw,meta,payload,device,fs;
- uint64_t serial;
+ uint64_t serial,status_id;
  uint32_t number,seconds,raw_ack,jpeg_ack,failed;
  Iq4NewRawPolicy55 policy;Iq4PcCapture91 perspective;
 };
@@ -89,8 +89,9 @@ static bool ifm_for(uintptr_t fs,uintptr_t&ifm){
   scalar(fs-0x6c0+0x710,container)&&container&&scalar(container+0x328,ifm)&&ifm>=4096;
 }
 struct PixelTransform {
- Shot shot;uint8_t*owned=nullptr;unsigned success_status=PC91_SAVED;
+ Shot shot;uint8_t*owned=nullptr;unsigned success_status=PC91_SAVED,failure_status=PC91_SAVE_FAILED;
  ~PixelTransform(){free_pixels(owned);}
+ static int reject(PixelTransform&t,unsigned why){t.failure_status=why;return 0;}
  static int guard(){return 1;} // private synchronous pixels; source fenced by render97
  static int perspective(PixelTransform&t,const uint8_t*rgb,uint32_t w,uint32_t h,const uint8_t**out){
   *out=rgb;const auto&p=t.shot.perspective;
@@ -98,12 +99,14 @@ struct PixelTransform {
   /* A range refusal describes an uncorrectable pose, not damaged RGB. Keep
    * the admitted photograph and report an uncorrected success only after
    * its real JPEG ACK. Unknown identity/source/memory stays a failure. */
-  if(!live(t.shot)||(p.error&&p.error!=PC91_RANGE))return 0;
+  if(!live(t.shot))return reject(t,PC91_SOURCE);
+  if(p.error&&p.error!=PC91_RANGE)return reject(t,p.error);
   uint32_t sw=0,sh=0;int32_t rotation=-1,canonical=-1;
   if(!scalar(t.shot.node+0x38,sw)||!scalar(t.shot.node+0x3c,sh)||!scalar(t.shot.node+0x70,rotation)||
-     sw!=14204||sh!=10652||!pc90_rotation_101(rotation,&canonical)||canonical!=p.rotation)return 0;
-  if(!pc90_finite(p.pitch)||p.focal<20||p.focal>250||
-      w<2||h<2||w>5660||h>5660||(uint64_t)w*h>24026700)return 0;
+     sw!=14204||sh!=10652||!pc90_rotation_101(rotation,&canonical)||canonical!=p.rotation)return reject(t,PC91_SOURCE);
+  if(!pc90_finite(p.pitch))return reject(t,PC91_METADATA);
+  if(p.focal<20||p.focal>250)return reject(t,PC91_LENS);
+  if(w<2||h<2||w>5660||h>5660||(uint64_t)w*h>24026700)return reject(t,PC91_SOURCE);
   if(p.error==PC91_RANGE||p.pitch<-35||p.pitch>35){
    t.success_status=PC104_UNCORRECTED_SAVED;return 1;
   }
@@ -111,28 +114,33 @@ struct PixelTransform {
   Pc90Plan plan;if(!pc90_plan_oriented(p.rotation,p.pitch,(float)p.focal,53.4f,40.f,&plan)){
    t.success_status=PC104_UNCORRECTED_SAVED;return 1;
   }
+  t.failure_status=PC91_MEMORY;
   t.owned=(uint8_t*)allocate_pixels((size_t)w*h*3);if(!t.owned)return 0;
-  if(!pc91_resample(rgb,t.owned,w,h,&plan,guard))return 0;*out=t.owned;return 1;
+  t.failure_status=PC91_CANCELLED;
+  if(!pc91_resample(rgb,t.owned,w,h,&plan,guard))return 0;
+  t.failure_status=PC91_SAVE_FAILED;*out=t.owned;return 1;
  }
  static int run(void*ctx,const uint8_t*rgb,uint32_t w,uint32_t h,Iq4TetherPixels97*out){
   auto&t=*(PixelTransform*)ctx;const uint8_t*pixels=rgb;
   size_t source_bytes=0;
-  if(!out||!iq4_jpeg_crop_bytes_112(w,h,&source_bytes)||
-     !perspective(t,rgb,w,h,&pixels))return 0;
+  if(!out||!iq4_jpeg_crop_bytes_112(w,h,&source_bytes))return reject(t,PC91_SOURCE);
+  if(!perspective(t,rgb,w,h,&pixels))return 0;
   *out={pixels,w,h,w*3,source_bytes};
   /* Crop is an independent photograph snapshot, applied after the existing
    * perspective result (including its deliberate uncorrected/level cases).
    * Source RGB is already upright. Do not rotate it again using node angle. */
   if(t.shot.policy.crop==IQ4_JPEG_CROP_MODE_OFF_112)return 1;
   Iq4JpegCrop112 plan{};
-  if(!iq4_jpeg_crop_plan_112(w,h,t.shot.policy.crop,&plan))return 0;
+  if(!iq4_jpeg_crop_plan_112(w,h,t.shot.policy.crop,&plan))return reject(t,PC91_SOURCE);
+  t.failure_status=PC91_MEMORY;
   uint8_t*cropped=(uint8_t*)allocate_pixels(plan.bytes);if(!cropped)return 0;
   Iq4JpegCrop112 actual{};
   if(!iq4_jpeg_crop_rgb24_112(pixels,source_bytes,w,h,t.shot.policy.crop,
                             cropped,plan.bytes,&actual)){
-   free_pixels(cropped);return 0;
+   free_pixels(cropped);return reject(t,PC91_SOURCE);
   }
   free_pixels(t.owned);t.owned=cropped;
+  t.failure_status=PC91_SAVE_FAILED;
   *out={cropped,actual.width,actual.height,actual.width*3,actual.bytes};return 1;
  }
 };
@@ -141,10 +149,14 @@ struct Jpeg {Iq4TetherJpeg97 value{};~Jpeg(){iq4_tether_jpeg_free_97(&value);}};
 }
 extern "C" uint32_t iq4_tether_status_97(){return __atomic_load_n(&status,__ATOMIC_ACQUIRE);}
 extern "C" void iq4_tether_admit_97(uintptr_t node,uintptr_t raw,uintptr_t meta,uintptr_t payload,uint32_t number,const Iq4NewRawPolicy55*p,const Iq4PcCapture91*pc,uint32_t seconds){
+ const uint64_t status_id=node&&raw&&meta&&payload&&pc&&(!p||p->format!=0)?iq4_pc_photo_admit_114():0;
+ iq4_tether_admit_114(node,raw,meta,payload,number,p,pc,seconds,status_id);
+}
+extern "C" void iq4_tether_admit_114(uintptr_t node,uintptr_t raw,uintptr_t meta,uintptr_t payload,uint32_t number,const Iq4NewRawPolicy55*p,const Iq4PcCapture91*pc,uint32_t seconds,uint64_t status_id){
  if(!node||!raw||!meta||!payload||!pc||!enter())return;
  Shot*slot=find(node);if(!slot)for(auto&s:shots)if(!s.node){slot=&s;break;}
  if(slot&&sequence!=UINT64_MAX){*slot={};slot->node=node;slot->raw=raw;slot->meta=meta;slot->payload=payload;
-  slot->number=number;slot->seconds=seconds;
+  slot->number=number;slot->seconds=seconds;slot->status_id=status_id;
   if(p&&p->format<=2&&(p->size==0||p->size==2)&&p->crop<=IQ4_JPEG_CROP_MODE_17_6_112)slot->policy=*p;
   else slot->policy.format=3; // ordinary capture with unavailable policy: hold, never RAW fallback
   slot->perspective=*pc;slot->serial=++sequence;
@@ -159,12 +171,22 @@ extern "C" int iq4_tether_store_97(uintptr_t device,uintptr_t node,uintptr_t fs,
  // Black reference, calibration and any unclassified capture stay native.
  if(!found||shot.policy.format==0)return (int)call(0x8dcf98,device,node,fs,constants,identity,firmware,(uintptr_t)pattern);
  Worker own;if(!own.owns){report(IQ4_TETHER_BUSY97);return 0;}
- auto fail=[&](){update(shot,0,true);report(IQ4_TETHER_FAILED97);return 0;};
+ bool pc_started=false;
+ auto fail=[&](unsigned why=PC91_SAVE_FAILED){
+  if(pc_started)iq4_pc_photo_report_114(shot.status_id,shot.perspective.enabled?why:PC92_DISABLED);
+  update(shot,0,true);report(IQ4_TETHER_FAILED97);return 0;
+ };
  try{
   if(shot.policy.format>2)return fail();
+  /* State belongs to the photograph, not this card/IQP worker. The status
+   * API ignores old IDs and merges concurrent reports for the shared ID. */
+  iq4_pc_photo_begin_114(shot.status_id,shot.perspective.pitch,
+   shot.perspective.enabled&&shot.perspective.error!=PC91_METADATA&&pc90_finite(shot.perspective.pitch));
+  pc_started=true;
+  iq4_pc_photo_report_114(shot.status_id,shot.perspective.enabled?PC91_WORKING:PC92_DISABLED);
   uintptr_t vt=0,held=0,ifm=0;uint32_t index=~0u;
   if(!pins()||!scalar(device,vt)||vt!=0xdbb8f0||!scalar(device+0x1d0,held)||held!=node||
-    !live(shot)||!ifm_for(fs,ifm)||!scalar(node+0xd8,index)||index==~0u)return fail();
+    !live(shot)||!ifm_for(fs,ifm)||!scalar(node+0xd8,index)||index==~0u)return fail(PC91_SOURCE);
   if(!enter())return fail();auto*p=find(node);
   if(!p||p->serial!=shot.serial){leave();return fail();}
   /* The original ready-node storage handoff follows catalog geometry/angle
@@ -174,7 +196,7 @@ extern "C" int iq4_tether_store_97(uintptr_t device,uintptr_t node,uintptr_t fs,
   if(p->perspective.enabled&&p->perspective.rotation==INT32_MIN){
    int32_t angle=0,canonical=0;
    if(!scalar(node+0x70,angle)||!pc90_rotation_101(angle,&canonical)){
-    leave();return fail();
+    leave();return fail(PC91_SOURCE);
    }
    p->perspective.rotation=canonical;
   }
@@ -192,7 +214,9 @@ extern "C" int iq4_tether_store_97(uintptr_t device,uintptr_t node,uintptr_t fs,
    result=iq4_tether_jpeg_render_97(ifm,node,index,shot.policy.size,100,&jpeg.value,PixelTransform::run,&transform);
    if(result!=IQ4_TETHER_RENDER_BUSY97)break;call(0x710a38,500);
   }
-  if(result!=IQ4_TETHER_RENDER_OK97||!jpeg.value.data||!jpeg.value.bytes||!live(shot))return fail();
+  if(result!=IQ4_TETHER_RENDER_OK97)return fail(result==IQ4_TETHER_RENDER_MEMORY97?PC91_MEMORY:
+   (result==IQ4_TETHER_RENDER_SOURCE97||result==IQ4_TETHER_RENDER_CONTRACT97)?PC91_SOURCE:transform.failure_status);
+  if(!jpeg.value.data||!jpeg.value.bytes||!live(shot))return fail(PC91_SOURCE);
   jpeg.value.bytes=iq4_jpeg_metadata_add_97(jpeg.value.data,jpeg.value.bytes,jpeg.value.capacity,shot.seconds,jpeg.value.width,jpeg.value.height);
   if(shot.policy.format==2&&!shot.raw_ack){
    report(IQ4_TETHER_RAW97);
@@ -203,7 +227,7 @@ extern "C" int iq4_tether_store_97(uintptr_t device,uintptr_t node,uintptr_t fs,
   if(n<0||(unsigned)n>=sizeof name)return fail();
   report(IQ4_TETHER_JPEG97);
   if(iq4_tether_send_jpeg_97(fs,name,jpeg.value.data,jpeg.value.bytes)!=1||!update(shot,2,false))return fail();
-  if(shot.perspective.enabled)iq4_pc_photo_report_91(transform.success_status);
+  iq4_pc_photo_report_114(shot.status_id,shot.perspective.enabled?transform.success_status:PC92_DISABLED);
   report(IQ4_TETHER_ACK97);return 1;
  }catch(...){return fail();}
 }

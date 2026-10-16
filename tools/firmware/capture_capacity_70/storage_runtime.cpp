@@ -44,6 +44,10 @@ static uint32_t source_card=11,format_choice,size_choice,crop_choice,policy_gene
 static uintptr_t native_sequence;
 static Iq4NewRawTicket55 raw_ticket;
 static Iq4NewRawPolicy55 job_policy;
+static Iq4NewRawSnapshot114 job_snapshot;
+static void pc_job_report114(unsigned value){
+ if(job_snapshot.status_id)iq4_pc_photo_report_114(job_snapshot.status_id,value);
+}
 static uintptr_t job_node;static uint32_t job_index;
 static uint64_t last_failure;
 static int own_job();
@@ -663,7 +667,7 @@ class Job {bool installed,returned,deferred;public:
   }
   __atomic_store_n(&last_failure,UINT64_C(0),__ATOMIC_RELEASE);job_node=0;
   job_thread=iq4_native_current_tid_01();if(!job_thread){__atomic_store_n(&active,0,__ATOMIC_RELEASE);return false;}installed=true;
-  derived74={};job_rgb_seen=0;
+  derived74={};job_snapshot={};job_rgb_seen=0;
   uintptr_t photo;char base[33]={};if(!catalog_photo(index,&photo,base))return false;job_node=photo;job_index=(uint32_t)index;
   const int snapshot=iq4_new_raw_policy_55(photo,(uint32_t)index,&job_policy);
   if(snapshot<0){deferred=true;return false;}
@@ -678,8 +682,12 @@ class Job {bool installed,returned,deferred;public:
   if(!prepare_route(job_plan.primary_card,job_plan.source_card))return false;
   job_destination=job_plan.primary_card;publishing_card=jpeg_published_mask=0;raw_ticket={};
   if(captured){const uint32_t native_jpeg_mask=((job_plan.jpeg_mask&1)?4u:0u)|((job_plan.jpeg_mask&2)?2u:0u);
-   const int acquired=iq4_new_raw_acquire_55(photo,(uint32_t)index,&job_policy,raw_flags,native_jpeg_mask,&raw_ticket);
-   if(format==1&&acquired!=1)return false;
+   const int acquired=iq4_new_raw_acquire_snapshot_114(photo,(uint32_t)index,&job_policy,
+       raw_flags,native_jpeg_mask,&raw_ticket,&job_snapshot);
+   if(acquired<0){deferred=true;return false;}
+   // Every admitted ordinary JPEG, including Both, needs its exact snapshot.
+   // A missing ticket must never silently turn PC into an uncorrected export.
+   if(acquired!=1)return false;
    /* Only this positively owned NEW ordinary capture may feed the pair.
     * Manual All/replay fallback and unacquired Both jobs remain stock-only. */
    if(original_pc==0x8e17c8&&acquired==1&&raw_ticket.serial){
@@ -691,6 +699,9 @@ class Job {bool installed,returned,deferred;public:
      * supplied RGB and must not begin/end (cancel) a two-shot observation. */
     derived74.ready=1;
    }
+   const auto&pose=job_snapshot.perspective;
+   if(job_snapshot.status_id)iq4_pc_photo_begin_114(job_snapshot.status_id,pose.pitch,
+      pose.enabled&&pose.error!=PC91_METADATA&&__builtin_isfinite(pose.pitch));
   }else if(format==1)return false;
   return true;
  }
@@ -754,10 +765,12 @@ static int job(uintptr_t pc,uintptr_t task,int index){
     * return terminal failure rather than telling the dispatcher to retry it.
     * Uncertain ownership/pending is never converted into a fake completion. */
    else if(r==7&&job_rgb_seen)r=5;}
+  if(r!=0)pc_job_report114(PC91_SAVE_FAILED);
   derived_finish74(r==0&&!held&&!raw_ticket.serial&&leases_clear());scope.finish();return r;}
  catch(...){try{if(rendering24){(void)iq4_jpeg8k_end_80(8);failure(IQ4_JPEG_FAILURE_8K_RENDER55,0);}
   if(timing4k){iq4_jpeg_timing_81_end(8);timing4k=false;}
-  (void)retire_raw_ticket(5,0);}catch(...){__atomic_store_n(&held,1,__ATOMIC_RELEASE);}throw;}
+  (void)retire_raw_ticket(5,0);}catch(...){__atomic_store_n(&held,1,__ATOMIC_RELEASE);}
+  pc_job_report114(PC91_SAVE_FAILED);throw;}
 }
 extern "C" int iq4_stock_jpeg_thumbnail_01(uintptr_t task,int index){return job(0x8e1264,task,index);}
 extern "C" int iq4_stock_jpeg_4k_01(uintptr_t task,int index){return job(0x8e17c8,task,index);}
@@ -929,15 +942,14 @@ static int publish_buffer(uintptr_t task,const char*base,uint32_t count){
 struct PerspectivePixels91 {
  uint8_t *owned=nullptr;const void *pixels=nullptr;unsigned enabled=0,success_status=PC91_SAVED;
  ~PerspectivePixels91(){free(owned);}
- int reject(unsigned why){iq4_pc_photo_report_91(why);failure(IQ4_JPEG_FAILURE_PERSPECTIVE91,why);return 0;}
+ int reject(unsigned why){pc_job_report114(why);failure(IQ4_JPEG_FAILURE_PERSPECTIVE91,why);return 0;}
  int uncorrected(){success_status=PC104_UNCORRECTED_SAVED;return 1;}
  int prepare(const void*rgb,uint32_t w,uint32_t h){
-  iq4_pc_photo_start_92(0,0);
-  pixels=rgb;if(!raw_ticket.serial){iq4_pc_photo_report_91(PC92_NO_CAPTURE);return 1;} // Historical/manual export has no capture pose.
-  Iq4PcCapture91 shot{};
-  if(!iq4_new_raw_perspective_91(raw_ticket.serial,job_node,job_index,&shot))return reject(PC91_METADATA);
-  if(!shot.enabled){iq4_pc_photo_report_91(PC92_DISABLED);return 1;}
-  iq4_pc_photo_start_92(shot.pitch,shot.error!=PC91_METADATA);
+  pixels=rgb;if(!raw_ticket.serial)return 1; // Historical/manual export has no capture pose/status token.
+  // Copied atomically with the ticket before native rendering starts. No
+  // receipt lock or mutable PC configuration is consulted in the RGB path.
+  const Iq4PcCapture91 shot=job_snapshot.perspective;
+  if(!shot.enabled){pc_job_report114(PC92_DISABLED);return 1;}
   enabled=1;if(shot.error&&shot.error!=PC91_RANGE)return reject(shot.error);
   uint32_t sw=0,sh=0;int32_t rotation=-1,canonical=-1;
   if(!scalar(job_node+0x38,&sw)||!scalar(job_node+0x3c,&sh)||!rd(job_node+0x70,&rotation,4)||
@@ -949,7 +961,7 @@ struct PerspectivePixels91 {
   // Verified source + a finite captured angle outside the correction domain:
   // encode the original RGB normally. This is not a corrected-success claim.
   if(shot.error==PC91_RANGE||!(shot.pitch>=-35&&shot.pitch<=35))return uncorrected();
-  iq4_pc_photo_report_91(PC91_WORKING);
+  pc_job_report114(PC91_WORKING);
   if(shot.pitch==0){success_status=PC92_LEVEL_SAVED;return 1;} // Do not label unmodified pixels as corrected.
   Pc90Plan plan;
   if(!pc90_plan_oriented(shot.rotation,shot.pitch,(float)shot.focal,53.4f,40.0f,&plan))return uncorrected();
@@ -996,13 +1008,12 @@ extern "C" int iq4_stock_jpeg_encode_write_01(uintptr_t task,const char*base,con
   // Ordinary 4K/24MP only. The receipt freezes this photograph's native
   // timestamp before queueing; missing metadata never drops valid JPEG bytes.
   // Keep the derived/composite JPEG's existing APP1/thumbnail contract intact.
-  uint32_t capture_seconds=0;
-  if(count>0&&raw_ticket.serial&&iq4_new_raw_capture_seconds_97(raw_ticket.serial,job_node,job_index,&capture_seconds))
-   count=(int)iq4_jpeg_metadata_add_97((uint8_t*)pixels,(uint32_t)count,104857600u,capture_seconds,output_width,output_height);
+  if(count>0&&raw_ticket.serial&&job_snapshot.capture_seconds)
+   count=(int)iq4_jpeg_metadata_add_97((uint8_t*)pixels,(uint32_t)count,104857600u,job_snapshot.capture_seconds,output_width,output_height);
   const int result=count>0?publish_buffer(task,base,(uint32_t)count):0;
-  if(corrected.enabled)iq4_pc_photo_report_91(result?corrected.success_status:PC91_SAVE_FAILED);
+  if(corrected.enabled)pc_job_report114(result?corrected.success_status:PC91_SAVE_FAILED);
   return result;
- }catch(...){if(corrected.enabled)iq4_pc_photo_report_91(PC91_SAVE_FAILED);__atomic_store_n(&held,1,__ATOMIC_RELEASE);return 0;}
+ }catch(...){pc_job_report114(PC91_SAVE_FAILED);__atomic_store_n(&held,1,__ATOMIC_RELEASE);return 0;}
 }
 
 #ifndef IQ4_STOCK_JPEG_TEST

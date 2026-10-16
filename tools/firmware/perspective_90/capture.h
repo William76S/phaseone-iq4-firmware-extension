@@ -17,7 +17,21 @@ enum {PC91_NONE,PC91_WORKING,PC91_SAVED,PC91_METADATA,PC91_LENS,
 extern "C" {
 #endif
 unsigned iq4_pc_config_91(void); /* (focal_mm << 1) | enabled, one atomic load */
+/* Allocate once at ordinary capture admission, then share this token between
+ * card and IQP jobs. Admission alone does not replace the displayed result.
+ * Zero means no token (including sequence exhaustion); it is never accepted.
+ * begin accepts a newer admitted token, setting NONE and its frozen angle.
+ * Older tokens cannot change the display; repeated begin for the same token
+ * changes neither its angle nor its result. report requires a matching begin.
+ * A final result cannot regress to WORKING/NONE. The first failure dominates
+ * any success from the other destination until a newer photograph begins. */
+uint64_t iq4_pc_photo_admit_114(void);
+void iq4_pc_photo_begin_114(uint64_t token,float pitch,unsigned valid);
+void iq4_pc_photo_report_114(uint64_t token,unsigned status);
 unsigned iq4_pc_photo_status_91(void);
+/* Legacy single-operation writers. start allocates a fresh display token;
+ * report belongs to that legacy token and cannot overwrite a newer scoped
+ * photograph. New asynchronous card/IQP jobs must use the scoped APIs. */
 void iq4_pc_photo_report_91(unsigned status);
 /* The angle actually supplied to the last JPEG operation, not current LV.
  * INT32_MIN denotes no verified capture angle. */

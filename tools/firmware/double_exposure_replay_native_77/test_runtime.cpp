@@ -12,6 +12,7 @@
 #include "../jpeg_8k_80/size_settings.h"
 #include "../jpeg_crop_112/settings.h"
 #include "../jpeg_crop_112/crop.h"
+#include "../perspective_90/resample.h"
 #include "../jpeg_8k_80/render.h"
 #include "../jpeg_4k_rollback_61/size.h"
 extern "C" uintptr_t iq4_de_replay_wait_77(uintptr_t,uint32_t);
@@ -37,6 +38,8 @@ static Iq4Storage55Settings format_saved={2,65,1};static Iq4DeCapture74 current_
 static uint8_t source_rgb[8*6*3],extra_rgb[8*6*3];
 static uint8_t *rgb24,*extra24;
 static const char*scenario;static unsigned cycle=1;
+static uint32_t review_w,review_h,review_crop;static int32_t review_rotation;static float review_pitch;
+static unsigned acquire_calls114,pc_legacy_reads114;
 static unsigned format_allowed_calls,raw_dialog_active,capture_busy;
 static unsigned available100[2]={1,1},cold_resets100;
 static bool maintenance_cas100;
@@ -55,14 +58,15 @@ static bool timing_case(){return !strncmp(scenario,"timing_4k_",10);}
 static bool crop_case(){return !strncmp(scenario,"crop_",5);}
 static bool follow_case113(){return strstr(scenario,"follow")!=nullptr;}
 static bool crop_portrait(){return crop_case()&&strstr(scenario,"portrait");}
-static bool native24_case(){return !strncmp(scenario,"native24_",9)||!strncmp(scenario,"crop_24",7);}
+static bool native24_case(){if(review_w)return (review_w>review_h?review_w:review_h)==5660;return !strncmp(scenario,"native24_",9)||!strncmp(scenario,"crop_24",7);}
 static bool source24_case(){return is("native24_source")||is("native24_source_only");}
 static bool pc_case(){return !strncmp(scenario,"pitch_",6)||is("crop_pitch");}
 static bool pc_native7_case(){return !strncmp(scenario,"pitch_native7_",14);}
 static bool pc_plain(){return is("pitch_outside")||is("pitch_outside_write_fail")||is("pitch_portrait90_outside_24mp")||is("pitch_portrait90_plan_range");}
 static bool pc_24_case(){return is("pitch_portrait90_24mp")||is("pitch_portrait90_outside_24mp");}
-static float capture_pitch(){return pc_plain()?(is("pitch_portrait90_plan_range")?35.f:is("pitch_portrait90_outside_24mp")?-45.f:45.f):12.f;}
+static float capture_pitch(){if(review_w)return review_pitch;return pc_plain()?(is("pitch_portrait90_plan_range")?35.f:is("pitch_portrait90_outside_24mp")?-45.f:45.f):12.f;}
 static int32_t pc_rotation(){
+ if(review_w)return review_rotation;
  if(!strncmp(scenario,"pitch_portrait90",16))return 90;
  if(is("pitch_portrait270"))return 270;
  if(is("pitch_inverted180"))return 180;
@@ -71,6 +75,7 @@ static int32_t pc_rotation(){
 }
 static bool pc_zero(){return is("pitch_zero")||is("pitch_portrait90_zero");}
 static uint32_t pixel_width(){
+ if(review_w)return review_w;
  if(crop_case()){
   if(native24_case())return crop_portrait()?4245u:5660u;
   if(!strncmp(scenario,"crop_4k",7))return crop_portrait()?2880u:3840u;
@@ -83,6 +88,7 @@ static uint32_t pixel_width(){
  return pc_case()&&(pc_rotation()==90||pc_rotation()==270)?6:8;
 }
 static uint32_t pixel_height(){
+ if(review_h)return review_h;
  if(crop_case()){
   if(native24_case())return crop_portrait()?5660u:4245u;
   if(!strncmp(scenario,"crop_4k",7))return crop_portrait()?3840u:2880u;
@@ -94,17 +100,30 @@ static uint32_t pixel_height(){
  if(timing_case())return 2880;
  return pc_case()&&(pc_rotation()==90||pc_rotation()==270)?8:6;
 }
-static unsigned pc_status,pc_allocations;
+static unsigned pc_status,pc_allocations;static uint64_t pc_token114,pc_next114;
 static float pc_pitch;static unsigned pc_valid;
 extern "C" void iq4_pc_photo_report_91(unsigned value){pc_status=value;}
 extern "C" void iq4_pc_photo_start_92(float pitch,unsigned valid){pc_pitch=pitch;pc_valid=valid;pc_status=PC91_NONE;}
+extern "C" uint64_t iq4_pc_photo_admit_114(){return ++pc_next114;}
+extern "C" void iq4_pc_photo_begin_114(uint64_t token,float pitch,unsigned valid){
+ if(!token||token<=pc_token114)return;pc_token114=token;pc_pitch=pitch;pc_valid=valid;pc_status=PC91_NONE;
+}
+extern "C" void iq4_pc_photo_report_114(uint64_t token,unsigned value){
+ if(!token||token!=pc_token114)return;
+ if(pc_status>=PC91_METADATA&&pc_status<=PC91_SAVE_FAILED)return;
+ if(value==PC91_WORKING&&pc_status!=PC91_NONE)return;pc_status=value;
+}
 void *iq4_pc_test_allocate_91(size_t bytes){++pc_allocations;return is("pitch_memory")?nullptr:malloc(bytes);}
-extern "C" int iq4_new_raw_perspective_91(uint64_t serial,uintptr_t n,uint32_t index,Iq4PcCapture91*out){
+static int capture_pose114(uint64_t serial,uintptr_t n,uint32_t index,Iq4PcCapture91*out){
  assert(serial==8+cycle&&n==node&&index==1&&receipt_state==2);
  *out={pc_case()?1u:0u,is("pitch_portrait90_plan_range")?20u:105u,0,pc_zero()?0.f:capture_pitch(),pc_rotation()};
  if(pc_plain()&&!is("pitch_portrait90_plan_range"))out->error=PC91_RANGE;
  if(is("pitch_metadata")||pc_native7_case())out->error=PC91_METADATA;
  return !is("pitch_identity");
+}
+extern "C" int iq4_new_raw_perspective_91(uint64_t serial,uintptr_t n,uint32_t index,Iq4PcCapture91*out){
+ ++pc_legacy_reads114;if(is("pitch_snapshot_no_read"))return 0;
+ return capture_pose114(serial,n,index,out);
 }
 extern "C" int iq4_new_raw_capture_seconds_97(uint64_t serial,uintptr_t n,uint32_t index,uint32_t*out){
  assert(serial==8+cycle&&n==node&&index==1&&receipt_state==2);
@@ -215,7 +234,15 @@ extern "C" void iq4_new_raw_settings_leave_55(){}
 extern "C" int iq4_new_raw_backup_suppressed_55(uintptr_t,uint32_t){return 1;}
 extern "C" uint32_t iq4_new_raw_active_55(){return receipt_active;}
 extern "C" int iq4_new_raw_policy_55(uintptr_t n,uint32_t index,Iq4NewRawPolicy55*out){assert(n==node&&index==1);++crop_policy_reads113;if(is("crop_follow_missing"))return 0;if(is("crop_follow_busy")&&crop_policy_reads113==1)return -1;*out={format_saved.mode,extension_size==1?0u:extension_size,sd_mode,0,0,1,crop_frozen};return !is("manual_all");}
-extern "C" int iq4_new_raw_acquire_55(uintptr_t n,uint32_t index,const Iq4NewRawPolicy55*p,uint32_t raw,uint32_t jpeg,Iq4NewRawTicket55*t){assert(n==node&&index==1&&raw==catalog_flags&&p->format==format_saved.mode&&(jpeg&6)&&receipt_state!=2);if(is("unacquired"))return 0;t->serial=8+cycle;receipt_active=1;receipt_state=2;return 1;}
+extern "C" int iq4_new_raw_acquire_55(uintptr_t n,uint32_t index,const Iq4NewRawPolicy55*p,uint32_t raw,uint32_t jpeg,Iq4NewRawTicket55*t){assert(n==node&&index==1&&raw==catalog_flags&&p->format==format_saved.mode&&(jpeg&6)&&receipt_state!=2);if(is("unacquired")||is("unacquired_only"))return 0;t->serial=8+cycle;receipt_active=1;receipt_state=2;return 1;}
+extern "C" int iq4_new_raw_acquire_snapshot_114(uintptr_t n,uint32_t index,const Iq4NewRawPolicy55*p,uint32_t raw,uint32_t jpeg,Iq4NewRawTicket55*t,Iq4NewRawSnapshot114*out){
+ ++acquire_calls114;*t={};*out={};
+ if(!strncmp(scenario,"pitch_acquire_busy_",19)&&acquire_calls114==1)return -1;
+ if(!iq4_new_raw_acquire_55(n,index,p,raw,jpeg,t))return 0;
+ if(!capture_pose114(t->serial,n,index,&out->perspective))out->perspective={1,105,PC91_METADATA,0.f,0};
+ out->capture_seconds=is("ordinary_write_fail")?0u:951827696u;out->status_id=t->serial;return 1;
+}
+
 extern "C" int iq4_new_raw_retry_55(Iq4NewRawTicket55 t){
  assert(t.serial==8+cycle&&receipt_active&&cleanup_done&&!reported_mask&&!ordinary_encodes&&!begin_calls&&!end_calls);
  if(is("replay_retry_refused"))return 0;
@@ -292,11 +319,17 @@ extern "C" uintptr_t iq4_stock_jpeg_test_call(uintptr_t pc,uintptr_t a,uintptr_t
    assert(c==plan.width&&d==plan.height);
    const uint8_t*src=extra?(extra24?extra24:extra_rgb):(const uint8_t*)ordinary_pixels();
    const uint8_t*out=(const uint8_t*)b;
-   assert(crop_frozen?b!=(uintptr_t)src:b==(uintptr_t)src);
-   if(!pc_case()||extra){
-    for(uint32_t y=0;y<plan.height;++y)
-     assert(!memcmp(out+(size_t)y*plan.width*3,src+((size_t)(y+plan.y)*pixel_width()+plan.x)*3,(size_t)plan.width*3));
+   const bool perspective_copy=pc_case()&&!extra&&capture_pitch()!=0&&capture_pitch()>=-35&&capture_pitch()<=35;
+   assert(crop_frozen||perspective_copy?b!=(uintptr_t)src:b==(uintptr_t)src);
+   std::vector<uint8_t> corrected_reference;
+   if(pc_case()&&!extra&&capture_pitch()!=0&&capture_pitch()>=-35&&capture_pitch()<=35){
+    Pc90Plan pcplan{};assert(pc90_plan_oriented(pc_rotation(),capture_pitch(),105.f,53.4f,40.f,&pcplan));
+    corrected_reference.resize((size_t)pixel_width()*pixel_height()*3);
+    assert(pc91_resample(src,corrected_reference.data(),pixel_width(),pixel_height(),&pcplan,+[](){return 1;}));
+    src=corrected_reference.data();
    }
+   for(uint32_t y=0;y<plan.height;++y)
+    assert(!memcmp(out+(size_t)y*plan.width*3,src+((size_t)(y+plan.y)*pixel_width()+plan.x)*3,(size_t)plan.width*3));
   }else assert(c==pixel_width()&&d==pixel_height());
   if(extra){if(!crop_case())assert(b==(uintptr_t)(native24_case()?extra24:extra_rgb));++derived_encodes;timing_now+=700;if(is("derived_encode_fail"))return 0;if(is("derived_encode_throw"))throw std::runtime_error("extra codec fixture");}
   else{if(!crop_case()){if(pc_case()&&!pc_zero()&&!pc_plain())assert(b!=ordinary_pixels());else assert(b==ordinary_pixels());}++ordinary_encodes;timing_now+=100;
@@ -349,7 +382,7 @@ static void setup(){
  if(is("sd_only")||is("replay_busy_sd_only")){present[0]=1;present[1]=0;catalog_flags=4;sd_mode=5;}
  if(is("archive")||is("archive_derived_unknown")||is("replay_busy_archive")||is("timing_4k_archive")||is("native24_archive")){present[0]=present[1]=1;catalog_flags=6;sd_mode=4;}
  if(is("retired_size_only")||is("jpeg_only")||is("replay_busy_only")||is("replay_retry_refused")||is("replay_identity_changed")||is("replay_cleanup_busy")||is("replay_native8")||is("timing_4k_only_write_fail"))format_saved.mode=1;
- if(is("maintenance_pending_only"))format_saved.mode=1;
+ if(is("maintenance_pending_only")||is("unacquired_only"))format_saved.mode=1;
  if(is("retired_size_only")||is("retired_size_both"))extension_size=1;
  if(native24_case())extension_size=2;
  if(is("native24_only")||is("native24_only_write_fail")||is("native24_source_only"))format_saved.mode=1;
@@ -359,7 +392,7 @@ static void setup(){
  }
  if(pc_case()){
   format_saved.mode=1;
-  if(is("pitch_portrait90_both")||is("pitch_native7_both"))format_saved.mode=2;
+  if(is("pitch_portrait90_both")||is("pitch_native7_both")||is("pitch_acquire_busy_both"))format_saved.mode=2;
   if(pc_24_case())extension_size=2;
   put(node+0x38,14204,4);put(node+0x3c,10652,4);put(node+0x70,(uintptr_t)pc_rotation(),4);
   for(unsigned i=0;i<sizeof source_rgb;++i)source_rgb[i]=(uint8_t)i;
@@ -369,7 +402,7 @@ static void setup(){
   }
  }
  if(crop_case()){
-  crop_saved=crop_frozen=is("crop_square")?4u:1u;
+  crop_saved=crop_frozen=review_w?review_crop:is("crop_square")?4u:1u;
   if(follow_case113()){
    crop_saved=IQ4_JPEG_CROP_FOLLOW_MASK112;
    mask_mode113=is("crop_follow_off")?0u:is("crop_24_follow_portrait")?8u:1u;
@@ -391,7 +424,7 @@ static void setup(){
  if(!present[0])put(power[0]+0x178,1,1);
  iq4_stock_jpeg_ctor_01(task,group[0],ifm,power[0],power[1],fs[0],sp);assert(iq4_stock_jpeg_bound_01());
 }
-int main(int argc,char**argv){assert(argc==2);scenario=argv[1];setup();
+int main(int argc,char**argv){assert(argc==2||argc==7);scenario=argv[1];if(argc==7){review_w=(uint32_t)strtoul(argv[2],0,10);review_h=(uint32_t)strtoul(argv[3],0,10);review_rotation=(int32_t)strtol(argv[4],0,10);review_crop=(uint32_t)strtoul(argv[5],0,10);review_pitch=strtof(argv[6],0);}setup();
  if(crop_case()){
   uint32_t selected=99,stage=99,detail=99;
   assert(iq4_jpeg_crop_get_112(&selected)&&selected==crop_saved);
@@ -528,8 +561,16 @@ int main(int argc,char**argv){assert(argc==2);scenario=argv[1];setup();
   for(auto r:ranges)free((void*)r.a);return 0;
  }
  if(pc_case()){
+  if(!strncmp(scenario,"pitch_acquire_busy_",19)){
+   pending=1;const unsigned request_before=requests;
+   assert(iq4_stock_jpeg_4k_01(task,1)==7&&pending==1&&!pending_clears&&!native_attempts&&!ordinary_encodes);
+   /* Initial routing may take one finite probe before the receipt lock.
+    * A busy handoff must retain no probe, photo ticket or pixel ownership. */
+   assert(!receipt_state&&!receipt_active&&requests==request_before+1&&requests==releases&&iq4_stock_jpeg_bound_01());
+   assert(!get(power[0]+0x17c,4)&&!get(power[1]+0x17c,4)&&!receipt_retired);
+  }
   unsigned char before[sizeof source_rgb];memcpy(before,source_rgb,sizeof before);
-  const bool good=is("pitch_ok")||pc_zero()||!strncmp(scenario,"pitch_portrait",14)||is("pitch_inverted180")||is("pitch_outside");
+  const bool good=is("pitch_ok")||is("pitch_snapshot_no_read")||!strncmp(scenario,"pitch_acquire_busy_",19)||pc_zero()||!strncmp(scenario,"pitch_portrait",14)||is("pitch_inverted180")||is("pitch_outside");
   const bool encoded=good||is("pitch_encode_fail")||is("pitch_write_fail")||is("pitch_outside_write_fail");
   pending=1;const int result=iq4_stock_jpeg_4k_01(task,1);
   assert(result==(good?0:5)&&ended_ok==(unsigned)good&&receipt_retired==1&&!receipt_active);
@@ -537,6 +578,7 @@ int main(int argc,char**argv){assert(argc==2);scenario=argv[1];setup();
   const bool unknown_cleanup=is("pitch_native7_cleanup_busy");
   if(!unknown_cleanup)assert(!get(power[0]+0x17c,4)&&!get(power[1]+0x17c,4)&&iq4_stock_jpeg_bound_01());
   else assert(get(power[1]+0x17c,4)==2&&pending==1&&!pending_clears);
+  assert(!pc_legacy_reads114);
   assert(ordinary_encodes==(unsigned)encoded&&pc_status==(good?(pc_plain()?PC104_UNCORRECTED_SAVED:pc_zero()?PC92_LEVEL_SAVED:PC91_SAVED):
     is("pitch_metadata")||is("pitch_identity")||pc_native7_case()?PC91_METADATA:is("pitch_memory")?PC91_MEMORY:
     is("pitch_rotated")?PC91_SOURCE:PC91_SAVE_FAILED));
@@ -740,6 +782,15 @@ int main(int argc,char**argv){assert(argc==2);scenario=argv[1];setup();
  assert(iq4_de_storage_eligible_on_ui_74()==1);
  if(is("eligibility")){unsigned req=requests,rel=releases;mode=0;assert(iq4_de_storage_eligible_on_ui_74()==0);mode=1;size_mode=0;assert(iq4_de_storage_eligible_on_ui_74()==-1);size_mode=1;present[0]=present[1]=0;assert(iq4_de_storage_eligible_on_ui_74()==-1);present[1]=2;assert(iq4_de_storage_eligible_on_ui_74()==-1);present[1]=1;assert(iq4_stock_xqd_format_set_55(0));assert(iq4_de_storage_eligible_on_ui_74()==0);assert(req==requests&&rel==releases);puts("PASS eligibility explicit presence/4K/no storage side effects");for(auto r:ranges)free((void*)r.a);return 0;}
 #endif
+ if(is("unacquired")||is("unacquired_only")){
+  pending=1;assert(iq4_stock_jpeg_4k_01(task,1)==3);
+  assert(!pending&&pending_clears==1&&!receipt_active&&!receipt_retired&&!reported_mask);
+  assert(!native_attempts&&!ordinary_encodes&&!ordinary_publishes&&!derived_encodes&&!derived_publishes);
+  assert(!begin_calls&&!end_calls&&catalog_flags==2&&requests==releases);
+  assert(!get(power[0]+0x17c,4)&&!get(power[1]+0x17c,4)&&iq4_stock_jpeg_bound_01());
+  puts("PASS missing acquired snapshot: reject Both/Only without rendering or RAW retirement; exact pending cleanup");
+  for(auto r:ranges)free((void*)r.a);return 0;
+ }
  int result=0;try{result=is("thumbnail")?iq4_stock_jpeg_thumbnail_01(task,1):iq4_stock_jpeg_4k_01(task,1);}catch(const std::runtime_error&){assert(is("native_exception"));result=-9;}
  const bool nativefail=is("native_exception"),ordinaryfail=is("ordinary_encode_fail")||is("ordinary_write_fail");
  assert(result==(nativefail?-9:ordinaryfail?5:0));

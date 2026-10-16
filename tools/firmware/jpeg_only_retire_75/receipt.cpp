@@ -55,7 +55,7 @@ namespace {
 constexpr unsigned Count=32;constexpr uint32_t Xqd=2,Sd=4,Cards=6;
 struct Identity {uintptr_t pool,node,raw,meta,payload;uint32_t number,black;};
 struct File {int held=-1,dir=-1;uint32_t card=0,closed=0;uint64_t dev=0,ino=0,size=0;int64_t mtime=0,mtime_ns=0;char path[256]{},base[64]{};};
-struct Entry {uint64_t serial=0,epoch=0;uint32_t state=0,index=UINT32_MAX,published=0,expected=0,sealed=0,backup_suppressed=0,retire_ready=0,retire_started=0,capture_seconds=0;int32_t retire_result=0;Identity id{};Iq4NewRawPolicy55 policy{};Iq4PcCapture91 perspective{};File files[2]{};};
+struct Entry {uint64_t serial=0,epoch=0,status_id=0;uint32_t state=0,index=UINT32_MAX,published=0,expected=0,sealed=0,backup_suppressed=0,retire_ready=0,retire_started=0,capture_seconds=0;int32_t retire_result=0;Identity id{};Iq4NewRawPolicy55 policy{};Iq4PcCapture91 perspective{};File files[2]{};};
 struct Scope {uint64_t owner=0,serial=0;uintptr_t storage=0,node=0,fs=0;uint32_t card=0,bad=0,close_count=0;File file{};};
 /* Each receipt owns one completion latch. Unlike a separate notification
  * queue this cannot overflow when the receipt lock is busy. The unique serial
@@ -222,6 +222,7 @@ extern "C" int iq4_de_capture_read_74(uintptr_t address,void*out,size_t bytes){
 extern "C" void iq4_new_raw_enqueue_55(void*pool,void*node,void*cm){uint64_t created=0;
  bool de_admitted=false;uint32_t de_number=0;unsigned de_jpeg_expected=0;
  Identity admitted_id{};Iq4NewRawPolicy55 admitted_policy{};bool ordinary=false,policy_ready=false;
+ Iq4NewRawSnapshot114 admitted_snapshot{};
  try{iq4_tether_invalidate_97(uintptr_t(node));}catch(...){}
  /* IQP admission is independent of the card receipt try-lock: card cleanup
   * contention must not change JPEG Only into native RAW transmission. Native
@@ -233,21 +234,23 @@ extern "C" void iq4_new_raw_enqueue_55(void*pool,void*node,void*cm){uint64_t cre
     admitted_policy.format<=2&&admitted_policy.crop<=8&&(admitted_policy.size==0||admitted_policy.size==2);
  }catch(...){policy_ready=false;}
  if(ordinary)try{
-  Iq4PcCapture91 pc{};uint32_t seconds=0;
-  try{pc=perspectiveSnapshot(uintptr_t(cm),admitted_id);seconds=captureSeconds(uintptr_t(cm),admitted_id);}
-  catch(...){policy_ready=false;}
+  try{if(policy_ready&&(admitted_policy.format==1||admitted_policy.format==2))
+    admitted_snapshot.status_id=iq4_pc_photo_admit_114();
+   admitted_snapshot.perspective=perspectiveSnapshot(uintptr_t(cm),admitted_id);
+   admitted_snapshot.capture_seconds=captureSeconds(uintptr_t(cm),admitted_id);}
+  catch(...){policy_ready=false;admitted_snapshot={};}
   // Null policy retains a positively ordinary capture as blocked. A failed
   // card-policy read must never fall through to an unintended native IIQ.
-  iq4_tether_admit_97(admitted_id.node,admitted_id.raw,admitted_id.meta,admitted_id.payload,
-    admitted_id.number,policy_ready?&admitted_policy:nullptr,&pc,seconds);
+  iq4_tether_admit_114(admitted_id.node,admitted_id.raw,admitted_id.meta,admitted_id.payload,
+    admitted_id.number,policy_ready?&admitted_policy:nullptr,&admitted_snapshot.perspective,
+    admitted_snapshot.capture_seconds,admitted_snapshot.status_id);
  }catch(...){}
  if(__atomic_load_n(&bound,__ATOMIC_ACQUIRE)&&enter()){
   try{for(auto&e:entries)if(e.state&&e.id.node==uintptr_t(node)){if(e.state==1)releaseEntry(e);else e.state=5;}
    const Identity id=admitted_id;const Iq4NewRawPolicy55 p=admitted_policy;
    if(ordinary){de_admitted=true;de_number=id.number;}
    if(policy_ready){
-    const auto perspective=perspectiveSnapshot(uintptr_t(cm),id);const auto seconds=captureSeconds(uintptr_t(cm),id);
-    if(policyValid(p)&&nextSerial<RouteDoneFlag110-1)for(auto&e:entries)if(!e.state){e.serial=++nextSerial;e.epoch=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE);e.state=1;e.id=id;e.policy=p;e.perspective=perspective;e.capture_seconds=seconds;created=e.serial;publish_route_identity110(e);__atomic_add_fetch(&active,1,__ATOMIC_RELEASE);break;}
+    if(policyValid(p)&&nextSerial<RouteDoneFlag110-1)for(auto&e:entries)if(!e.state){e.serial=++nextSerial;e.epoch=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE);e.state=1;e.id=id;e.policy=p;e.perspective=admitted_snapshot.perspective;e.capture_seconds=admitted_snapshot.capture_seconds;e.status_id=admitted_snapshot.status_id;created=e.serial;publish_route_identity110(e);__atomic_add_fetch(&active,1,__ATOMIC_RELEASE);break;}
    }
    /* The ordinary receipt freezes the 4K/24MP selection. The 24MP mode supplies
     * a separate 4K RGB input to the composite; the RAW source is untouched. */
@@ -324,41 +327,78 @@ extern "C" void iq4_new_raw_xqd_dtor_55(void*file){Scope*s=scope();uint8_t isOpe
  iq4_new_raw_original_file_dtor_55(file);}
 extern "C" int iq4_new_raw_policy_55(uintptr_t node,uint32_t index,Iq4NewRawPolicy55*out){if(!out)return 0;if(!enter())return -1;int r=0;uint32_t actual=UINT32_MAX;
  for(auto&e:entries)if(e.state==1&&e.epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&e.id.node==node&&read(node+0xd8,&actual,4)&&actual==index){e.index=index;*out=e.policy;r=1;break;}leave();return r;}
-extern "C" int iq4_new_raw_acquire_55(uintptr_t node,uint32_t index,const Iq4NewRawPolicy55*p,uint32_t raw,uint32_t jpeg,Iq4NewRawTicket55*out){if(!p||!out||!enter())return 0;out->serial=0;uint64_t n=0;char base[64]{};uint32_t actual=UINT32_MAX;
- for(auto&e:entries)if(e.state==1&&e.epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&e.id.node==node&&read(node+0xd8,&actual,4)&&actual==index&&e.sealed&&!std::memcmp(&e.policy,p,offsetof(Iq4NewRawPolicy55,jpeg_mask))&&e.policy.generation==p->generation&&e.policy.crop==p->crop&&(jpeg&Cards)&&!(jpeg&~Cards)&&(raw&Cards)==e.expected){bool complete=true;e.index=index;
-  if(e.policy.format==1){for(unsigned k=0;k<2;++k)if(e.expected&(k?Sd:Xqd)){auto&f=e.files[k];complete=complete&&f.held>=0&&f.closed&&f.size;if(f.base[0]){if(base[0]&&std::strcmp(base,f.base))complete=false;else std::strcpy(base,f.base);}}}
-  else{complete=read(node+0x25,base,17)&&std::memchr(base,0,17)&&base[0];}
-  if(complete){e.policy.raw_mask=e.expected;e.policy.jpeg_mask=jpeg;e.state=2;n=e.serial;}break;
- }
- leave();if(!n)return 0;char*dot=std::strrchr(base,'.');if(dot)*dot=0;
- int matched=0;try{matched=ops.catalog(ops.context,node,index,base,raw,0);}catch(...){matched=0;}
- if(matched!=1){
-  if(enter()){if(auto*e=bySerial(n))releaseEntry(*e);leave();return 0;}
-  // This entry already owns descriptors in state2. Invalidate its snapshot,
-  // but return the ticket so the worker can end(0) once the lock is released.
-  // Dropping the serial here strands state5 owners and the unsaved item.
-  __atomic_add_fetch(&epoch,1,__ATOMIC_RELEASE);out->serial=n;return 1;
- }
- // ops.catalog takes the native catalog+1c0 lock: its consumer writes dims
- // and int32 rotation before releasing this lock and publishing ready work.
- // Keep the ticket even on contention/invalidation so normal end retains RAW
- // and retires its actual owners instead of silently losing the receipt.
- if(enter()){
-  Identity live{};uint32_t actual=UINT32_MAX;auto*e=bySerial(n);
-  if(e&&e->state==2&&e->epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&
-     e->id.node==node&&e->index==index&&inspect(e->id.pool,node,live)&&same(live,e->id)&&
-     read(node+0xd8,&actual,4)&&actual==index){
-   auto&pc=e->perspective;
-   if(pc.enabled&&(pc.error==PC91_NONE||pc.error==PC91_RANGE)){
-    int32_t degrees=0,canonical=INT32_MIN;
-    if(!read(node+0x70,&degrees,4)||!pc90_rotation_101(degrees,&canonical)||
-       (pc.rotation!=INT32_MIN&&pc.rotation!=canonical))pc.error=PC91_SOURCE;
-    else if(pc.rotation==INT32_MIN)pc.rotation=canonical;
+/* Candidate validation reads existing owners only. It does not adopt their
+ * file descriptors or move the receipt until the native ready check finishes. */
+static bool acquire_candidate114(const Entry&e,uintptr_t node,uint32_t index,
+ const Iq4NewRawPolicy55&p,uint32_t raw,uint32_t jpeg,char base[64]){
+ uint32_t actual=UINT32_MAX;
+ if(e.state!=1||e.epoch!=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)||e.id.node!=node||
+    !e.sealed||!read(node+0xd8,&actual,4)||actual!=index||
+    std::memcmp(&e.policy,&p,offsetof(Iq4NewRawPolicy55,jpeg_mask))||
+    e.policy.generation!=p.generation||e.policy.crop!=p.crop||
+    !(jpeg&Cards)||(jpeg&~Cards)||(raw&Cards)!=e.expected)return false;
+ if(e.policy.format==1){
+  for(unsigned k=0;k<2;++k)if(e.expected&(k?Sd:Xqd)){
+   const auto&f=e.files[k];
+   if(f.held<0||!f.closed||!f.size)return false;
+   if(f.base[0]){if(base[0]&&std::strcmp(base,f.base))return false;std::strcpy(base,f.base);}
+  }
+ }else if(!read(node+0x25,base,17)||!std::memchr(base,0,17)||!base[0])return false;
+ return base[0]!=0;
+}
+extern "C" int iq4_new_raw_acquire_snapshot_114(uintptr_t node,uint32_t index,
+ const Iq4NewRawPolicy55*p,uint32_t raw,uint32_t jpeg,Iq4NewRawTicket55*out,
+ Iq4NewRawSnapshot114*snapshot){
+ if(out)*out={};if(snapshot)*snapshot={};
+ if(!p||!out||!snapshot)return 0;
+ if(!enter())return -1;
+ // Plain value copy: descriptors remain owned by the state1 entry throughout
+ // both phases. In particular, a busy second lock leaves no acquired ticket.
+ Entry candidate{};char base[64]{};
+ try{for(const auto&e:entries)if(acquire_candidate114(e,node,index,*p,raw,jpeg,base)){
+   candidate=e;break;
+  }else base[0]=0;
+ }catch(...){leave();return 0;}
+ leave();if(!candidate.serial)return 0;
+ char*dot=std::strrchr(base,'.');if(dot)*dot=0;
+ int matched=0;
+ try{matched=ops.catalog(ops.context,node,index,base,raw,0);}catch(...){matched=0;}
+ if(!enter())return -1;
+ int result=0;auto*e=bySerial(candidate.serial);
+ try{
+  Identity live{};char again[64]{};
+  const bool valid=matched==1&&e&&e->state==1&&e->epoch==candidate.epoch&&
+   same(e->id,candidate.id)&&!std::memcmp(&e->policy,&candidate.policy,sizeof e->policy)&&
+   acquire_candidate114(*e,node,index,*p,raw,jpeg,again)&&
+   inspect(e->id.pool,node,live)&&same(live,e->id);
+  if(valid){
+   char*last=std::strrchr(again,'.');if(last)*last=0;
+   if(!std::strcmp(base,again)){
+    auto pc=e->perspective;
+    if(pc.enabled&&(pc.error==PC91_NONE||pc.error==PC91_RANGE)){
+     int32_t degrees=0,canonical=INT32_MIN;
+     if(!read(node+0x70,&degrees,4)||!pc90_rotation_101(degrees,&canonical)||
+        (pc.rotation!=INT32_MIN&&pc.rotation!=canonical))pc.error=PC91_SOURCE;
+     else if(pc.rotation==INT32_MIN)pc.rotation=canonical;
+    }
+    // Commit the final direction and all copied fields in the same lock
+    // section as ownership. No render-stage receipt lookup is necessary.
+    e->perspective=pc;e->index=index;e->policy.raw_mask=e->expected;
+    e->policy.jpeg_mask=jpeg;e->state=2;
+    *snapshot={pc,e->capture_seconds,e->status_id};out->serial=e->serial;result=1;
    }
-  }else if(e)e->state=5;
-  leave();
- }else __atomic_add_fetch(&epoch,1,__ATOMIC_RELEASE);
- out->serial=n;return 1;}
+  }
+ }catch(...){result=0;}
+ // Only retire this exact unacquired owner on a definite rejection. Another
+ // caller's state2 ticket or a recycled serial is never adopted or released.
+ if(!result&&e&&e->state==1)releaseEntry(*e);
+ leave();return result;
+}
+extern "C" int iq4_new_raw_acquire_55(uintptr_t node,uint32_t index,
+ const Iq4NewRawPolicy55*p,uint32_t raw,uint32_t jpeg,Iq4NewRawTicket55*out){
+ Iq4NewRawSnapshot114 snapshot{};
+ return iq4_new_raw_acquire_snapshot_114(node,index,p,raw,jpeg,out,&snapshot);
+}
 extern "C" int iq4_new_raw_perspective_91(uint64_t serial,uintptr_t node,uint32_t index,Iq4PcCapture91*out){
  if(!out||!serial||!enter())return 0;int ok=0;Identity live{};uint32_t actual=UINT32_MAX;
  auto*e=bySerial(serial);

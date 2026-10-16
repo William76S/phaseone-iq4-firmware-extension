@@ -1,6 +1,7 @@
 #pragma once
 #include <stdint.h>
 #include <stddef.h>
+#include "../perspective_90/capture.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -19,6 +20,14 @@ struct Iq4NewRawPolicy55 {
  uint32_t crop;
 };
 struct Iq4NewRawTicket55 { uint64_t serial; };
+/* Delivered together with a positively acquired receipt. Pixel rotation is
+ * resolved only after the native catalog's ready handoff. No render worker
+ * needs another try-lock to retrieve this capture's PC/time/status fields. */
+struct Iq4NewRawSnapshot114 {
+ Iq4PcCapture91 perspective;
+ uint32_t capture_seconds;
+ uint64_t status_id;
+};
 enum { IQ4_NEW_RAW_REJECT55=0, IQ4_NEW_RAW_OK55=1,
  IQ4_NEW_RAW_KEPT55=2, IQ4_NEW_RAW_UNKNOWN55=-1 };
 struct Iq4NewRawOps55 {
@@ -43,6 +52,13 @@ uint32_t iq4_new_raw_active_55(void);
 int iq4_new_raw_acquire_55(uintptr_t catalog_node,uint32_t index,
  const struct Iq4NewRawPolicy55*,uint32_t raw_flags,uint32_t jpeg_mask,
  struct Iq4NewRawTicket55*);
+/* 1: ticket and snapshot committed together; -1: lock busy, retain the native
+ * pending job and retry; 0: no valid matching capture. Both outputs are zero
+ * on non-success. A busy ready/catalog handoff never partially acquires an
+ * entry. The legacy acquire55 wrapper has the same three-state result. */
+int iq4_new_raw_acquire_snapshot_114(uintptr_t catalog_node,uint32_t index,
+ const struct Iq4NewRawPolicy55*,uint32_t raw_flags,uint32_t jpeg_mask,
+ struct Iq4NewRawTicket55*,struct Iq4NewRawSnapshot114*);
 int iq4_new_raw_backup_suppressed_55(uintptr_t catalog_node,uint32_t index);
 int iq4_new_raw_publication_55(struct Iq4NewRawTicket55,uint32_t fsynced_mask);
 /* Return an unpublished acquired receipt to its admitted state after the

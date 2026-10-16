@@ -2,11 +2,11 @@
 
 本项目为 Phase One IQ4 数码后背增加外接机械快门待命模式、手动白平衡、构图遮罩、JPEG 保存与按比例裁切、原厂 Dual EXP 曝光差调节、两张叠加和机内录像，复用后背原厂菜单、Live View 与存储服务。
 
-**当前测试版：7.1.19 · 2026-10-16**，P1Linux/IQ **7.01.19**、System **9.01.19**。JPEG裁切新增“跟随比例遮罩”：选择一次后，遮罩开启时按当前比例裁切，遮罩关闭时保存完整JPEG。普通卡存、联机JPEG及两张叠加合成图使用拍摄时冻结的比例；RAW保持完整。[本版步骤](docs/RELEASE_7.1.19.md)。
+**当前测试版：7.1.20 · 2026-10-17**，P1Linux/IQ **7.01.20**、System **9.01.20**。修复JPEG裁切与透视校正组合使用时的四处任务交接和状态问题：繁忙时保留任务重试、渲染前取得完整快照、卡与联机共用同一份参数，以及按照片更新透视角度和结果。先校正后裁切，RAW保持完整。[本版步骤](docs/RELEASE_7.1.20.md)。
 
-**7.1.19尚待实机确认。** 已完成静态与主机检查；实际画面、保存、回放和联机行为仍需在相机上确认。裁切在 JPEG 渲染后进行，不改 RAW、Black Ref 或校准流程；设置不会追改已入队的照片。降级7.1.18前需把裁切配置和备份都改为旧选项，具体步骤见[JPEG裁切说明](docs/features/jpeg-crop.md#降级到7118或更早版本)。
+**7.1.20尚待实机确认。** 已完成静态与主机检查；实际画面、保存、回放和联机行为仍需在相机上确认。裁切在 JPEG 渲染后进行，不改 RAW、Black Ref 或校准流程；设置不会追改已入队的照片。降级7.1.18前需把裁切配置和备份都改为旧选项，具体步骤见[JPEG裁切说明](docs/features/jpeg-crop.md#降级到7118或更早版本)。
 
-[7.1.19固件](deploy/iq4_7.1.19/IQ4_7.1.19.fwp) · [English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.1.19.md) · [安装与恢复](deploy/iq4_7.1.19/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [手动白平衡](docs/features/manual-white-balance.md) · [JPEG使用与限制](docs/features/jpeg-8k.md) · [JPEG裁切](docs/features/jpeg-crop.md) · [耗时测量](docs/JPEG_8K_TIMING.md)
+[7.1.20固件](deploy/iq4_7.1.20/IQ4_7.1.20.fwp) · [English overview](docs/README.en.md) · [本版说明](docs/RELEASE_7.1.20.md) · [安装与恢复](deploy/iq4_7.1.20/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [手动白平衡](docs/features/manual-white-balance.md) · [JPEG使用与限制](docs/features/jpeg-8k.md) · [JPEG裁切](docs/features/jpeg-crop.md) · [耗时测量](docs/JPEG_8K_TIMING.md)
 
 新开发者或 agent 从[接入指南](docs/AGENT_START_HERE.md)开始，用 `python3 tools/repro/navigate.py --feature jpeg`（裁切用 `--feature jpeg-crop`） 查实际源码、连接点与测试。仓库包含自行编写的扩展源码；**原厂应用只有经过版本检查的二进制输入，没有原厂完整源码**。匹配基线是 XFSystem8.02.0 中的 P1Linux6.03.21。安装包仅替换 Linux User 应用，不替换内核、FPGA或XF/XT机身固件；7.x是本项目版本。
 
@@ -74,7 +74,7 @@ JPEG Only仍经过正常RAW成像流程；全部必需JPEG成功关闭并发布�
 
 ## 构建与验收
 
-本版[验证目录](docs/verification_7.1.19/README.md)记录本轮冻结后的静态、主机与完整源码构建结果；本轮为196个对象、159个hooks，59组固件主机用例和61项工具测试。User/FWP大小和最终哈希以[release.json](tools/repro/release.json)及对应收据为准。手动白平衡检查分别覆盖转换、Custom3后端、私有快照和两个原厂UI入口，保留冷扫描真实目录负对照、中英文提示及既有功能回归。主机替身没有执行原厂RAW像素算法或相机白平衡处理，不能证明相机图像、速度、Black Ref或重启持久化。macOS同一源码根两次输出也不代表Linux或独立克隆复现。
+本版[验证目录](docs/verification_7.1.20/README.md)记录本轮冻结后的静态、主机与完整源码构建结果；本轮为196个对象、159个hooks，60组固件主机用例和61项工具测试。User/FWP大小和最终哈希以[release.json](tools/repro/release.json)及对应收据为准。手动白平衡检查分别覆盖转换、Custom3后端、私有快照和两个原厂UI入口，保留冷扫描真实目录负对照、中英文提示及既有功能回归。主机替身没有执行原厂RAW像素算法或相机白平衡处理，不能证明相机图像、速度、Black Ref或重启持久化。macOS同一源码根两次输出也不代表Linux或独立克隆复现。
 
 7.1实测有首次触发进入十秒流程、闲置后再次需要两次触发的问题。7.1.1修正普通IIQ16 Extended和Sensor+被误拒；后续用户确认首次单次触发可拍，但静置会退出Always On。7.1.2新增诊断将退出定位为普通计划首项6被误拒，7.1.3补齐该精确计划，之后用户报告Always On已工作，但等待计时与Original有问题。7.1.4修正退出清理和等待显示，但7.1.8实测仍出现累加秒数；7.1.9扩大到原厂CaptureExposing持续的自有主体阶段，静态快门图标保留，实机显示待确认。**本版完整设备验证仍待完成**。没有证据证明是固定一分钟的强制休眠。
 

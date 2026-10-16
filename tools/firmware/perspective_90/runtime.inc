@@ -9,20 +9,65 @@
 #endif
 static unsigned pc91_config;
 static uint64_t pc92_photo=UINT64_C(0x8000000000000000);
+/* All writer-side token/order decisions share this tiny lock. No allocation,
+ * callback, native service, I/O or wait is performed while it is held. The
+ * one published word keeps angle and status together for lock-free readers. */
+static unsigned pc114_lock;
+static uint64_t pc114_sequence,pc114_current,pc114_legacy;
 static unsigned pc90_status,pc90_retained;
 static int pc90_roll,pc90_pitch;
 unsigned iq4_pc_config_91(void){return __atomic_load_n(&pc91_config,__ATOMIC_RELAXED);}
 unsigned iq4_pc_enabled_90(void){return iq4_pc_config_91()&1;}
 unsigned iq4_pc_focal_90(void){return iq4_pc_config_91()>>1;}
-unsigned iq4_pc_photo_status_91(void){return (unsigned)__atomic_load_n(&pc92_photo,__ATOMIC_RELAXED);}
-int32_t iq4_pc_photo_pitch_92(void){return (int32_t)(__atomic_load_n(&pc92_photo,__ATOMIC_RELAXED)>>32);}
-void iq4_pc_photo_start_92(float pitch,unsigned valid){
- int32_t angle=valid&&pitch>=-90&&pitch<=90?(int32_t)(pitch*10+(pitch<0?-0.5f:0.5f)):INT32_MIN;
- __atomic_store_n(&pc92_photo,(uint64_t)(uint32_t)angle<<32,__ATOMIC_RELAXED);
+unsigned iq4_pc_photo_status_91(void){return (unsigned)__atomic_load_n(&pc92_photo,__ATOMIC_ACQUIRE);}
+int32_t iq4_pc_photo_pitch_92(void){return (int32_t)(__atomic_load_n(&pc92_photo,__ATOMIC_ACQUIRE)>>32);}
+static void pc114_enter(void){
+ for(;;){unsigned free=0;
+  if(__atomic_compare_exchange_n(&pc114_lock,&free,1,0,__ATOMIC_ACQUIRE,__ATOMIC_RELAXED))return;
+  while(__atomic_load_n(&pc114_lock,__ATOMIC_RELAXED)){}
+ }
 }
-void iq4_pc_photo_report_91(unsigned v){
- uint64_t old=__atomic_load_n(&pc92_photo,__ATOMIC_RELAXED);
- while(!__atomic_compare_exchange_n(&pc92_photo,&old,(old&UINT64_C(0xffffffff00000000))|v,0,__ATOMIC_RELAXED,__ATOMIC_RELAXED)){}
+static void pc114_leave(void){__atomic_store_n(&pc114_lock,0,__ATOMIC_RELEASE);}
+static unsigned pc114_priority(unsigned status){
+ if(status==PC91_NONE)return 0;
+ if(status==PC91_WORKING)return 1;
+ if(status==PC91_SAVED||status==PC92_LEVEL_SAVED||status==PC92_DISABLED||
+    status==PC104_UNCORRECTED_SAVED)return 2;
+ return 3; /* Known metadata/source/processing/save failures and no capture. */
+}
+uint64_t iq4_pc_photo_admit_114(void){
+ uint64_t token=0;pc114_enter();
+ if(pc114_sequence!=UINT64_MAX)token=++pc114_sequence;
+ pc114_leave();return token;
+}
+void iq4_pc_photo_begin_114(uint64_t token,float pitch,unsigned valid){
+ if(!token)return;
+ const int32_t angle=valid&&pitch>=-90&&pitch<=90?
+  (int32_t)(pitch*10+(pitch<0?-0.5f:0.5f)):INT32_MIN;
+ pc114_enter();
+ if(token>pc114_current&&token<=pc114_sequence){
+  pc114_current=token;
+  __atomic_store_n(&pc92_photo,(uint64_t)(uint32_t)angle<<32,__ATOMIC_RELEASE);
+ }
+ pc114_leave();
+}
+void iq4_pc_photo_report_114(uint64_t token,unsigned status){
+ if(!token||status>PC104_UNCORRECTED_SAVED)return;
+ pc114_enter();
+ if(token==pc114_current){
+  const uint64_t old=__atomic_load_n(&pc92_photo,__ATOMIC_RELAXED);
+  if(pc114_priority(status)>pc114_priority((unsigned)old))
+   __atomic_store_n(&pc92_photo,(old&UINT64_C(0xffffffff00000000))|status,__ATOMIC_RELEASE);
+ }
+ pc114_leave();
+}
+void iq4_pc_photo_start_92(float pitch,unsigned valid){
+ const uint64_t token=iq4_pc_photo_admit_114();
+ __atomic_store_n(&pc114_legacy,token,__ATOMIC_RELEASE);
+ iq4_pc_photo_begin_114(token,pitch,valid);
+}
+void iq4_pc_photo_report_91(unsigned status){
+ iq4_pc_photo_report_114(__atomic_load_n(&pc114_legacy,__ATOMIC_ACQUIRE),status);
 }
 void iq4_pc_enable_90(unsigned v){
  unsigned old=iq4_pc_config_91();

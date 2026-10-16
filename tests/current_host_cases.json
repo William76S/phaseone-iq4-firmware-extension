@@ -509,6 +509,61 @@
       ],
       [
         "crop_follow_busy"
+      ],
+      [
+        "pitch_acquire_busy_both"
+      ],
+      [
+        "pitch_acquire_busy_only"
+      ],
+      [
+        "pitch_snapshot_no_read"
+      ],
+      [
+        "crop_pitch",
+        "3840",
+        "2880",
+        "0",
+        "1",
+        "12"
+      ],
+      [
+        "crop_pitch",
+        "2880",
+        "3840",
+        "270",
+        "8",
+        "-12"
+      ],
+      [
+        "crop_pitch",
+        "4245",
+        "5660",
+        "90",
+        "4",
+        "12"
+      ],
+      [
+        "crop_pitch",
+        "3840",
+        "2880",
+        "0",
+        "8",
+        "45"
+      ],
+      [
+        "unacquired"
+      ],
+      [
+        "unacquired_only"
+      ],
+      [
+        "crop_pitch",
+        "3840",
+        "2880",
+        "0",
+        "0",
+        "12"
       ]
     ],
     "c_sources": [
@@ -1099,6 +1154,16 @@
     "sources": [
       "tests/display/test_ratio_mask_snapshot.c",
       "tools/firmware/localization_70/localization.c"
+    ]
+  },
+  {
+    "name": "perspective_photo_status",
+    "cxx": false,
+    "defines": [
+      "-pthread"
+    ],
+    "sources": [
+      "tools/firmware/perspective_90/test_photo_status.c"
     ]
   }
 ]

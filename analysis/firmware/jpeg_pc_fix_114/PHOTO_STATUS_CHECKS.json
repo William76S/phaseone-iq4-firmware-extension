@@ -1,0 +1,71 @@
+{
+  "level": "host",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.3)",
+  "sources": [
+    {
+      "path": "tools/firmware/perspective_90/capture.h",
+      "sha256": "8c9afa0fb04056d8e65db633b0180f8e954458f83b6a41308ee4f75f0bf25eac"
+    },
+    {
+      "path": "tools/firmware/perspective_90/runtime.inc",
+      "sha256": "9ca29a1f88d899c74409bfb49a61cc1446ab907947946a8be5decccd40cdaaa8"
+    },
+    {
+      "path": "tools/firmware/perspective_90/test_photo_status.c",
+      "sha256": "b9f9702332a6ca53e9802d5a9c256e1233b78a64e4ec33017f0f27f653499c1c"
+    },
+    {
+      "path": "tools/firmware/perspective_90/test_display.c",
+      "sha256": "cf9119d31533edf818b8fb6593067766188f1bbb4471cac1cc13b15c9d793ab6"
+    }
+  ],
+  "tests": [
+    {
+      "test": "test_photo_status",
+      "sanitizers": [],
+      "exit": 0,
+      "binary_sha256": "f74ba6493ed25383f42c26df4d7b4f4ee466bbf783586a95f26b45836c0d8db7"
+    },
+    {
+      "test": "test_display",
+      "sanitizers": [],
+      "exit": 0,
+      "binary_sha256": "0e517aec63c2abf9e3b85404db8f52a4b240dedeec6ea7a65f9550b216465ec4"
+    },
+    {
+      "test": "test_photo_status_asan",
+      "sanitizers": [
+        "address",
+        "undefined"
+      ],
+      "exit": 0,
+      "binary_sha256": "ec77f6ad189e3078c7ff34759b4b51c7dae89d966886b469116eefed6aab12be"
+    },
+    {
+      "test": "test_photo_status_tsan",
+      "sanitizers": [
+        "thread"
+      ],
+      "exit": 0,
+      "binary_sha256": "f0debb191eb038e318762b080ce664fbbbb1ce3e78ac30459a710c83e70446f9"
+    }
+  ],
+  "status_checks": {
+    "concurrent_threads": 4,
+    "concurrent_tokens": 1600,
+    "terminal_order_combinations": 64,
+    "older_begin_and_report_ignored": true,
+    "same_token_begin_preserves_final": true,
+    "first_failure_over_late_success": true,
+    "invalid_angle_unavailable": true,
+    "legacy_does_not_overwrite_newer_scoped": true,
+    "no_token_wrap": true
+  },
+  "notes": [
+    "Each run compiled the production runtime through the existing display translation unit; camera/native services remained host fixtures.",
+    "Reader consistency check observes the single published 64-bit angle/status word; separate getter calls are not a multi-call transaction.",
+    "Temporary compiled executables removed after recording identity."
+  ]
+}

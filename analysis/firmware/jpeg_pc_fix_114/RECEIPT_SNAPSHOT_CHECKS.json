@@ -1,0 +1,161 @@
+{
+  "schema": "iq4_receipt_snapshot114_host_check_v1",
+  "date": "2026-10-17",
+  "level": "host",
+  "camera_accessed": false,
+  "firmware_built": false,
+  "hardware_acceptance": false,
+  "baseline_commit": "84c5dc6fb69c29a250620af5a6c2899664a77c08",
+  "baseline": [
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+      "bytes": 35410,
+      "sha256": "f51db23b307acfceee76775de26d35396dab0167e5412e1380d7d50d958af158"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
+      "bytes": 41562,
+      "sha256": "0b84d7be38eb5cb7ee04f7f3d6f8a0f49d0f8c89347e4a793b469ec905cc52ca"
+    },
+    {
+      "path": "tools/firmware/stock_new_raw_receipt_55/receipt.h",
+      "bytes": 3656,
+      "sha256": "fa6bb066f28e445272cc0d8c5462af74052a6ae295051044732d36973dfc4964"
+    }
+  ],
+  "changed_inputs": [
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+      "bytes": 36616,
+      "sha256": "4de5d48bebb0e5fe619d385fa021696c4c96d60b695c358d1c5a0482b0c9859c"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
+      "bytes": 46396,
+      "sha256": "0550af5c74b6123ac70f1c64213b4d0b3c002fd11f0bec9e12022b91bcb28133"
+    },
+    {
+      "path": "tools/firmware/stock_new_raw_receipt_55/receipt.h",
+      "bytes": 4550,
+      "sha256": "c43b534e1aba8c4856161a73b3c01014fbe512488fb8de3db6b382180529f32a"
+    }
+  ],
+  "compile_argv": [
+    "clang++",
+    "-isysroot",
+    "${HOST_SDK}",
+    "-isystem",
+    "${HOST_SDK}/usr/include/c++/v1",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-UNDEBUG",
+    "-std=c++17",
+    "-pthread",
+    "-I",
+    "${ROOT}",
+    "-MMD",
+    "-MF",
+    "${ROOT}/build/jpeg_pc_review_20261017/fix114/test_receipt.d",
+    "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
+    "-o",
+    "${ROOT}/build/jpeg_pc_review_20261017/fix114/test_receipt"
+  ],
+  "compile_exit": 0,
+  "compile_stdout": "",
+  "compile_stderr": "",
+  "run_argv": [
+    "${ROOT}/build/jpeg_pc_review_20261017/fix114/test_receipt"
+  ],
+  "run_exit": 0,
+  "run_stdout": "PASS snapshot114: one PC/time/status admission, atomic ready handoff, initial/final lock retry, frozen rotation and native RAW/BlackRef exclusions\nPASS perspective receipt: late native catalog orientation, recycled nodes, frozen retry pose and failed-source RAW preservation\nPASS 217 focused groups; actual host inode/files, native objects/ABI/pixel/JPEG data are fixtures; camera not accessed\n",
+  "run_stderr": "",
+  "actual_project_dependency_closure": [
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
+      "bytes": 46396,
+      "sha256": "0550af5c74b6123ac70f1c64213b4d0b3c002fd11f0bec9e12022b91bcb28133"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+      "bytes": 36616,
+      "sha256": "4de5d48bebb0e5fe619d385fa021696c4c96d60b695c358d1c5a0482b0c9859c"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/../stock_new_raw_receipt_55/receipt.h",
+      "bytes": 4550,
+      "sha256": "c43b534e1aba8c4856161a73b3c01014fbe512488fb8de3db6b382180529f32a"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/../stock_new_raw_receipt_55/../perspective_90/capture.h",
+      "bytes": 2479,
+      "sha256": "8c9afa0fb04056d8e65db633b0180f8e954458f83b6a41308ee4f75f0bf25eac"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/../stock_new_raw_receipt_55/../perspective_90/orientation.h",
+      "bytes": 1038,
+      "sha256": "d78eb3e7ee1fe5b1709a366ac9d42d10af10a45866a66eee8546b8a3bfe08a53"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/../stock_new_raw_receipt_55/pins.h",
+      "bytes": 49504,
+      "sha256": "8088fa45862af6740626c15fde757399373b459e0d9f398bb8b16054a864f141"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/cardless_completion_pins_110.h",
+      "bytes": 4716,
+      "sha256": "c6fb3ee535167f301f18ed459c796ffab294b277ec104ac0c09819d35d838bb1"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/../double_exposure_74/core.h",
+      "bytes": 3180,
+      "sha256": "965b90d87ea6bc40c732b2acd498d78a5c06f8e29e0e62d74cb5369989be955f"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/../perspective_90/capture.h",
+      "bytes": 2479,
+      "sha256": "8c9afa0fb04056d8e65db633b0180f8e954458f83b6a41308ee4f75f0bf25eac"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/../perspective_90/capture_pins.h",
+      "bytes": 4868,
+      "sha256": "a5a5b94dd3768e766cb73ac33343975cc9c961177596bc0730409a74010864d7"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/../perspective_90/capture_ready_pins104.h",
+      "bytes": 1404,
+      "sha256": "3be4e2388b60a0906b50e8c46bf39d3c9b69ed199987cf21694523e3ae54b756"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/../jpeg_metadata_97/capture_pins.h",
+      "bytes": 1159,
+      "sha256": "0328981accb7d282e60aa0ecd78c85f76ee7547dc8623a17220892229626081b"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/../tether_jpeg_97/router.h",
+      "bytes": 1699,
+      "sha256": "62b525718e96b756c1b4cb86bbec9fc2ac89aaa6808d6b538ad889d7f969314a"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/../tether_jpeg_97/../stock_new_raw_receipt_55/receipt.h",
+      "bytes": 4550,
+      "sha256": "c43b534e1aba8c4856161a73b3c01014fbe512488fb8de3db6b382180529f32a"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/../tether_jpeg_97/../perspective_90/capture.h",
+      "bytes": 2479,
+      "sha256": "8c9afa0fb04056d8e65db633b0180f8e954458f83b6a41308ee4f75f0bf25eac"
+    }
+  ],
+  "inputs_unchanged_during_run": true,
+  "groups": 217,
+  "coverage": [
+    "One PC/config/time read shared by card and IQP, status token shared only for ordinary valid JPEG/Both admission",
+    "Atomic two-phase native catalog ready handoff and final pixel rotation snapshot",
+    "Initial and final receipt lock contention retains state1, returns -1, clears output ticket and snapshot",
+    "Metadata identity/catalog rejection releases only this unacquired receipt while preserving RAW",
+    "Frozen acquired copy remains usable despite later receipt lock contention, and retries preserve PC/time/status fields",
+    "Native RAW-only/BlackRef/classification exclusions, owned-inode cleanup and archive/cardless lifecycle regressions"
+  ]
+}

@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <thread>
 #include <atomic>
+#include <mutex>
 alignas(16) static unsigned char node[0x100],raw[32],meta[0x80],payload[0x500],device[0x400],handler[0xa00],container[0x400],manager[0x100],group[0x1400],array[16],ifm[16];
 static unsigned raw_calls,jpeg_calls,render_calls,free_calls,sleeps,render_mode,transform_calls;
 static uint32_t render_width=16,render_height=12,encoded_width,encoded_height;
@@ -15,12 +16,18 @@ static uint8_t encoded_rgb[3*16*12];
 static unsigned pixel_allocations,pixel_frees,pixels_live;
 static int allocation_failure=-1,allocation_throw=-1;
 static unsigned perspective_status;
+static int32_t perspective_pitch;
+static std::atomic<uint64_t> next_status_id{0};
+static uint64_t current_status_id,last_begin_id,last_report_id;
+static unsigned status_begins,status_reports;
+static std::mutex status_mutex;
 static bool transformed_pixels;
 static bool ack=true,pinned=true,raw_ok=true,throw_render=false;static uint32_t render_result,stock_retry=2;
 static uintptr_t u(void*p){return (uintptr_t)p;}
 template<class T>void set(unsigned char*p,size_t o,T v){memcpy(p+o,&v,sizeof v);}
 static Iq4NewRawPolicy55 policy{1,0,0,0,0,1,0};static Iq4PcCapture91 pc{};
 static void admit(){iq4_tether_admit_97(u(node),u(raw),u(meta),u(payload),123,&policy,&pc,1700000000);}
+static void admit_shared(uint64_t id){iq4_tether_admit_114(u(node),u(raw),u(meta),u(payload),123,&policy,&pc,1700000000,id);}
 extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void*out,size_t n){memcpy(out,(void*)p,n);return 1;}
 extern "C" int tether97_router_pins(){return pinned;}
 extern "C" void *tether97_pixels_alloc(size_t n){
@@ -30,7 +37,27 @@ extern "C" void *tether97_pixels_alloc(size_t n){
  assert(n&&n<=sizeof encoded_rgb);void*p=malloc(n);assert(p);++pixels_live;return p;
 }
 extern "C" void tether97_pixels_free(void*p){assert(p&&pixels_live);--pixels_live;++pixel_frees;free(p);}
-extern "C" void iq4_pc_photo_report_91(unsigned value){perspective_status=value;}
+// This contract port checks the router's ID/angle/error inputs. The production
+// state machine is independently exercised by test_photo_status.c.
+extern "C" uint64_t iq4_pc_photo_admit_114(){return ++next_status_id;}
+extern "C" void iq4_pc_photo_begin_114(uint64_t id,float pitch,unsigned valid){
+ std::lock_guard<std::mutex> guard(status_mutex);++status_begins;last_begin_id=id;
+ if(!id||id>next_status_id.load()||id<=current_status_id)return;
+ current_status_id=id;perspective_status=PC91_NONE;
+ perspective_pitch=valid&&pitch>=-90&&pitch<=90?(int32_t)(pitch*10+(pitch<0?-0.5f:0.5f)):INT32_MIN;
+}
+static unsigned status_rank(unsigned value){
+ if(value==PC91_NONE)return 0;if(value==PC91_WORKING)return 1;
+ if(value==PC91_SAVED||value==PC92_LEVEL_SAVED||value==PC92_DISABLED||
+    value==PC104_UNCORRECTED_SAVED)return 2;
+ return 3;
+}
+extern "C" void iq4_pc_photo_report_114(uint64_t id,unsigned value){
+ std::lock_guard<std::mutex> guard(status_mutex);++status_reports;last_report_id=id;
+ if(!id||id!=current_status_id||value>PC104_UNCORRECTED_SAVED||
+    status_rank(value)<=status_rank(perspective_status))return;
+ perspective_status=value;
+}
 extern "C" uintptr_t tether97_router_call(uintptr_t f,uintptr_t a,uintptr_t b,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t){
  if(f==0x8dcf98){assert(a==u(device)&&b==u(node));++raw_calls;return raw_ok;}
  if(f==0x8dbbac){assert(a==u(manager)&&b==0);return stock_retry;}
@@ -42,7 +69,9 @@ extern "C" uint32_t iq4_tether_jpeg_render_97(uintptr_t a,uintptr_t b,uint32_t i
  if(throw_render)throw std::runtime_error("render");if(render_result)return render_result;
  unsigned char rgb[3*16*12],before[sizeof rgb];for(unsigned i=0;i<sizeof rgb;++i)rgb[i]=(unsigned char)i;
  memcpy(before,rgb,sizeof rgb);Iq4TetherPixels97 changed{};++transform_calls;
- const int transformed=transform(ctx,rgb,render_width,render_height,&changed);
+ int transformed=0;
+ try{transformed=transform(ctx,rgb,render_width,render_height,&changed);}
+ catch(...){return IQ4_TETHER_RENDER_FAILED97;} // Same fence as the actual render worker.
  transformed_pixels=changed.data&&changed.data!=rgb;
  assert(!memcmp(rgb,before,sizeof rgb)); // Ordinary native RGB is never rewritten.
  if(!transformed)return IQ4_TETHER_RENDER_TRANSFORM97;
@@ -57,16 +86,20 @@ extern "C" void iq4_tether_jpeg_free_97(Iq4TetherJpeg97*p){if(p->data){++free_ca
 extern "C" uint32_t iq4_jpeg_metadata_add_97(uint8_t*,uint32_t n,uint32_t cap,uint32_t seconds,uint32_t w,uint32_t h){assert(n==4&&cap==100&&seconds==1700000000&&w==encoded_width&&h==encoded_height);return n;}
 extern "C" int iq4_tether_send_jpeg_97(uintptr_t fs,const char*name,const void*,uint32_t bytes){assert(fs==u(handler)+0x6c0&&strcmp(name,"P0000123.JPG")==0&&bytes==4);++jpeg_calls;return ack;}
 static int store(){return iq4_tether_store_97(u(device),u(node),u(handler)+0x6c0,0,0,0,"P%07u.IIQ");}
-static void reset(){assert(!pixels_live);pixel_allocations=pixel_frees=0;allocation_failure=allocation_throw=-1;encoded_width=encoded_height=0;memset(encoded_rgb,0,sizeof encoded_rgb);iq4_tether_invalidate_97(u(node));raw_calls=jpeg_calls=render_calls=free_calls=sleeps=transform_calls=0;policy={1,0,0,0,0,1,0};pc={};render_width=16;render_height=12;ack=pinned=raw_ok=true;throw_render=false;render_result=0;stock_retry=2;perspective_status=~0u;transformed_pixels=false;set(payload,0xb8,123u);set(device,0x1d0,u(node));set(node,0x70,0u);}
+static void reset(){assert(!pixels_live);pixel_allocations=pixel_frees=0;allocation_failure=allocation_throw=-1;encoded_width=encoded_height=0;memset(encoded_rgb,0,sizeof encoded_rgb);iq4_tether_invalidate_97(u(node));raw_calls=jpeg_calls=render_calls=free_calls=sleeps=transform_calls=0;policy={1,0,0,0,0,1,0};pc={};render_width=16;render_height=12;ack=pinned=raw_ok=true;throw_render=false;render_result=0;stock_retry=2;perspective_status=~0u;perspective_pitch=INT32_MIN;current_status_id=last_begin_id=last_report_id=0;status_begins=status_reports=0;transformed_pixels=false;set(payload,0xb8,123u);set(device,0x1d0,u(node));set(node,0x70,0u);}
 int main(){
  set(node,0x88,u(raw));set(node,0x90,u(meta));set(meta,0x40,u(payload));set(node,0xd8,7u);set(node,0x38,14204u);set(node,0x3c,10652u);set(node,0x70,0u);
  set(device,0,(uintptr_t)0xdbb8f0);set(device,0x1a8,u(group));set(handler,0,(uintptr_t)0xda37c0);set(handler,0x6c0,(uintptr_t)0xda3988);set(handler,0x710,u(container));set(container,0x328,u(ifm));
  set(manager,8,1u);set(manager,0x10,u(array));set(manager,0x48,u(node));set(array,0,u(group));
- reset();assert(store()==1&&raw_calls==1&&!render_calls); // unclassified/BlackRef native
+ reset();const uint64_t before_native=next_status_id.load();
+ assert(store()==1&&raw_calls==1&&!render_calls); // unclassified/BlackRef native
+ assert(!status_begins&&!status_reports&&next_status_id.load()==before_native);
  reset();iq4_tether_admit_97(u(node),u(raw),u(meta),u(payload),123,nullptr,&pc,0);
  assert(!store()&&!raw_calls&&!jpeg_calls&&!render_calls&&iq4_tether_retry_status_97(u(manager),0)==0);
  reset();policy.size=3;admit();assert(!store()&&!raw_calls&&!jpeg_calls);
- reset();policy.format=0;admit();assert(store()==1&&raw_calls==1&&!jpeg_calls);
+ reset();policy.format=0;const uint64_t before_raw=next_status_id.load();
+ admit();assert(store()==1&&raw_calls==1&&!jpeg_calls);
+ assert(!status_begins&&!status_reports&&next_status_id.load()==before_raw);
  reset();admit();policy.format=0;assert(store()==1&&!raw_calls&&jpeg_calls==1&&render_mode==0&&free_calls==1);assert(iq4_tether_status_97()==IQ4_TETHER_ACK97);
  assert(store()==1&&jpeg_calls==1&&render_calls==1); // same transfer already ACKed
  reset();policy.size=2;admit();assert(store()==1&&render_mode==2&&!raw_calls);
@@ -123,16 +156,23 @@ int main(){
   assert(store()==1&&jpeg_calls==1&&!transformed_pixels&&perspective_status==PC104_UNCORRECTED_SAVED);
  }
  reset();pc.enabled=1;pc.pitch=40;pc.focal=105;pc.rotation=INT32_MIN;admit();ack=false;
- assert(!store()&&jpeg_calls==1&&!transformed_pixels&&perspective_status==~0u);
- ack=true;assert(store()==1&&jpeg_calls==2&&perspective_status==PC104_UNCORRECTED_SAVED);
+ assert(!store()&&jpeg_calls==1&&!transformed_pixels&&perspective_status==PC91_SAVE_FAILED);
+ ack=true;assert(store()==1&&jpeg_calls==2&&perspective_status==PC91_SAVE_FAILED); // Same photo retains its first failure.
  // Metadata, source, lens and nonfinite values still fail; plain fallback
  // must not disguise a corrupt identity or failed correction allocation.
  for(unsigned error:{PC91_METADATA,PC91_SOURCE,PC91_LENS,PC91_MEMORY,PC91_CANCELLED}){
   reset();pc.enabled=1;pc.pitch=40;pc.focal=105;pc.error=error;pc.rotation=INT32_MIN;admit();
-  assert(!store()&&transform_calls==1&&!jpeg_calls&&!raw_calls&&!transformed_pixels);
+  assert(!store()&&transform_calls==1&&!jpeg_calls&&!raw_calls&&!transformed_pixels&&perspective_status==error);
  }
  reset();pc.enabled=1;pc.pitch=__builtin_nanf("");pc.focal=105;pc.error=PC91_RANGE;pc.rotation=INT32_MIN;admit();
- assert(!store()&&!jpeg_calls&&!raw_calls&&!transformed_pixels);
+ assert(!store()&&!jpeg_calls&&!raw_calls&&!transformed_pixels&&perspective_status==PC91_METADATA&&perspective_pitch==INT32_MIN);
+ for(unsigned error:{IQ4_TETHER_RENDER_SOURCE97,IQ4_TETHER_RENDER_CONTRACT97,
+                     IQ4_TETHER_RENDER_MEMORY97,IQ4_TETHER_RENDER_ENCODE97,IQ4_TETHER_RENDER_FAILED97}){
+  reset();pc.enabled=1;pc.pitch=8;pc.focal=105;admit();render_result=error;
+  const unsigned expected=error==IQ4_TETHER_RENDER_MEMORY97?PC91_MEMORY:
+    (error==IQ4_TETHER_RENDER_SOURCE97||error==IQ4_TETHER_RENDER_CONTRACT97)?PC91_SOURCE:PC91_SAVE_FAILED;
+  assert(!store()&&!jpeg_calls&&!raw_calls&&perspective_status==expected&&perspective_pitch==80);
+ }
  // Independent crop consumes upright source pixels and freezes at admission.
  // Expected dimensions/offsets are explicit fixtures, not the crop helper.
  const unsigned landscape_w[]={16,16,16,16,12,15,14,16,16};
@@ -177,7 +217,7 @@ int main(){
  for(unsigned failing=0;failing<2;++failing)for(bool throwing:{false,true}){
   reset();policy.crop=4;policy.format=2;pc.enabled=1;pc.pitch=8;pc.focal=105;admit();
   if(throwing)allocation_throw=(int)failing;else allocation_failure=(int)failing;
-  assert(!store()&&!jpeg_calls&&!raw_calls&&!pixels_live&&pixel_frees==failing);
+  assert(!store()&&!jpeg_calls&&!raw_calls&&!pixels_live&&pixel_frees==failing&&perspective_status==PC91_MEMORY);
   allocation_failure=allocation_throw=-1;policy.crop=0;
   assert(store()==1&&raw_calls==1&&jpeg_calls==1&&encoded_width==12&&encoded_height==12&&!pixels_live);
  }
@@ -186,6 +226,34 @@ int main(){
  assert(!store()&&raw_calls==1&&jpeg_calls==1&&encoded_width==16&&encoded_height==9&&!pixels_live);
  policy.crop=4;ack=true;assert(store()==1&&raw_calls==1&&jpeg_calls==2&&encoded_height==9&&!pixels_live);
  reset();admit();iq4_tether_invalidate_97(u(node));assert(store()==1&&raw_calls==1&&!render_calls);
+ // Regression: no-card IQP used to update only the low status word and leave
+ // a previous card photograph's angle visible, even after an ACK failure.
+ reset();uint64_t previous=iq4_pc_photo_admit_114();
+ iq4_pc_photo_begin_114(previous,2.5f,1);iq4_pc_photo_report_114(previous,PC91_SAVED);
+ pc.enabled=1;pc.pitch=8.f;pc.focal=105;admit();
+ assert(store()==1&&perspective_pitch==80&&perspective_status==PC91_SAVED&&last_begin_id==last_report_id);
+ pc.pitch=12.f;admit();ack=false;
+ assert(!store()&&perspective_pitch==120&&perspective_status==PC91_SAVE_FAILED);
+ // A disabled or unverifiable next photograph explicitly clears old angle.
+ pc.enabled=0;admit();ack=true;
+ assert(store()==1&&perspective_pitch==INT32_MIN&&perspective_status==PC92_DISABLED);
+ pc.enabled=1;pc.error=PC91_METADATA;admit();
+ assert(!store()&&perspective_pitch==INT32_MIN&&perspective_status==PC91_METADATA);
+ // A receipt-provided ID is reused verbatim: no additional admission, and
+ // one destination's first failure cannot be erased by the other finishing.
+ reset();pc.enabled=1;pc.pitch=8.f;pc.focal=105;
+ uint64_t shared=iq4_pc_photo_admit_114();const uint64_t count_before_shared=next_status_id.load();
+ admit_shared(shared);assert(next_status_id.load()==count_before_shared&&!status_begins);
+ iq4_pc_photo_begin_114(shared,8.f,1);iq4_pc_photo_report_114(shared,PC91_SAVED); // card
+ ack=false;assert(!store()&&last_begin_id==shared&&last_report_id==shared&&perspective_status==PC91_SAVE_FAILED);
+ ack=true;assert(store()==1&&last_report_id==shared&&perspective_status==PC91_SAVE_FAILED&&perspective_pitch==80);
+ // Late old IQP work can finish normally but never replace a newer card UI.
+ reset();pc.enabled=1;pc.pitch=8.f;pc.focal=105;
+ const uint64_t old=iq4_pc_photo_admit_114();admit_shared(old);
+ const uint64_t newer=iq4_pc_photo_admit_114();
+ iq4_pc_photo_begin_114(newer,12.f,1);iq4_pc_photo_report_114(newer,PC92_LEVEL_SAVED);
+ assert(store()==1&&last_begin_id==old&&last_report_id==old);
+ assert(current_status_id==newer&&perspective_pitch==120&&perspective_status==PC92_LEVEL_SAVED);
  reset();std::atomic<bool> stop{false};
  alignas(16) unsigned char other_node[0x100]{};
  std::thread producer([&]{const Iq4NewRawPolicy55 other{1,0,0,0,0,1,0};const Iq4PcCapture91 disabled{};
@@ -196,5 +264,5 @@ int main(){
  });
  for(unsigned i=0;i<2000;++i){iq4_tether_invalidate_97(u(node));admit();assert(store()==1);}
  stop.store(true);producer.join();assert(raw_calls==0&&jpeg_calls==2000);
- puts("tether router: policy/phase ACK/no-card/busy/failure/identity/perspective, late pixel-angle freeze, independent crop after perspective, snapshot/dimensions/portrait/OOM/retry cleanup OK");
+ puts("tether router: policy/phase ACK/no-card/busy/failure/identity/perspective, late pixel-angle freeze, independent crop after perspective, snapshot/dimensions/portrait/OOM/retry cleanup, shared photo status ID/current angle/failure/old completion OK");
 }

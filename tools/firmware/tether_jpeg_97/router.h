@@ -13,6 +13,11 @@ extern "C" {
 void iq4_tether_admit_97(uintptr_t node,uintptr_t raw,uintptr_t meta,
  uintptr_t payload,uint32_t capture_number,const struct Iq4NewRawPolicy55*,
  const Iq4PcCapture91*,uint32_t capture_seconds);
+/* Card and IQP admission share both the frozen perspective and its status ID.
+ * The legacy entry above allocates a private status ID for JPEG observations. */
+void iq4_tether_admit_114(uintptr_t node,uintptr_t raw,uintptr_t meta,
+ uintptr_t payload,uint32_t capture_number,const struct Iq4NewRawPolicy55*,
+ const Iq4PcCapture91*,uint32_t capture_seconds,uint64_t status_id);
 void iq4_tether_invalidate_97(uintptr_t node);
 int iq4_tether_store_97(uintptr_t device,uintptr_t node,uintptr_t fs,
  uintptr_t constants,uintptr_t identity,uintptr_t firmware,const char* pattern);

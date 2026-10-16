@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "recorded_utc": "2026-10-16T19:20:58.223607+00:00",
+  "scope": "7.1.20 tether shared perspective status; host fixture, not hardware acceptance",
+  "cwd": "${ROOT}",
+  "host_sdk": "macOS CommandLineTools MacOSX.sdk",
+  "source_sha256": {
+    "tools/firmware/tether_jpeg_97/router.h": "62b525718e96b756c1b4cb86bbec9fc2ac89aaa6808d6b538ad889d7f969314a",
+    "tools/firmware/tether_jpeg_97/router.cpp": "bf408f2c395108b2cb645455e4f8fb4c7ded971b3f77967d431add4749abd1d5",
+    "tools/firmware/tether_jpeg_97/test_router.cpp": "50b25530ca70345506f31209e8199974a75093283e098f1737ac50b0f3e398b8",
+    "tools/firmware/perspective_90/capture.h": "8c9afa0fb04056d8e65db633b0180f8e954458f83b6a41308ee4f75f0bf25eac"
+  },
+  "checks": [
+    {
+      "label": "host",
+      "compile_argv": [
+        "clang++",
+        "-isysroot",
+        "${HOST_SDK}",
+        "-isystem",
+        "${HOST_SDK}/usr/include/c++/v1",
+        "-std=c++17",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-pthread",
+        "-DIQ4_TETHER_ROUTER_HOST97",
+        "${ROOT}/tools/firmware/tether_jpeg_97/router.cpp",
+        "${ROOT}/tools/firmware/tether_jpeg_97/test_router.cpp",
+        "-o",
+        "${ROOT}/build/tether-router-114"
+      ],
+      "compile_exit": 0,
+      "run_argv": [
+        "${ROOT}/build/tether-router-114"
+      ],
+      "run_exit": 0,
+      "stdout": "tether router: policy/phase ACK/no-card/busy/failure/identity/perspective, late pixel-angle freeze, independent crop after perspective, snapshot/dimensions/portrait/OOM/retry cleanup, shared photo status ID/current angle/failure/old completion OK\n",
+      "stderr": "",
+      "binary_sha256": "6f627c86c4174c21365f1bd4e5f8c438c7a05a0827926c4951244b55b8cbf7be"
+    },
+    {
+      "label": "thread_sanitizer",
+      "compile_argv": [
+        "clang++",
+        "-isysroot",
+        "${HOST_SDK}",
+        "-isystem",
+        "${HOST_SDK}/usr/include/c++/v1",
+        "-std=c++17",
+        "-O1",
+        "-g",
+        "-fsanitize=thread",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-pthread",
+        "-DIQ4_TETHER_ROUTER_HOST97",
+        "${ROOT}/tools/firmware/tether_jpeg_97/router.cpp",
+        "${ROOT}/tools/firmware/tether_jpeg_97/test_router.cpp",
+        "-o",
+        "${ROOT}/build/tether-router-114-tsan"
+      ],
+      "compile_exit": 0,
+      "run_argv": [
+        "${ROOT}/build/tether-router-114-tsan"
+      ],
+      "run_exit": 0,
+      "stdout": "tether router: policy/phase ACK/no-card/busy/failure/identity/perspective, late pixel-angle freeze, independent crop after perspective, snapshot/dimensions/portrait/OOM/retry cleanup, shared photo status ID/current angle/failure/old completion OK\n",
+      "stderr": "",
+      "binary_sha256": "31c36c014e09ed74ed99edee28bfc19b8d1fbc5d2841b59aff3858087c1522fa"
+    }
+  ],
+  "limitations": [
+    "The router test uses a contract stub for the shared display status API; actual display implementation has a separate production-TU test_photo_status.c.",
+    "Native render, transport and card/device services remain host fixtures. No camera or firmware package was run by this check."
+  ]
+}

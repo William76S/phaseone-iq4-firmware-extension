@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.1.19",
-    "revision": "jpeg-crop-follow-ratio-mask",
-    "app_version": "7.01.19",
-    "system_version": "9.01.19",
-    "date": "2026-10-16",
-    "User_bytes": 14871336,
-    "User_sha256": "72449510d6366534e5033f8d497d3afec1c8227d080ff55ddf8ee15e74eda3a7",
-    "FWP_bytes": 14872411,
-    "FWP_sha256": "e10b333e501dc26cba762323a81e7896e2b0fc300822a12b3cf6fb8232a143ca",
+    "project_version": "7.1.20",
+    "revision": "jpeg-perspective-capture-fixes",
+    "app_version": "7.01.20",
+    "system_version": "9.01.20",
+    "date": "2026-10-17",
+    "User_bytes": 14874008,
+    "User_sha256": "bb0238038645e75b48e458934eac91cbe91f9b86773f6c3dab6324f5e805ca77",
+    "FWP_bytes": 14875083,
+    "FWP_sha256": "f0a6e76eb5fb81645fd9354e5ae0444296816badb62e59904470cea0b701698c",
     "compiled_objects": 196,
     "hardware_acceptance": false
   },
@@ -20,10 +20,10 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.1.19/SOURCE_BUILD.json",
+    "record": "docs/verification_7.1.20/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Two complete196-object source builds match every object,User andFWP;159 hooks,1572 original windows,59 formal host groups,61 tools. Follow-mask admission,contention retry,missing-policy RAW preservation and atomic live state tested offline; device pending.",
+    "validation_status": "Two complete196-object source builds match every object,User andFWP;159 hooks,1572 original windows,60 formal host groups,61 tools. Four crop/perspective lifecycle/status defects fixed in code and verified offline; device pending.",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
     "hooks": 159,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
@@ -1069,7 +1069,7 @@
       "geometry": "largest center rectangle; integer floor; portrait transposes ratio; no resample or upscale",
       "size": "4K / 24MP identify pre-crop render dimensions",
       "RAW": "full frame preserved; original RAW processing unchanged; existing JPEG-only retirement only after all required JPEG publications",
-      "snapshot": "Card/IQP copy same resolved per-capture policy. Busy receipt query returns-1 and native retry7; missing snapshot rejects Follow without live reread, preserves RAW and exact pending cleanup.",
+      "snapshot": "One admitted policy,PC,time and photo-status ID shared across card/IQP. Atomic pre-render handoff of ticket+snapshot; transient busy retries without clearing pending. RGB does not re-read receipt metadata.",
       "perspective": "original correction first, crop second",
       "double_exposure": "full frame source/mix; final composite cropped with second shot frozen policy; ordinary JPEGs independently cropped",
       "replay": "standalone JPEG uses actual JPEG SOF; same-basename IIQ+JPEG remains original RAW node and may display full RAW framing",
@@ -1078,7 +1078,8 @@
         "docs/features/jpeg-crop.md",
         "docs/verification_7.1.19/README.md",
         "analysis/firmware/jpeg_crop_follow_113/MENU_SETTINGS_CHECKS.json",
-        "analysis/firmware/jpeg_crop_follow_113/MASK_SNAPSHOT_CHECKS.json"
+        "analysis/firmware/jpeg_crop_follow_113/MASK_SNAPSHOT_CHECKS.json",
+        "docs/verification_7.1.20/README.md"
       ],
       "follow": "Config9 resolves current active atomic mode0..8 once at capture admission; mode0 outputs full image. Opacity/remembered ratio do not participate; save failure does not change already-active mode.",
       "replay_record_prior": "analysis/firmware/jpeg_crop_112/REPLAY_REVIEW.json"
@@ -1140,20 +1141,20 @@
     "camera_control": false
   },
   "current_validation": {
-    "status": "jpeg_crop_follow_mask_offline_verified",
-    "host_groups": 59,
+    "status": "jpeg_perspective_capture_handoff_offline_verified",
+    "host_groups": 60,
     "tool_tests": 61,
     "production_objects": 196,
     "production_hooks": 159,
     "exact_release_reproduced": true,
     "hardware_success_claimed": false,
     "linked_pin_windows": 1572,
-    "record": "docs/verification_7.1.19/README.md",
+    "record": "docs/verification_7.1.20/README.md",
     "runtime_pin_groups": 10,
     "runtime_pin_windows": 182,
-    "receipt_completion_runtime_record": "analysis/firmware/jpeg_crop_follow_113/RECEIPT_RUNTIME_PINS.json",
+    "receipt_completion_runtime_record": "analysis/firmware/jpeg_pc_fix_114/RECEIPT_RUNTIME_PINS.json",
     "actual_jpeg_replay_host_cases": 0,
-    "jpeg_worker_host_scenarios": 110,
+    "jpeg_worker_host_scenarios": 120,
     "actual_jpeg_replay_prior_cases": 36
   },
   "historical_features": {
@@ -1744,6 +1745,44 @@
     ],
     "record": "analysis/firmware/jpeg_crop_follow_113/PC_COMPAT_REVIEW_20261017.json",
     "pixel_order_and_source_preservation": "bounded host combinations passed; target unverified",
-    "firmware_identity_unchanged": true
+    "firmware_identity_unchanged": true,
+    "historical_scope": "Findings refer to7.1.19, preserved as review history; code fixes delivered in7.1.20.",
+    "superseded_by": "jpeg_perspective_capture_fixes"
+  },
+  "previous_validation_7_1_19": {
+    "status": "jpeg_crop_follow_mask_offline_verified",
+    "host_groups": 59,
+    "tool_tests": 61,
+    "production_objects": 196,
+    "production_hooks": 159,
+    "exact_release_reproduced": true,
+    "hardware_success_claimed": false,
+    "linked_pin_windows": 1572,
+    "record": "docs/verification_7.1.19/README.md",
+    "runtime_pin_groups": 10,
+    "runtime_pin_windows": 182,
+    "receipt_completion_runtime_record": "analysis/firmware/jpeg_crop_follow_113/RECEIPT_RUNTIME_PINS.json",
+    "actual_jpeg_replay_host_cases": 0,
+    "jpeg_worker_host_scenarios": 110,
+    "actual_jpeg_replay_prior_cases": 36
+  },
+  "jpeg_perspective_capture_fixes": {
+    "release": "7.1.20",
+    "date": "2026-10-17",
+    "level": "static and host",
+    "camera_accessed": false,
+    "hardware_acceptance": false,
+    "fixed_findings": [
+      "PC-CROP-R1",
+      "PC-CROP-R2",
+      "PC-CROP-R3",
+      "PC-CROP-R4"
+    ],
+    "record": "analysis/firmware/jpeg_pc_fix_114/RESULTS.json",
+    "limitations": [
+      "24MP target memory headroom unmeasured",
+      "card/IQP simultaneous device output pending",
+      "JPEG Only and Black Ref device acceptance pending"
+    ]
   }
 }

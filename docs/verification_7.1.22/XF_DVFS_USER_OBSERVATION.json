@@ -43,10 +43,11 @@
     "599MHz is the integer-truncated low request target, not a supplied measurement of the hardware frequency while low.",
     "The table exposes an approximately300MHz OPP, but that tier was not exercised or qualified by this conservative policy.",
     "No reason for restoration is established: work entry, native resources, CPU load, unknown state, shutdown/off or fault are not distinguished by these four lines.",
-    "Restore count also accepts a verified already-restored state; it does not prove this controller performed the restoring write or identify the wake source."
+    "Restore count also accepts a verified already-restored state; it does not prove this controller performed the restoring write or identify the wake source.",
+    "Follow-up status is NATIVE_BUSY: the latest controller decision did not admit native idle and restores/retains work frequency. This is not the FAULT state. Bound7/7 shows all three objects have been discovered, not that all are idle. The predicate includes identity/read consistency, shutdown, client mask, requested and actual state; the UI cannot identify the exact resource/client or distinguish genuine busy from a failed/inconsistent observation. No CPU saturation follows from this label, nor does this later snapshot prove the cause of the first restore."
   ],
   "pending": [
-    "Frequency Status and Frequency Error requested",
+    "Which native resource/client or observation condition keeps the idle predicate false; no per-resource evidence in this UI",
     "Low-state hardware frequency and residence duration",
     "LV/capture/Dual EXP/Frame Averaging/JPEG/Black Ref compatibility",
     "Power consumption and thermal change"
@@ -54,5 +55,20 @@
   "source_reference": [
     "tools/firmware/power_policy_117/runtime.cpp:tick/restore",
     "tools/firmware/power_policy_117/backend.cpp:verify/low_actual/original_actual"
-  ]
+  ],
+  "followup_user_lines": [
+    "7/7 0/0",
+    "原厂资源活动中"
+  ],
+  "followup_field_mapping": {
+    "native_bound_mask": [
+      7,
+      7
+    ],
+    "backend_error_errno": [
+      0,
+      0
+    ],
+    "frequency_status": "Native resources active"
+  }
 }

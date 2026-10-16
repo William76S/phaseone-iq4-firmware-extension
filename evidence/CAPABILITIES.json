@@ -1115,7 +1115,7 @@
     "automatic_DVFS": {
       "implementation": "linked, opt-in, RAM-only; default Off after every boot",
       "static_and_host": "verified; current source-build and68 host groups pass",
-      "current_release_hardware_acceptance": "Partial user-reported transition evidence:1 verified-low count and1 verified-restore count; last hardware report1066MHz. Installed version/hash not independently read; full device compatibility and power/thermal acceptance pending.",
+      "current_release_hardware_acceptance": "Partial user-reported transition evidence:1 verified-low count and1 verified-restore count; original/restored visible-policy-hardware1066/1066/1066MHz, low533/533/533MHz. Installed version/hash not independently read; sustained residency, full device compatibility,300MHz and power/thermal acceptance pending.",
       "entry": "System Settings > Power Diagnostics > Auto Frequency; usable withXF",
       "discovery": "Runtime CPUFreq available table,bounds,governor,driver,related CPUs and observed frequencies; complete observations remain visible when switching is unsupported",
       "frequency_semantics": "Exact stock4.19 show_speed returns policy->cur, not hidden userspace request. Restore writes original visible value and verifies original hardware report within1%, allowing only known policy/OPP representations. Hidden request is not recoverable.",
@@ -1161,11 +1161,16 @@
         "native_bound_mask": "7/7",
         "backend_error": "0/0",
         "status": "Native resources active",
-        "meaning": "Native and CPU idle gates subsequently clear and quiet dwell admits low frequency automatically; actual low MHz, residency and energy benefit still pending.",
+        "meaning": "Native and CPU gates clear, quiet dwell admits idle; user reports all three low frequency readings533MHz versus original/restored1066MHz. Residency and energy benefit remain pending.",
         "subsequent_sequence": [
           "CPU work detected",
           "Waiting for idle",
           "Idle frequency active"
+        ],
+        "low_visible_policy_hardware_mhz": [
+          533,
+          533,
+          533
         ]
       }
     }

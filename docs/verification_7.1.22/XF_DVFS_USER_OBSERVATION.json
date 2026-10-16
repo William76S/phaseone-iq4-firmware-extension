@@ -47,9 +47,9 @@
     "Follow-up status is NATIVE_BUSY: the latest controller decision did not admit native idle and restores/retains work frequency. This is not the FAULT state. Bound7/7 shows all three objects have been discovered, not that all are idle. The predicate includes identity/read consistency, shutdown, client mask, requested and actual state; the UI cannot identify the exact resource/client or distinguish genuine busy from a failed/inconsistent observation. No CPU saturation follows from this label, nor does this later snapshot prove the cause of the first restore."
   ],
   "pending": [
-    "Low-state visible/policy/hardware readback requested; exact former native blocker remains unobserved but does not prevent eventual idle entry",
-    "Low-state hardware frequency and residence duration",
-    "LV/capture/Dual EXP/Frame Averaging/JPEG/Black Ref compatibility",
+    "Sustained low-state residence and repeated work/idle cycles",
+    "LV/capture/Dual EXP/Frame Averaging/JPEG/Black Ref compatibility from low state",
+    "Approximately300MHz OPP transition remains untested",
     "Power consumption and thermal change"
   ],
   "source_reference": [
@@ -81,5 +81,15 @@
     ],
     "timing": "User estimates about10-20s before CPU work detected; subsequent intervals unspecified",
     "interpretation": "The reported idle gates clear without an additional capture: native predicate becomes idle, CPU gate then clears, and the continuous quiet dwell admits lowering. Supports automatic idle entry; does not establish low-state hardware MHz, stable residency or energy savings."
+  },
+  "low_frequency_followup": {
+    "raw_user_text": "533/533/533",
+    "context": "User response to request for visible/policy/hardware frequencies while Idle frequency active",
+    "visible_policy_hardware_mhz": [
+      533,
+      533,
+      533
+    ],
+    "interpretation": "All three integer-MHz driver reports agree at533MHz while low; original and restored report1066MHz. This supports a successful roughly half-frequency idle state under the599999kHz request. Does not independently measure silicon clock, prove why the table and readbacks differ, qualify300MHz, establish residence duration or measure watts/temperature."
   }
 }

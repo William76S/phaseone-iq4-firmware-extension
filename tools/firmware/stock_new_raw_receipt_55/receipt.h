@@ -45,6 +45,8 @@ struct Iq4NewRawOps55 {
   * BackupStorage source/output clients quiescent. Reads under catalog mutex. */
  int (*backup_quiet)(void*,uintptr_t ifm,uintptr_t node,uint32_t index);
 };
+/* Existing JPEG worker only: schedule completed ordinary SD-only RAW once. */
+void iq4_new_raw_sd_pending_118(uintptr_t ifm);
 int iq4_new_raw_bind_55(const struct Iq4NewRawOps55*);
 int iq4_new_raw_settings_enter_55(void);
 void iq4_new_raw_settings_leave_55(void);

@@ -1103,6 +1103,7 @@ extern "C" uintptr_t iq4_de_replay_wait_77(uintptr_t task,uint32_t timeout){
    uint64_t no_worker=0;
    const uint64_t here=iq4_native_current_tid_01();
    if(here)(void)__atomic_compare_exchange_n(&gallery_worker100,&no_worker,here,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
+   iq4_new_raw_sd_pending_118(binding.ifm);
    maintenance_rescan100();
   }else{
    /* The original constructor may start its thread before our binding is

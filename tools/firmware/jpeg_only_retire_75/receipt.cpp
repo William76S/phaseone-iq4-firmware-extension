@@ -33,6 +33,7 @@ extern "C" int iq4_new_raw_original_open_55(const char*,int,unsigned);
  * The original caller ignores it; observing it does not alter RAW ownership. */
 extern "C" unsigned iq4_new_raw_original_enqueue_55(void*,void*);
 extern "C" unsigned iq4_new_raw_original_route_done_110(void*,void*);
+extern "C" void iq4_new_raw_original_jpeg_pending_118(uintptr_t,uint32_t);
 extern "C" uint32_t iq4_new_raw_original_presence_110(uintptr_t,uint32_t);
 extern "C" unsigned iq4_new_raw_route_done_110(void*,void*);
 extern "C" void iq4_new_raw_original_node_event_55(void*);
@@ -55,7 +56,7 @@ namespace {
 constexpr unsigned Count=32;constexpr uint32_t Xqd=2,Sd=4,Cards=6;
 struct Identity {uintptr_t pool,node,raw,meta,payload;uint32_t number,black;};
 struct File {int held=-1,dir=-1;uint32_t card=0,closed=0;uint64_t dev=0,ino=0,size=0;int64_t mtime=0,mtime_ns=0;char path[256]{},base[64]{};};
-struct Entry {uint64_t serial=0,epoch=0,status_id=0;uint32_t state=0,index=UINT32_MAX,published=0,expected=0,sealed=0,backup_suppressed=0,retire_ready=0,retire_started=0,capture_seconds=0;int32_t retire_result=0;Identity id{};Iq4NewRawPolicy55 policy{};Iq4PcCapture91 perspective{};File files[2]{};};
+struct Entry {uint64_t serial=0,epoch=0,status_id=0;uint32_t state=0,index=UINT32_MAX,published=0,expected=0,sealed=0,backup_suppressed=0,retire_ready=0,retire_started=0,capture_seconds=0,sd_scheduled=0;int32_t retire_result=0;Identity id{};Iq4NewRawPolicy55 policy{};Iq4PcCapture91 perspective{};File files[2]{};};
 struct Scope {uint64_t owner=0,serial=0;uintptr_t storage=0,node=0,fs=0;uint32_t card=0,bad=0,close_count=0;File file{};};
 /* Each receipt owns one completion latch. Unlike a separate notification
  * queue this cannot overflow when the receipt lock is busy. The unique serial
@@ -286,6 +287,46 @@ static bool final_cardless110(const Identity&id){
  const uint32_t flags=iq4_new_raw_original_presence_110(ifm,index);
  Identity again{};
  return !(flags&Cards)&&inspect(id.pool,id.node,again)&&same(id,again);
+}
+/* Native 496784 publishes card presence, but only its XQD=2 branch at
+ * 496820 reaches 498994 (JPEG pending256); SD=4 returns at 49684c.
+ * The existing JPEG worker supplies the missing SD-only completion edge.
+ * Do not manufacture XQD presence or rerun capture/RAW/Black Ref processing.
+ * This bounded pass is independent of settings-idle: these receipts are the
+ * very owners which keep settings busy until their JPEG finishes. */
+extern "C" void iq4_new_raw_sd_pending_118(uintptr_t ifm){
+ if(!__atomic_load_n(&bound,__ATOMIC_ACQUIRE)||!__atomic_load_n(&active,__ATOMIC_ACQUIRE))return;
+ for(unsigned i=0;i<Count;++i){
+  if(!enter())return;
+  const auto&e=entries[i];Entry copy{};
+  if(e.state==1&&e.sealed&&e.expected==Sd&&!e.sd_scheduled&&
+     (e.policy.format==1||e.policy.format==2)&&
+     (e.policy.format!=1||(e.files[1].closed&&e.files[1].held>=0&&e.files[1].size)))copy=e;
+  leave();if(!copy.serial)continue;
+  try{
+   uintptr_t owner=0,vt=0,cat=0,back=0;uint32_t index=UINT32_MAX,count=0;Identity live{};char base[18]{};
+   if(!read(copy.id.pool+0x320,&owner,8)||owner!=ifm||
+      !read(ifm,&vt,8)||vt!=0xb7f960||!read(ifm+0xfa8,&cat,8)||
+      !read(cat,&vt,8)||vt!=0xb7ece0||!read(cat+0x328,&back,8)||back!=ifm||
+      !read(cat+0x1b8,&count,4)||!read(copy.id.node+0xd8,&index,4)||index>=count||
+      !read(copy.id.node+0x25,base,17)||!std::memchr(base,0,17)||!base[0]||
+      !inspect(copy.id.pool,copy.id.node,live)||!same(live,copy.id)||
+      (iq4_new_raw_original_presence_110(ifm,index)&Cards)!=Sd)continue;
+   if(char*dot=std::strrchr(base,'.'))*dot=0;
+   // Catalog match completes under its original mutex, outside receipt lock.
+   if(ops.catalog(ops.context,copy.id.node,index,base,Sd,0)!=1)continue;
+   if(!enter())return;
+   auto*current=bySerial(copy.serial);
+   try{if(current&&current->state==1&&current->epoch==copy.epoch&&current->sealed&&
+      current->expected==Sd&&!current->sd_scheduled&&same(current->id,copy.id)&&
+      inspect(copy.id.pool,copy.id.node,live)&&same(live,copy.id)){
+    // Native pending setter only locks the catalog and sets bit256. It
+    // owns no card or image buffer and invokes no receipt callbacks.
+    iq4_new_raw_original_jpeg_pending_118(ifm,index);current->sd_scheduled=1;
+   }}catch(...){leave();return;}
+   leave();
+  }catch(...){/* No owner or pending flag is discarded; retry next worker tick. */}
+ }
 }
 extern "C" unsigned iq4_new_raw_route_done_110(void*pool,void*node){
  // Observe before the original call can publish/recycle this node. No card

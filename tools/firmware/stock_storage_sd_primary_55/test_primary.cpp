@@ -28,4 +28,9 @@ int main(){reset();assert(iq4_stock_storage_normalize_sd_55((uintptr_t)vm,(uintp
  reset();sd[0x13f3]=2;assert(!iq4_stock_storage_normalize_sd_55((uintptr_t)vm,(uintptr_t)sd,(uintptr_t)xqd)&&!writes);
  reset();defer=1;assert(!iq4_stock_storage_normalize_sd_55((uintptr_t)vm,(uintptr_t)sd,(uintptr_t)xqd)&&writes==1&&mode==5);sdMode=2;xqdMode=0;assert(iq4_stock_storage_normalize_sd_55((uintptr_t)vm,(uintptr_t)sd,(uintptr_t)xqd)==1&&writes==1);
  reset();idle=0;iq4_stock_storage_after_policy_55((uintptr_t)observer);assert(!writes);idle=1;iq4_stock_storage_after_policy_55((uintptr_t)observer);assert(writes==1&&mode==5);
- puts("PASS 9 SD-only native Primary intent cases; factory calls are explicit host fixtures");}
+ // Every dual-card intent is rejected back to native Primary with SD only.
+ for(unsigned choice=0;choice<5;++choice){reset();mode=choice;
+  iq4_stock_storage_after_policy_55((uintptr_t)observer);
+  assert(mode==5&&writes==1&&sdMode==2&&xqdMode==0);
+ }
+ puts("PASS 14 SD-only native Primary intent cases; factory calls are explicit host fixtures");}

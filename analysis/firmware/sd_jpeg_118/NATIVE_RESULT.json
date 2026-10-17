@@ -1,0 +1,49 @@
+{
+  "stock_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "level": "static original AArch64 branch verification",
+  "camera_accessed": false,
+  "conclusion": "XQD presence2 reaches JPEG pending256; SD presence4 skips it.",
+  "checks": [
+    {
+      "va": "0x49681c",
+      "bytes": "1f080071",
+      "instruction": "cmp w0, #2"
+    },
+    {
+      "va": "0x496820",
+      "bytes": "a0010054",
+      "instruction": "b.eq #0x496854"
+    },
+    {
+      "va": "0x496848",
+      "bytes": "1f100071",
+      "instruction": "cmp w0, #4"
+    },
+    {
+      "va": "0x49684c",
+      "bytes": "e0040054",
+      "instruction": "b.eq #0x4968e8"
+    },
+    {
+      "va": "0x496888",
+      "bytes": "43080094",
+      "instruction": "bl #0x498994"
+    },
+    {
+      "va": "0x4968e8",
+      "bytes": "1f2003d5",
+      "instruction": "nop"
+    },
+    {
+      "va": "0x4989a4",
+      "bytes": "02208052",
+      "instruction": "mov w2, #0x100"
+    },
+    {
+      "va": "0x4989b0",
+      "bytes": "dffaff97",
+      "instruction": "bl #0x49752c"
+    }
+  ],
+  "emulator_attempt": "Unicorn unavailable on this host: process exit132; no emulation result claimed."
+}

@@ -26,6 +26,10 @@ static unsigned de_submits=0,de_invalidations=0,de_at_enqueue=0;static uint32_t 
 static unsigned queueResult=1,standbyReceipts=0;static uint32_t standbyNumber=0;
 static bool queueReturned=false,queueRecycles=false,standbyThrows=false;
 static bool expectReceiptLockBusy=false;
+static unsigned sdScheduled118=0;
+extern "C" void iq4_new_raw_original_jpeg_pending_118(uintptr_t p,uint32_t index){
+ assert(p==uintptr_t(ifm110.data())&&index==3&&(nativeflags&6)==4);++sdScheduled118;
+}
 static unsigned routeReturns110=1,routeCalls110=0,queryCalls110=0;static bool routeThrows110=false;
 static unsigned de_policies=0,de_expected=0,policyCalls=0,policyAtEnqueue=0,tether_admits=0,tether_blocked=0;
 static Iq4NewRawPolicy55 tetherPolicy{};static unsigned tetherInvalidations=0;
@@ -439,7 +443,40 @@ static void snapshot_tests114(){
  }
  puts("PASS snapshot114: one PC/time/status admission, atomic ready handoff, initial/final lock retry, frozen rotation and native RAW/BlackRef exclusions");
 }
-int main(){snapshot_tests114();crop_policy_tests112();cardless_settings_tests110();capture_date_tests();standby_receipt_tests();standby_contention_tests();perspective_tests();
+static void sd_pending_tests118(){
+ // Publication of the SD RAW must schedule the same JPEG task for both
+ // sizes/formats. Before publication, contention, a wrong catalog or a
+ // foreign node must not queue or discard anything. Native XQD already
+ // has this event and must never be double scheduled.
+ for(unsigned format:{1u,2u})for(unsigned size:{0u,2u}){
+  init();requested.format=format;requested.size=size;requested.sd_mode=5;
+  capture(4);nativeflags=0;const unsigned before=sdScheduled118;
+  const auto owner=uintptr_t(ifm110.data());
+  iq4_new_raw_sd_pending_118(owner);assert(sdScheduled118==before);
+  assert(store(4));nativeflags=4;
+  assert(enter());iq4_new_raw_sd_pending_118(owner);leave();assert(sdScheduled118==before);
+  iq4_new_raw_sd_pending_118(owner+8);assert(sdScheduled118==before);
+  identityMismatch=1;iq4_new_raw_sd_pending_118(owner);assert(sdScheduled118==before);identityMismatch=0;
+  iq4_new_raw_sd_pending_118(owner);assert(sdScheduled118==before+1);
+  iq4_new_raw_sd_pending_118(owner);assert(sdScheduled118==before+1);
+  auto t=acquire(4,4);assert(iq4_new_raw_publication_55(t,4));
+  assert(iq4_new_raw_end_55(t,1)==(format==1?IQ4_NEW_RAW_OK55:IQ4_NEW_RAW_KEPT55));
+  assert(!iq4_new_raw_active_55()&&iq4_new_raw_settings_enter_55());iq4_new_raw_settings_leave_55();
+  assert((access(currentPath.c_str(),F_OK)==0)==(format==2));cleanup();
+ }
+ for(unsigned mask:{0u,2u,6u}){
+  init();requested.format=2;capture(mask);nativeflags=4;
+  const unsigned before=sdScheduled118;iq4_new_raw_sd_pending_118(uintptr_t(ifm110.data()));
+  assert(sdScheduled118==before);cleanup();
+ }
+ init();requested.format=0;capture(4);const unsigned before=sdScheduled118;
+ iq4_new_raw_sd_pending_118(uintptr_t(ifm110.data()));assert(sdScheduled118==before);cleanup();
+ init();requested.format=2;capture(4);put(payload,0xb8,uint32_t(99));
+ iq4_new_raw_sd_pending_118(uintptr_t(ifm110.data()));assert(sdScheduled118==before);cleanup();
+ init();requested.format=1;capture(4); // JPEG-only waits for exact closed RAW owner.
+ iq4_new_raw_sd_pending_118(uintptr_t(ifm110.data()));assert(sdScheduled118==before);cleanup();
+}
+int main(){sd_pending_tests118();snapshot_tests114();crop_policy_tests112();cardless_settings_tests110();capture_date_tests();standby_receipt_tests();standby_contention_tests();perspective_tests();
  // The card retirement mutex may be held by its worker when an ordinary
  // capture is queued. It must not suppress the independent tether policy.
  for(unsigned fmt:{1u,2u}){

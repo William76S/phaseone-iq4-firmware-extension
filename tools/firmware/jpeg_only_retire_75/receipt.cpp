@@ -1,6 +1,7 @@
 #include "../stock_new_raw_receipt_55/receipt.h"
 #include "../stock_new_raw_receipt_55/pins.h"
 #include "cardless_completion_pins_110.h"
+#include "sd_wake_pins_119.h"
 #include "../double_exposure_74/core.h"
 /* Additive observation only. Keep the frozen core header and old receipt
  * branches unchanged; policy is reported before the original queue call. */
@@ -33,6 +34,7 @@ extern "C" int iq4_new_raw_original_open_55(const char*,int,unsigned);
  * The original caller ignores it; observing it does not alter RAW ownership. */
 extern "C" unsigned iq4_new_raw_original_enqueue_55(void*,void*);
 extern "C" unsigned iq4_new_raw_original_route_done_110(void*,void*);
+extern "C" void iq4_new_raw_original_jpeg_notify_119(uintptr_t,uint32_t);
 extern "C" void iq4_new_raw_original_jpeg_pending_118(uintptr_t,uint32_t);
 extern "C" uint32_t iq4_new_raw_original_presence_110(uintptr_t,uint32_t);
 extern "C" unsigned iq4_new_raw_route_done_110(void*,void*);
@@ -155,6 +157,7 @@ static void purge(){uint64_t current=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE);fo
 static Entry* bySerial(uint64_t n){for(auto&e:entries)if(e.state&&e.serial==n)return &e;return nullptr;}
 static void invalidate(uintptr_t node){if(!enter()){__atomic_add_fetch(&epoch,1,__ATOMIC_RELEASE);return;}for(auto&e:entries)if(e.state&&e.id.node==node){if(e.state==1)releaseEntry(e);else e.state=5;}leave();}
 static bool pins(){unsigned char b[512];for(const auto&p:NewRawPins55)if(p.bytes>sizeof b||!read(p.va,b,p.bytes)||std::memcmp(b,p.data,p.bytes))return false;
+ for(const auto&p:SdWakePins119)for(size_t off=0;off<p.bytes;off+=128){size_t n=p.bytes-off;if(n>128)n=128;if(!read(p.va+off,b,n)||std::memcmp(b,p.data+off,n))return false;}
  for(const auto&p:CardlessCompletionPins110)if(p.bytes>sizeof b||!read(p.va,b,p.bytes)||std::memcmp(b,p.data,p.bytes))return false;
 #ifndef IQ4_NEW_RAW_TEST
  const uintptr_t sites[]={0x79d300,0x8c5844,0x8c5c54,0x8df038,0x8e0618,0x825fcc,0x8dd440,0x8df8e8,0x8df8f0,0x8dc634,0x49686c,0x8dc1a4,0x8dc6a4};
@@ -316,15 +319,26 @@ extern "C" void iq4_new_raw_sd_pending_118(uintptr_t ifm){
    // Catalog match completes under its original mutex, outside receipt lock.
    if(ops.catalog(ops.context,copy.id.node,index,base,Sd,0)!=1)continue;
    if(!enter())return;
-   auto*current=bySerial(copy.serial);
+   auto*current=bySerial(copy.serial);bool notify=false;
    try{if(current&&current->state==1&&current->epoch==copy.epoch&&current->sealed&&
       current->expected==Sd&&!current->sd_scheduled&&same(current->id,copy.id)&&
       inspect(copy.id.pool,copy.id.node,live)&&same(live,copy.id)){
     // Native pending setter only locks the catalog and sets bit256. It
     // owns no card or image buffer and invokes no receipt callbacks.
-    iq4_new_raw_original_jpeg_pending_118(ifm,index);current->sd_scheduled=1;
+    iq4_new_raw_original_jpeg_pending_118(ifm,index);current->sd_scheduled=1;notify=true;
    }}catch(...){leave();return;}
    leave();
+   // Match native 496888 -> 496898: pending is NOT a queue event.
+   // Notify IFM+778, whose +8 event is subscribed by the JPEG worker.
+   // Outside the receipt mutex: native subscribers may run synchronously.
+   if(notify)try{iq4_new_raw_original_jpeg_notify_119(ifm+0x778,index);}
+   catch(...){
+    // Retain RAW/pending. If publication failed, allow the same identity to
+    // retry; never clear another consumer's state or forge completion.
+    if(enter()){auto*retry=bySerial(copy.serial);
+     if(retry&&retry->state==1&&retry->epoch==copy.epoch&&same(retry->id,copy.id))retry->sd_scheduled=0;
+     leave();}
+   }
   }catch(...){/* No owner or pending flag is discarded; retry next worker tick. */}
  }
 }

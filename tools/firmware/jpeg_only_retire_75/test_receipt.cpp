@@ -26,9 +26,17 @@ static unsigned de_submits=0,de_invalidations=0,de_at_enqueue=0;static uint32_t 
 static unsigned queueResult=1,standbyReceipts=0;static uint32_t standbyNumber=0;
 static bool queueReturned=false,queueRecycles=false,standbyThrows=false;
 static bool expectReceiptLockBusy=false;
-static unsigned sdScheduled118=0;
+static unsigned sdScheduled118=0,sdNotified119=0,sdWakeEvents119=0;
+static bool notifyThrows119=false;
 extern "C" void iq4_new_raw_original_jpeg_pending_118(uintptr_t p,uint32_t index){
  assert(p==uintptr_t(ifm110.data())&&index==3&&(nativeflags&6)==4);++sdScheduled118;
+}
+extern "C" void iq4_new_raw_original_jpeg_notify_119(uintptr_t p,uint32_t index){
+ assert(p==uintptr_t(ifm110.data())+0x778&&index==3);
+ assert(enter());leave(); // Notification must permit reentrant observers.
+ assert(sdScheduled118>sdNotified119); // Mark before wake, as in stock.
+ if(notifyThrows119)throw 119;
+ ++sdNotified119;++sdWakeEvents119;
 }
 static unsigned routeReturns110=1,routeCalls110=0,queryCalls110=0;static bool routeThrows110=false;
 static unsigned de_policies=0,de_expected=0,policyCalls=0,policyAtEnqueue=0,tether_admits=0,tether_blocked=0;
@@ -84,7 +92,7 @@ static Iq4NewRawPolicy55 requested{1,0,4,0,0,1,0};static std::string rootDir,cur
 static int removed(void*,uintptr_t p,uint32_t i,uint32_t mask){assert(p==uintptr_t(node.data())&&i==3);nativeflags&=~mask;removes++;return 1;}
 static int policy(void*,Iq4NewRawPolicy55*p){++policyCalls;if(policyThrows)throw 1;*p=requested;return policyReturn;}
 static int backupQuiet(void*,uintptr_t ifm,uintptr_t p,uint32_t i){return ifm==0xabc000&&p==uintptr_t(node.data())&&i==3&&nativeflags==2&&!backupBusy;}
-static int memory(void*,uintptr_t p,void*out,size_t n){if(denyNodeRotation&&p==uintptr_t(node.data())+0x70)return 0;for(const auto&q:Iq4JpegCapturePins97)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:Pc91CapturePins)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:Pc104ReadyPins)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:CardlessCompletionPins110)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:NewRawPins55)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(auto*v:{&cm,&pool,&node,&meta,&payload,&production,&raw,&ifm110,&catalog110,&xqd,&sd,&fsx,&fss})if(p>=uintptr_t(v->data())&&p+n<=uintptr_t(v->data())+v->size()){std::memcpy(out,(void*)p,n);return 1;}if(p>=uintptr_t(fakeFile)&&p+n<=uintptr_t(fakeFile)+sizeof fakeFile){std::memcpy(out,(void*)p,n);return 1;}return 0;}
+static int memory(void*,uintptr_t p,void*out,size_t n){if(denyNodeRotation&&p==uintptr_t(node.data())+0x70)return 0;for(const auto&q:Iq4JpegCapturePins97)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:Pc91CapturePins)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:Pc104ReadyPins)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:CardlessCompletionPins110)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:SdWakePins119)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:NewRawPins55)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(auto*v:{&cm,&pool,&node,&meta,&payload,&production,&raw,&ifm110,&catalog110,&xqd,&sd,&fsx,&fss})if(p>=uintptr_t(v->data())&&p+n<=uintptr_t(v->data())+v->size()){std::memcpy(out,(void*)p,n);return 1;}if(p>=uintptr_t(fakeFile)&&p+n<=uintptr_t(fakeFile)+sizeof fakeFile){std::memcpy(out,(void*)p,n);return 1;}return 0;}
 template<class T>static void put(std::vector<unsigned char>&v,size_t off,T n){std::memcpy(v.data()+off,&n,sizeof n);}
 extern "C" long iq4_new_raw_syscall_55(long n,...){va_list ap;va_start(ap,n);long a[6]{};if(n==SYS_gettid){va_end(ap);return long(pthread_self());}for(auto&i:a)i=va_arg(ap,long);va_end(ap);
  switch(n){case SYS_close:return close(int(a[0]));case SYS_fcntl:return fcntl(int(a[0]),int(a[1]),a[2]);case SYS_fstat:return fstat(int(a[0]),(struct stat*)a[1]);case SYS_openat:return openat(int(a[0]),(const char*)a[1],int(a[2]),int(a[3]));case SYS_newfstatat:return fstatat(int(a[0]),(const char*)a[1],(struct stat*)a[2],int(a[3]));case SYS_unlinkat:return unlinkat(int(a[0]),(const char*)a[1],int(a[2]));case SYS_fsync:return fsync(int(a[0]));case SYS_renameat2:{if(denyRename){errno=ENOSYS;return -1;}if(raceRename){raceRename=0;unlinkat(int(a[0]),(const char*)a[1],0);int f=openat(int(a[0]),(const char*)a[1],O_WRONLY|O_CREAT|O_EXCL,0600);assert(f>=0&&write(f,"foreign",7)==7&&!close(f));}
@@ -457,13 +465,25 @@ static void sd_pending_tests118(){
   assert(enter());iq4_new_raw_sd_pending_118(owner);leave();assert(sdScheduled118==before);
   iq4_new_raw_sd_pending_118(owner+8);assert(sdScheduled118==before);
   identityMismatch=1;iq4_new_raw_sd_pending_118(owner);assert(sdScheduled118==before);identityMismatch=0;
+  const unsigned notifications=sdNotified119,wakes=sdWakeEvents119;
   iq4_new_raw_sd_pending_118(owner);assert(sdScheduled118==before+1);
-  iq4_new_raw_sd_pending_118(owner);assert(sdScheduled118==before+1);
+  assert(sdNotified119==notifications+1&&sdWakeEvents119==wakes+1);
+  iq4_new_raw_sd_pending_118(owner);assert(sdScheduled118==before+1&&sdWakeEvents119==wakes+1);
+  // A pending bit alone must not let the sleeping native worker progress.
+  assert(sdWakeEvents119);--sdWakeEvents119;
   auto t=acquire(4,4);assert(iq4_new_raw_publication_55(t,4));
   assert(iq4_new_raw_end_55(t,1)==(format==1?IQ4_NEW_RAW_OK55:IQ4_NEW_RAW_KEPT55));
   assert(!iq4_new_raw_active_55()&&iq4_new_raw_settings_enter_55());iq4_new_raw_settings_leave_55();
   assert((access(currentPath.c_str(),F_OK)==0)==(format==2));cleanup();
  }
+ // Failed notification retains the exact RAW/receipt and retries next tick.
+ init();requested.format=2;capture(4);assert(store(4));
+ const unsigned wake_before=sdWakeEvents119;
+ notifyThrows119=true;iq4_new_raw_sd_pending_118(uintptr_t(ifm110.data()));
+ assert(sdWakeEvents119==wake_before&&!entries[0].sd_scheduled&&iq4_new_raw_active_55());
+ assert(!access(currentPath.c_str(),F_OK));
+ notifyThrows119=false;iq4_new_raw_sd_pending_118(uintptr_t(ifm110.data()));
+ assert(sdWakeEvents119==wake_before+1&&entries[0].sd_scheduled);cleanup();
  for(unsigned mask:{0u,2u,6u}){
   init();requested.format=2;capture(mask);nativeflags=4;
   const unsigned before=sdScheduled118;iq4_new_raw_sd_pending_118(uintptr_t(ifm110.data()));

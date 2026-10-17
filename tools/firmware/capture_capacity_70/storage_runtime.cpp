@@ -48,6 +48,10 @@ extern "C" int iq4_capacity_storage_binding_70(uintptr_t*vm,uintptr_t*sd,uintptr
  if(!vm||!sd||!xqd||!__atomic_load_n(&bound,__ATOMIC_ACQUIRE))return 0;
  *vm=binding.viewmodel;*sd=binding.group[0];*xqd=binding.group[1];return 1;
 }
+/* Published only around an admitted card JPEG render. Replay's two UI cancel
+ * sites may observe this scalar; they never inspect worker-owned snapshots. */
+static uintptr_t replay_protected_ifm120;
+static unsigned replay_admission_lock120;
 static uint64_t job_thread;
 static uint32_t source_card=11,format_choice,size_choice,crop_choice,policy_generation=1,receipt_bound;
 static uintptr_t native_sequence;
@@ -128,6 +132,27 @@ static uintptr_t call(uintptr_t p,uintptr_t a=0,uintptr_t b=0,uintptr_t c=0,uint
  return ((uintptr_t(*)(uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t))p)(a,b,c,d,e,f,g);
 #endif
 }
+/* Only the thumbnail selection and zoom UI BL sites use this entry. Leave
+ * the IFM command dispatcher, shutdown and original renderer timeouts intact.
+ * Native replay requests still run; they wait for the shared renderer instead
+ * of aborting a save already in progress. Serialize only the nonwaiting cancel
+ * call (4969ec passes wait=0) against admission; never hold this lock while
+ * rendering, waiting on a consumer, doing card I/O or running the UI. */
+class ReplayAdmissionLock120 {
+public:
+ ReplayAdmissionLock120(){while(__atomic_exchange_n(&replay_admission_lock120,1,__ATOMIC_ACQUIRE)){} }
+ ~ReplayAdmissionLock120(){__atomic_store_n(&replay_admission_lock120,0,__ATOMIC_RELEASE);}
+};
+extern "C" void iq4_jpeg_replay_cancel_120(uintptr_t ifm){
+ ReplayAdmissionLock120 admission;
+ if(ifm&&__atomic_load_n(&replay_protected_ifm120,__ATOMIC_ACQUIRE)==ifm)return;
+ (void)call(0x4969d4,ifm);
+}
+class ReplaySaveScope120 {
+public:
+ explicit ReplaySaveScope120(uintptr_t ifm){ReplayAdmissionLock120 admission;__atomic_store_n(&replay_protected_ifm120,ifm,__ATOMIC_RELEASE);}
+ ~ReplaySaveScope120(){ReplayAdmissionLock120 admission;__atomic_store_n(&replay_protected_ifm120,0,__ATOMIC_RELEASE);}
+};
 static int rd(uintptr_t p,void*out,size_t n){return p>=4096&&n&&p<=UINTPTR_MAX-n&&iq4_native_self_read_01(nullptr,p,out,n)==1;}
 static int word(uintptr_t p,uintptr_t*out){uintptr_t q;return rd(p,out,8)&&rd(p,&q,8)&&q==*out;}
 static int scalar(uintptr_t p,uint32_t*out){uint32_t q;return rd(p,out,4)&&rd(p,&q,4)&&q==*out;}
@@ -217,6 +242,24 @@ static int catalog_photo(int index,uintptr_t*out,char base[33]){
  if(!n||n==32)return 0;base[n]=0;*out=node;return 1;
 }
 static int release_probe(unsigned i,uint32_t token){uint32_t mask;if(!scalar(binding.power[i]+0x17c,&mask))return 0;if(!(mask&(1u<<token)))return 1;call(0x8ca708,binding.power[i],token);return scalar(binding.power[i]+0x17c,&mask)&&!(mask&(1u<<token));}
+/* Native success can retain JPEG clients while another pending photo exists.
+ * A following null-buffer return7 does not release them. Drop only this serial
+ * worker's proven source/output clients before returning its receipt to the
+ * queue. Replay/Backup/formatter clients and all IFM leases are untouched. */
+static int retry_clients_clear120(){
+ if(leases_clear())return 1;
+ if(!own_job()||held||!identities())return 0;
+ uintptr_t power;uint32_t token;
+ const unsigned out=job_destination==11,source=source_card==11;
+ const uint32_t out_token=out?binding.extra_out:binding.native_out;
+ const uint32_t source_token=source?binding.source:binding.sd_source;
+ if(!word(binding.task+0x1d8,&power)||power!=binding.power[out]||
+    !scalar(binding.task+0x1e8,&token)||token!=out_token)return 0;
+ if(!release_probe(out,out_token)||!release_probe(source,source_token)){
+  __atomic_store_n(&held,1,__ATOMIC_RELEASE);return 0;
+ }
+ return leases_clear();
+}
 /* Internal single-job route preparation, not a product Destination setting. */
 static int prepare_route(uint32_t card,uint32_t source){
  if((card!=10&&card!=11)||(source!=10&&source!=11)||!own_job()||!iq4_stock_jpeg_bound_01())return 0;
@@ -789,6 +832,7 @@ static int job(uintptr_t pc,uintptr_t task,int index){
  }
  bool rendering24=false,timing4k=false;
  try{int r;
+  {ReplaySaveScope120 replay_save(pc==0x8e17c8&&raw_ticket.serial?binding.ifm:0);
   if(job_policy.size==2){
    r=pc==0x8e17c8?(int)iq4_jpeg8k_begin_mode_80(task,binding.ifm,(uint32_t)index,job_node,job_policy.size):IQ4_JPEG_FAILURE_8K_SOURCE55;
    if(!r){rendering24=true;r=(int)call(pc,task,(uintptr_t)index);
@@ -801,12 +845,13 @@ static int job(uintptr_t pc,uintptr_t task,int index){
    r=(int)call(pc,task,(uintptr_t)index);
    if(timing4k){iq4_jpeg_timing_81_end(r);timing4k=false;}
   }
+  }
   /* 8e1940/8e1954: native IFM try-lock/render wait can return7 before
    * encode_write. Preserve its pending256 work and admitted RAW receipt:
    * the original dispatcher retries, then its 600ms timer wraps to index0.
    * Never retry partial publication, borrowed RGB or uncertain cleanup. */
   if(pc==0x8e17c8&&r==7&&!held&&!job_rgb_seen&&!derived74.observed&&!derived74.active&&
-     !jpeg_published_mask&&raw_ticket.serial&&leases_clear()){
+     !jpeg_published_mask&&raw_ticket.serial&&retry_clients_clear120()){
    uintptr_t actual;char base[33]={};
    if(catalog_photo(index,&actual,base)&&actual==job_node&&
       !strcmp(base,derived74.capture.base)&&iq4_new_raw_retry_55(raw_ticket)==1){

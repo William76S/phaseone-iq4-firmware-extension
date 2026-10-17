@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.5.2",
-    "revision": "sd-jpeg-native-wake",
-    "app_version": "7.05.2",
-    "system_version": "9.05.2",
+    "project_version": "7.5.3",
+    "revision": "replay-save-cancellation",
+    "app_version": "7.05.3",
+    "system_version": "9.05.3",
     "date": "2026-10-17",
-    "User_bytes": 14962200,
-    "User_sha256": "1f4f181553b10288076a9301a1b2cba8861aa85037c795d5eb95ab9d9f014abc",
-    "FWP_bytes": 14963268,
-    "FWP_sha256": "0c0a38ed8e892c8b41c9593970ee96482568dc152a437b8c425fd2946be9714e",
+    "User_bytes": 14962712,
+    "User_sha256": "7d7ce5e12cb8e49ca5c28ff99b02d43e995524dc61b768c07748977e487d15b0",
+    "FWP_bytes": 14963780,
+    "FWP_sha256": "5268baa928606097b69e766231e19c812e5e34e854dc94a6cff7bec3a3ad869f",
     "compiled_objects": 203,
     "hardware_acceptance": false
   },
@@ -20,12 +20,12 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.5.2/SOURCE_BUILD.json",
+    "record": "docs/verification_7.5.3/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "Current release build/host evidence is in verification_7.5.2; device validation pending. Prior 7.5.1 SD-only fix failed user test.",
+    "validation_status": "7.5.3 source build and host checks; immediate Replay/zoom device acceptance pending. 24MP failure is not established to have the same cancellation cause as 4K.",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
-    "hooks": 161,
+    "hooks": 163,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
     "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
   },
@@ -1175,6 +1175,16 @@
     "power_diagnostics_removed_7_5": {
       "implementation": "UI, dedicated sampler/thread, debug formatting and obsolete translation strings removed; only minimal CPU sampler and resource observation retained for dynamic policy",
       "entry": "none"
+    },
+    "jpeg_replay_save_120": {
+      "implementation": "two Replay UI cancellation hooks around admitted card JPEG render; exact JPEG client release before busy retry",
+      "sizes": [
+        "4K",
+        "24MP"
+      ],
+      "hardware_acceptance": false,
+      "evidence": "analysis/firmware/jpeg_replay_save_120/README.md",
+      "raw_black_ref_processing_changed": false
     }
   },
   "unimplemented": [

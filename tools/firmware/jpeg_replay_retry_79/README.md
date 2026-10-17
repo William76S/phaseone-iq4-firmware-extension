@@ -68,3 +68,13 @@ stock input is produced by the documented bootstrap workflow. These checks
 and host fixtures are offline evidence. No camera was accessed, and hardware
 reproduction/acceptance is still required; this path does not establish that
 every reported Replay failure has the same cause.
+
+## 7.5.3 correction
+
+The original host fixture incorrectly cleared all native card consumers on
+null-buffer result7. Native jobs can retain their source/output consumers when
+more work is pending. The current wrapper releases only its identity-checked
+JPEG clients before unpublished receipt rollback; unknown ownership is still
+rejected. The two Replay UI cancellation calls are also isolated during an
+admitted JPEG render. See [current analysis](../../../analysis/firmware/jpeg_replay_save_120/README.md).
+The original descriptions above are historical evidence, not a device result.

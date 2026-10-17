@@ -2,11 +2,11 @@
 
 本项目为 Phase One IQ4 数码后背增加外接机械快门待命模式、手动白平衡、构图遮罩、JPEG 保存与按比例裁切、原厂 Dual EXP 曝光差调节、两张叠加和机内录像，复用后背原厂菜单、Live View 与存储服务。
 
-**当前候选：7.5.2 · 2026-10-17**，P1Linux/IQ **7.05.2**、System **9.05.2**。补齐单SD JPEG任务的原厂唤醒通知：7.5.1实机仍未解决，本版等待设备确认。保留JPEG与透视校正菜单精简。保留7.5动态调频开关及持久化。[本版说明](docs/RELEASE7.5.2.md)。
+**当前候选：7.5.3 · 2026-10-17**，P1Linux/IQ **7.05.3**、System **9.05.3**。修正拍后立即回放／放大可能取消JPEG保存，以及渲染繁忙时留存卡client阻断重试的问题。4K／24MP机内验收待确认；保留单SD唤醒修复、动态调频和菜单精简。[本版说明](docs/RELEASE7.5.3.md)。
 
 **7.5 尚待实机确认。** 原厂RAW、Black Ref、保存和热保护流程保留；实际频率转换、节电、温度及全部功能兼容性需要设备验证。状态不明不降频，检测到外部策略变化时让出；恢复失败明确停止策略，不能当作已恢复性能。没有强制休眠或取消照片处理。
 
-[7.5.2固件](deploy/iq4_7.5.2/IQ4_7.5.2.fwp) · [English overview](docs/README.en.md) · [本版说明](docs/RELEASE7.5.2.md) · [安装与恢复](deploy/iq4_7.5.2/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [手动白平衡](docs/features/manual-white-balance.md) · [JPEG使用与限制](docs/features/jpeg-8k.md) · [JPEG裁切](docs/features/jpeg-crop.md)
+[7.5.2固件](deploy/iq4_7.5.3/IQ4_7.5.3.fwp) · [English overview](docs/README.en.md) · [本版说明](docs/RELEASE7.5.2.md) · [安装与恢复](deploy/iq4_7.5.3/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [手动白平衡](docs/features/manual-white-balance.md) · [JPEG使用与限制](docs/features/jpeg-8k.md) · [JPEG裁切](docs/features/jpeg-crop.md)
 
 新开发者或 agent 从[接入指南](docs/AGENT_START_HERE.md)开始，用 `python3 tools/repro/navigate.py --feature jpeg`（裁切用 `--feature jpeg-crop`） 查实际源码、连接点与测试。仓库包含自行编写的扩展源码；**原厂应用只有经过版本检查的二进制输入，没有原厂完整源码**。匹配基线是 XFSystem8.02.0 中的 P1Linux6.03.21。安装包仅替换 Linux User 应用，不替换内核、FPGA或XF/XT机身固件；7.x是本项目版本。
 

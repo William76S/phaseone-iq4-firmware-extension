@@ -2,6 +2,7 @@
 #include "backend.h"
 #include "conversion.h"
 #include "ui_pins.h"
+#include "shortcut_pins_136.h"
 #include "../delay_capture_98/tool_pin_compat_107.h"
 #include "../delay_capture_98/tool_ui_107.h"
 #include "../low_latency_preparation_96/timer_ui.h"
@@ -19,12 +20,12 @@ namespace {
 struct Rect { uintptr_t vtable; int32_t x,y,width,height; };
 struct Color { uint8_t alpha,r,g,b; };
 static_assert(sizeof(Rect)==24 && sizeof(Color)==4,"native display ABI");
-enum { Temperature, Tint, Apply, Items, Trees=2 };
+enum { Temperature, Tint, Apply, Restore, Items, Trees=3, ShortcutTree=2 };
 enum Status { Unavailable, Edit, Applying, Applied, Failed };
 enum { PickTemperature, PickTint, PickSource, PickStatus, PickItems };
 enum { StepAxes=2, StepChoices=3 };
 struct Tree { void *parent,*original,*menu,*items[Items],*pick_menu,*pick_items[PickItems];
-    void *step_menu,*step_axes[StepAxes],*step_items[StepAxes][StepChoices]; };
+    void *step_menu,*step_axes[StepAxes],*step_items[StepAxes][StepChoices]; unsigned ready; };
 /* Editor preferences shared by both native WB trees; default to the original
  * 100 K / 1 tint interaction at each application start. No camera WB write. */
 static unsigned selected_step[StepAxes]={2,2};
@@ -64,6 +65,14 @@ extern "C" uint32_t ui84_host_index(void*);
 extern "C" Rect ui84_host_icon_draw(void*,void*,const Rect*,const Rect*);
 extern "C" void ui84_host_fill(void*,const Rect*,const Rect*,const Color*);
 extern "C" void ui84_host_notify(void*);
+extern "C" void ui84_host_gesture(void*,void*);
+extern "C" void ui84_host_gesture_mask(void*,uint64_t);
+extern "C" void ui84_host_popup_ctor(void*,void*,uint32_t);
+extern "C" void ui84_host_popup_set(void*,void*);
+static void stock_gesture(void*p,void*e){ui84_host_gesture(p,e);}
+static void stock_gesture_mask(void*p,uint64_t mask){ui84_host_gesture_mask(p,mask);}
+static void popup_ctor(void*p){ui84_host_popup_ctor(p,(void*)manager,IQ4_L10N_MANUAL_WB84);}
+static void popup_set(void*p,void*root){ui84_host_popup_set(p,root);}
 static int read(uintptr_t p,void *out,size_t n) { return ui84_host_read(p,out,n); }
 static void stock_append(void *p,void *c) { ui84_host_append(p,c); }
 static void numeric_ctor(void *p,void *a) { ui84_host_numeric_ctor(p,"ManualWB84",(void*)manager,IQ4_L10N_MANUAL_WB84,a,true); }
@@ -87,6 +96,10 @@ static Rect stock_icon_draw(void *p,void *s,const Rect *d,const Rect *c) { retur
 static void fill(void *s,const Rect *r,const Rect *c,const Color *ink) { ui84_host_fill(s,r,c,ink); }
 static void notify(void *p) { ui84_host_notify(p); }
 #else
+static void stock_gesture(void*p,void*e){((void(*)(void*,void*))0x4ac590)(p,e);}
+static void stock_gesture_mask(void*p,uint64_t mask){((void(*)(void*,uint64_t))0x4ac700)(p,mask);}
+static void popup_ctor(void*p){((void(*)(void*,void*,void*,uint32_t,bool))0x4fad38)(p,(void*)manager,nullptr,IQ4_L10N_MANUAL_WB84,true);}
+static void popup_set(void*p,void*root){((void(*)(void*,void*))0x4fb364)(p,root);}
 static int read(uintptr_t p,void *out,size_t n) { return iq4_native_self_read_01(0,p,out,n); }
 static void stock_append(void *p,void *c) { ((void(*)(void*,void*))0x4e58b8)(p,c); }
 static void numeric_ctor(void *p,void *a) { ((void(*)(void*,const char*,void*,uint32_t,void*,bool))0x545600)(p,"ManualWB84",(void*)manager,IQ4_L10N_MANUAL_WB84,a,true); }
@@ -240,7 +253,7 @@ static unsigned item_axis(void *p) {
 static char *menu_name(void*,char *out,int32_t n) {return copy(out,n,"Manual");}
 static char *menu_value(void*,char *out,int32_t n) {refresh_draft();return copy(out,n,state_text());}
 static char *item_name(void *p,char *out,int32_t n) {
-    const char *const labels[Items]={"Temperature","Tint","Apply"};unsigned a=item_axis(p);
+    const char *const labels[Items]={"Temperature","Tint","Apply","Restore to default"};unsigned a=item_axis(p);
     return copy(out,n,a<Items?labels[a]:"");
 }
 static char *item_value(void *p,char *out,int32_t n) {
@@ -248,6 +261,7 @@ static char *item_value(void *p,char *out,int32_t n) {
     if(held||(a<Apply&&numeric[a].blocked))return copy(out,n,"Unavailable");
     poll_result();
     if(a==Apply)return copy(out,n,state_text());
+    if(a==Restore)return copy(out,n,"5000 K / 0");
     if(!draft_valid&&!refresh_draft())return copy(out,n,"Unavailable");
     return a==Temperature?number(out,n,draft.kelvin," K"):tint_number(out,n,draft.tint_tenths);
 }
@@ -364,6 +378,11 @@ static uint32_t activate(void *p) {
     poll_result();if(status==Applying)return 0;
     if(axis<Apply) {open_numeric(axis);return 0;}
     if(!draft_valid&&!refresh_draft())return 0;
+    if(axis==Restore) {
+        draft={5000,0};draft_valid=1;draft_dirty=1;status=Edit;
+        refresh_numeric(Temperature);refresh_numeric(Tint);
+        iq4_manual_wb_refresh_ui_84();return 0;
+    }
     if(!iq4_manual_wb_values_valid_84(&draft)) {status=Failed;return 0;}
     /* Exactly one backend request per Apply activation. Arrow/hold callbacks
      * never call a native property setter or storage writer. */
@@ -442,18 +461,14 @@ static bool construct(void **out,size_t bytes,uintptr_t ctor,uintptr_t *table) {
     if(!iq4_f4_menu_new_03(bytes,out)||!*out||!iq4_f4_menu_ctor_03(ctor,*out))return false;
     put(*out,0,(uintptr_t)&table[2]);return true;
 }
-static void append(unsigned index,uintptr_t pc,void *parent,void *original) {
-    /* Exceptions/result semantics of the original constructor's append pass
-     * through unchanged. Extension failures occur only after that operation. */
-    stock_append(parent,original);
-    if(index>=Trees||pc!=(index==0?0x4ee924u:0x4f0e74u)||held||building||iq4_extensions_installation_stage_02()!=100||
-       !pins()||!wb_tree(parent,original)||!capture_ui())return;
+static bool build_tree(unsigned index) {
+    if(index>=Trees||held||building)return false;
     Tree &t=trees[index];
-    if(t.parent)return; /* Each hook owns one process-resident native tree. */
+    if(t.ready)return true;
     building=1;
     if(!tables()||!construct(&t.menu,0x118,0x4e5744,menu_table))goto fail;
     iq4_l10n_title_bind_70(t.menu,IQ4_L10N_MANUAL_WB84);
-    for(unsigned i=0;i<Items;++i)if(!construct(t.items+i,0x38,0x4e9d30,item_table)||
+    for(unsigned i=0;i<Restore;++i)if(!construct(t.items+i,0x38,0x4e9d30,item_table)||
         !iq4_f4_menu_append_03(t.menu,t.items[i]))goto fail;
     if(!construct(&t.step_menu,0x118,0x4e5744,step_menu_table))goto fail;
     iq4_l10n_title_bind_70(t.step_menu,IQ4_L10N_WB_STEP89);
@@ -466,27 +481,41 @@ static void append(unsigned index,uintptr_t pc,void *parent,void *original) {
         if(!iq4_f4_menu_append_03(t.step_menu,t.step_axes[a]))goto fail;
     }
     if(!iq4_f4_menu_append_03(t.menu,t.step_menu))goto fail;
+    if(!construct(t.items+Restore,0x38,0x4e9d30,item_table)||
+       !iq4_f4_menu_append_03(t.menu,t.items[Restore]))goto fail;
     if(!construct(&t.pick_menu,0x118,0x4e5744,pick_menu_table))goto fail;
     iq4_l10n_title_bind_70(t.pick_menu,IQ4_L10N_WB_PICK88);
     for(unsigned i=0;i<PickItems;++i)if(!construct(t.pick_items+i,0x38,0x4e9d30,pick_item_table)||
         !iq4_f4_menu_append_03(t.pick_menu,t.pick_items[i]))goto fail;
-    if(!iq4_f4_menu_append_03(parent,t.menu)||!iq4_f4_menu_append_03(parent,t.pick_menu))goto fail;
-    t.parent=parent;t.original=original;building=0;return;
+    t.ready=1;building=0;return true;
 fail:
     /* No partially built submenu is attached. Objects whose native intrusive
      * ownership cannot be proven after an allocation exception remain resident. */
-    held=1;building=0;status=Unavailable;
+    held=1;building=0;status=Unavailable;return false;
 }
+static void append(unsigned index,uintptr_t pc,void *parent,void *original) {
+    stock_append(parent,original);
+    if(index>=ShortcutTree||pc!=(index==0?0x4ee924u:0x4f0e74u)||held||building||iq4_extensions_installation_stage_02()!=100||
+       !pins()||!wb_tree(parent,original)||!capture_ui())return;
+    Tree &t=trees[index];if(t.parent||!build_tree(index))return;
+    if(!iq4_f4_menu_append_03(parent,t.menu)||!iq4_f4_menu_append_03(parent,t.pick_menu)) {
+        held=1;status=Unavailable;return;
+    }
+    t.parent=parent;t.original=original;
+}
+
+#include "shortcut_136.inc"
+
 static bool k_icon(void *p) {
     uintptr_t parent,dto,v,child,cell,panel;uint32_t index,image;
     if(!word((uintptr_t)p+8,&parent)||!word(parent,&v))return false;
-    if(v==0xb86c20) {
+    if(v==0xb86c20||v==(uintptr_t)&shortcut_control_table136[2]) {
         return word(parent+0xc8,&child)&&child==(uintptr_t)p&&word(parent+0xb8,&dto)&&
             wb_property(dto)&&current_index((void*)dto)==8;
     }
     /* Grid icons are below a native panel, not the enum current-value control.
      * Selection may be another WB mode: the cell's own index identifies C3. */
-    return v==0xb84aa0&&word(parent+8,&cell)&&word(cell,&v)&&v==0xb96820&&
+    return v==0xb84aa0&&word(parent+8,&cell)&&word(cell,&v)&&(v==0xb96820||v==(uintptr_t)&shortcut_grid_table136[2])&&
         word(cell+0x90,&panel)&&panel==parent&&word(cell+0xa0,&child)&&child==(uintptr_t)p&&
         word(cell+0x80,&dto)&&wb_property(dto)&&rd(cell+0x88,&index,4)&&index==8&&
         rd((uintptr_t)p+0x88,&image,4)&&image==0x2a7;
@@ -531,6 +560,7 @@ extern "C" void iq4_manual_wb_icon_init_84(void *p) {
        !word((uintptr_t)p,&v)||v!=0xb86c20||!word((uintptr_t)p+0xb8,&dto)||!wb_property(dto)||
        !word((uintptr_t)p+0xc8,&child)||!word(child,&v)||v!=0xb848f0||!capture_ui())return;
     derive_icon(child);
+    derive_shortcut136(p,false);
 }
 
 extern "C" void iq4_manual_wb_grid_ctor_84(void *p,void *dto,uint32_t index,
@@ -544,12 +574,13 @@ extern "C" void iq4_manual_wb_grid_ctor_84(void *p,void *dto,uint32_t index,
        !word((uintptr_t)p+0xa0,&child)||!word(child,&v)||v!=0xb848f0||
        !k_icon((void*)child)||!capture_ui())return;
     derive_icon(child);
+    derive_shortcut136(p,true);
 }
 
 extern "C" void iq4_manual_wb_refresh_ui_84(void) {
     if(held||iq4_extensions_installation_stage_02()!=100||!pins()||!on_ui())return;
     poll_result();
-    for(const auto &t:trees)if(t.parent&&t.menu) {
+    for(const auto &t:trees)if(t.ready&&t.menu) {
         try { notify((char*)t.menu+0x60); }
         catch(...) { /* Never unwind a queued callback; still refresh the other tree. */ }
     }

@@ -26,6 +26,7 @@ SHOW_BRIDGE=(0x4e12f8,'40003fd6','iq4_capture_mode_show_79')
 # Runtime accepts its exact original instruction or this precisely linked B;
 # a final image that registers the hook must contain the registered target.
 SHARED_LABEL_BRANCH=(0x4ad4ec,'e00f41f9','iq4_delay_tool_label_wrapper_107')
+SHARED_ICON_BRANCH=(0x4addf0,'e02740f9','iq4_standby_image_draw_wrapper_108')
 # Hook sites are verified offline, excluded from runtime pins because the
 # authorized loader replaces exactly these instructions before menu creation.
 HOOKS=[('lv_append',0x4ee924,'e5dbff97',0x4e58b8,'iq4_manual_wb_append_lv_84',2),
@@ -179,8 +180,8 @@ def linked_audit(user,report,require_hooks=False):
             continue
         # Preserve every byte in the old window, substituting only the one
         # complete declared B to this build's own symbol. No broad exclusion.
-        site,old,symbol=SHARED_LABEL_BRANCH
-        assert len(collisions)==1 and name=='text_draw', (name,'unexpected runtime hook overlap',collisions)
+        assert len(collisions)==1 and name in ('text_draw','icon_draw'), (name,'unexpected runtime hook overlap',collisions)
+        site,old,symbol=SHARED_LABEL_BRANCH if name=='text_draw' else SHARED_ICON_BRANCH
         h=collisions[0]
         assert h['va']==site and va<=site and site+4<=va+size, (name,'partial/foreign runtime hook')
         assert h['symbol']==symbol and h['old_bytes']==old and h.get('branch_kind','BL')=='B'

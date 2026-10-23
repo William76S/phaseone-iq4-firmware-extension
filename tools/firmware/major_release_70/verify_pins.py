@@ -13,7 +13,7 @@ def main():
  assert row(R/b['User']['path'])==b['User'] and row(R/b['stock']['path'])==b['stock']
  backend=module('pin77_elf','tools/firmware/f1_user_elf_append_03/elf_append.py');parser=module('pin77_parser','tools/firmware/f1_f3_f4_user_integration_05/verify_runtime_pins.py')
  elf=backend.Elf((R/b['User']['path']).read_bytes(),2);stock=backend.Elf((R/b['stock']['path']).read_bytes(),2)
- hooks={h['va']:h for h in r['hooks']+r['auxiliary_hooks']};expected={h['va']:h for h in s['BL_hooks']+s['auxiliary_hooks']};registered={x['hook']['va'] for delta in ['delta_from75','delta_from77','delta_from78','delta_from79','delta_from80','delta_from806','delta_from807','delta_from809','delta_from84','delta_from85','delta_from86','delta_from90','delta_from96','delta_from97','delta_from98','delta_from99','delta_from100','delta_from117'] for x in s.get(delta,{}).get('new_hooks',[])};new={va:expected[va]for va in registered}
+ hooks={h['va']:h for h in r['hooks']+r['auxiliary_hooks']};expected={h['va']:h for h in s['BL_hooks']+s['auxiliary_hooks']};registered={x['hook']['va'] for delta in ['delta_from75','delta_from77','delta_from78','delta_from79','delta_from80','delta_from806','delta_from807','delta_from809','delta_from84','delta_from85','delta_from86','delta_from90','delta_from96','delta_from97','delta_from98','delta_from99','delta_from100','delta_from117','delta_from123','delta_from137'] for x in s.get(delta,{}).get('new_hooks',[])};new={va:expected[va]for va in registered}
  exceptions={}
  for va,h in new.items():
   linked=hooks[va];assert linked['symbol']==h['target_symbol'] and linked['old_bytes']==h['old_hex']

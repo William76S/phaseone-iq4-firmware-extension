@@ -38,6 +38,8 @@ void iq4_f1_test_ctor(uintptr_t f, void *p, uint32_t v, void *a, void *b) {
 }
 void iq4_f1_test_append(void *p, void *i) {(void)p; (void)i; assert(!"native append from snapshot");}
 int iq4_l10n_host_chinese_70(void) {return 0;}
+unsigned iq4_digital_zoom_mode_132(void) {assert(!"digital zoom queried by ratio snapshot");return 0;}
+int iq4_digital_zoom_set_on_ui_132(unsigned v) {(void)v;assert(!"digital zoom changed by ratio snapshot");return 0;}
 unsigned iq4_pc_enabled_90(void) {return 0;}
 unsigned iq4_pc_focal_90(void) {return 0;}
 void iq4_pc_enable_90(unsigned v) {(void)v;}

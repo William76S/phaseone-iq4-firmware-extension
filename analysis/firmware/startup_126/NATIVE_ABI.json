@@ -1,0 +1,93 @@
+{
+  "level": "hash_bound_original_static",
+  "camera_accessed": false,
+  "kernel_modified": false,
+  "Boot_sha256": "7a3a3d6f62c61e7d627a9f55d844d74be9111b26eb7a7fa42f5bdd7be7dabe9e",
+  "kernel_sha256": "b3e801100db33beeae16213f909e51c0be83b3955b56519497a36899b7feb042",
+  "syscall_table_offset": "0x7f07b8",
+  "syscalls": [
+    {
+      "number": 29,
+      "name": "__arm64_sys_ioctl",
+      "kernel_offset": "0x141c18"
+    },
+    {
+      "number": 56,
+      "name": "__arm64_sys_openat",
+      "kernel_offset": "0x129928"
+    },
+    {
+      "number": 57,
+      "name": "__arm64_sys_close",
+      "kernel_offset": "0x1299d0"
+    },
+    {
+      "number": 67,
+      "name": "__arm64_sys_pread64",
+      "kernel_offset": "0x12ca90"
+    },
+    {
+      "number": 80,
+      "name": "__arm64_sys_newfstat",
+      "kernel_offset": "0x1326d0"
+    },
+    {
+      "number": 113,
+      "name": "__arm64_sys_clock_gettime",
+      "kernel_offset": "0x8cc78"
+    },
+    {
+      "number": 215,
+      "name": "__arm64_sys_munmap",
+      "kernel_offset": "0x104688"
+    },
+    {
+      "number": 222,
+      "name": "__arm64_sys_mmap",
+      "kernel_offset": "0xb538"
+    }
+  ],
+  "instructions": [
+    {
+      "offset": "0x129940",
+      "before": "42000f32",
+      "mnemonic": "orr",
+      "args": "w2, w2, #0x20000"
+    },
+    {
+      "offset": "0x1297d4",
+      "before": "9f0071f2",
+      "mnemonic": "tst",
+      "args": "x4, #0x8000"
+    },
+    {
+      "offset": "0x1297d8",
+      "before": "4300831a",
+      "mnemonic": "csel",
+      "args": "w3, w2, w3, eq"
+    },
+    {
+      "offset": "0x1318bc",
+      "before": "ed330729",
+      "mnemonic": "stp",
+      "args": "w13, w12, [sp, #0x38]"
+    }
+  ],
+  "open_flags": {
+    "previous": "0xa0080",
+    "corrected": "0x88080",
+    "nofollow": "0x8000",
+    "meaning": "readonly | exclusive | nofollow | cloexec"
+  },
+  "header": {
+    "path": "tools/firmware/startup_122/abi_126.h",
+    "sha256": "4fc8590bcb8ce9fbbd81d818dedcac3ed8007393cb56bab54e2fade8032ff1d3"
+  },
+  "target_compile_checks": [
+    "open flags against target fcntl.h",
+    "fstat mode offset16 and size128",
+    "BLKGETSIZE64 and mmap flags",
+    "seven file/memory syscall numbers; clock also bound by original kernel table"
+  ],
+  "limitation": "Incorrect nofollow flag is proven. User fallback cause is not determined; the old flag is O_LARGEFILE and alone does not explain rejection. Device admission and startup improvement remain unverified."
+}

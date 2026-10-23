@@ -101,6 +101,7 @@ static bool pins(){return standby96_host_pins()!=0;}
 #include "pins.h"
 #include "delay_pin_compat_105.h"
 #include "../delay_capture_98/cancel.h"
+#include "../capture_mode_coupling_79/policy.h"
 static uintptr_t call(uintptr_t f,uintptr_t a=0,uintptr_t b=0,uintptr_t c=0,uintptr_t d=0,uintptr_t e=0){
     return ((uintptr_t(*)(uintptr_t,uintptr_t,uintptr_t,uintptr_t,uintptr_t))f)(a,b,c,d,e);
 }
@@ -111,7 +112,9 @@ static bool pins(){
         size_t n=p.size-i;if(n>sizeof b)n=sizeof b;
         if(iq4_native_self_read_01(nullptr,p.va+i,b,n)!=1||
            !iq4_standby_delay_pin_105(p.va+i,b,p.bytes+i,n,
-               (uintptr_t)&iq4_delay_start_wrapper_105,(uintptr_t)&iq4_delay_timer_arm_105))return false;
+               (uintptr_t)&iq4_delay_start_wrapper_105,(uintptr_t)&iq4_delay_timer_arm_105,
+               (uintptr_t)&iq4_delay_threshold_wrapper_121,
+               (uintptr_t)&iq4_capture_remote_value_123))return false;
     }
     put(&checked,1u);return true;
 }

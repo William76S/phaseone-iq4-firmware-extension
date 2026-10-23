@@ -98,14 +98,26 @@ static int card_fs(uintptr_t cat,uint32_t card,uintptr_t*fs,uintptr_t*relative){
     memcmp(root,expected,strlen(expected)+1)||!stable(cat+(card==11?0x7e0:0x7b0),&path))return 0;
  *fs=p;if(relative)*relative=path;return 1;
 }
-static int resolved(uintptr_t cat,uint32_t card,const char*name,char out[260]){
+static int cold_read_directory55(uintptr_t dir,char out[220]);
+static int directory_string_same130(uintptr_t dir,const char expected[220]);
+static int resolved(uintptr_t cat,uint32_t card,const char*name,char out[260],const char*known_path=nullptr){
  uintptr_t fs,dir;char relative[260],directory[220];
- if(!card_fs(cat,card,&fs,&dir)||!rd(dir,directory,sizeof directory)||!memchr(directory,0,sizeof directory))return 0;
+ if(!card_fs(cat,card,&fs,&dir))return 0;
+ const char*root=card==11?"/run/media/xqdcard/":"/run/media/sdcard/";
+ if(known_path){
+  // Decoder row guards already own the exact path. Recheck its bounded
+  // directory prefix in two reads instead of rediscovering NUL per pixel row.
+  const size_t pn=strnlen(known_path,260),rn=strlen(root),nn=strlen(name);
+  if(pn>=260||pn<rn+nn+2||memcmp(known_path,root,rn))return 0;
+  const size_t dn=pn-rn-nn-1;
+  if(dn>=sizeof directory||known_path[rn+dn]!='/'||strcmp(known_path+rn+dn+1,name))return 0;
+  memcpy(directory,known_path+rn,dn);directory[dn]=0;
+  if(!directory_string_same130(dir,directory))return 0;
+ }else if(!cold_read_directory55(dir,directory))return 0;
  size_t dn=strlen(directory),nn=strlen(name);if(dn+nn+2>sizeof relative)return 0;
  memcpy(relative,directory,dn);relative[dn]='/';memcpy(relative+dn+1,name,nn+1);
  /* Resolve through the original FS current directory. No guessed DCIM path. */
  memset(out,0,260);if(call(0x827348,fs,(uintptr_t)relative,(uintptr_t)out)!=1)return 0;
- const char*root=card==11?"/run/media/xqdcard/":"/run/media/sdcard/";
  return !memcmp(out,root,strlen(root))&&memchr(out,0,260)&&strstr(out,"/DCIM/")&&strstr(out,".JPG");
 }
 static Entry55*find(uintptr_t cat,const char*name,uintptr_t node=0){
@@ -129,8 +141,8 @@ static int guard55(void*v){
  auto*g=(Guard55*)v;char path[260];
  if(getHeld()||iq4_stock_jpeg_gallery_card_guard_55(g->card)!=1)return 0;
  /* Preparing uses a distinct real .JPG name, while the native record is IIQ. */
- if(g->preparing){char jpg[13];if(!to_jpeg(g->name,jpg)||!resolved(g->cat,g->card,jpg,path))return 0;}
- else if(!resolved(g->cat,g->card,g->name,path))return 0;
+ if(g->preparing){char jpg[13];if(!to_jpeg(g->name,jpg)||!resolved(g->cat,g->card,jpg,path,g->path))return 0;}
+ else if(!resolved(g->cat,g->card,g->name,path,g->path))return 0;
  if(memcmp(path,g->path,260))return 0;
  try{Lock55 lock(g->cat+0x1c0);return guard_locked55(v);}catch(...){setHeld();return 0;}
 }
@@ -473,9 +485,9 @@ static int relative27_77(const char*p){if(!p)return 0;for(unsigned i=0;i<26;++i)
 /* Pure reads only: safe under the native catalog mutex. Directory mutations
  * must obey that same original mutex; no native resolver or card wait here. */
 static int directory_same77(const Published77*g){
- uintptr_t fs,dir;char now[220];
+ uintptr_t fs,dir;
  return !getHeld()&&g->cat==catalog55()&&card_fs(g->cat,g->card,&fs,&dir)&&
-  fs==g->fs&&dir==g->dir&&stable(dir,&now)&&!memcmp(now,g->directory,sizeof now);
+  fs==g->fs&&dir==g->dir&&directory_string_same130(dir,g->directory);
 }
 static int published_guard77(void*v){
  auto*g=(Published77*)v;char path[260]={};
@@ -486,9 +498,8 @@ static int published_guard77(void*v){
 static int prepare_published77(uintptr_t cat,uint32_t card,const char*base,
  const char*relative,Published77*g){
  *g={};g->cat=cat;g->card=card;
- if(!exact_name77(base,g->name)||!relative27_77(relative)||
-    !card_fs(cat,card,&g->fs,&g->dir)||!stable(g->dir,&g->directory)||
-    !memchr(g->directory,0,sizeof g->directory))return 0;
+ if(!exact_name77(base,g->name)||!relative27_77(relative))return 0;
+ if(!card_fs(cat,card,&g->fs,&g->dir)||!cold_read_directory55(g->dir,g->directory))return 3;
  const size_t dn=strlen(g->directory),rn=26;
  /* The existing publisher creates DCIM/<8-char folder>/<8-char name>.JPG. */
  if(dn!=13||memcmp(g->directory,"DCIM/",5)||rn!=26)return 0;
@@ -499,7 +510,7 @@ static int prepare_published77(uintptr_t cat,uint32_t card,const char*base,
  if(memcmp(relative,g->relative,27))return 0;
  const char*root=card==11?"/run/media/xqdcard/":"/run/media/sdcard/";
  const size_t rootn=strlen(root);memcpy(g->path,root,rootn);memcpy(g->path+rootn,g->relative,rn+1);
- return published_guard77(g);
+ return published_guard77(g)?1:3;
 }
 /* Same native tail-slot fields and counter publication as insert_jpeg55,
  * with an immutable published path and collision checks. Does not sort. */
@@ -507,11 +518,12 @@ static int append_published77(Published77*g,uintptr_t file){
  Iq4JpegDecodeResult55 meta={};
  const int rc=iq4_stock_jpeg_probe_file_55(g->path,published_guard77,g,&meta);
  uint32_t angle;if(rc< -1){setHeld();return -1;}
+ if(!published_guard77(g))return 3;
  if(rc!=1||!meta.source_width||!meta.source_height||
-    !degrees(meta.source_orientation,&angle)||!published_guard77(g))return 0;
+    !degrees(meta.source_orientation,&angle))return 0;
  Lock55 lock(g->cat+0x1c0);uintptr_t map,p;uint32_t count,max;
- if(!directory_same77(g)||!catalog_shape(g->cat,&map,&count)||
-    !stable(g->cat+0x1a8,&max))return 0;
+ if(!directory_same77(g))return 3;
+ if(!catalog_shape(g->cat,&map,&count)||!stable(g->cat+0x1a8,&max))return 0;
  char raw[13];memcpy(raw,g->name,13);memcpy(raw+8,".IIQ",5);
  for(uint32_t i=0;i<count;++i){char existing[13];uint8_t flags;
   p=call(0x48f4f0,map,i);if(!name13(p,existing)||!stable(p+0xe,&flags))return 0;
@@ -545,7 +557,8 @@ static int register_published77(uintptr_t cat,uint32_t card,
  if(getHeld()||!cat||cat!=catalog55()||(card!=10&&card!=11))return 0;
  int result=0;
  try{Lease55 lease(card);if(!lease.good())return getHeld()?-1:3;
-  Published77 g;if(!prepare_published77(cat,card,base,relative,&g))return 0;
+  Published77 g;const int prepared=prepare_published77(cat,card,base,relative,&g);
+  if(prepared!=1)return prepared;
   alignas(8) unsigned char file[0x150]={};bool constructed=false,search=false;
   try{call(0x48df80,(uintptr_t)file);constructed=true;search=true;
    const int found=(int)call(0x826010,g.fs,(uintptr_t)g.relative,(uintptr_t)file);
@@ -555,6 +568,7 @@ static int register_published77(uintptr_t cat,uint32_t card,
     result=append_published77(&g,(uintptr_t)file);
    call(0x826388,g.fs,(uintptr_t)file);search=false;
    call(0x48f36c,(uintptr_t)file);constructed=false;
+   if(result==0&&!published_guard77(&g))result=3;
   }catch(...){setHeld();result=-1;
    if(search)try{call(0x826388,g.fs,(uintptr_t)file);}catch(...){setHeld();}
    if(constructed)try{call(0x48f36c,(uintptr_t)file);}catch(...){setHeld();}
@@ -579,11 +593,11 @@ extern "C" int iq4_de_gallery_offer_77(uintptr_t cat,uint32_t card,const char*ba
    !exact_name77(base,name)||!relative27_77(relative)||memcmp(relative,"DCIM/",5)||relative[13]!='/'||
    memcmp(relative+14,name,13))return 0;
  for(unsigned i=5;i<13;++i){char c=relative[i];if(!((c>='0'&&c<='9')||(c>='A'&&c<='Z')))return 0;}
- PendingLock77 lock;if(!lock.good())return 0;
+ PendingLock77 lock;if(!lock.good()){cold_request55();return 0;}
  unsigned count=__atomic_load_n(&pending_count77,__ATOMIC_RELAXED);
  for(unsigned i=0;i<count;++i)if(pending77[i].catalog==cat&&pending77[i].card==card&&
     !memcmp(pending77[i].relative,relative,27))return 1;
- if(count>=32)return 0;
+ if(count>=32){cold_request55();return 0;}
  Pending77 next={};next.catalog=cat;next.card=card;memcpy(next.base,base,9);memcpy(next.relative,relative,27);
  pending77[count]=next;__atomic_store_n(&pending_count77,count+1,__ATOMIC_RELEASE);return 1;
 }
@@ -594,6 +608,10 @@ extern "C" int iq4_de_gallery_drain_77(void){
   * synchronous property observers, or lease cleanup. */
  const int result=register_published77(work.catalog,work.card,work.base,work.relative);
  if(result==3)return 3;
+ /* A terminal refusal may follow a directory switch, an index rebuild or
+  * a transient file probe. Reconcile the actual current folder independently
+  * instead of silently losing the only notification of a published JPEG. */
+ if(result==0&&!getHeld())cold_request55();
  PendingLock77 lock;if(!lock.good())return 3;
  unsigned count=__atomic_load_n(&pending_count77,__ATOMIC_RELAXED);
  if(!count||pending77[0].catalog!=work.catalog||pending77[0].card!=work.card||

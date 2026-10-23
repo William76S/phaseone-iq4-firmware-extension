@@ -35,6 +35,7 @@
 #include "../jpeg_metadata_97/metadata.h"
 #include "../jpeg_crop_112/settings.h"
 #include "../jpeg_crop_112/crop.h"
+#include "../cube_lut_133/lut.h"
 #include "../../../src/display/ratio_mask_menu.h"
 struct Binding {uintptr_t task,group[2],fs[2],power[2],ifm;uint32_t native_out,source,extra_out,sd_source;uintptr_t viewmodel;};
 static Binding binding;
@@ -243,9 +244,10 @@ static int catalog_photo(int index,uintptr_t*out,char base[33]){
 }
 static int release_probe(unsigned i,uint32_t token){uint32_t mask;if(!scalar(binding.power[i]+0x17c,&mask))return 0;if(!(mask&(1u<<token)))return 1;call(0x8ca708,binding.power[i],token);return scalar(binding.power[i]+0x17c,&mask)&&!(mask&(1u<<token));}
 /* Native success can retain JPEG clients while another pending photo exists.
- * A following null-buffer return7 does not release them. Drop only this serial
- * worker's proven source/output clients before returning its receipt to the
- * queue. Replay/Backup/formatter clients and all IFM leases are untouched. */
+ * Neither that success nor a following null-buffer return7 releases them.
+ * Drop only this serial worker's proven source/output clients before ending
+ * a successful receipt or returning a busy receipt to the queue. Replay,
+ * Backup, formatter clients and all IFM leases are untouched. */
 static int retry_clients_clear120(){
  if(leases_clear())return 1;
  if(!own_job()||held||!identities())return 0;
@@ -629,7 +631,7 @@ static int policy_snapshot113(void*ctx,Iq4NewRawPolicy55*out,bool resolve_follow
   crop=iq4_f1_mode_get_01();
   if(crop>IQ4_JPEG_CROP_MODE_17_6_112)return 0;
  }
- *out={format,size,mode,0,0,__atomic_load_n(&policy_generation,__ATOMIC_ACQUIRE),crop};return 1;
+ *out={format,size,mode,0,0,__atomic_load_n(&policy_generation,__ATOMIC_ACQUIRE),crop,0};return 1;
 }
 static int receipt_policy(void*ctx,Iq4NewRawPolicy55*out){return policy_snapshot113(ctx,out,true);}
 static int receipt_catalog(void*ctx,uintptr_t node,uint32_t index,const char*base,uint32_t raw_mask,int after_cleanup){
@@ -846,6 +848,14 @@ static int job(uintptr_t pc,uintptr_t task,int index){
    if(timing4k){iq4_jpeg_timing_81_end(r);timing4k=false;}
   }
   }
+  /* The native success path deliberately keeps card clients for the next
+   * pending photo. This worker is serial and its native render has returned;
+   * release only the exact clients already proven by the job binding before
+   * finalizing its immutable publication receipt. A failed release remains
+   * a failure with RAW retained, never a deferred deletion without identity. */
+  if(r==0&&!retry_clients_clear120()){
+   __atomic_store_n(&held,1,__ATOMIC_RELEASE);r=5;
+  }
   /* 8e1940/8e1954: native IFM try-lock/render wait can return7 before
    * encode_write. Preserve its pending256 work and admitted RAW receipt:
    * the original dispatcher retries, then its 600ms timer wraps to index0.
@@ -923,6 +933,21 @@ static int derived_request_valid74(const Iq4DeDerived74&d,const void*original,
 struct JpegCropPixels112 {
  uint8_t *owned=nullptr;const void *pixels=nullptr;uint32_t width=0,height=0;
  ~JpegCropPixels112(){free(owned);}
+ int color(uint64_t key,int(*guard)(void)){
+  if(!key)return 1;
+  if(!pixels||!width||!height||width>5660||height>5660||(uint64_t)width*height>24026700u)return 0;
+  if(!owned){
+#ifdef IQ4_STOCK_JPEG_TEST
+   extern void *iq4_jpeg_crop_test_allocate_112(size_t);
+   owned=(uint8_t*)iq4_jpeg_crop_test_allocate_112((size_t)width*height*3);
+#else
+   owned=(uint8_t*)malloc((size_t)width*height*3);
+#endif
+   if(!owned)return 0;
+  }
+  if(!iq4_lut_rgb_133(key,(const uint8_t*)pixels,owned,width,height,guard))return 0;
+  pixels=owned;return 1;
+ }
  int prepare(const void*rgb,uint32_t w,uint32_t h,uint32_t choice,int(*guard)(void)){
   pixels=rgb;width=w;height=h;
   if(!rgb||!w||!h||w>5660||h>5660||(uint64_t)w*h>24026700u||choice>8)return 0;
@@ -961,7 +986,7 @@ static void derived_prepare74(uintptr_t encoder,uintptr_t fn,const void*rgb,uint
    * ordinary task+1f8 JPEG intact while encoding one optional second output. */
   derived74.jpeg=(uint8_t*)derived_allocate74(104857600u);if(!derived74.jpeg)return;
   JpegCropPixels112 cropped;
-  if(!cropped.prepare(request.rgb,w,h,job_policy.crop,derived_guard74))return;
+  if(!cropped.prepare(request.rgb,w,h,job_policy.crop,derived_guard74)||!cropped.color(job_policy.lut,derived_guard74))return;
   const int count=(int)call(fn,encoder,(uintptr_t)cropped.pixels,cropped.width,cropped.height,100,
                             (uintptr_t)derived74.jpeg,104857600u);
   if(count<4||count>104857600||derived74.jpeg[0]!=0xff||derived74.jpeg[1]!=0xd8||
@@ -998,10 +1023,13 @@ static int publish_card(uintptr_t task,const char*base,uint32_t count,uint32_t c
  try{
   if(mirror){if(!write_guard())return 0;uint32_t mask;
    if(!scalar(binding.power[i]+0x17c,&mask)||(mask&(1u<<token)))return 0;
-   if(call(0x8ca888,binding.power[i],token,6000)!=0)return 0;requested=true;
-   route(card);publishing_card=card;
+   /* Request sets this previously clear, worker-owned client bit before it
+    * waits. Timeout or an exception can still own it, so every result must
+    * reach the exact release below. No foreign client bit is cleared. */
+   requested=true;
+   if(call(0x8ca888,binding.power[i],token,6000)==0){route(card);publishing_card=card;}
   }
-  if(write_guard()&&(call(0x8e1f7c,task,(uintptr_t)base)&255)&&write_guard()){
+  if((!mirror||publishing_card==card)&&write_guard()&&(call(0x8e1f7c,task,(uintptr_t)base)&255)&&write_guard()){
    char relative[256],root[256],resolved[256];
    if(rd(task+0x64001f8,relative,sizeof relative)&&memchr(relative,0,sizeof relative)&&
       rd(binding.fs[i]+0x15,root,sizeof root)&&memchr(root,0,sizeof root)&&
@@ -1095,7 +1123,7 @@ extern "C" int iq4_stock_jpeg_encode_write_01(uintptr_t task,const char*base,con
   uintptr_t encoder,vt,fn;if(!word(task+0x1f0,&encoder)||!word(encoder,&vt)||vt!=0xdce100||!word(vt+0x20,&fn)||fn!=0x98d8a8)return 0;
   const uintptr_t pixels=task+0x1f8;int count;uint32_t output_width=w,output_height=h;
   {JpegCropPixels112 cropped;
-   if(!cropped.prepare(corrected.pixels,w,h,job_policy.crop,write_guard)){
+   if(!cropped.prepare(corrected.pixels,w,h,job_policy.crop,write_guard)||!cropped.color(job_policy.lut,write_guard)){
     failure(IQ4_JPEG_FAILURE_CROP112,1);return 0;
    }
    output_width=cropped.width;output_height=cropped.height;
@@ -1155,7 +1183,7 @@ extern "C" uintptr_t iq4_de_replay_wait_77(uintptr_t task,uint32_t timeout){
     * published. Do no card work then, but allow binding to become visible. */
    uintptr_t vt;if(!word(task,&vt)||vt!=0xdbce40)return call(0x71384c,task,timeout);
   }
-  const bool pending=iq4_de_gallery_pending_77()||iq4_stock_jpeg_gallery_cold_pending_55();
+  const bool pending=iq4_de_gallery_pending_77()||iq4_stock_jpeg_gallery_cold_pending_55()||iq4_lut_import_pending_133();
   if(ready&&pending){
    if(!iq4_stock_jpeg_bound_01())return call(0x71384c,task,timeout);
 #ifdef IQ4_STOCK_JPEG_TEST
@@ -1169,7 +1197,8 @@ extern "C" uintptr_t iq4_de_replay_wait_77(uintptr_t task,uint32_t timeout){
 #if !defined(IQ4_STOCK_JPEG_TEST) || defined(IQ4_DVFS_TEST117)
      Iq4DvfsWork117 performance; /* Finite gallery work only, never the wait. */
 #endif
-     if(iq4_de_gallery_pending_77())drained=iq4_de_gallery_drain_77();
+     if(iq4_lut_import_pending_133())drained=iq4_lut_import_drain_133();
+     else if(iq4_de_gallery_pending_77())drained=iq4_de_gallery_drain_77();
      else if(iq4_stock_jpeg_gallery_cold_pending_55())drained=iq4_stock_jpeg_gallery_cold_drain_55();
     }
     if(drained<0)return call(0x71384c,task,timeout);

@@ -102,10 +102,10 @@ int main(){
  assert(iq4_delay_tick_gate_105(interface_a));
  assert(val<uint32_t>((uintptr_t)interface_a,0x5e0)==29000);
  assert(iq4_delay_cancel_request_105(remote()));assert(iq4_delay_tick_gate_105(interface_a));assert(stops==3);
- // Canceled -> changeOff/1s -> true native initial getter: the stock direct
+ // Canceled -> changeOff -> true native initial getter: the direct
  // branch has no timer rearm or10ms sentinel. Every queued old observer must
  // stay consumed so a new immediate shot cannot produce a duplicate later.
- for(unsigned setting=0;setting<2;++setting){
+ for(unsigned setting=0;setting<1;++setting){
   const unsigned immediate=setting*1000;
   setup(interface_a,8000);begin();expire(interface_a,8000);
   assert(iq4_delay_cancel_request_105(remote()));assert(iq4_delay_tick_gate_105(interface_a));
@@ -214,5 +214,27 @@ int main(){
  expire(interface_a,30000);assert(iq4_delay_tick_gate_105(interface_a));
  assert(fa_event_notifies==before_retry+1&&val<uint8_t>((uintptr_t)fa_group,0x500));
  assert(iq4_delay_tick_gate_105(interface_a)&&fa_event_notifies==before_retry+1);
+ // One-second Start now owns the same real native timer as longer delays.
+ // An old queued event while Ready=1 cannot commit; expiry commits once.
+ setup(interface_a,1000);
+ assert(iq4_delay_capture_start_105(settings+0x2800,interface_a)==1000);
+ begin();assert(iq4_delay_countdown_107(remote(),&ms)&&ms==1000);
+ assert(iq4_delay_tick_gate_105(interface_a)); // Timer still armed.
+ expire(interface_a,1000);assert(!iq4_delay_tick_gate_105(interface_a));
+ assert(!iq4_delay_cancel_request_105(remote()));
+ expire(interface_a,10);assert(!iq4_delay_tick_gate_105(interface_a));
+ // Cancel before that first expiry: no capture, and late ticks stay consumed.
+ setup(interface_a,1000);begin();assert(iq4_delay_cancel_request_105(remote()));
+ const unsigned before_one_stop=stops;
+ expire(interface_a,1000);assert(iq4_delay_tick_gate_105(interface_a));
+ assert(stops==before_one_stop+1&&val<uint32_t>((uintptr_t)settings,0x28e0+0xc0)==1000);
+ assert(iq4_delay_tick_gate_105(interface_a));
+ setup(interface_a,1000);begin();assert(iq4_delay_tick_gate_105(interface_a));
+ expire(interface_a,1000);assert(!iq4_delay_tick_gate_105(interface_a));
+ // The one-second FA precommit has the same Abort route and saved controls.
+ setup(interface_a,1000);fa_first();begin();
+ old_bools=bool_sets;iq4_delay_fa_control_107(fa_group+0x368,true);
+ expire(interface_a,1000);assert(iq4_delay_tick_gate_105(interface_a));
+ assert(bool_sets==old_bools+2&&val<uint8_t>((uintptr_t)fa_group,0x500));
  puts("delay_cancel105/107: native timer owner, finite cancellation, expiry boundary, old notification, error and restart PASS");
 }

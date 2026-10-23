@@ -1,5 +1,19 @@
 # 新开发者与 agent 从这里开始
 
+当前7.5.17修复LUT持久化与菜单异步刷新。`store139.inc`验证配置/色表配对，采用三缓存槽及准确文件隔离；`ui140.inc`复用原厂UI排队事件。新增`test_persistence140.cpp`与`test_ui140.cpp`。另将防闪烁的XF识别收紧为原厂类型0。[审查说明](reviews/2026-10-23-lut.md)。
+
+7.5.16 的 LUT 库和重启恢复在 `cube_lut_133`，新增 `store139.inc` 与原厂菜单可见性检查。先读[使用和范围](features/color-lut.md)。卡文件只读，选中色表缓存到独立 UBIFS 文件；范围／强度只写172字节配置。启动沿原扩展初始化恢复，导入和设置沿原空闲JPEG worker，图像算法不改。历史“RAM-only”说明已由本版取代。
+
+当前7.5.15新增顶部防闪烁状态，源码`antiflicker_status_137`。用`navigate.py --feature antiflicker-status`定位只读设置、状态栏挂接和测试。通过原厂UI排队观察者更新，显示当前快门对应的一个频率：XF蓝色、电子快门黄色。现场布局与颜色待验收。[本版说明](RELEASE7.5.15.md)。
+
+7.5.14加入主界面／图形WB预设页的K长按快捷入口和手动WB恢复默认。实现仍在`manual_white_balance_84`，新增`shortcut_136.inc`，复用现有构造入口；只有界面和本地化对象改变。恢复默认只改5000 K／0草稿，仍需应用。触屏验收待完成。[本版说明](RELEASE7.5.14.md)。
+
+7.5.13加入机内CUBE LUT导入、LV显示与普通／合成／联机JPEG应用，源码在`cube_lut_133`。先读[本版说明](RELEASE7.5.13.md)和[资源合同](../tools/firmware/cube_lut_133/README.md)。表与强度按拍摄冻结、引用计数保留；导入配置为RAM状态，RAW原图及组合回放RAW预览不染色。保留7.5.12数码变焦、独立遮罩开关与7.5.11保存修复。
+
+从7.5.10起按用户要求撤回启动测速与XQD容量优化，不继续该研究，也不重新加入FAT扫描或usefree。启动耗时菜单、后端、12个hooks及两只对象均移除。JPEG Size的传输状态行也删除，但联机后端保留。
+
+保留7.5.6的帧平均外部输入及Sensor+ Dual EXP限制，入口在[capture_input_123](../analysis/firmware/capture_input_123/README.md)和capture_mode_coupling_79。研究旧记录仅供追溯，不是待恢复功能。原厂RAW／Black Ref和原有功能的保护保持。
+
 本页面向没有原研究聊天记录的人。目标是先理解当前产品、复现当前基线，再接入新功能。你不需要读完所有历史目录才能开始。
 
 本项目为 **Phase One IQ4 数码后背**扩展原厂菜单、Live View、JPEG 保存和录像。它包含自行编写的 C/C++/AArch64 连接模块，**不包含原厂完整源码**。完整构建将扩展链接到经过精确版本检查的原厂 Linux User 应用，再生成只替换 User 的 `.fwp`。它不是内核、FPGA 或 XF 机身固件的源码工程。
@@ -16,6 +30,10 @@
 | 6 | [接入新功能的实际范例](ADDING_A_FEATURE.md) | 从模块到 hook、构建登记、主机检查和安装物的完整接线。 |
 
 当前发布身份以 [release.json](../tools/repro/release.json) 为准，安装物身份以对应发布目录的 `SHA256SUMS` 为准。不要把本页或聊天中出现的版本号当成构建配置的替代品。
+
+## 当前修复：7.5.4 · 2026-10-18
+
+本次补齐镜像卡超时清理、成功JPEG队列收据、17:6辅助线及1秒技术相机延时，见[版本说明](RELEASE7.5.4.md)和[实现依据](../analysis/firmware/review_fixes_121/README.md)。固件与完整构建身份以当前release.json为准；以下7.5.0段落说明保留的调频与JPEG裁切设计。原厂RAW／Black Ref和其他模式的保护继续保留，实际设备验收尚未完成。
 
 ## 当前改动：7.5动态调频持久开关与独立 JPEG 裁切
 
@@ -145,7 +163,7 @@ python3 tools/repro/build.py --jobs 4
 
 | 当前可继续修改的机内实现 | 还不能据此声称完成的功能 |
 | --- | --- |
-| 拍摄后JPEG俯仰校正、Manual／手动WB原厂Custom3后端及两处UI、Ratio Mask、辅助线、原厂 Dual EXP 曝光差、XQD/SD 4K/24MP JPEG 与存储联动、两张叠加及合成 JPEG、764p/480p H.264 MP4、中文/容量显示。具体入口见模块地图。 | `src/core` 已有 LUT、重采样等主机算法，不代表机内 `.cube` 导入或历史IIQ/全部格式的大尺寸JPEG已接入；24MP新拍缓存路径有独立范围和待验收条件；旧8K已退出当前生产入口。 |
+| 拍摄后JPEG俯仰校正、Manual／手动WB原厂Custom3后端及两处UI、Ratio Mask、辅助线、原厂 Dual EXP 曝光差、XQD/SD 4K/24MP JPEG 与存储联动、两张叠加及合成 JPEG、764p/480p H.264 MP4、中文/容量显示。具体入口见模块地图。 | `src/core` 的原有LUT、重采样库仍为主机原型；机内CUBE由独立`cube_lut_133`实现。历史IIQ/全部格式的大尺寸JPEG未接入；24MP新拍缓存路径有独立范围和待验收条件；旧8K已退出当前生产入口。 |
 | JPEG Only 成功发布后清理本次临时 RAW；回放与 JPEG worker 的重试/登记；RAW 模式与输出格式限制。 | Capture One 收到原厂 IIQ，不代表新增 JPEG 联机通知/下载或无卡 JPEG 输出已适配。 |
 | 原厂 RAW 与 Black Ref 流程保留，主机检查覆盖拍摄分类和删除条件。 | 主机模拟不能证明当前相机动态范围、Black Ref 实拍或某个 XF 实体快门路径已经验收。 |
 

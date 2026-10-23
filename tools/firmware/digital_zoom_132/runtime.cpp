@@ -1,0 +1,140 @@
+#include "zoom.h"
+#include "../native_runtime_01/self_read.h"
+#include "../f4_quick_control_62/ui.h"
+#include <stddef.h>
+#include <string.h>
+
+namespace {
+struct Rect {uintptr_t vt;int32_t x,y,w,h;};
+static_assert(sizeof(Rect)==24,"native Rectangle return ABI");
+struct View {uintptr_t lv,access,config;int32_t width,height;Rect bounds;Iq4ZoomRect132 crop;float fit;};
+static unsigned selected,busy,fault;
+#ifdef IQ4_DIGITAL_ZOOM_HOST132
+extern "C" uintptr_t iq4_zoom_test_target132(uintptr_t);
+extern "C" int iq4_zoom_test_pins132(void);
+#endif
+template<class F>static F native(uintptr_t pc){
+#ifdef IQ4_DIGITAL_ZOOM_HOST132
+ pc=iq4_zoom_test_target132(pc);
+#endif
+ return reinterpret_cast<F>(pc);
+}
+static bool read(uintptr_t p,void*out,size_t n){
+ unsigned char again[32];return p>=4096&&n&&n<=sizeof again&&p<=UINTPTR_MAX-n&&
+  iq4_native_self_read_01(nullptr,p,out,n)==1&&iq4_native_self_read_01(nullptr,p,again,n)==1&&!memcmp(out,again,n);
+}
+template<class T>static bool same(uintptr_t p,T value){T got{};return read(p,&got,sizeof got)&&got==value;}
+static bool pins(){
+#ifdef IQ4_DIGITAL_ZOOM_HOST132
+ return iq4_zoom_test_pins132()==1;
+#else
+#include "pins.h"
+ static unsigned checked;
+ if(checked)return checked==1;
+ unsigned char data[32];
+ for(const auto&p:ZoomPins132)if(p.bytes>sizeof data||!read(p.va,data,p.bytes)||memcmp(data,p.data,p.bytes)){checked=2;return false;}
+ checked=1;return true;
+#endif
+}
+static uint64_t pack(int32_t x,int32_t y){return uint32_t(x)|(uint64_t(uint32_t(y))<<32);}
+static bool view(uintptr_t lv,unsigned mode,View*out){
+ uintptr_t manager=0,queue=0,access=0,engine=0,config=0,name=0;int32_t client=-1;
+ if(!lv||!pins()||!same<uintptr_t>(lv,0xb9a9d8)||!read(lv+0xb0,&manager,8)||
+    !same<uintptr_t>(manager,0xb8f358))return false;
+ queue=native<uintptr_t(*)()>(0x710b0c)();
+ if(!same<uintptr_t>(queue,0xb91f48)||!same<uintptr_t>(manager+8,queue)||
+    !read(lv+0x108,&access,8)||!same<uintptr_t>(access,0xc07da8)||
+    !read(access+8,&engine,8)||!read(lv+0x100,&client,4)||client<0||client>=5||
+    !same<int32_t>(access+0xb0,client)||!read(access+0xb8+8*client,&name,8)||name!=0xb9a4e0)return false;
+ config=native<uintptr_t(*)(uintptr_t)>(0x6b614c)(access);
+ if(config!=engine+0x4760)return false;
+ View v{};v.lv=lv;v.access=access;v.config=config;
+ if(!read(config+4,&v.width,4)||!read(config+8,&v.height,4)||
+    !iq4_digital_zoom_frame_132(mode,v.width,v.height,&v.crop))return false;
+ v.bounds=native<Rect(*)(uintptr_t)>(0x4ab9d8)(lv);
+ const bool valid=v.bounds.vt==0xb73b98&&v.bounds.w>0&&v.bounds.h>0&&v.bounds.w<=800&&v.bounds.h<=480;
+ native<void(*)(Rect*)>(0x457ca4)(&v.bounds);
+ if(!valid)return false;
+ v.fit=iq4_digital_zoom_fit_132(&v.crop,v.bounds.w,v.bounds.h);
+ if(!__builtin_isfinite(v.fit)||v.fit<0.25f||v.fit>100)return false;
+ *out=v;return true;
+}
+static uint64_t limited_pan(const View&v,uint64_t p,float scale){
+ const int32_t x=iq4_digital_zoom_axis_132((int32_t)p,v.width,v.crop.x,v.crop.w,v.bounds.w,scale);
+ const int32_t y=iq4_digital_zoom_axis_132((int32_t)(p>>32),v.height,v.crop.y,v.crop.h,v.bounds.h,scale);
+ return pack(x,y);
+}
+static void scale_original(uintptr_t lv,float s){native<void(*)(uintptr_t,float)>(0x520814)(lv,s);}
+static void offset_original(uintptr_t offset,uint64_t p){native<void(*)(uintptr_t,uint64_t)>(0x4c4a10)(offset,p);}
+static void pan_original(uintptr_t lv,uint64_t p){native<void(*)(uintptr_t,uint64_t)>(0x51e3d4)(lv,p);}
+}
+
+extern "C" unsigned iq4_digital_zoom_mode_132(){return __atomic_load_n(&selected,__ATOMIC_ACQUIRE);}
+extern "C" unsigned iq4_digital_zoom_active_132(){
+ return !__atomic_load_n(&fault,__ATOMIC_ACQUIRE)&&!iq4_f4_mode_enabled_62()?iq4_digital_zoom_mode_132():0;
+}
+extern "C" float iq4_digital_zoom_limit_scale_132(void*p,float requested){
+ const unsigned mode=iq4_digital_zoom_active_132();
+ if(!mode||!__builtin_isfinite(requested)||requested<0.25f)return requested;
+ try{View v;if(view((uintptr_t)p,mode,&v)&&requested>v.fit)return v.fit;}catch(...){}
+ return requested;
+}
+extern "C" void iq4_digital_zoom_scale_132(void*p,float requested){
+ const uintptr_t lv=(uintptr_t)p;const float actual=iq4_digital_zoom_limit_scale_132(p,requested);
+ scale_original(lv,actual);
+ if(iq4_digital_zoom_active_132())try{
+  View v;if(view(lv,iq4_digital_zoom_active_132(),&v)&&requested>=v.fit)
+   offset_original(lv+0x110,limited_pan(v,0,actual));
+ }catch(...){}
+}
+extern "C" void iq4_digital_zoom_pan_132(void*p,uint64_t requested){
+ const uintptr_t lv=(uintptr_t)p;uint64_t actual=requested;
+ if(iq4_digital_zoom_active_132())try{
+  View v;float scale=0;
+  if(view(lv,iq4_digital_zoom_active_132(),&v)&&read(lv+0x190,&scale,4)){
+   actual=limited_pan(v,requested,scale);
+   if(actual!=requested)offset_original(lv+0x110,actual);
+  }
+ }catch(...){}
+ pan_original(lv,actual);
+}
+extern "C" void iq4_digital_zoom_initial_offset_132(void*p,uint64_t requested){
+ const uintptr_t object=(uintptr_t)p;uint64_t actual=requested;
+ if(object>=0x110&&iq4_digital_zoom_active_132())try{
+  View v;const uintptr_t lv=object-0x110;
+  if(view(lv,iq4_digital_zoom_active_132(),&v))actual=limited_pan(v,requested,v.fit);
+ }catch(...){}
+ offset_original(object,actual);
+}
+extern "C" int iq4_digital_zoom_set_on_ui_132(unsigned mode){
+ if(mode>=IQ4_ZOOM_COUNT132||iq4_f4_mode_enabled_62()||__atomic_exchange_n(&busy,1u,__ATOMIC_ACQUIRE))return 0;
+ struct Release{~Release(){__atomic_store_n(&busy,0u,__ATOMIC_RELEASE);}} release;
+ const unsigned old=iq4_digital_zoom_mode_132();const uintptr_t lv=(uintptr_t)iq4_f4_current_lv_on_ui_62();
+ uint8_t running=0;
+ if(!lv||(read(lv+0x104,&running,1)&&!running)){
+  __atomic_store_n(&fault,0u,__ATOMIC_RELEASE);__atomic_store_n(&selected,mode,__ATOMIC_RELEASE);return 1;
+ }
+ View v;float old_scale=0,normal=0;uint64_t old_offset=0;bool changed=false;
+ try{
+  if(running!=1||!same<uint8_t>(lv+0xd69,1)||!same<uint8_t>(lv+0x1c0,0)||
+     !same<uintptr_t>(lv+0x188,0)||!view(lv,mode,&v)||!read(lv+0x190,&old_scale,4)||
+     !read(lv+0x194,&normal,4)||!__builtin_isfinite(normal)||normal<0.25f||normal>100)return 0;
+  old_offset=native<uint64_t(*)(uintptr_t)>(0x4c4ab4)(lv+0x110);
+  changed=true;
+  __atomic_store_n(&fault,0u,__ATOMIC_RELEASE);__atomic_store_n(&selected,mode,__ATOMIC_RELEASE);
+  const float wanted=mode?v.fit:normal;
+  scale_original(lv,wanted);
+  const uint64_t offset=mode?limited_pan(v,0,wanted):0;
+  offset_original(lv+0x110,offset);pan_original(lv,offset);
+  if(!same<float>(lv+0x190,wanted))throw 132;
+  iq4_f4_ui_refresh_on_ui_62();return 1;
+ }catch(...){
+  if(!changed)return 0;
+  __atomic_store_n(&selected,old,__ATOMIC_RELEASE);
+  try{if(view(lv,old,&v)){
+   scale_original(lv,old_scale);offset_original(lv+0x110,old_offset);pan_original(lv,old_offset);
+   if(same<float>(lv+0x190,old_scale))return 0;
+  }}catch(...){}
+  __atomic_store_n(&fault,1u,__ATOMIC_RELEASE);return 0;
+ }
+}

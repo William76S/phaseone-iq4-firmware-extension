@@ -1,6 +1,6 @@
 # Delay Capture editor
 
-Current candidate: **7.1.14**, P1Linux7.01.14 / System9.01.14,2026-10-15. The capture-screen short and long press both open the numeric editor without clearing/toggling its saved setting. Native Dual Exposure and Frame Averaging show their existing factory countdown and share cancellation; no second delay timer is added. The0–30-second editor and explicit Apply remain. English/Chinese follow the camera language. Actual camera controls, display, cancellation and restart persistence are pending. [Release procedure](../../../docs/RELEASE_7.1.14.md).
+Current candidate: **7.5.4**, P1Linux7.05.4 / System9.05.4, 2026-10-18. The one-second TechCam setting now enters the original one-second timer and shares cancellation with 2–30 seconds. A precise initial comparison bridge changes the direct-capture boundary from <=1000ms to <1000ms; later native countdown/commit code is unchanged. Shared FA/Always On pin windows bind the exact new B target. [Evidence](../../../analysis/firmware/review_fixes_121/README.md) and [release notes](../../../docs/RELEASE7.5.4.md). Camera timing remains unverified.
 
 The original Delay Capture leaves—LV properties and Camera/TechCam settings—use the same editor behavior and native setting, with separate UI objects for their original parents. The capture-screen shortcut directly shows an embedded enum dialog instead of activating its leaf;7.1.12 redirects both exact Show branches to the same numeric editor after validating their dialog/navigator/manager/root-leaf identity. The intentionally childless enum page is no longer opened.7.1.14 additionally consumes the exact short-press toggle before its clear/restore getter branches; both short and long press now use the shared numeric Apply editor without setting/cache writes. They are not the independent XShutter delay control, whose original 1–60-second range is unchanged.
 
@@ -20,13 +20,13 @@ Normal countdown uses the factory timer, capture preparation, exposure, readout,
 
 ## Cancel a running countdown
 
-For an owned native TechCam **2–30-second countdown**, a second short press of the same recognized shutter requests cancellation. The input callback publishes only a generation-bound atomic request; it neither changes native settings nor clears capture state on the input thread. Paired press/release consumption prevents the cancel press from also launching a new still or video request.
+For an owned native TechCam **1–30-second countdown**, a second short press of the same recognized shutter requests cancellation. The input callback publishes only a generation-bound atomic request; it neither changes native settings nor clears capture state on the input thread. Paired press/release consumption prevents the cancel press from also launching a new still or video request.
 
 The recorded `XfCameraInterface` owns the timer event and atomically chooses cancellation or native expiry commitment. When cancellation wins, it calls the original `Timer.Stop`, restores `TimeToCapture` to the configured delay, and clears the same `RemoteCapture` input. It skips that dequeued expiry branch, so it does not set `DbDoCapture` or re-arm the timer. The configured delay itself is unchanged.
 
 A canceled-generation record remains until a genuine new initial Start. Late queued timer events are consumed, including when Stop or display notification throws, so they cannot revive the canceled photograph. A new countdown admits a new generation; an old notification cannot advance it while its actual timer is still waiting. Unknown or unrelated timer identities keep native behavior.
 
-Cancellation cannot undo an exposure once native expiry has committed. Off/1-second settings and the independent XShutter timer are outside this long TechCam countdown scope. Sensor Ready/Active/Done, RAW, Black Ref and in-progress exposures are never rewritten. Cancellation takes effect on the owning timer event; host fixtures do not establish its physical response latency or every silver-back-key route.
+Cancellation cannot undo an exposure once native expiry has committed. Off and the independent XShutter timer are outside this TechCam countdown scope. Sensor Ready/Active/Done, RAW, Black Ref and in-progress exposures are never rewritten. Cancellation takes effect on the owning timer event; host fixtures do not establish its physical response latency or every silver-back-key route.
 
 ## Offline evidence for7.1.12
 

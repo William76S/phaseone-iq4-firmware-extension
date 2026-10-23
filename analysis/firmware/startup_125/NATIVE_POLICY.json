@@ -1,0 +1,101 @@
+{
+  "level": "hash_bound_static_original",
+  "camera_accessed": false,
+  "kernel_modified": false,
+  "User_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "Boot_sha256": "7a3a3d6f62c61e7d627a9f55d844d74be9111b26eb7a7fa42f5bdd7be7dabe9e",
+  "kernel_sha256": "b3e801100db33beeae16213f909e51c0be83b3955b56519497a36899b7feb042",
+  "kernel_version": "4.19.0-p1-iq4-82477-gff46069",
+  "functions": [
+    {
+      "name": "fat_statfs",
+      "offset": "0x2106b0",
+      "bytes": 192,
+      "sha256": "88f869bbd4590daf635a1d67d9bc5ee36c3fb3521fc3aa3c09e0344f5b0f2bd9"
+    },
+    {
+      "name": "fat_count_free_clusters",
+      "offset": "0x20e468",
+      "bytes": 584,
+      "sha256": "378a6b0688c3dbd328b234bc5277a2d6175ca8de6961e57cb099a98230a380c4"
+    },
+    {
+      "name": "fat_fill_super",
+      "offset": "0x210ef0",
+      "bytes": 3088,
+      "sha256": "627fdd16fca52f81c36f28f6774f43a01d91d3103fe7938f477158d24350f06c"
+    },
+    {
+      "name": "fat_alloc_clusters",
+      "offset": "0x20e0c8",
+      "bytes": 928,
+      "sha256": "9a571a91b435d4cfc30541a8d0006a52382a0a18d659cd2cce06be9b53ad533b"
+    },
+    {
+      "name": "fat_free_clusters",
+      "offset": "0x20dd50",
+      "bytes": 776,
+      "sha256": "0389b719d216de8288228715ac71d0f2c6d569fa720f2bfcc5ed46958efa2241"
+    },
+    {
+      "name": "fat_clusters_flush",
+      "offset": "0x2129a0",
+      "bytes": 264,
+      "sha256": "c00d486d702a048af478511118017ffae1c499198987c0cdfc70db219ebdf5e9"
+    }
+  ],
+  "instructions": [
+    {
+      "offset": "0x2106dc",
+      "mnemonic": "ldr",
+      "args": "w3, [x21, #0xac]",
+      "before": "a3ae40b9"
+    },
+    {
+      "offset": "0x2106fc",
+      "mnemonic": "ldr",
+      "args": "w1, [x21, #0xb0]",
+      "before": "a1b240b9"
+    },
+    {
+      "offset": "0x210760",
+      "mnemonic": "bl",
+      "args": "#0x20e468",
+      "before": "42f7ff97"
+    },
+    {
+      "offset": "0x211260",
+      "mnemonic": "tbz",
+      "args": "w1, #2, #0x21126c",
+      "before": "61001036"
+    },
+    {
+      "offset": "0x211268",
+      "mnemonic": "str",
+      "args": "w1, [x19, #0xb0]",
+      "before": "61b200b9"
+    },
+    {
+      "offset": "0x211270",
+      "mnemonic": "str",
+      "args": "w1, [x19, #0xac]",
+      "before": "61ae00b9"
+    }
+  ],
+  "native_capacity_import": "statvfs at0x40b000; original LinuxFileSystem calls0x826bbc and0x826c74",
+  "inference": "df delay can be the first FAT free-cluster scan; deleting df alone can move the same scan to the native capacity query. Firmware does not claim to have timed the individual kernel scan.",
+  "implementation": "After native fsck, independently count actual FAT0 free entries on a readonly exclusively claimed unmounted XQD partition; compare against stable FSINFO and geometry, then select existing usefree only on exact agreement.",
+  "unchanged": [
+    "fsck command and repair",
+    "df command",
+    "native capacity publication",
+    "FAT allocation/free operations",
+    "RAW and Black Ref",
+    "Boot/FPGA/sensor components"
+  ],
+  "limitations": [
+    "device speedup not measured",
+    "2s budget checked between read syscalls; cannot preempt a blocked driver syscall",
+    "unknown/mismatch/read failure keeps original mount parameters"
+  ]
+}

@@ -4,11 +4,15 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include "../cube_lut_133/test_support.h"
 static unsigned photo_status;
 static int32_t capture_pitch=INT32_MIN;
 unsigned iq4_pc_photo_status_91(void){return photo_status;}
 int32_t iq4_pc_photo_pitch_92(void){return capture_pitch;}
 static unsigned enabled,focal,children;static Pc90View view;
+static unsigned zoom_mode132;
+unsigned iq4_digital_zoom_mode_132(void){return zoom_mode132;}
+int iq4_digital_zoom_set_on_ui_132(unsigned value){if(value>=IQ4_ZOOM_COUNT132)return 0;zoom_mode132=value;return 1;}
 unsigned iq4_pc_enabled_90(void){return enabled;}
 unsigned iq4_pc_focal_90(void){return focal;}
 void iq4_pc_enable_90(unsigned v){enabled=v;}
@@ -21,6 +25,10 @@ void iq4_f1_test_append(void*p,void*i){assert(p&&i);++children;}
 enum Iq4RatioSettingsResult iq4_ratio_settings_load_01(struct Iq4RatioMaskSettings*v){*v=(struct Iq4RatioMaskSettings){0,65,1};return 0;}
 enum Iq4RatioSettingsResult iq4_ratio_settings_save_01(const struct Iq4RatioMaskSettings*v){(void)v;return 0;}
 static int chinese;
+void iq4_lut_test_library_count_139(unsigned);
+void iq4_lut_test_ui_complete_140(void);
+unsigned iq4_lut_test_ui_count_140(void);
+void*iq4_lut_test_ui_menu_140(unsigned);
 int iq4_l10n_host_chinese_70(void){return chinese;}
 int main(void){char b[128];void*r=iq4_pc_menu_root_90();assert(r&&r==iq4_pc_menu_root_90()&&children==26);
  assert(*(uint32_t*)((char*)r+0x14)==IQ4_L10N_PERSPECTIVE90);
@@ -35,4 +43,36 @@ int main(void){char b[128];void*r=iq4_pc_menu_root_90();assert(r&&r==iq4_pc_menu
  view.pitch_tenths=-200;assert(!strcmp(pc90_value(pc90_rows[1],b,sizeof b),"12.0 deg"));
  capture_pitch=0;assert(!strcmp(pc90_value(pc90_rows[1],b,sizeof b),"0.0 deg"));
  assert(!strcmp(pc90_name(pc90_rows[1],b,sizeof b),"拍摄俯仰角"));
+ void *mask=ensure_menu(0),*quick=ensure_menu(1);assert(mask&&quick&&mask!=quick);
+ assert(zoom_menus132[0]&&zoom_menus132[1]&&zoom_menus132[0]!=zoom_menus132[1]);
+ assert(*(uint32_t*)((char*)zoom_menus132[0]+0x14)==IQ4_L10N_DIGITAL_ZOOM132);
+ assert(!strcmp(zoom_name132(zoom_menus132[0],b,sizeof b),"数码变焦"));
+ assert(!strcmp(item_name(own_items[0][0],b,sizeof b),"关闭 / 原生"));
+ assert(zoom_activate132(zoom_items132[0][2])==1&&zoom_mode132==2);
+ iq4_f1_mode_set_on_ui_01(3);activate(own_items[1][0]);assert(!iq4_f1_mode_get_01()&&zoom_mode132==2);
+ assert(!strcmp(item_value(own_items[0][0],b,sizeof b),"已选择"));
+ assert(zoom_activate132(zoom_items132[1][3])==1&&!iq4_f1_mode_get_01()&&zoom_mode132==3);
+ chinese=0;assert(!strcmp(zoom_name132(zoom_menus132[0],b,sizeof b),"Digital Zoom"));
+ assert(!strcmp(zoom_value132(zoom_items132[0][3],b,sizeof b),"Selected"));
+ void*lut=lut_menu133();assert(lut&&lut==lut_menu133());
+ assert(*(uint32_t*)((char*)lut+0x14)==IQ4_L10N_LUT133);
+ assert(!strcmp(lut_name133(lut,b,sizeof b),"Color LUT"));
+ unsigned error=0;Iq4Cube133*model=iq4_cube_parse_133(lut_invert133,sizeof lut_invert133-1,&error);
+ assert(model&&!error&&iq4_lut_install_133(model));assert(lut_activate133(lut_modes133[0])==1&&!iq4_lut_mode_133());
+ assert(lut_activate133(lut_modes133[3])==1&&iq4_lut_mode_133()==3);
+ assert(lut_activate133(lut_strengths133[2])==1&&iq4_lut_strength_133()==50);
+ chinese=1;assert(!strcmp(lut_name133(lut,b,sizeof b),"色彩LUT"));
+ assert(!strcmp(lut_value133(lut_mode133,b,sizeof b),"实时取景和JPEG"));
+ assert(!strcmp(iq4_l10n_title_text_70(NULL,1275),"LUT强度"));
+ assert(!strcmp(lut_name133(lut_library139,b,sizeof b),"LUT库"));
+ assert(!strcmp(iq4_l10n_title_text_70(NULL,IQ4_L10N_LUT_XQD139),"XQD卡LUT库"));
+ assert(lut_visible139(lut_empty139[0])&&!lut_visible139(lut_entries139[0][0]));
+ iq4_lut_test_library_count_139(2);
+ assert(!lut_visible139(lut_empty139[0])&&lut_visible139(lut_entries139[0][0])&&!lut_visible139(lut_entries139[0][2]));
+ assert(!strcmp(lut_name133(lut_entries139[1][0],b,sizeof b),"Amber.cube")&&lut_activate133(lut_entries139[1][0]));
+ assert(!lut_enabled139(lut_empty139[0])&&!lut_enabled139(lut_rows133[0]));
+ iq4_lut_test_ui_complete_140();assert(iq4_lut_test_ui_count_140()==6);
+ void*refreshed[]={lut_root133,lut_library139,lut_cards139[0],lut_cards139[1],lut_mode133,lut_strength133};
+ for(unsigned i=0;i<6;++i)assert(iq4_lut_test_ui_menu_140(i)==refreshed[i]);
+ iq4_lut_set_mode_133(0);
  puts("PASS private popup menu, native titles, all focal choices, enabled state and bilingual bounded status");return 0;}

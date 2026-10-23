@@ -23,13 +23,16 @@ static int cold_read_directory55(uintptr_t dir,char out[220]){
   }
  }return 0;
 }
+static int directory_string_same130(uintptr_t dir,const char expected[220]){
+ const size_t n=strnlen(expected,220);char now[220]={},verify[220]={};
+ return n<220&&rd(dir,now,n+1)&&rd(dir,verify,n+1)&&
+  !memcmp(now,verify,n+1)&&!memcmp(now,expected,n+1);
+}
 /* Pure reads: callers may hold the original recursive catalog mutex. */
 static int cold_directory_same55(const ColdDirectory55*g){
- uintptr_t fs,dir;char now[220]={},verify[220]={};
- const size_t n=strnlen(g->directory,sizeof g->directory);
- return n<sizeof g->directory&&!getHeld()&&g->cat==catalog55()&&card_fs(g->cat,g->card,&fs,&dir)&&
-  fs==g->fs&&dir==g->dir&&rd(dir,now,n+1)&&rd(dir,verify,n+1)&&
-  !memcmp(now,verify,n+1)&&!memcmp(now,g->directory,n+1);
+ uintptr_t fs,dir;
+ return !getHeld()&&g->cat==catalog55()&&card_fs(g->cat,g->card,&fs,&dir)&&
+  fs==g->fs&&dir==g->dir&&directory_string_same130(dir,g->directory);
 }
 static int cold_guard55(void*v){
  auto*g=(ColdDirectory55*)v;

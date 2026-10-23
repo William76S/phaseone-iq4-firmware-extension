@@ -1,0 +1,155 @@
+{
+  "date": "2026-10-23",
+  "scope": [
+    "7.5.15 anti-flicker status",
+    "7.5.14 WB shortcuts/default draft",
+    "LUT import, snapshots, display and JPEG",
+    "digital zoom, mask/grid, video bypass and unchanged saved-frame behavior"
+  ],
+  "level": "source, stock disassembly and host native-port tests",
+  "camera_accessed": false,
+  "firmware_modified": false,
+  "release": {
+    "schema": "iq4_clean_source_release_v1",
+    "project_version": "7.5.15",
+    "revision": "antiflicker-status",
+    "app_version": "7.05.15",
+    "system_version": "9.05.15",
+    "date": "2026-10-22",
+    "User_bytes": 15028032,
+    "User_sha256": "be17aa3949607615d21a033c22a8ad071c5a4b68710e4ff550a9a29086e3e92f",
+    "FWP_bytes": 15029107,
+    "FWP_sha256": "5f9cd84e9acb31fd450e659427e37ccf0b809f53394277c139dacf408bb88100",
+    "compiled_objects": 207,
+    "hardware_acceptance": false
+  },
+  "source_matches_release": true,
+  "findings": [
+    {
+      "priority": "P3",
+      "title": "Restrict the blue XF indicator to native XF camera type0",
+      "file": "tools/firmware/antiflicker_status_137/runtime.cpp",
+      "line": 53,
+      "trigger": "A non-electronic camera_type1 or2 with an enabled/retained XF frequency50/60.",
+      "actual": "camera_type!=3 classifies this as blue XF status.",
+      "expected": "The original CameraTypeIsXfEventHandler compares CameraType to0 using equality; types1/2 must not be labeled XF.",
+      "impact": "Incorrect status indication; does not change camera settings or image data. Normal type0 XF and type3 technical-camera cases are not affected by this overly broad branch.",
+      "recommendation": "Use the exact native XF identity and add type0/1/2/3 negative/positive cases. The current host fixture uses type1 as its apparent XF test.",
+      "evidence": {
+        "stock_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+        "stock_spans": [
+          {
+            "name": "CameraTypeIsXf_construct",
+            "va": "0x41ef14",
+            "bytes": "e0af43f902201d91e1bf4df900e28cd22000008be50300aa04008052e30302aaa02e00f002e01391e15b4ff9e00313aae84d0094"
+          },
+          {
+            "name": "compare_handler_stores_expected_value",
+            "va": "0x4326e4",
+            "bytes": "fd7bbba9fd030091f30b00f9e02700f9e12300f9e21f00f9e31b00f9e42f00b9e51300f9e02740f9e22340f9e11f40f9ca750b94202e00b001c01791e02740f9010000f9e02740f9e11b40f9010c00f9e02740f9e11340f9011000f9e02740f9e12f40b9012800b9f32740f9e21b40f9e01b40f9000040f900400091010040f9e00302aa20003fd6e10300aae00313aad9750b94e21b40f9e01b40f9000040f900400091010040f9e00302aa20003fd6e10300aae02740f9"
+          },
+          {
+            "name": "compare_uses_equality",
+            "va": "0x433ed8",
+            "bytes": "e00f40f9002840b9e12f40b93f00006be0179f1a001c0012e103002ae00303aa40003fd6"
+          }
+        ],
+        "host_reproduction": [
+          {
+            "camera_type": 0,
+            "native_is_xf": true,
+            "extension_blue": true,
+            "frequency": 50
+          },
+          {
+            "camera_type": 1,
+            "native_is_xf": false,
+            "extension_blue": true,
+            "frequency": 50
+          },
+          {
+            "camera_type": 2,
+            "native_is_xf": false,
+            "extension_blue": true,
+            "frequency": 50
+          },
+          {
+            "camera_type": 3,
+            "native_is_xf": false,
+            "extension_blue": false,
+            "frequency": 0
+          }
+        ]
+      }
+    }
+  ],
+  "modules_without_additional_confirmed_findings": [
+    "Manual WB shortcut/default-draft flow",
+    "CUBE parser/import/reference lifecycle and private JPEG transforms",
+    "Digital-format fit/pan/mask and video bypass within known native source geometry"
+  ],
+  "checks": {
+    "focused_invocations": 18,
+    "all_focused_passed": true,
+    "lut_address_undefined_sanitizers_passed": true,
+    "stock_interface_checks": [
+      "anti-flicker33windows and actual hook",
+      "WB53windows/7hooks",
+      "WB shortcuts9windows"
+    ],
+    "all_source_members_match_frozen_release": true
+  },
+  "excluded_unconfirmed_hypotheses": [
+    {
+      "subject": "Synthetic nonzero LV rotation",
+      "observation": "The zoom setter accepts a fabricated90-degree state while the display overlay rejects it.",
+      "reason_not_finding": "No reachable stock path setting the active LV rotation to90 was established; the identified stock constructor writes0. Synthetic fixture acceptance is insufficient to claim a camera defect."
+    }
+  ],
+  "limits": [
+    "No camera tested; actual LUT colours/frame rate, touch interaction, reboot playback and digital-zoom picture detail remain hardware acceptance work.",
+    "LUT RAM-only configuration and grouped IIQ+JPEG showing RAW preview are documented existing limitations, not new findings."
+  ],
+  "reviewed_sources": [
+    {
+      "path": "tools/firmware/antiflicker_status_137/runtime.cpp",
+      "sha256": "bac777e872605c9fbc418c47f879f686aba1333008aaeadafb0475cf9fdb9d84"
+    },
+    {
+      "path": "tools/firmware/manual_white_balance_84/shortcut_136.inc",
+      "sha256": "1b39861f1cbd09318ae37106cf9a2ab44f798c1b893bc52ecff2db1a99cd91d1"
+    },
+    {
+      "path": "tools/firmware/manual_white_balance_84/ui.cpp",
+      "sha256": "a68ab8f63664e170f7de614cae5303361fe2234f8f1e6d60c30e2f1436a0b031"
+    },
+    {
+      "path": "tools/firmware/cube_lut_133/core.cpp",
+      "sha256": "4ec535260001e237d388bab2ea6dc4dd3171b4cac73d1c8ce03f2ce00e731ee9"
+    },
+    {
+      "path": "tools/firmware/cube_lut_133/import.cpp",
+      "sha256": "2bfb7504c5a7ed8a9fe00ccdceb50e6a023f5681e779ded2f9598a595c4e8d4d"
+    },
+    {
+      "path": "tools/firmware/digital_zoom_132/runtime.cpp",
+      "sha256": "fa29c37c2e12bb04d69a5cc1d8760d089b608ddf9d048961f01b83a5d768527a"
+    },
+    {
+      "path": "tools/firmware/digital_zoom_132/zoom.h",
+      "sha256": "3b7b81f21571fb38e6eb802d6e23f3c6e1009cc63dd9a2d44bc63a0164afb7fc"
+    },
+    {
+      "path": "tools/firmware/ratio_landscape_78/display.c",
+      "sha256": "94b78c8bc8a9bc195d8bdc38968fd9dd3a39007e8b9ee1ae2b01c3ad520ae4ab"
+    },
+    {
+      "path": "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+      "sha256": "bcfd2c959e97500cf3d36c689e4b645799b5a4c60f092595a8a51713e93d0b2f"
+    },
+    {
+      "path": "tools/firmware/tether_jpeg_97/router.cpp",
+      "sha256": "c87f36b57707571cca790de3ce1ffcdb14f4892f5d42a20a98dfcc5032195849"
+    }
+  ]
+}

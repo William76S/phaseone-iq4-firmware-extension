@@ -1,6 +1,7 @@
 #include "../f4_resolution_66/resolution.h"
 #include "../f4_quick_control_62/ui.h"
 #include "../native_runtime_01/self_read.h"
+#include "../digital_zoom_132/zoom.h"
 extern "C" {
 #include "../f4_native_stop_06/liveness.h"
 }
@@ -48,9 +49,17 @@ extern "C" int iq4_f4_resolution_request_on_ui_66(void*source,unsigned high){
   if(!owner(source,&again)||!same(o,again)||!((bool(*)(uintptr_t,int32_t))0x6b6698)(o.access,o.client))return IQ4_F4_SRC_HOLD;
   /* Reset original zoom display/current fit via its native setter. The
    * baseline remains factory640x480-derived, as in the proven65 display. */
-  float scale;memcpy(&scale,&baseline,4);((void(*)(uintptr_t,float))0x520814)(o.lv,scale);
+  float scale;memcpy(&scale,&baseline,4);
+  const float expected_scale=iq4_digital_zoom_limit_scale_132((void*)o.lv,scale);
+  uint32_t expected_bits;memcpy(&expected_bits,&expected_scale,4);
+  iq4_digital_zoom_scale_132((void*)o.lv,scale);
+  /* A still-format crop carries a negative pan into this native full-frame
+   * video reset. Clear it without re-entering the LV ROI selector (which
+   * would overwrite the requested recording resolution). */
+  if(iq4_digital_zoom_mode_132()&&iq4_f4_mode_enabled_62())
+   iq4_digital_zoom_initial_offset_132((void*)(o.lv+0x110),0);
   uint64_t observed=0;uint32_t actual_scale=0;
-  if(!owner(source,&again)||!same(o,again)||!rd(config+0x58,&observed,8)||observed!=desired||!rd(o.lv+0x190,&actual_scale,4)||actual_scale!=baseline)return IQ4_F4_SRC_HOLD;
+  if(!owner(source,&again)||!same(o,again)||!rd(config+0x58,&observed,8)||observed!=desired||!rd(o.lv+0x190,&actual_scale,4)||actual_scale!=expected_bits)return IQ4_F4_SRC_HOLD;
   __atomic_store_n(&iq4_f4_resolution_high_66,high,__ATOMIC_RELEASE);return IQ4_F4_SRC_OK;
  }catch(...){
   /* Unknown native execution never retries or pretends to restore state. */

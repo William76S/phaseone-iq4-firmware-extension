@@ -4,7 +4,8 @@ uintptr_t iq4_ratio_grid_bounds_77(void*grid,const F1Rect16*original,uintptr_t s
  F1Rect16 selected;const F1Rect16*use=original;unsigned mode=iq4_f1_mode_get_01();
  if(grid_take77()){
   if(grid_cache77.pending&&grid_cache77.epoch==__atomic_load_n(&grid_epoch77,__ATOMIC_ACQUIRE)&&grid_cache77.sp==sp&&grid_cache77.grid==(uintptr_t)grid&&
-     grid_cache77.mode==mode&&mode>=1&&mode<=7){
+     grid_cache77.mode==mode&&grid_cache77.zoom==iq4_digital_zoom_active_132()&&
+     (mode>=1||grid_cache77.zoom)&&mode<IQ4_RATIO_MASK_MODE_COUNT){
    selected=grid_cache77.local;use=&selected;grid_cache77.applied=1;
   }else grid_cache77.applied=0;
   grid_cache77.pending=0;grid_drop77();
@@ -32,9 +33,9 @@ unsigned iq4_ratio_grid_dispatch_77(void*grid,void*surface,const F1Rect16*parent
  const F1Rect16*clip,unsigned forced,uintptr_t target){
  F1Rect16 selected;const F1Rect16*use=clip;GridCache77 c;unsigned matched=0;
  unsigned mode=iq4_f1_mode_get_01();
- if(target==0x4abd24&&mode>=1&&mode<=7&&grid_take77()){
+ if(target==0x4abd24&&(mode>=1||iq4_digital_zoom_active_132())&&mode<IQ4_RATIO_MASK_MODE_COUNT&&grid_take77()){
   c=grid_cache77;grid_drop77();
-  if(c.applied&&c.epoch==__atomic_load_n(&grid_epoch77,__ATOMIC_ACQUIRE)&&c.mode==mode&&c.grid==(uintptr_t)grid&&c.surface==(uintptr_t)surface&&
+  if(c.applied&&c.epoch==__atomic_load_n(&grid_epoch77,__ATOMIC_ACQUIRE)&&c.mode==mode&&c.zoom==iq4_digital_zoom_active_132()&&c.grid==(uintptr_t)grid&&c.surface==(uintptr_t)surface&&
      parent&&clip&&same(parent,&c.parent)&&shape(clip)&&
      ptr((uintptr_t)grid)==0xba6540&&ptr((uintptr_t)grid+8)==c.lv&&
      same(&c.local,&(F1Rect16){ptr((uintptr_t)grid+0x28),

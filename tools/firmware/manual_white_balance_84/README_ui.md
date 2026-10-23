@@ -2,8 +2,9 @@
 
 This module adds a Manual page to the original White Balance settings. The LV
 shortcut and IQ Settings paths instantiate separate native menu trees with the
-same WhiteBalance property. Each path receives its own resident submenu; their
-Temperature/Tint draft and Apply backend are shared.
+same WhiteBalance property. Each path receives its own resident submenu. A third
+independent resident tree serves the K long-hold popup. All three share their
+Temperature/Tint draft, increment choices and Apply backend.
 
 The two exact append replacements preserve the native append operation once:
 
@@ -203,3 +204,28 @@ their activation callback is inert. They share the UI-owner backend observation,
 not the Manual draft. The result is approximate; before a pick the rows show
 `--` and `No sample yet`. Restart clears the RAM record. No additional dialog,
 worker, Apply button or persistent configuration is created.
+
+## K long-press shortcuts and draft reset (7.5.14)
+
+`shortcut_136.inc` derives the existing current-WB control and only the Manual
+cell in the preset grid, through the already registered constructors. The
+primary vtable preserves RTTI, destructors, property subscriptions and native
+observers. Only gesture dispatch (+0x108) and mask setup (+0x120) change.
+The original mask is preserved with Hold added; Tap and other presets are
+forwarded to the original dispatcher. Main-screen Hold is intercepted only
+when the current WB icon is K. The grid K cell also works from Auto or another
+preset. A gesture session/start tuple prevents repeated Hold notifications
+from opening the popup more than once.
+
+The shortcut lazily creates a separate native 0x4b8 property-menu dialog and
+menu tree, so it works without an earlier visit to WB Settings and does not
+attach existing menu nodes to a new parent. Numeric dialogs and drafts are
+shared. Unknown UI ownership, byte mismatch or construction failure leaves
+native gestures available; ambiguous allocation is not repeatedly retried.
+
+Restore to default resets only the draft to5000 K / zero tint. Existing
+increment choices remain. No settings request occurs until Apply; pending
+Apply blocks reset. Opening, holding and resetting never write RAW, Black Ref,
+calibration or backup files. `check_shortcuts.py` binds nine additional native
+windows and can verify them in the final linked User. These checks plus the
+host UI regressions are offline evidence, not camera gesture acceptance.

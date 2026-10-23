@@ -4,6 +4,8 @@
 #include "../../../src/display/ratio_mask_menu.h"
 #include "../../../src/runtime/ratio_mask_settings.h"
 #include "../f1_stock_display_payload_16/payload.h"
+#include "../digital_zoom_132/zoom.h"
+#include "../cube_lut_133/lut.h"
 
 /* This translation unit is the complete added menu runtime. Native C++ objects
  * are only constructed by their pinned native constructors. No replacement
@@ -37,7 +39,7 @@ static int save_failed(void) {
     return result == IQ4_RATIO_SETTINGS_INVALID || result == IQ4_RATIO_SETTINGS_IO;
 }
 #define MENUS 2u
-#define ITEMS (IQ4_RATIO_MASK_MODE_COUNT-1u)
+#define ITEMS IQ4_RATIO_MASK_MODE_COUNT
 #define MODES IQ4_RATIO_MASK_MODE_COUNT
 #define OPACITY_ITEMS 21u
 static void *own_menu[MENUS], *own_items[MENUS][ITEMS];
@@ -45,9 +47,9 @@ static void *opacity_menu[MENUS], *opacity_items[MENUS][OPACITY_ITEMS];
 static uintptr_t bound_parent[MENUS];
 static unsigned building[MENUS];
 static uintptr_t menu_table[24], item_table[22];
-/* Mode IDs stay compatible with saved records; only nonzero modes are menu
- * choices. Enable/disable belongs to the dedicated LV shortcut. */
-static const char *const labels[MODES] = {"Off", "XPan 65:24", "16:9", "3:2", "1:1", "5:4", "7:6", "21:9", "17:6"};
+/* Off/Native disables only the ratio mask. Digital Zoom has a separate mode
+ * and remains accessible from either the shortcut or LV Settings submenu. */
+static const char *const labels[MODES] = {"Off / Native", "XPan 65:24", "16:9", "3:2", "1:1", "5:4", "7:6", "21:9", "17:6"};
 
 /* Keep the existing display callback ABI, without diagnostic collection or UI. */
 void iq4_f1_report_16(unsigned code,const F1Facts16 *f,unsigned filled) {
@@ -129,7 +131,7 @@ static char *menu_value(void *p, char *b, int32_t n) {
 static char *item_name(void *p, char *b, int32_t n) {
     unsigned i = opacity_index(p);
     if(i<OPACITY_ITEMS) return percentage(b,n,i*5u);
-    i=item_index(p); return text(b, n, i < ITEMS ? labels[i+1u] : "");
+    i=item_index(p); return text(b, n, i < ITEMS ? labels[i] : "");
 }
 typedef struct {char *b; int32_t n,i;} Writer;
 static void ch(Writer *w,char c) {if(w->i+1<w->n) w->b[w->i++]=c;}
@@ -147,7 +149,7 @@ static char *item_value(void *p, char *b, int32_t n) {
     unsigned i = opacity_index(p);
     if(i<OPACITY_ITEMS) return text(b,n,i*5u==__atomic_load_n(&requested_opacity,__ATOMIC_RELAXED)?"Selected":"");
     i=item_index(p);
-    return text(b, n, i < ITEMS && i+1u == __atomic_load_n(&requested_mode, __ATOMIC_RELAXED) ? "Selected" : "");
+    return text(b, n, i < ITEMS && i == __atomic_load_n(&requested_mode, __ATOMIC_RELAXED) ? "Selected" : "");
 }
 /* A single word carries both enable and ratio. Readers do not combine this
  * with remembered_mode, which only supplies the next UI toggle-on choice. */
@@ -178,7 +180,7 @@ static uint32_t activate(void *p) {
     if(i<OPACITY_ITEMS) return (uint32_t)iq4_f1_opacity_set_on_ui_01(i*5u);
     i=item_index(p);
     if (i >= ITEMS) return 0;
-    iq4_f1_mode_set_on_ui_01(i+1u);
+    iq4_f1_mode_set_on_ui_01(i);
     /* Original Navigator handles return/back after this callback returns. */
     return 1;
 }
@@ -186,6 +188,7 @@ void iq4_f1_menu_initialize_04(void) {
     /* Normal boot mounts persistent user storage before launching P1Linux.
      * No setting file is created during startup. Missing files keep defaults. */
     load_settings();
+    iq4_lut_startup_139();
 }
 
 /* Original SubMenu list: list+0 VT, list+8 base, sentinel+0 VT,
@@ -203,6 +206,8 @@ static int present(uintptr_t parent, uintptr_t item) {
     }
     return word(head + 16) == prev ? found : -1;
 }
+
+#include "../digital_zoom_132/menu.inc"
 
 static void *ensure_menu(unsigned k) {
     unsigned i;
@@ -241,6 +246,9 @@ static void *ensure_menu(unsigned k) {
             append(opacity_menu[k],opacity_items[k][i]);
         }
         append(own_menu[k],opacity_menu[k]);
+        void *zoom=zoom_menu132(k);
+        if(!zoom)return NULL;
+        append(own_menu[k],zoom);
     }
     building[k]=0;
     return own_menu[k];
@@ -254,6 +262,7 @@ void *iq4_f1_quick_menu_root_on_ui_01(void) {
 }
 
 #include "../perspective_90/menu.inc"
+#include "../cube_lut_133/menu.inc"
 
 void iq4_f1_before_native_menu_04(void *selector, void *root, uintptr_t return_pc) {
     uintptr_t s = (uintptr_t)selector, parent = (uintptr_t)root, manager;
@@ -273,5 +282,6 @@ void iq4_f1_before_native_menu_04(void *selector, void *root, uintptr_t return_p
     void *menu=ensure_menu(0);
     if(!menu) return;
     append(root,menu);
+    void *lut=lut_menu133();if(lut)append(root,lut);
     bound_parent[0]=parent;
 }

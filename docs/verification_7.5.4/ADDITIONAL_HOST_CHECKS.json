@@ -1,0 +1,45 @@
+{
+  "level": "host_and_linked_binary_only",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "release": {
+    "schema": "iq4_clean_source_release_v1",
+    "project_version": "7.5.4",
+    "revision": "review-storage-delay-grid",
+    "app_version": "7.05.4",
+    "system_version": "9.05.4",
+    "date": "2026-10-18",
+    "User_bytes": 14963184,
+    "User_sha256": "61c7c088a2902644ff58db4022de186187e56c13a502282430a5a55db31772d0",
+    "FWP_bytes": 14964252,
+    "FWP_sha256": "06686635d5effdb6d63395fc5859a523d6d3babc9479a31c49f0710248522827",
+    "compiled_objects": 203,
+    "hardware_acceptance": false
+  },
+  "tool_tests": {
+    "command": "python3 -m unittest discover -s tools/repro -p 'test_*.py'",
+    "tests": 61,
+    "exit": 0
+  },
+  "AArch64_emulation": {
+    "command": "build/native-audit-env/bin/python tools/firmware/delay_capture_98/test_cancel_wrappers.py",
+    "exit": 0,
+    "scope": "Actual assembled cancel/start/threshold bridges; native service ports are host doubles. 0/1/999/1000/2000/30000/UINT32_MAX initial boundary; GPR/SP/LR/NZCV contract. No hardware timing measurement."
+  },
+  "negative_controls_record": "NEGATIVE_CONTROLS.json",
+  "linked_threshold_record": "LINKED_THRESHOLD.json",
+  "formal_host_groups": 68,
+  "formal_host_scenarios": 267,
+  "scripts": [
+    {
+      "path": "tools/firmware/delay_capture_98/test_cancel_wrappers.py",
+      "bytes": 4616,
+      "sha256": "80697a54009994199f4d8de79150c85f5ba19c00664cdfa2055bad64f1352675"
+    },
+    {
+      "path": "tools/firmware/delay_capture_98/check_threshold_121.py",
+      "bytes": 5554,
+      "sha256": "7c1ce79657ed9dc87f6c2856d4c9aba51e5a9a475a182f110a3486b2737deeaa"
+    }
+  ]
+}

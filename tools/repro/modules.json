@@ -312,7 +312,7 @@
       "id": "output-policy",
       "title": "Output format, RAW modes and replay retry",
       "scope": "production",
-      "summary": "Read the effective SD/XQD output plan separately from global format intent; JPEG Only blocks native RAW tools even without a card. Freeze per-photo format/size/crop for card and ordinary IQP tether; invalid transfer policy holds rather than falling back to RAW.",
+      "summary": "Read the card output plan separately from global format intent. JPEG Only gates RAW tools; Sensor+ gates native Dual EXP before format coercion. An active native Frame Averaging page routes shared C1/back-remote requests through factory StartFromIqp, while InProgress internal frames remain native. Freeze per-photo JPEG policy for card and IQP tether.",
       "sources": [
         "tools/firmware/capture_mode_coupling_79/runtime.cpp",
         "tools/firmware/capture_capacity_70/storage_runtime.cpp",
@@ -325,7 +325,8 @@
         "tools/firmware/capture_mode_coupling_79/policy.h",
         "tools/firmware/stock_storage_router_55/plan.h",
         "tools/firmware/tether_jpeg_97/router.h",
-        "tools/firmware/stock_new_raw_receipt_55/receipt.h"
+        "tools/firmware/stock_new_raw_receipt_55/receipt.h",
+        "tools/firmware/capture_mode_coupling_79/route_pins_123.h"
       ],
       "tests": [
         "tools/firmware/capture_mode_coupling_79/test_runtime.cpp",
@@ -350,7 +351,8 @@
       "limitations": [
         "Missing cards do not disable JPEG Only RAW-tool gating: it reads stable, valid global format intent. Unknown or inconsistent settings remain unknown. Physical card routing still uses actual presence; ordinary tether can render without cards from a valid frozen format/size/crop snapshot.",
         "Only the proven original pre-RGB busy return is retryable; publication and exact capture identity still control RAW retirement.",
-        "Unknown SDK/maintenance entry points are not claimed to be covered; Black Ref retains the original maintenance flow."
+        "Unknown SDK/maintenance entry points are not claimed to be covered; Black Ref retains the original maintenance flow.",
+        "External Frame Averaging applies while the factory tool is active. Native Close aborts and clears Active; remembered frame count alone does not arm ordinary main-screen shots. C1 CMD+K and the back 12pin remote need current-device acceptance; PC mechanical sync is unchanged."
       ]
     },
     {
@@ -417,7 +419,7 @@
       "id": "manual-white-balance",
       "title": "Manual white balance using factory Custom 3",
       "scope": "production",
-      "summary": "Manual/K white balance with selectable 10/50/100 K and 0.1/0.5/1 tint steps, plus read-only last eyedropper values in both native WB menus.",
+      "summary": "Manual/K white balance with K long-press shortcuts, reset-to-5000 K/zero-tint draft, selectable increments, and last eyedropper readout.",
       "sources": [
         "tools/firmware/manual_white_balance_84/backend.cpp",
         "tools/firmware/manual_white_balance_84/conversion.cpp",
@@ -431,7 +433,9 @@
         "tools/firmware/manual_white_balance_84/conversion_pins.h",
         "tools/firmware/manual_white_balance_84/ui.h",
         "tools/firmware/manual_white_balance_84/ui_pins.h",
-        "tools/firmware/manual_white_balance_84/backup.h"
+        "tools/firmware/manual_white_balance_84/backup.h",
+        "tools/firmware/manual_white_balance_84/shortcut_136.inc",
+        "tools/firmware/manual_white_balance_84/shortcut_pins_136.h"
       ],
       "tests": [
         "tools/firmware/manual_white_balance_84/test_backend.cpp",
@@ -440,7 +444,8 @@
         "tools/firmware/manual_white_balance_84/test_backup.c",
         "tools/firmware/manual_white_balance_84/check_backend.py",
         "tools/firmware/manual_white_balance_84/check_conversion.py",
-        "tools/firmware/manual_white_balance_84/check_ui.py"
+        "tools/firmware/manual_white_balance_84/check_ui.py",
+        "tools/firmware/manual_white_balance_84/check_shortcuts.py"
       ],
       "symbol_prefixes": [
         "iq4_manual_wb_"
@@ -449,7 +454,8 @@
         "python3 tests/run_current.py",
         "python3 tools/firmware/manual_white_balance_84/check_backend.py",
         "python3 tools/firmware/manual_white_balance_84/check_conversion.py",
-        "python3 tools/firmware/manual_white_balance_84/check_ui.py"
+        "python3 tools/firmware/manual_white_balance_84/check_ui.py",
+        "python3 tools/firmware/manual_white_balance_84/check_shortcuts.py"
       ],
       "limitations": [
         "Custom3 is repurposed; Custom1/2 remain factory slots. Original values are preserved in an immutable private sidecar before the first write.",
@@ -510,8 +516,8 @@
         "sh src/core/build_host.sh"
       ],
       "limitations": [
-        "The host .cube implementation has zero objects or hooks in the current production recipes.",
-        "Camera LUT import, camera LUT menus and JPEG LUT application are unimplemented. Host parsing/interpolation tests do not establish a camera feature."
+        "This original host image-core library remains outside production recipes.",
+        "Camera LUT support is implemented separately by the color-lut module; host library tests alone do not certify it."
       ]
     },
     {
@@ -808,6 +814,119 @@
         "The 7.1.22 user observation supports1066MHz work/restored and533MHz idle. 7.5 persistent startup, deeper levels, full capture compatibility and energy savings still require device acceptance; host long-exposure tests cannot measure watts.",
         "Detected external policy changes disable control. Sysfs has no atomic ownership transaction with other writers.",
         "Restore I/O failure may leave a low rate; preserve snapshot and stop further lowering rather than report restored."
+      ]
+    },
+    {
+      "id": "digital-zoom",
+      "title": "Physical-format digital zoom in Live View",
+      "scope": "production",
+      "summary": "Ratio Mask submenu with Native, 43.8\u00d732.9 mm, 36\u00d724 mm and 23.5\u00d715.6 mm viewfinder modes. Native LV zoom/pan, independent mask Off, bounded guides; saved RAW/JPEG dimensions are unchanged.",
+      "sources": [
+        "tools/firmware/digital_zoom_132/runtime.cpp",
+        "tools/firmware/digital_zoom_132/menu.inc",
+        "tools/firmware/localization_70/ratio_menu.c",
+        "tools/firmware/ratio_landscape_78/display.c",
+        "tools/firmware/ratio_grid_77/cache.inc",
+        "tools/firmware/ratio_grid_77/grid.inc",
+        "tools/firmware/f4_video_clean_77/resolution.cpp"
+      ],
+      "headers": [
+        "tools/firmware/digital_zoom_132/zoom.h",
+        "tools/firmware/digital_zoom_132/pins.h"
+      ],
+      "tests": [
+        "tools/firmware/digital_zoom_132/test_runtime.cpp",
+        "tests/display/test_ratio_mask_landscape_grid.c",
+        "tools/firmware/perspective_90/test_menu.c",
+        "analysis/firmware/digital_zoom_132/check_native.py"
+      ],
+      "symbol_prefixes": [
+        "iq4_digital_zoom_"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py"
+      ],
+      "limitations": [
+        "LV-only test build; camera acceptance pending.",
+        "RAM selection starts at Native after restart.",
+        "Exact 150MP full/half source geometries only; unknown geometry/rotation preserves original display.",
+        "No cropped RAW/JPEG or composite output; native LV producer determines preview detail."
+      ]
+    },
+    {
+      "id": "color-lut",
+      "title": "Camera CUBE LUT import, LV and JPEG grading",
+      "scope": "production",
+      "summary": "Read-only card LUT directory picker; selected LUT cached internally with persistent scope and strength, restored at executable startup; immutable per-photo grading.",
+      "sources": [
+        "tools/firmware/cube_lut_133/core.cpp",
+        "tools/firmware/cube_lut_133/import.cpp",
+        "tools/firmware/cube_lut_133/menu.inc",
+        "tools/firmware/localization_70/ratio_menu.c",
+        "tools/firmware/ratio_landscape_78/display.c",
+        "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+        "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+        "tools/firmware/tether_jpeg_97/router.cpp",
+        "tools/firmware/cube_lut_133/store139.inc",
+        "tools/firmware/cube_lut_133/ui140.inc"
+      ],
+      "headers": [
+        "tools/firmware/cube_lut_133/lut.h",
+        "tools/firmware/stock_new_raw_receipt_55/receipt.h",
+        "tools/firmware/cube_lut_133/menu_pins139.h"
+      ],
+      "tests": [
+        "tools/firmware/cube_lut_133/test_core.cpp",
+        "tools/firmware/cube_lut_133/test_import.cpp",
+        "tests/display/test_ratio_mask_landscape_zoom.c",
+        "tools/firmware/perspective_90/test_menu.c",
+        "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
+        "tools/firmware/tether_jpeg_97/test_router.cpp",
+        "tools/firmware/double_exposure_replay_native_77/test_runtime.cpp",
+        "tools/firmware/cube_lut_133/test_ui140.cpp",
+        "tools/firmware/cube_lut_133/test_persistence140.cpp"
+      ],
+      "symbol_prefixes": [
+        "iq4_lut_",
+        "iq4_cube_"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py",
+        "python3 tools/firmware/cube_lut_133/check_library139.py"
+      ],
+      "limitations": [
+        "Camera acceptance pending; library reads up to32 CUBE files per card, selected model restored from checked private UBIFS cache without a card.",
+        "3D CUBE only, 2..65; no 1D shaper or camera-log transform.",
+        "Grouped IIQ+JPEG replay may select an ungraded RAW preview.",
+        "Video source and file stay ungraded; only the LCD monitor can show LUT."
+      ]
+    },
+    {
+      "id": "antiflicker-status",
+      "title": "Top-bar anti-flicker frequency indicator",
+      "scope": "production",
+      "summary": "Reads the active electronic-shutter or XF anti-flicker setting and shows yellow or native blue 50Hz/60Hz after SD; Off and unknown values are blank.",
+      "sources": [
+        "tools/firmware/antiflicker_status_137/runtime.cpp"
+      ],
+      "headers": [
+        "tools/firmware/antiflicker_status_137/runtime.h",
+        "tools/firmware/antiflicker_status_137/pins.h"
+      ],
+      "tests": [
+        "tools/firmware/antiflicker_status_137/test_runtime.cpp",
+        "tools/firmware/antiflicker_status_137/check_original.py"
+      ],
+      "symbol_prefixes": [
+        "iq4_antiflicker_"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py",
+        "python3 tools/firmware/antiflicker_status_137/check_original.py"
+      ],
+      "limitations": [
+        "Read-only status, not a lighting-frequency detector or exposure control.",
+        "Camera placement, colour, physical body changes and menu transitions require device acceptance."
       ]
     }
   ]

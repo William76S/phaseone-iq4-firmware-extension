@@ -1,6 +1,6 @@
 # Delay Capture／延迟拍摄
 
-面向 **7.1.15测试版**。页面中央显示时长，左右箭头调整，下方同页提供 **Apply／应用**。7.1.14用户确认原厂Dual EXP和帧平均的延迟本身已生效，但按钮未显示倒计时；本版修正显示与刷新，仍需机内验证。
+面向 **7.5.4测试版**。页面中央显示时长，左右箭头调整，下方同页提供 **Apply／应用**。本版补齐1秒的真实原厂定时器及取消路径；0秒关闭，1–30秒倒计时，机内时序仍待验证。
 
 ## 设置方法
 
@@ -16,7 +16,7 @@
 
 - 开启后的快捷图标保持可见，0秒显示关闭图标；短按不会清零。
 - Dual Exposure和Frame Averaging读取同一次原厂延迟的剩余秒数。帧平均在等待首帧、开始按钮仍可见时也显示；不会再增加一次延迟。
-- 2–30秒倒计时尚未结束时，再短按当前快门／开始按钮请求取消。帧平均的Stop／Abort会联动取消尚未提交的首帧，并让原厂流程恢复拍摄设置。
+- 1–30秒倒计时尚未结束时，再短按当前快门／开始按钮请求取消。帧平均的Stop／Abort会联动取消尚未提交的首帧，并让原厂流程恢复拍摄设置。
 - 到期已经提交的曝光不能通过取消延迟撤回。取消后可以重新开始。
 
 ## 使用范围
@@ -37,7 +37,7 @@ Open either original **Delay Capture** entry in LV properties or Camera/TechCam 
 - Arrows edit a draft. **Apply** writes it; Back/Close without Apply does not. Reopening reads the current setting.
 - Applied means native setter plus matching RAM readback, not proof of persistent storage. Device timing and restart behavior remain unverified.
 - The capture-screen shortcut stays visible for custom nonzero values. Both short and long press open the editor without clearing the setting.
-- Native Dual Exposure and Frame Averaging display the same existing countdown on their visible shutter/Start control. During a 2–30-second pre-exposure delay, press it again to request cancellation. An already committed exposure is not undone. Current-version device display and cancellation remain to be verified.
+- Native Dual Exposure and Frame Averaging display the same existing countdown on their visible shutter/Start control. During a 1–30-second pre-exposure delay, press it again to request cancellation. An already committed exposure is not undone. Current-version device display and cancellation remain to be verified.
 - The separate **XShutter 1–60-second delay** is unchanged. Existing capture preparation, RAW and Black Ref flows remain native.
 - Before downgrading to the old preset-list firmware, Apply **Off, 1, 2, 3, 4 or 8 seconds**.
 

@@ -1,0 +1,58 @@
+{
+  "level": "offline_host_static_and_selected_original_kernel_execution",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "changed_object_ids_from_7_5_7": [
+    162,
+    205,
+    206
+  ],
+  "all_hook_sites_and_symbol_bindings_unchanged": true,
+  "formal_host_groups": 72,
+  "scenario_invocations": 271,
+  "build_tool_tests": 61,
+  "FAT_proof_cases": 21,
+  "production_device_port_cases": 14,
+  "sanitizers": [
+    "FAT proof ASan/UBSan",
+    "production device ports ASan/UBSan",
+    "startup/mount integration ASan/UBSan"
+  ],
+  "source_members": [
+    {
+      "path": "tools/firmware/startup_122/fat32_125.h",
+      "bytes": 4031,
+      "sha256": "5224b4e15cbcbda5f013bcd51ca465010f8692bb7252645daa97af33cad3db02"
+    },
+    {
+      "path": "tools/firmware/startup_122/fast_mount_125.inc",
+      "bytes": 4517,
+      "sha256": "f814767de85dffd8ddc5b3874a22b087bd6c24d74975a3596c7915e5f3463b20"
+    },
+    {
+      "path": "tools/firmware/startup_122/runtime.cpp",
+      "bytes": 7093,
+      "sha256": "a52fff6b2a5e9ccf144a9265a0695151588e3ce41d22da29bbf3c7fbba574e44"
+    },
+    {
+      "path": "tools/firmware/startup_122/test_fat32_125.cpp",
+      "bytes": 4047,
+      "sha256": "5d812380c291f40b87b12f0b4fa9923838efdff767978090d29d55e2e75bc695"
+    },
+    {
+      "path": "tools/firmware/startup_122/test_io_125.cpp",
+      "bytes": 3478,
+      "sha256": "3b99e50b790c793447b0ed7a2a8b1cd1642d90c3d706f0a9bcd0c5ea5a72e7e3"
+    },
+    {
+      "path": "analysis/firmware/startup_125/probe.py",
+      "bytes": 6415,
+      "sha256": "5de6f3460a6c538c174e06a44d51320eafa5c8e95865b93a80774e6ca86997da"
+    }
+  ],
+  "limits": [
+    "no current-device speedup measured",
+    "memory/service doubles do not model a disk or driver latency",
+    "software budget cannot preempt blocked kernel I/O"
+  ]
+}

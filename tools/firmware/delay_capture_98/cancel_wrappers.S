@@ -75,4 +75,15 @@ iq4_delay_start_wrapper_105:
  b iq4_delay_capture_start_105
  .cfi_endproc
 .size iq4_delay_start_wrapper_105,.-iq4_delay_start_wrapper_105
+/* Exact initial CMP site. The following original B.LS remains unchanged:
+ * <=999ms captures directly; 1000..30000ms arms the original one-second
+ * timer. Preserve all general registers, stack and LR; replace NZCV only. */
+.global iq4_delay_threshold_wrapper_121
+.type iq4_delay_threshold_wrapper_121,%function
+iq4_delay_threshold_wrapper_121:
+ .cfi_startproc
+ cmp w0,#999
+ b iq4_delay_native_threshold_continue_121
+ .cfi_endproc
+.size iq4_delay_threshold_wrapper_121,.-iq4_delay_threshold_wrapper_121
 .section .note.GNU-stack,"",%progbits

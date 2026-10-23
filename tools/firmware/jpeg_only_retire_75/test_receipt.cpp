@@ -1,3 +1,4 @@
+#include "../cube_lut_133/test_support.h"
 #define IQ4_NEW_RAW_TEST
 #include "receipt.cpp"
 #include <cassert>
@@ -74,7 +75,7 @@ extern "C" void iq4_standby_raw_queued_96(uintptr_t owner,uint32_t number){
  if(expectReceiptLockBusy)assert(!enter());else{assert(enter());leave();}
  ++standbyReceipts;standbyNumber=number;if(standbyThrows)throw 96;
 }
-static Iq4NewRawPolicy55 requested{1,0,4,0,0,1,0};static std::string rootDir,currentPath;static int nativeFd=-1;static void*currentFs=nullptr;static unsigned char fakeFile[24];static int catalog(void*,uintptr_t p,uint32_t i,const char*b,uint32_t flags,int after){
+static Iq4NewRawPolicy55 requested{1,0,4,0,0,1,0,0};static std::string rootDir,currentPath;static int nativeFd=-1;static void*currentFs=nullptr;static unsigned char fakeFile[24];static int catalog(void*,uintptr_t p,uint32_t i,const char*b,uint32_t flags,int after){
  if(after&&lockAfterCatalog){lockAfterCatalog=0;assert(enter());}
  const int matched=!identityMismatch&&p==uintptr_t(node.data())&&i==3&&!std::strcmp(b,"CAPTURE")&&(nativeflags&flags)==flags&&(!after||!leaseBusy);
  // The native catalog consumer installs the node before it writes its angle.
@@ -125,7 +126,7 @@ static bool create(const char*path,bool isXqd){nativeFd=iq4_new_raw_open_55(path
  if(isXqd){assert(!close(nativeFd));nativeFd=iq4_new_raw_open_55(path,O_RDWR|O_CLOEXEC,0);if(nativeFd<0)return false;assert(pwrite(nativeFd,"IIQfull",7,0)==7);std::memset(fakeFile,0,sizeof fakeFile);std::memcpy(fakeFile+8,&currentFs,8);std::memcpy(fakeFile+16,&nativeFd,4);fakeFile[20]=1;iq4_new_raw_xqd_dtor_55(fakeFile);nativeFd=-1;}else iq4_new_raw_sd_close_55(nullptr);return !failAfterClose;}
 extern "C" bool iq4_new_raw_original_xqd_store_55(void*,void*,const char*p){currentFs=fsx.data();return create(p,true);}
 extern "C" bool iq4_new_raw_original_sd_store_55(void*,void*,void*,void*,void*,void*,const char*p){currentFs=fss.data();return create(p,false);}
-static void init(){assert(!iq4_new_raw_active_55());pc_config=0;pc_config_reads=status_admissions=0;tetherStatus=0;tetherSeconds=0;flipAfterTether=false;catalogUpdatesRotation=catalogRecyclesPhoto=denyNodeRotation=false;catalogHoldsReceiptLock=catalogThrowsAfterLock=false;catalogRotation=0;de_submits=de_invalidations=de_at_enqueue=0;de_policies=de_expected=policyCalls=policyAtEnqueue=0;policyReturn=1;policyCallbackThrows=false;queueThrows=false;queueResult=1;standbyReceipts=standbyNumber=0;queueReturned=queueRecycles=standbyThrows=false;for(auto*v:{&cm,&pool,&node,&meta,&payload,&production,&raw,&ifm110,&catalog110,&xqd,&sd,&fsx,&fss})std::fill(v->begin(),v->end(),0);requested={1,0,4,0,0,1,0};nativeflags=6;failAfterClose=closeFailure=leaseBusy=identityMismatch=raceRename=denyRename=backupBusy=policyThrows=lockAfterCatalog=0;
+static void init(){assert(!iq4_new_raw_active_55());pc_config=0;pc_config_reads=status_admissions=0;tetherStatus=0;tetherSeconds=0;flipAfterTether=false;catalogUpdatesRotation=catalogRecyclesPhoto=denyNodeRotation=false;catalogHoldsReceiptLock=catalogThrowsAfterLock=false;catalogRotation=0;de_submits=de_invalidations=de_at_enqueue=0;de_policies=de_expected=policyCalls=policyAtEnqueue=0;policyReturn=1;policyCallbackThrows=false;queueThrows=false;queueResult=1;standbyReceipts=standbyNumber=0;queueReturned=queueRecycles=standbyThrows=false;for(auto*v:{&cm,&pool,&node,&meta,&payload,&production,&raw,&ifm110,&catalog110,&xqd,&sd,&fsx,&fss})std::fill(v->begin(),v->end(),0);requested={1,0,4,0,0,1,0,0};nativeflags=6;failAfterClose=closeFailure=leaseBusy=identityMismatch=raceRename=denyRename=backupBusy=policyThrows=lockAfterCatalog=0;
  put(pool,0,uint64_t(0xdb4980));put(pool,0x320,uintptr_t(ifm110.data()));
  put(ifm110,0,uintptr_t(0xb7f960));put(ifm110,0xfa8,uintptr_t(catalog110.data()));
  put(catalog110,0,uintptr_t(0xb7ece0));put(catalog110,0x328,uintptr_t(ifm110.data()));put(catalog110,0x1b8,uint32_t(4));put(cm,0x2090,uintptr_t(pool.data()));put(cm,0x2098,uintptr_t(node.data()));put(cm,0x80f8,uintptr_t(production.data()));put(cm,0x2330,uint32_t(0));put(node,0x88,uintptr_t(raw.data()));put(node,0x90,uintptr_t(meta.data()));put(node,0xd8,uint32_t(3));put(meta,0x40,uintptr_t(payload.data()));put(payload,0xb8,uint32_t(0));put(xqd,0,uint64_t(0xdbc280));put(xqd,0x2c0,uintptr_t(fsx.data()));put(sd,0,uint64_t(0xdbc6b8));put(sd,0x2c0,uintptr_t(fss.data()));put(fsx,0,uint64_t(0xd91450));put(fss,0,uint64_t(0xd91450));Iq4NewRawOps55 a{nullptr,memory,policy,catalog,removed,uintptr_t(fsx.data()),uintptr_t(fss.data()),backupQuiet};assert(iq4_new_raw_bind_55(&a));char t[]="/tmp/IQ4-owned55-XXXXXX";assert(mkdtemp(t));rootDir=t;assert(!mkdir((rootDir+"/xqd").c_str(),0700)&&!mkdir((rootDir+"/sd").c_str(),0700));}
@@ -496,7 +497,86 @@ static void sd_pending_tests118(){
  init();requested.format=1;capture(4); // JPEG-only waits for exact closed RAW owner.
  iq4_new_raw_sd_pending_118(uintptr_t(ifm110.data()));assert(sdScheduled118==before);cleanup();
 }
-int main(){sd_pending_tests118();snapshot_tests114();crop_policy_tests112();cardless_settings_tests110();capture_date_tests();standby_receipt_tests();standby_contention_tests();perspective_tests();
+class ReceiptOwner130 {
+ std::atomic<bool> ready{false},done{false};std::thread worker;
+public:
+ ReceiptOwner130():worker([this]{assert(enter());ready.store(true);
+  while(!done.load())std::this_thread::yield();leave();}){
+  while(!ready.load())std::this_thread::yield();
+ }
+ ~ReceiptOwner130(){done.store(true);worker.join();}
+};
+static void completion_tests130(){
+ // A one-shot route callback must survive a real competing receipt owner.
+ // Cover both formats and all card combinations, then perform real file
+ // retirement only after every required publication is acknowledged.
+ for(unsigned format:{1u,2u})for(unsigned mask:{2u,4u,6u}){
+  init();requested.format=format;requested.sd_mode=0;nativeflags=mask;
+  std::memcpy(node.data()+0x25,"CAPTURE",8);
+  iq4_new_raw_enqueue_55(pool.data(),node.data(),cm.data());
+  {ReceiptOwner130 other;iq4_new_raw_refs_55(pool.data(),node.data(),uint8_t(mask));}
+  for(unsigned card:{2u,4u})if(mask&card)assert(store(card));
+  auto t=acquire(mask,mask);assert(iq4_new_raw_publication_55(t,mask));
+  assert(iq4_new_raw_end_55(t,1)==(format==1?IQ4_NEW_RAW_OK55:IQ4_NEW_RAW_KEPT55));
+  assert(!iq4_new_raw_active_55()&&iq4_new_raw_settings_enter_55());iq4_new_raw_settings_leave_55();
+  for(unsigned card:{2u,4u})if(mask&card){std::string p=rootDir+(card==2?"/xqd/":"/sd/")+"CAPTURE.IIQ";
+   assert((access(p.c_str(),F_OK)==0)==(format==2));}
+  cleanup();
+ }
+ // Hold the receipt lock through the complete native write. Both writer
+ // admission and its file-completion handoff must remain nonblocking/lossless.
+ for(unsigned mask:{2u,4u,6u}){
+  init();requested.sd_mode=0;capture(mask);
+  {ReceiptOwner130 other;for(unsigned card:{2u,4u})if(mask&card)assert(store(card));}
+  auto t=acquire(mask,mask);assert(iq4_new_raw_publication_55(t,mask));
+  assert(iq4_new_raw_end_55(t,1)==IQ4_NEW_RAW_OK55&&!iq4_new_raw_active_55());cleanup();
+ }
+ // Delayed completion after a definite native failure retires only tracking
+ // descriptors; RAW remains and settings are no longer blocked.
+ for(unsigned card:{2u,4u}){
+  init();requested.sd_mode=0;capture(card);failAfterClose=1;
+  {ReceiptOwner130 other;assert(!store(card));}
+  assert(iq4_new_raw_settings_enter_55());iq4_new_raw_settings_leave_55();
+  assert(!iq4_new_raw_active_55()&&!access(currentPath.c_str(),F_OK));cleanup();
+ }
+ // Reusing the same native node cannot attach an old completed file to the
+ // next photo, nor clear its new receipt. The original file is still present.
+ init();requested.sd_mode=0;capture(2);Scope&s=scopes[0];
+ assert(beginScope(s,uintptr_t(xqd.data()),uintptr_t(node.data()),Xqd,uintptr_t(fsx.data())));
+ currentPath=rootDir+"/xqd/CAPTURE.IIQ";
+ assert(iq4_new_raw_original_xqd_store_55(xqd.data(),node.data(),currentPath.c_str()));
+ const int oldfd=s.file.held;
+ iq4_new_raw_node_event_55(node.data());
+ assert(iq4_new_raw_active_55()); // The actual in-flight file owner still counts.
+ put(cm,0x2330,uint32_t(77));put(payload,0xb8,uint32_t(77));
+ requested.format=2;de_submits=de_policies=0;capture(2);
+ {ReceiptOwner130 other;finishScope(s,true);assert(fcntl(oldfd,F_GETFD)>=0);}
+ auto t=acquire(2);assert(fcntl(oldfd,F_GETFD)<0&&errno==EBADF);
+ assert(iq4_new_raw_publication_55(t,2)&&iq4_new_raw_end_55(t,1)==IQ4_NEW_RAW_KEPT55);
+ assert(!iq4_new_raw_active_55()&&!access(currentPath.c_str(),F_OK));cleanup();
+ // No live Entry remains after invalidation, but the existing JPEG worker
+ // must still drain a completed file mailbox and release its descriptors.
+ init();requested.sd_mode=0;capture(4);Scope&ss=scopes[1];
+ assert(beginScope(ss,uintptr_t(sd.data()),uintptr_t(node.data()),Sd,uintptr_t(fss.data())));
+ currentPath=rootDir+"/sd/CAPTURE.IIQ";
+ assert(iq4_new_raw_original_sd_store_55(sd.data(),node.data(),fss.data(),nullptr,nullptr,nullptr,currentPath.c_str()));
+ const int sdFd=ss.file.held;iq4_new_raw_node_event_55(node.data());
+ {ReceiptOwner130 other;finishScope(ss,true);}
+ assert(iq4_new_raw_active_55());iq4_new_raw_sd_pending_118(uintptr_t(ifm110.data()));
+ assert(!iq4_new_raw_active_55()&&fcntl(sdFd,F_GETFD)<0&&errno==EBADF);
+ assert(!access(currentPath.c_str(),F_OK));cleanup();
+ puts("PASS completion130: contended route and write callbacks, two cards, complete publication, failed writes, node reuse and deferred FD cleanup");
+}
+static void lut_snapshot_tests133(){
+ init();unsigned error=0;auto*m=iq4_cube_parse_133(lut_invert133,sizeof lut_invert133-1,&error);assert(m&&!error&&iq4_lut_install_133(m));
+ capture(2);Iq4NewRawPolicy55 frozen{};assert(iq4_new_raw_policy_55(uintptr_t(node.data()),3,&frozen)&&frozen.lut&&tetherPolicy.lut==frozen.lut);
+ m=iq4_cube_parse_133(lut_identity133,sizeof lut_identity133-1,&error);assert(m&&iq4_lut_install_133(m));
+ iq4_lut_set_mode_133(0);uint8_t in[3]={3,85,197},out[3];assert(iq4_lut_rgb_133(frozen.lut,in,out,1,1,nullptr)&&out[0]==252);
+ assert(store(2));requested=frozen;auto ticket=acquire(2);assert(ticket.serial);assert(iq4_new_raw_end_55(ticket,0)==IQ4_NEW_RAW_KEPT55);
+ assert(!iq4_lut_retain_133(frozen.lut));cleanup();
+ puts("PASS capture LUT: same card/tether snapshot, survives replacement, released on exact receipt retirement");
+}
+int main(){lut_snapshot_tests133();completion_tests130();sd_pending_tests118();snapshot_tests114();crop_policy_tests112();cardless_settings_tests110();capture_date_tests();standby_receipt_tests();standby_contention_tests();perspective_tests();
  // The card retirement mutex may be held by its worker when an ordinary
  // capture is queued. It must not suppress the independent tether policy.
  for(unsigned fmt:{1u,2u}){

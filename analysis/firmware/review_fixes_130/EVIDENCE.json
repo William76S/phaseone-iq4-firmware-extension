@@ -1,0 +1,92 @@
+{
+  "release": {
+    "schema": "iq4_clean_source_release_v1",
+    "project_version": "7.5.11",
+    "revision": "jpeg-completion-replay",
+    "app_version": "7.05.11",
+    "system_version": "9.05.11",
+    "date": "2026-10-22",
+    "User_bytes": 14997424,
+    "User_sha256": "4d2c4ce581e96f17fccf0437a21478c17b752d356f34689b1534c29919c25be6",
+    "FWP_bytes": 14998499,
+    "FWP_sha256": "235a17a27bfd0ca76788c5edcbd09b0a66c51e0b6e890ff1f8b70f5673d1ef5c",
+    "compiled_objects": 203,
+    "hardware_acceptance": false
+  },
+  "level": "static_and_host_only",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "source_inputs": [
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+      "bytes": 43850,
+      "sha256": "efd5a25d098885593d310d2e67986b49d65d9fdd0e0ef86e1f51ceb5a6bee078"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
+      "bytes": 54409,
+      "sha256": "a57ca8ee0c970c1b48a01d4974a25daba10bdc2ef3841868ae91a0d0e6919efc"
+    },
+    {
+      "path": "tools/firmware/double_exposure_gallery_78/gallery.cpp",
+      "bytes": 35773,
+      "sha256": "3197a020b988c646e8428b483870a0e4be1bd259e0c28f15edd0b830f8d30f7f"
+    },
+    {
+      "path": "tools/firmware/double_exposure_gallery_78/test_gallery.cpp",
+      "bytes": 16102,
+      "sha256": "a8be593c88b7f3c6a9acf6e563ddcfd1de2879a7530373c7b4046f19d35444b5"
+    },
+    {
+      "path": "tools/firmware/stock_jpeg_gallery_55/cold_scan.inc",
+      "bytes": 15018,
+      "sha256": "2d827a37eb29b24acaa5210feddb588a6f271fc6b571ac10d44cf5c2cbdfdb46"
+    },
+    {
+      "path": "tests/current_host_cases.json",
+      "bytes": 26055,
+      "sha256": "f2422e96befe5c4baf65265deed355f208af633ad086dce68df70f8877050d13"
+    }
+  ],
+  "changed_objects": [
+    {
+      "id": 16,
+      "before": {
+        "path": "build/repro7.5.10/objects/16/receipt.o",
+        "bytes": 89744,
+        "sha256": "1cea37e944284d2b617679ed64eaaec2e4a4008e027d52165f30f0c2007f9cab"
+      },
+      "after": {
+        "path": "build/repro7.5.11/objects/16/receipt.o",
+        "bytes": 121688,
+        "sha256": "fcca7f5a0b943c8373a70a838f89416e0dd96c6c69540be5497dc3187c3c81a8"
+      }
+    },
+    {
+      "id": 29,
+      "before": {
+        "path": "build/repro7.5.10/objects/29/gallery.o",
+        "bytes": 108304,
+        "sha256": "ff72f5499d05548d236f48a185fddee6c96449671ac646ece10d937bded3b9bc"
+      },
+      "after": {
+        "path": "build/repro7.5.11/objects/29/gallery.o",
+        "bytes": 107296,
+        "sha256": "dc9d9f7b8014fa5638dd142d1f80ec773a6837aaf98aa9933cbe8bc136a034f7"
+      }
+    }
+  ],
+  "unchanged_objects": 201,
+  "development_and_default_objects_identical": true,
+  "host_groups": 69,
+  "host_invocations": 296,
+  "tool_tests": 61,
+  "original_pin_windows": 1611,
+  "hooks": 165,
+  "additional_checks": "docs/verification_7.5.11/ADDITIONAL_HOST_CHECKS.json",
+  "fwp": {
+    "path": "deploy/iq4_7.5.11/IQ4_7.5.11.fwp",
+    "bytes": 14998499,
+    "sha256": "235a17a27bfd0ca76788c5edcbd09b0a66c51e0b6e890ff1f8b70f5673d1ef5c"
+  }
+}

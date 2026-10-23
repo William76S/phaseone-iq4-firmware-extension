@@ -1,0 +1,99 @@
+{
+  "date": "2026-10-22",
+  "firmware_version": "7.5.10",
+  "level": "static_and_host",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "production_source_modified": false,
+  "artifacts": [
+    {
+      "path": "build/repro7.5.10/linked/P1Linux_RatioMask_JPEG_7.05.10.bin",
+      "bytes": 14966912,
+      "sha256": "037d31e0ac84549449c5f59eba219b8a241eb651702c63b2681cf52cac2af336"
+    },
+    {
+      "path": "deploy/iq4_7.5.10/IQ4_7.5.10.fwp",
+      "bytes": 14967987,
+      "sha256": "0441230f74e49cf817c615b7ecd441402fdbf91f38730d0c5b364bddbb334584"
+    }
+  ],
+  "source_lock": {
+    "matched": 319,
+    "unavailable": [],
+    "mismatched": []
+  },
+  "baseline_host_suite": {
+    "groups": 68,
+    "invocations": 267,
+    "all_passed": true,
+    "saved_result": {
+      "path": "build/review129/HOST_RESULTS.json",
+      "bytes": 178752,
+      "sha256": "ec57611c77e53a8f53b57e851553f6ac730428e7fdfd5bedfe27b014d62aa66f"
+    }
+  },
+  "inputs": [
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+      "bytes": 40021,
+      "sha256": "7da955f56113485a88b17071015a572fbf51c07677b9c70ebb884dc24e2ea7ad"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
+      "bytes": 50105,
+      "sha256": "cb38e9a4d18b3ed522bbceaa95ee6f0bbea3d2e0a416dafcb1ead0b89c80f4f5"
+    },
+    {
+      "path": "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+      "bytes": 76996,
+      "sha256": "280b8f7316d1c2ea6d0da9d102631ccf60b7ca913582d910938bcfc27d928165"
+    },
+    {
+      "path": "tools/firmware/double_exposure_gallery_78/gallery.cpp",
+      "bytes": 34694,
+      "sha256": "e3fe8d64d351ff65f31b16685dcdf126451579a84662da7eb3717bc10265bc19"
+    },
+    {
+      "path": "tools/firmware/double_exposure_gallery_78/test_gallery.cpp",
+      "bytes": 15398,
+      "sha256": "7754f7acf3a26938489d2e8ce009ea5152a5d939a00da71496aa0013e5bc15df"
+    },
+    {
+      "path": "tools/firmware/stock_jpeg_gallery_55/cold_scan.inc",
+      "bytes": 14927,
+      "sha256": "de7dd3fddf4fdce7310444b00ef64f5f388567eb2d632a60867b2a012d0a456a"
+    },
+    {
+      "path": "tools/firmware/stock_jpeg_gallery_55/geometry.c",
+      "bytes": 1746,
+      "sha256": "b76e49c2904794063afac165ea9fea05ea9349a205d633e0b5105f6ec3b602cb"
+    },
+    {
+      "path": "analysis/firmware/code_review_129/repro_receipt_contention.cpp",
+      "bytes": 3663,
+      "sha256": "cec88acd1205d629f58cafbc22209b90a923cd9178caa96d7212203fc49855c0"
+    },
+    {
+      "path": "analysis/firmware/code_review_129/repro_gallery_directory.py",
+      "bytes": 2580,
+      "sha256": "5badf554acd3b9e39c0af5a282880567b6ca42e355a121172d01b52d45522251"
+    },
+    {
+      "path": "analysis/firmware/code_review_129/run_repros.py",
+      "bytes": 4549,
+      "sha256": "c865c9a0f81667ea3c6e5d7d18ffcabe8ec130561aa2d167ef2108812ea82a6a"
+    }
+  ],
+  "repros": {
+    "receipt_one_shot_contention": {
+      "exit": 0,
+      "stdout": "route notification contend=0: acquire=1 active=0\nroute notification contend=1: acquire=0 active=1\nfile completion contend=0: acquire=1 active=0 RAW retained=yes\nfile completion contend=1: acquire=0 active=1 RAW retained=yes\nREPRODUCED: normal lock contention loses required receipt state and blocks JPEG/settings.\n",
+      "scope": "Unmodified production receipt.cpp; real competing host thread and temporary files; native camera ports simulated."
+    },
+    "composite_gallery_directory": {
+      "exit": 0,
+      "stdout": "PASS gallery preview, scoped native service/decoder fixtures, entered=2 left=2\nREPRODUCED short_directory: valid path, registration=0, pending=0, gallery entries=1\nPASS gallery short_directory, scoped native service/decoder fixtures, entered=1 left=1\nREPRODUCED changing_directory_tail: valid path, registration=0, pending=0, gallery entries=1\nPASS gallery changing_directory_tail, scoped native service/decoder fixtures, entered=1 left=1\n",
+      "scope": "Unmodified production gallery.cpp; bounded native-memory, card and JPEG probe fixtures; no camera filesystem accessed."
+    }
+  }
+}

@@ -25,6 +25,10 @@ void iq4_capture_frame_start_79(void *handler);
 /* Original capture-manager event dispatch. Only a pending native Dual EXP
  * start under known JPEG Only is cleared; every event keeps its delegate. */
 void iq4_capture_manager_event_79(void *manager, void *event, uintptr_t original);
+/* Exact XI RemoteCapture getter: route a human request on the active native
+ * FA page through StartFromIqp. InProgress internal frames keep the original
+ * getter and sequence; no mechanical PC-sync or maintenance input is hooked. */
+int iq4_capture_remote_value_123(void *property);
 #ifdef __cplusplus
 }
 #endif

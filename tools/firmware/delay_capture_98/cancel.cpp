@@ -3,6 +3,8 @@
 #include <stddef.h>
 #include <string.h>
 #include "../melody_99/shared_pins.h"
+#include "threshold_pin_121.h"
+#include "../capture_mode_coupling_79/policy.h"
 #if !defined(IQ4_DELAY_CANCEL_HOST105) && (!defined(__aarch64__) || !defined(__linux__))
 #error "Delay cancellation requires exact AArch64 Linux or explicit host ports."
 #endif
@@ -50,17 +52,17 @@ static bool pins(){
   if(!read(p.va+o,b,n))return false;
   for(size_t j=0;j<n;++j){
    const uintptr_t a=p.va+o+j;
-   if((a>=0x8f7e10&&a<0x8f7e14)||(a>=0x8f8460&&a<0x8f8464)||(a>=0x8f7de4&&a<0x8f7de8))continue;
+   if((a>=0x8f7e10&&a<0x8f7e14)||(a>=0x8f8460&&a<0x8f8464)||(a>=0x8f7de4&&a<0x8f7de8)||(a>=0x8f7dfc&&a<0x8f7e00)||(a>=0x8f7d88&&a<0x8f7d8c))continue;
    if(b[j]!=p.bytes[o+j])return false;
   }
  }
- for(unsigned i=0;i<3;++i){
-  const uintptr_t va=i==0?0x8f7e10:i==1?0x8f8460:0x8f7de4;
-  const uintptr_t target=i==0?(uintptr_t)&iq4_delay_timer_arm_105:i==1?(uintptr_t)&iq4_delay_tick_wrapper_105:(uintptr_t)&iq4_delay_start_wrapper_105;
+ for(unsigned i=0;i<5;++i){
+  const uintptr_t va=i==0?0x8f7e10:i==1?0x8f8460:i==2?0x8f7de4:i==3?0x8f7dfc:0x8f7d88;
+  const uintptr_t target=i==0?(uintptr_t)&iq4_delay_timer_arm_105:i==1?(uintptr_t)&iq4_delay_tick_wrapper_105:i==2?(uintptr_t)&iq4_delay_start_wrapper_105:i==3?(uintptr_t)&iq4_delay_threshold_wrapper_121:(uintptr_t)&iq4_capture_remote_value_123;
   const intptr_t delta=(intptr_t)target-(intptr_t)va;
   uint32_t word=0;
   if((delta&3)||delta<-(INT64_C(1)<<27)||delta>=(INT64_C(1)<<27)||!get(va,&word)||
-   word!=((i==1?0x14000000u:0x94000000u)|((uint32_t)(delta/4)&0x03ffffffu)))return false;
+   word!=((i==1||i==3?0x14000000u:0x94000000u)|((uint32_t)(delta/4)&0x03ffffffu)))return false;
  }
  return true;
 #endif
@@ -117,7 +119,8 @@ static bool fa_pins(){
   {0x8f7e10,(uintptr_t)&iq4_delay_timer_arm_105,0x97f876ce}};
  for(const auto &p:fa107_pins)for(size_t o=0;o<p.size;o+=sizeof b){
   size_t n=p.size-o;if(n>sizeof b)n=sizeof b;
-  if(!read(p.va+o,b,n)||!iq4_ui_pin_targets_99(p.va+o,b,p.bytes+o,n,hooks,5))return false;
+  if(!read(p.va+o,b,n)||!iq4_delay_shared_pin_121(p.va+o,b,p.bytes+o,n,hooks,5,
+       (uintptr_t)&iq4_delay_threshold_wrapper_121))return false;
  }
  return true;
 #endif
@@ -188,7 +191,7 @@ extern "C" void iq4_delay_timer_arm_105(void *timer,uint32_t milliseconds){
  try{
   Identity id{};uint32_t remaining=0,configured=0;
   if(p>=0x1000+0x4f0&&milliseconds==1000&&identity(p-0x4f0,&id)&&
-   get(id.self+0x5e0,&remaining)&&remaining>=2000&&remaining<=30000&&!(remaining%1000)&&
+   get(id.self+0x5e0,&remaining)&&remaining>=1000&&remaining<=30000&&!(remaining%1000)&&
    (configured=native<uint32_t(*)(uintptr_t)>(0x414b28)(id.settings+0x2800))==remaining){
    /* Publication precedes the native arm so a human edge cannot escape once
     * the first timer exists. Only this exact initial TechCam call owns it. */
@@ -213,7 +216,7 @@ extern "C" uint32_t iq4_delay_capture_start_105(void *raw_delay,void *interface_
   * branch. Human intent alone must never retire a canceled generation. */
  const uint32_t milliseconds=native<uint32_t(*)(uintptr_t)>(0x414b28)(raw);
  const unsigned old_stage=stage(load(&ticket));
- if(milliseconds<=1000&&(old_stage==Canceled||old_stage==DirectCommitted)){
+ if(milliseconds<1000&&(old_stage==Canceled||old_stage==DirectCommitted)){
   try{
    Identity id{};
    if(identity(self,&id)&&same(id)&&raw==id.settings+0x2800){
@@ -221,7 +224,7 @@ extern "C" uint32_t iq4_delay_capture_start_105(void *raw_delay,void *interface_
     store(&configured_ms,milliseconds);
     const uint64_t generation=++next_generation;
     store(&ticket,(generation<<3)|DirectCommitted);
-    /* The stock <=1000 branch immediately commits DbDoCapture, but neither
+    /* The patched <1000 branch immediately commits DbDoCapture, but neither
      * arms this timer nor writes the10ms sentinel. Retiring to Idle here
      * would let a queued old observer see0/1000 and commit a second capture.
      * Its tombstone stays until a genuine later delayed initial Start. */

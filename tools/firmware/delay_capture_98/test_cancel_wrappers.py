@@ -50,9 +50,33 @@ def start_check(code,entries,services):
   u.emu_stop()
  u.hook_add(UC_HOOK_CODE,service);u.emu_start(entries['iq4_delay_start_wrapper_105'],b.CODE+len(code),count=30)
  assert len(seen)==1
+def threshold_check(code,entries,services):
+ for ms in (0,1,999,1000,2000,30000,0xffffffff):
+  u=Uc(UC_ARCH_ARM64,UC_MODE_ARM)
+  for p in (b.CODE,b.SERVICES,b.STACK-0x8000):u.mem_map(p,0x10000)
+  u.mem_write(b.CODE,code);u.reg_write(r.UC_ARM64_REG_SP,b.STACK)
+  initial={getattr(r,'UC_ARM64_REG_X%d'%i):0x12340000+i for i in range(31)}
+  initial[r.UC_ARM64_REG_X0]=ms
+  for reg,value in initial.items():u.reg_write(reg,value)
+  seen=[]
+  def service(_u,pc,_size,_user):
+   name=services.get(pc)
+   if name is None:return
+   assert name=='iq4_delay_native_threshold_continue_121';seen.append(name)
+   for reg,value in initial.items():assert u.reg_read(reg)==value
+   assert u.reg_read(r.UC_ARM64_REG_SP)==b.STACK
+   nzcv=u.reg_read(r.UC_ARM64_REG_NZCV)
+   # The unchanged native B.LS goes direct exactly below 1000ms.
+   goes_direct=not bool(nzcv&(1<<29)) or bool(nzcv&(1<<30))
+   assert goes_direct==(ms<1000),(ms,hex(nzcv))
+   u.emu_stop()
+  u.hook_add(UC_HOOK_CODE,service)
+  u.emu_start(entries['iq4_delay_threshold_wrapper_121'],b.CODE+len(code),count=10)
+  assert len(seen)==1
 with tempfile.TemporaryDirectory(prefix='iq4-delay-cancel-') as d:
  obj=Path(d)/'wrappers.o';subprocess.run(['clang','-target','aarch64-linux-gnu','-c',str(HERE/'cancel_wrappers.S'),'-o',str(obj)],check=True)
  code,entries,services=b.object_code(obj)
  for result in (0,1):check(code,entries,services,result)
  start_check(code,entries,services)
+ threshold_check(code,entries,services)
 print('delay_cancel105 ARM bridge: original frame, resume/skip, X0-X30, Q0-Q7 and NZCV preserved PASS')

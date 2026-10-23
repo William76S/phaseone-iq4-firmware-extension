@@ -15,11 +15,9 @@ static uint64_t parent[0x200/8],original[0x80/8],dto[0x80/8],queue[0x200/8],mana
 static struct Region {uintptr_t base;size_t bytes;} regions[48];
 static unsigned region_count,allocations,child_count,chinese,get_unavailable,set_rejected,set_calls;
 static uint32_t choice,stage=100;
-static void *children[4],*submenu;
-static unsigned tether_state;
+static void *children[3],*submenu;
 static void *crop_page,*crop_children[IQ4_JPEG_CROP_CHOICES112];
 static unsigned crop_children_count,crop_choice,crop_get_unavailable,crop_set_rejected,crop_set_calls;
-uint32_t iq4_tether_status_97(void){return tether_state;}
 static uintptr_t current_queue;
 static void put(void *p,size_t offset,uintptr_t value){memcpy((char *)p+offset,&value,8);}
 static void region(void *p,size_t n){assert(region_count<48);regions[region_count++]=(struct Region){(uintptr_t)p,n};}
@@ -49,7 +47,7 @@ int iq4_f4_menu_ctor_03(uintptr_t ctor,void *p){assert(p&&(ctor==0x4e5744||ctor=
 int iq4_f4_menu_append_03(void *menu,void *child){
     if(!submenu)submenu=menu;
     uint32_t title;memcpy(&title,(char*)menu+0x14,4);
-    if(submenu==menu){assert(child_count<4);children[child_count++]=child;}
+    if(submenu==menu){assert(child_count<3);children[child_count++]=child;}
     else if(title==IQ4_L10N_JPEG_CROP112){
         if(!crop_page)crop_page=menu;assert(crop_page==menu&&crop_children_count<IQ4_JPEG_CROP_CHOICES112);
         crop_children[crop_children_count++]=child;
@@ -75,17 +73,12 @@ int main(int argc,char **argv){
     stage=99;assert(iq4_stock_jpeg_size_child_02(parent,original,0x4f052c)==original&&!allocations);stage=100;
     stock[0x4f04f4-0x400000]^=1;assert(iq4_stock_jpeg_size_child_02(parent,original,0x4f052c)==original&&!allocations);stock[0x4f04f4-0x400000]^=1;
     void *menu=iq4_stock_jpeg_size_child_02(parent,original,0x4f052c);
-    assert(menu!=original&&menu==submenu&&allocations==15&&child_count==4);
-    assert(iq4_stock_jpeg_size_child_02(parent,original,0x4f052c)==menu&&allocations==15);
-    assert(crop_page&&children[3]==crop_page&&crop_children_count==10);
+    assert(menu!=original&&menu==submenu&&allocations==14&&child_count==3);
+    assert(iq4_stock_jpeg_size_child_02(parent,original,0x4f052c)==menu&&allocations==14);
+    assert(crop_page&&children[2]==crop_page&&crop_children_count==10);
     memcpy(&title,(char *)menu+0x14,4);assert(title==IQ4_L10N_JPEG_SIZE70);
     label(menu,3,"JPEG Size");label(menu,4,"4K");
     label(children[0],3,"4K");label(children[1],3,"24MP");
-    label(children[2],3,"Tether Transfer");label(children[2],4,"No transfer yet");
-    tether_state=4;label(children[2],4,"Host received");
-    chinese=1;label(children[2],3,"联机传输");label(children[2],4,"电脑已接收");
-    tether_state=5;label(children[2],4,"联机传输失败");chinese=0;
-    assert(!activate(children[2]));
     assert(!set_calls);
     label(children[0],4,"Selected");label(children[1],4,"");
     set_rejected=1;assert(!activate(children[1])&&choice==0&&set_calls==1);
@@ -97,7 +90,6 @@ int main(int argc,char **argv){
     label(children[1],4,"已选择");chinese=0;
     unsigned old_calls=set_calls;current_queue=0;
     assert(!activate(children[0])&&set_calls==old_calls&&choice==2);current_queue=(uintptr_t)queue;
-    assert(!activate(children[2])&&set_calls==old_calls);
     get_unavailable=1;label(menu,4,"");label(children[0],4,"");label(children[1],4,"");get_unavailable=0;
     for(unsigned invalid=1;invalid<=3;invalid+=2){choice=invalid;
         label(menu,4,"");label(children[0],4,"");label(children[1],4,"");}
@@ -134,5 +126,5 @@ int main(int argc,char **argv){
         for(unsigned row=0;row<IQ4_JPEG_CROP_CHOICES112;++row)label(crop_children[row],4,"");}
     crop_choice=9;choice=0;assert(activate(children[1])&&choice==2&&crop_choice==9);
     for(unsigned i=5;i<region_count;++i)free((void *)regions[i].base);free(stock);
-    puts("PASS JPEG menu: 4K/24MP, bilingual crop/Follow and tether; removed timing/quality/status rows; busy/wrong-thread rejection");return 0;
+    puts("PASS JPEG menu: only 4K/24MP and bilingual crop/Follow; no transfer/timing/quality/status rows; busy/wrong-thread rejection");return 0;
 }

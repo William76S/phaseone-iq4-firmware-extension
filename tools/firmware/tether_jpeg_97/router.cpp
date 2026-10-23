@@ -1,4 +1,5 @@
 #include "router.h"
+#include "../cube_lut_133/lut.h"
 #include "render.h"
 #include "transport.h"
 #include "../jpeg_metadata_97/metadata.h"
@@ -133,7 +134,12 @@ struct PixelTransform {
   /* Crop is an independent photograph snapshot, applied after the existing
    * perspective result (including its deliberate uncorrected/level cases).
    * Source RGB is already upright. Do not rotate it again using node angle. */
-  if(t.shot.policy.crop==IQ4_JPEG_CROP_MODE_OFF_112)return 1;
+  if(t.shot.policy.crop==IQ4_JPEG_CROP_MODE_OFF_112){
+   if(!t.shot.policy.lut)return 1;
+   if(!t.owned){t.owned=(uint8_t*)allocate_pixels(source_bytes);if(!t.owned)return 0;}
+   if(!iq4_lut_rgb_133(t.shot.policy.lut,pixels,t.owned,w,h,guard))return 0;
+   *out={t.owned,w,h,w*3,source_bytes};return 1;
+  }
   Iq4JpegCrop112 plan{};
   if(!iq4_jpeg_crop_plan_112(w,h,t.shot.policy.crop,&plan))return reject(t,PC91_SOURCE);
   t.failure_status=PC91_MEMORY;
@@ -145,6 +151,7 @@ struct PixelTransform {
   }
   free_pixels(t.owned);t.owned=cropped;
   t.failure_status=PC91_SAVE_FAILED;
+  if(t.shot.policy.lut&&!iq4_lut_rgb_133(t.shot.policy.lut,cropped,cropped,actual.width,actual.height,guard))return 0;
   *out={cropped,actual.width,actual.height,actual.width*3,actual.bytes};return 1;
  }
 };
@@ -174,19 +181,20 @@ extern "C" void iq4_tether_admit_97(uintptr_t node,uintptr_t raw,uintptr_t meta,
 extern "C" void iq4_tether_admit_114(uintptr_t node,uintptr_t raw,uintptr_t meta,uintptr_t payload,uint32_t number,const Iq4NewRawPolicy55*p,const Iq4PcCapture91*pc,uint32_t seconds,uint64_t status_id){
  if(!node||!raw||!meta||!payload||!pc||!enter())return;
  Shot*slot=find(node);if(!slot)for(auto&s:shots)if(!s.node){slot=&s;break;}
- if(slot&&sequence!=UINT64_MAX){*slot={};slot->node=node;slot->raw=raw;slot->meta=meta;slot->payload=payload;
+ uint64_t previous=0;
+ if(slot&&sequence!=UINT64_MAX){previous=slot->policy.lut;*slot={};slot->node=node;slot->raw=raw;slot->meta=meta;slot->payload=payload;
   slot->number=number;slot->seconds=seconds;slot->status_id=status_id;
-  if(p&&p->format<=2&&(p->size==0||p->size==2)&&p->crop<=IQ4_JPEG_CROP_MODE_17_6_112)slot->policy=*p;
+  if(p&&p->format<=2&&(p->size==0||p->size==2)&&p->crop<=IQ4_JPEG_CROP_MODE_17_6_112&&iq4_lut_retain_133(p->lut))slot->policy=*p;
   else slot->policy.format=3; // ordinary capture with unavailable policy: hold, never RAW fallback
   slot->perspective=*pc;slot->serial=++sequence;
- }leave();
+ }leave();iq4_lut_release_133(previous);
 }
 extern "C" void iq4_tether_invalidate_97(uintptr_t node){
- if(!enter())return;for(auto&s:shots)if(s.node==node)s={};leave();
+ uint64_t previous=0;if(!enter())return;for(auto&s:shots)if(s.node==node){previous=s.policy.lut;s={};}leave();iq4_lut_release_133(previous);
 }
 extern "C" int iq4_tether_store_97(uintptr_t device,uintptr_t node,uintptr_t fs,uintptr_t constants,uintptr_t identity,uintptr_t firmware,const char*pattern){
- Shot shot{};bool found=false;
- if(enter()){if(auto*p=find(node)){p->device=device;shot=*p;found=true;}leave();}
+ Shot shot{};bool found=false;Iq4LutLease133 lut;
+ if(enter()){if(auto*p=find(node)){p->device=device;shot=*p;found=true;if(iq4_lut_retain_133(shot.policy.lut))lut.key=shot.policy.lut;else shot.policy.format=3;}leave();}
  // Black reference, calibration and any unclassified capture stay native.
  if(!found||shot.policy.format==0)return (int)call(0x8dcf98,device,node,fs,constants,identity,firmware,(uintptr_t)pattern);
 #if !defined(IQ4_TETHER_ROUTER_HOST97) || defined(IQ4_DVFS_TEST117)

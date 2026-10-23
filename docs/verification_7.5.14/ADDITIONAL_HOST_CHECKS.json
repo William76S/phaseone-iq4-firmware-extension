@@ -1,0 +1,74 @@
+{
+  "level": "static and host only",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "release": {
+    "schema": "iq4_clean_source_release_v1",
+    "project_version": "7.5.14",
+    "revision": "manual-wb-shortcuts",
+    "app_version": "7.05.14",
+    "system_version": "9.05.14",
+    "date": "2026-10-22",
+    "User_bytes": 15019760,
+    "User_sha256": "8689d26cb12719e5cb545257f32f0f8459049598e545e94f413c2ee63627f4a2",
+    "FWP_bytes": 15020835,
+    "FWP_sha256": "81c842089a30225d66e36d58a74a42e415b6a504b4faf792835e2922ae82dcd9",
+    "compiled_objects": 206,
+    "hardware_acceptance": false
+  },
+  "changed_existing_objects": [
+    162,
+    172
+  ],
+  "unchanged_existing_objects": 204,
+  "host_groups": 72,
+  "host_invocations": 306,
+  "tool_tests": 61,
+  "native_shortcut_pins": {
+    "passed": true,
+    "pins": 9,
+    "source_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+    "linked_user_sha256": "8689d26cb12719e5cb545257f32f0f8459049598e545e94f413c2ee63627f4a2",
+    "camera_accessed": false
+  },
+  "native_wb_hook_audit": "Final User runtime pins and UI hooks verified: 8689d26cb12719e5cb545257f32f0f8459049598e545e94f413c2ee63627f4a2\nManual WB UI: 7 exact BL hooks; 53 native pins verified (9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb).",
+  "source_and_checkers": [
+    {
+      "path": "tools/firmware/manual_white_balance_84/ui.cpp",
+      "bytes": 34136,
+      "sha256": "a68ab8f63664e170f7de614cae5303361fe2234f8f1e6d60c30e2f1436a0b031"
+    },
+    {
+      "path": "tools/firmware/manual_white_balance_84/ui.h",
+      "bytes": 1433,
+      "sha256": "38d420072106f059b136d054c8e31820a5eb8847bc476fcf16c0930bce91e1be"
+    },
+    {
+      "path": "tools/firmware/manual_white_balance_84/shortcut_136.inc",
+      "bytes": 3827,
+      "sha256": "1b39861f1cbd09318ae37106cf9a2ab44f798c1b893bc52ecff2db1a99cd91d1"
+    },
+    {
+      "path": "tools/firmware/manual_white_balance_84/shortcut_pins_136.h",
+      "bytes": 15920,
+      "sha256": "7f92718ddee0f004f094b3c0bf21f2c9a92c1936752af00994a272c6d6c34fc4"
+    },
+    {
+      "path": "tools/firmware/manual_white_balance_84/check_shortcuts.py",
+      "bytes": 2788,
+      "sha256": "2964b18633ccf2e7bd64846f561f339af4e0fbdb623af213870031208cc11fe7"
+    },
+    {
+      "path": "tools/firmware/manual_white_balance_84/check_ui.py",
+      "bytes": 20334,
+      "sha256": "fa8218c463ab80d49cf4378988882febcbfd310cfc185fe0feb9fd91cd7568b0"
+    },
+    {
+      "path": "tools/firmware/manual_white_balance_84/test_ui.cpp",
+      "bytes": 35790,
+      "sha256": "da300d0e26786153cd9b84f7fa7b182ef8adbddc167c79e46a501260ce9791f5"
+    }
+  ],
+  "behavior": "Long hold on current K or preset K opens an independent native popup; taps and other presets remain original. Restore edits draft to5000 K/0 without changing increments or applying. Pending Apply blocks reset.",
+  "remaining": "Real touch gestures, navigation, rendered layout and actual Apply need camera acceptance."
+}

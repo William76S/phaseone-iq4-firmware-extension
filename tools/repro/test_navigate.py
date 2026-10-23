@@ -28,7 +28,7 @@ class NavigationTests(unittest.TestCase):
                               cwd=self.root, capture_output=True, text=True)
 
     def test_list_and_feature_selectors(self):
-        expected = {"jpeg", "jpeg-crop", "ratio-mask", "dual-exp", "overlay", "video", "output-policy",
+        expected = {"jpeg", "jpeg-crop", "ratio-mask", "digital-zoom", "color-lut", "antiflicker-status", "dual-exp", "overlay", "video", "output-policy",
                     "localization", "capacity", "manual-white-balance", "perspective-guide", "mechanical-standby", "delay-capture", "melody", "storage-maintenance", "power-policy", "build", "lut-host"}
         result = self.cli("--list", "--json")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -97,6 +97,9 @@ class NavigationTests(unittest.TestCase):
                         {h["target_symbol"] for h in crop["hooks"]})
         self.assertTrue({"jpeg_crop_settings", "jpeg_crop_pixels"} <=
                         {c["name"] for c in crop["current_host_cases"]})
+        zoom = self.features["digital-zoom"]
+        self.assertIn(207, {r["recipe_id"] for r in zoom["recipe_objects"]})
+        self.assertIn("digital_zoom_runtime", {c["name"] for c in zoom["current_host_cases"]})
 
     def test_current_case_inputs_and_runs_are_preserved(self):
         actual = {case["name"]: case for case in self.cases}

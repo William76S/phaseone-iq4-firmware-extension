@@ -10,11 +10,11 @@ extern "C" {
 void iq4_manual_wb_append_lv_84(void *parent, void *original);
 void iq4_manual_wb_append_iq_84(void *parent, void *original);
 /* Exact one-argument BL replacement at the enum-icon constructor's update.
- * Native property subscriptions/resources survive; only WB's child paint is
+ * Native property subscriptions/resources survive; WB's child paint and native long-hold dispatch are
  * derived. Enum 7 is represented with a K glyph through native clipped fill. */
 void iq4_manual_wb_icon_init_84(void *control);
 /* Exact six-argument BL replacement at 0x508640. Preserves the original grid
- * cell constructor once, then derives only WB presentation index 8's icon. */
+ * cell constructor once, then derives WB presentation index 8's icon and long-hold dispatch. */
 void iq4_manual_wb_grid_ctor_84(void *cell, void *property, uint32_t index,
                                void *style, void *icon_map, bool secondary);
 void iq4_manual_wb_autosave_ctor_86(void*,void*,uint32_t,const void*,uint32_t,bool);

@@ -1,0 +1,323 @@
+{
+  "level": "host_only",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "inputs": [
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+      "bytes": 43850,
+      "sha256": "efd5a25d098885593d310d2e67986b49d65d9fdd0e0ef86e1f51ceb5a6bee078"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
+      "bytes": 54409,
+      "sha256": "a57ca8ee0c970c1b48a01d4974a25daba10bdc2ef3841868ae91a0d0e6919efc"
+    },
+    {
+      "path": "tools/firmware/double_exposure_gallery_78/gallery.cpp",
+      "bytes": 35773,
+      "sha256": "3197a020b988c646e8428b483870a0e4be1bd259e0c28f15edd0b830f8d30f7f"
+    },
+    {
+      "path": "tools/firmware/double_exposure_gallery_78/test_gallery.cpp",
+      "bytes": 16102,
+      "sha256": "a8be593c88b7f3c6a9acf6e563ddcfd1de2879a7530373c7b4046f19d35444b5"
+    },
+    {
+      "path": "tools/firmware/stock_jpeg_gallery_55/cold_scan.inc",
+      "bytes": 15018,
+      "sha256": "2d827a37eb29b24acaa5210feddb588a6f271fc6b571ac10d44cf5c2cbdfdb46"
+    },
+    {
+      "path": "tests/current_host_cases.json",
+      "bytes": 26055,
+      "sha256": "f2422e96befe5c4baf65265deed355f208af633ad086dce68df70f8877050d13"
+    }
+  ],
+  "checks": [
+    {
+      "name": "compile address,undefined",
+      "argv": [
+        "clang++",
+        "-isysroot",
+        "${HOST_SDK}",
+        "-isystem",
+        "${HOST_SDK}/usr/include/c++/v1",
+        "-std=c++17",
+        "-pthread",
+        "-O1",
+        "-g",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-I",
+        "${ROOT}",
+        "-I",
+        "${ROOT}/tools/firmware/jpeg_only_retire_75",
+        "-I",
+        "${ROOT}/tools/firmware/double_exposure_gallery_78",
+        "-fsanitize=address,undefined",
+        "-fno-omit-frame-pointer",
+        "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
+        "-o",
+        "${ROOT}/build/review130/extra/receipt_address"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "stdout": ""
+    },
+    {
+      "name": "receipt address,undefined",
+      "argv": [
+        "${ROOT}/build/review130/extra/receipt_address"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "stdout": "PASS completion130: contended route and write callbacks, two cards, complete publication, failed writes, node reuse and deferred FD cleanup\nPASS snapshot114: one PC/time/status admission, atomic ready handoff, initial/final lock retry, frozen rotation and native RAW/BlackRef exclusions\nPASS perspective receipt: late native catalog orientation, recycled nodes, frozen retry pose and failed-source RAW preservation\nPASS 241 focused groups; actual host inode/files, native objects/ABI/pixel/JPEG data are fixtures; camera not accessed\n"
+    },
+    {
+      "name": "compile thread",
+      "argv": [
+        "clang++",
+        "-isysroot",
+        "${HOST_SDK}",
+        "-isystem",
+        "${HOST_SDK}/usr/include/c++/v1",
+        "-std=c++17",
+        "-pthread",
+        "-O1",
+        "-g",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-I",
+        "${ROOT}",
+        "-I",
+        "${ROOT}/tools/firmware/jpeg_only_retire_75",
+        "-I",
+        "${ROOT}/tools/firmware/double_exposure_gallery_78",
+        "-fsanitize=thread",
+        "-fno-omit-frame-pointer",
+        "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
+        "-o",
+        "${ROOT}/build/review130/extra/receipt_thread"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "stdout": ""
+    },
+    {
+      "name": "receipt thread",
+      "argv": [
+        "${ROOT}/build/review130/extra/receipt_thread"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "stdout": "PASS completion130: contended route and write callbacks, two cards, complete publication, failed writes, node reuse and deferred FD cleanup\nPASS snapshot114: one PC/time/status admission, atomic ready handoff, initial/final lock retry, frozen rotation and native RAW/BlackRef exclusions\nPASS perspective receipt: late native catalog orientation, recycled nodes, frozen retry pose and failed-source RAW preservation\nPASS 241 focused groups; actual host inode/files, native objects/ABI/pixel/JPEG data are fixtures; camera not accessed\n"
+    },
+    {
+      "name": "geometry sanitizer compile",
+      "argv": [
+        "clang",
+        "-isysroot",
+        "${HOST_SDK}",
+        "-std=c11",
+        "-O1",
+        "-g",
+        "-fsanitize=address,undefined",
+        "-c",
+        "tools/firmware/stock_jpeg_gallery_55/geometry.c",
+        "-o",
+        "${ROOT}/build/review130/extra/geometry_asan.o"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "stdout": ""
+    },
+    {
+      "name": "gallery sanitizer compile",
+      "argv": [
+        "clang++",
+        "-isysroot",
+        "${HOST_SDK}",
+        "-isystem",
+        "${HOST_SDK}/usr/include/c++/v1",
+        "-std=c++17",
+        "-pthread",
+        "-O1",
+        "-g",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-I",
+        "${ROOT}",
+        "-I",
+        "${ROOT}/tools/firmware/jpeg_only_retire_75",
+        "-I",
+        "${ROOT}/tools/firmware/double_exposure_gallery_78",
+        "-fsanitize=address,undefined",
+        "-fno-omit-frame-pointer",
+        "tools/firmware/double_exposure_gallery_78/test_gallery.cpp",
+        "${ROOT}/build/review130/extra/geometry_asan.o",
+        "-o",
+        "${ROOT}/build/review130/extra/gallery_asan"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "stdout": ""
+    },
+    {
+      "name": "gallery sanitizer short_directory",
+      "argv": [
+        "${ROOT}/build/review130/extra/gallery_asan",
+        "short_directory"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "stdout": "PASS gallery short_directory, scoped native service/decoder fixtures, entered=2 left=2\n"
+    },
+    {
+      "name": "gallery sanitizer changing_directory_tail",
+      "argv": [
+        "${ROOT}/build/review130/extra/gallery_asan",
+        "changing_directory_tail"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "stdout": "PASS gallery changing_directory_tail, scoped native service/decoder fixtures, entered=2 left=2\n"
+    },
+    {
+      "name": "gallery sanitizer directory_read_retry",
+      "argv": [
+        "${ROOT}/build/review130/extra/gallery_asan",
+        "directory_read_retry"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "stdout": "PASS gallery directory_read_retry, scoped native service/decoder fixtures, entered=3 left=3\n"
+    },
+    {
+      "name": "gallery sanitizer queue_busy",
+      "argv": [
+        "${ROOT}/build/review130/extra/gallery_asan",
+        "queue_busy"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "stdout": "PASS gallery queue_busy, scoped native service/decoder fixtures, entered=2 left=2\n"
+    },
+    {
+      "name": "gallery sanitizer ordinary_jpeg_only",
+      "argv": [
+        "${ROOT}/build/review130/extra/gallery_asan",
+        "ordinary_jpeg_only"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "stdout": "PASS gallery ordinary_jpeg_only, scoped native service/decoder fixtures, entered=3 left=3\n"
+    },
+    {
+      "name": "gallery sanitizer zoom",
+      "argv": [
+        "${ROOT}/build/review130/extra/gallery_asan",
+        "zoom"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "stdout": "PASS gallery zoom, scoped native service/decoder fixtures, entered=3 left=3\n"
+    },
+    {
+      "name": "gallery sanitizer cancel",
+      "argv": [
+        "${ROOT}/build/review130/extra/gallery_asan",
+        "cancel"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "stdout": "PASS gallery cancel, scoped native service/decoder fixtures, entered=2 left=2\n"
+    },
+    {
+      "name": "old receipt compile",
+      "argv": [
+        "clang++",
+        "-isysroot",
+        "${HOST_SDK}",
+        "-isystem",
+        "${HOST_SDK}/usr/include/c++/v1",
+        "-std=c++17",
+        "-pthread",
+        "-O1",
+        "-g",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-I",
+        "${ROOT}",
+        "-I",
+        "${ROOT}/tools/firmware/jpeg_only_retire_75",
+        "-I",
+        "${ROOT}/tools/firmware/double_exposure_gallery_78",
+        "${ROOT}/build/review130/extra/negative_receipt.cpp",
+        "-o",
+        "${ROOT}/build/review130/extra/negative_receipt"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "stdout": ""
+    },
+    {
+      "name": "old receipt negative control",
+      "argv": [
+        "${ROOT}/build/review130/extra/negative_receipt"
+      ],
+      "exit": -6,
+      "expected": "nonzero",
+      "stdout": "Assertion failed: (iq4_new_raw_acquire_55(uintptr_t(node.data()),3,&requested,mask,jpg,&t)==1&&t.serial), function acquire, file negative_receipt.cpp, line 134.\n"
+    },
+    {
+      "name": "old gallery compile",
+      "argv": [
+        "clang++",
+        "-isysroot",
+        "${HOST_SDK}",
+        "-isystem",
+        "${HOST_SDK}/usr/include/c++/v1",
+        "-std=c++17",
+        "-pthread",
+        "-O1",
+        "-g",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "-I",
+        "${ROOT}",
+        "-I",
+        "${ROOT}/tools/firmware/jpeg_only_retire_75",
+        "-I",
+        "${ROOT}/tools/firmware/double_exposure_gallery_78",
+        "${ROOT}/build/review130/extra/negative_gallery.cpp",
+        "${ROOT}/build/current-host-tests/jpeg_gallery_identity-c0.o",
+        "-o",
+        "${ROOT}/build/review130/extra/negative_gallery"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "stdout": ""
+    },
+    {
+      "name": "old gallery negative control",
+      "argv": [
+        "${ROOT}/build/review130/extra/negative_gallery",
+        "short_directory"
+      ],
+      "exit": -6,
+      "expected": "nonzero",
+      "stdout": "Assertion failed: (added==2), function main, file negative_gallery.cpp, line 119.\n"
+    }
+  ]
+}

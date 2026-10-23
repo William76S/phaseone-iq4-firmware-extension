@@ -1,0 +1,320 @@
+{
+  "level": "original_AArch64_execution_with_explicit_service_doubles",
+  "helper_cases": [
+    {
+      "camera_type": 0,
+      "active": 0,
+      "ready": 0,
+      "operations": [
+        [
+          "clear_source",
+          0
+        ],
+        [
+          "native_warning",
+          0
+        ]
+      ],
+      "native_start": false
+    },
+    {
+      "camera_type": 0,
+      "active": 0,
+      "ready": 1,
+      "operations": [
+        [
+          "clear_source",
+          0
+        ],
+        [
+          "native_warning",
+          0
+        ]
+      ],
+      "native_start": false
+    },
+    {
+      "camera_type": 0,
+      "active": 1,
+      "ready": 0,
+      "operations": [
+        [
+          "clear_source",
+          0
+        ],
+        [
+          "native_wake_notify",
+          4292580
+        ],
+        [
+          "native_timer_start_ms",
+          3000
+        ]
+      ],
+      "native_start": false
+    },
+    {
+      "camera_type": 0,
+      "active": 1,
+      "ready": 1,
+      "operations": [
+        [
+          "clear_source",
+          0
+        ],
+        [
+          "native_wake_notify",
+          4292580
+        ],
+        [
+          "native_FA_Start",
+          1
+        ]
+      ],
+      "native_start": true
+    },
+    {
+      "camera_type": 1,
+      "active": 0,
+      "ready": 0,
+      "operations": [
+        [
+          "clear_source",
+          0
+        ],
+        [
+          "native_warning",
+          0
+        ]
+      ],
+      "native_start": false
+    },
+    {
+      "camera_type": 1,
+      "active": 0,
+      "ready": 1,
+      "operations": [
+        [
+          "clear_source",
+          0
+        ],
+        [
+          "native_warning",
+          0
+        ]
+      ],
+      "native_start": false
+    },
+    {
+      "camera_type": 1,
+      "active": 1,
+      "ready": 0,
+      "operations": [
+        [
+          "clear_source",
+          0
+        ],
+        [
+          "native_FA_Start",
+          1
+        ]
+      ],
+      "native_start": true
+    },
+    {
+      "camera_type": 1,
+      "active": 1,
+      "ready": 1,
+      "operations": [
+        [
+          "clear_source",
+          0
+        ],
+        [
+          "native_FA_Start",
+          1
+        ]
+      ],
+      "native_start": true
+    },
+    {
+      "camera_type": 2,
+      "active": 0,
+      "ready": 0,
+      "operations": [
+        [
+          "clear_source",
+          0
+        ],
+        [
+          "native_warning",
+          0
+        ]
+      ],
+      "native_start": false
+    },
+    {
+      "camera_type": 2,
+      "active": 0,
+      "ready": 1,
+      "operations": [
+        [
+          "clear_source",
+          0
+        ],
+        [
+          "native_warning",
+          0
+        ]
+      ],
+      "native_start": false
+    },
+    {
+      "camera_type": 2,
+      "active": 1,
+      "ready": 0,
+      "operations": [
+        [
+          "clear_source",
+          0
+        ],
+        [
+          "native_FA_Start",
+          1
+        ]
+      ],
+      "native_start": true
+    },
+    {
+      "camera_type": 2,
+      "active": 1,
+      "ready": 1,
+      "operations": [
+        [
+          "clear_source",
+          0
+        ],
+        [
+          "native_FA_Start",
+          1
+        ]
+      ],
+      "native_start": true
+    },
+    {
+      "camera_type": 3,
+      "active": 0,
+      "ready": 0,
+      "operations": [
+        [
+          "clear_source",
+          0
+        ],
+        [
+          "native_warning",
+          0
+        ]
+      ],
+      "native_start": false
+    },
+    {
+      "camera_type": 3,
+      "active": 0,
+      "ready": 1,
+      "operations": [
+        [
+          "clear_source",
+          0
+        ],
+        [
+          "native_warning",
+          0
+        ]
+      ],
+      "native_start": false
+    },
+    {
+      "camera_type": 3,
+      "active": 1,
+      "ready": 0,
+      "operations": [
+        [
+          "clear_source",
+          0
+        ],
+        [
+          "native_FA_Start",
+          1
+        ]
+      ],
+      "native_start": true
+    },
+    {
+      "camera_type": 3,
+      "active": 1,
+      "ready": 1,
+      "operations": [
+        [
+          "clear_source",
+          0
+        ],
+        [
+          "native_FA_Start",
+          1
+        ]
+      ],
+      "native_start": true
+    }
+  ],
+  "sequence_setup_operations": [
+    {
+      "service": "subscribe_last_frame",
+      "receiver": "0x1000",
+      "value": 268474744
+    },
+    {
+      "service": "native_bool_setter",
+      "receiver": "0x40e0",
+      "value": 1
+    },
+    {
+      "service": "native_BlackControl_setter",
+      "receiver": "0x6828",
+      "value": 2
+    },
+    {
+      "service": "native_bool_setter",
+      "receiver": "0x6670",
+      "value": 1
+    },
+    {
+      "service": "native_current_frame_setter",
+      "receiver": "0x9890",
+      "value": 0
+    },
+    {
+      "service": "native_FA_mode_setter",
+      "receiver": "0x96d8",
+      "value": 1
+    },
+    {
+      "service": "native_bool_setter",
+      "receiver": "0x4440",
+      "value": 0
+    },
+    {
+      "service": "native_bool_setter",
+      "receiver": "0x4368",
+      "value": 0
+    },
+    {
+      "service": "native_FA_phase_setter",
+      "receiver": "0x1000",
+      "value": 1
+    }
+  ],
+  "saved_BlackControl": 7,
+  "saved_shutter": 42,
+  "saved_ES": false,
+  "limitation": "No physical C1/12pin delivery, sensor frames, RAW pixels, averaging result, card write or timing emulated."
+}

@@ -7,9 +7,8 @@
 #include "../jpeg_crop_112/settings.h"
 #include <string.h>
 extern uint32_t iq4_extensions_installation_stage_02(void);
-extern uint32_t iq4_tether_status_97(void);
 enum { SIZE_CHOICES=2 };
-static void *size_menu,*size_items[SIZE_CHOICES],*tether_item,*saved_original;
+static void *size_menu,*size_items[SIZE_CHOICES],*saved_original;
 static void *crop_menu,*crop_items[IQ4_JPEG_CROP_CHOICES112];
 static uintptr_t saved_parent,queue,manager,menu_table[24],item_table[22];
 static unsigned building,held;
@@ -73,19 +72,12 @@ static char *menu_value(void *p,char *b,int32_t n) {
 static char *item_name(void *p,char *b,int32_t n) {
     const unsigned crop=crop_index(p);
     if(crop<IQ4_JPEG_CROP_CHOICES112)return text(b,n,crop_labels[crop]);
-    if(p&&p==tether_item)return text(b,n,"Tether Transfer");
     unsigned i=index_of(p);return text(b,n,i<SIZE_CHOICES?labels[i]:"");
 }
 static char *item_value(void *p,char *b,int32_t n) {
     const unsigned crop=crop_index(p);
     if(crop<IQ4_JPEG_CROP_CHOICES112){uint32_t choice;
         return text(b,n,iq4_jpeg_crop_get_112(&choice)&&choice==crop?"Selected":"");}
-    if(p&&p==tether_item){
-        static const char *const state[]={"No transfer yet","Rendering JPEG","Sending IIQ",
-            "Sending JPEG","Host received","Transfer failed","Waiting for renderer"};
-        const uint32_t value=iq4_tether_status_97();
-        return text(b,n,value<sizeof state/sizeof *state?state[value]:"Transfer failed");
-    }
     unsigned i=index_of(p);uint32_t choice;
     return text(b,n,i<SIZE_CHOICES&&iq4_stock_jpeg_extended_size_get_02(&choice)&&
         choice==choices[i]?"Selected":"");
@@ -134,9 +126,7 @@ void *iq4_stock_jpeg_size_child_02(void *root,void *original,uintptr_t pc) {
     if(!construct(&size_menu,0x118,0x4e5744,menu_table))goto fail;
     iq4_l10n_title_bind_70(size_menu,IQ4_L10N_JPEG_SIZE70);
     for(unsigned i=0;i<SIZE_CHOICES;++i)if(!construct(size_items+i,0x38,0x4e9d30,item_table))goto fail;
-    if(!construct(&tether_item,0x38,0x4e9d30,item_table))goto fail;
     for(unsigned i=0;i<SIZE_CHOICES;++i)if(!iq4_f4_menu_append_03(size_menu,size_items[i]))goto fail;
-    if(!iq4_f4_menu_append_03(size_menu,tether_item))goto fail;
     /* JPEG crop is stored independently. Follow resolves the current mask
      * only when capture is admitted; the menu never changes the LV mask. */
     if(!construct(&crop_menu,0x118,0x4e5744,menu_table))goto fail;

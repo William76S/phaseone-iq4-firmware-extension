@@ -18,6 +18,7 @@ struct Iq4NewRawPolicy55 {
   * never enter this snapshot or be reread by a render/retry worker.
   * Extension-owned snapshot only; never written to native RAW metadata. */
  uint32_t crop;
+ uint64_t lut;
 };
 struct Iq4NewRawTicket55 { uint64_t serial; };
 /* Delivered together with a positively acquired receipt. Pixel rotation is

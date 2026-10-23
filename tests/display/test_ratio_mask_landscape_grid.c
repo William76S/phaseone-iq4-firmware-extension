@@ -93,7 +93,25 @@ static void grid_ingress(void){
  assert(!memcmp(stack,before,sizeof stack)&&!memcmp(lv,lv_before,sizeof lv));
  for(size_t n=0;n<640*480*3;n++)assert(source[n]==23);
  ++newgroups;mode=0;fill_count=0;iq4_f1_after_stock_draw_16(&c);assert(fill_count==0);++newgroups;
- opacity=65;free(source);free(screen);
+ /* Mask Off and opacity zero must still hide the sensor area outside the
+  * selected digital format. Neither the source nor native objects are edited. */
+ digital_mode132=2;mode=0;opacity=0;
+ s32(engine,4,14204);s32(engine,8,10652);
+ sr(stack,0xa0,rect(0,0,14204,10652));
+ s32(lv,0x190,bits(6388.f/480));s32(lv,0x194,bits(22));
+ F1Facts16 f=base();f.destination=rect(-134,-160,1067,800);project(&f);
+ sr(stack,0x110,f.destination);sr(stack,0xf8,f.projected);
+ memcpy(before,stack,sizeof stack);memcpy(lv_before,lv,sizeof lv);
+ fill_count=0;iq4_f1_after_stock_draw_16(&c);assert(fill_count>0);
+ for(unsigned i=0;i<fill_count;++i)assert(fill_alpha132[i]==255);
+ unsigned outer=fill_count;
+ opacity=65;mode=4;fill_count=0;iq4_f1_after_stock_draw_16(&c);assert(fill_count>outer);
+ for(unsigned i=0;i<outer;++i)assert(fill_alpha132[i]==255);
+ for(unsigned i=outer;i<fill_count;++i)assert(fill_alpha132[i]==166);
+ assert(!memcmp(stack,before,sizeof stack)&&!memcmp(lv,lv_before,sizeof lv));
+ for(size_t n=0;n<640*480*3;n++)assert(source[n]==23);
+ digital_mode132=0;mode=0;iq4_grid_fixture_clear_77();newgroups+=2;
+ free(source);free(screen);
 }
 static void panorama_exact(void){
  F1Facts16 f=base();Iq4GridGeometry77 g;F1Plan16 p;
@@ -103,6 +121,16 @@ static void panorama_exact(void){
  assert(p.bands[0].y==0&&p.bands[0].h==127);
  assert(p.bands[1].y==352&&p.bands[1].h==128);
  assert(iq4_f1_plan_16(&f,9,&p)==F1_BAD_MODE16);
+ /* Exercise actual native bounds/paint dispatch, not geometry alone. */
+ _Alignas(8) unsigned char grid[0x200]={0},lv[8]={0},surf[8]={0};
+ F1Rect16 parent=rect(0,0,800,480),original=rect(80,0,640,480);
+ sptr(grid,0,0xba6540);sptr(grid,8,(uintptr_t)lv);mode=8;
+ iq4_grid_fixture_publish_77(0x1210,(uintptr_t)lv,(uintptr_t)grid,(uintptr_t)surf,mode,&g,&parent);
+ assert(iq4_ratio_grid_bounds_77(grid,&original,0x1210)==0x123456);
+ assert(!memcmp(&actual_bounds,&g.full,sizeof actual_bounds));
+ assert(iq4_ratio_grid_dispatch_77(grid,surf,&parent,&parent,1,0x4abd24)==0x59);
+ assert(!memcmp(&actual_clip,&g.full,sizeof actual_clip));
+ mode=0;iq4_grid_fixture_clear_77();
  ++newgroups;
 }
 static void landscape_exact(void){
@@ -117,5 +145,36 @@ static void landscape_exact(void){
   ++newgroups;
  }
 }
-int main(void){int r=old_main();assert(r==0);frame_geometry();cache_and_dispatch();grid_ingress();landscape_exact();panorama_exact();
+static void digital_formats132(void){
+ const Iq4ZoomRect132 expected[3]={{1278,946,11648,8760},{2316,2132,9572,6388},{3978,3250,6248,4152}};
+ for(unsigned d=1;d<=3;++d){
+  digital_mode132=d;Iq4ZoomRect132 crop;assert(iq4_digital_zoom_frame_132(d,14204,10652,&crop));
+  assert(!memcmp(&crop,&expected[d-1],sizeof crop));
+  F1Facts16 f=base();f.engine_w=14204;f.engine_h=10652;f.roi=rect(0,0,14204,10652);
+  float scale=(float)crop.h/480;float sx=(float)crop.w/800;if(sx>scale)scale=sx;
+  int width=(int)(14204.f/scale),height=(int)(10652.f/scale);
+  int x=width>800?(800-width)/2:0,y=height>480?(480-height)/2:0;
+  if(width<800)x+=(800-width)/2;if(height<480)y+=(480-height)/2;
+  f.destination=rect(x,y,width,height);project(&f);f.scale_bits=bits(scale);f.normal_scale_bits=bits(22);
+  for(unsigned m=0;m<=8;++m){Iq4GridGeometry77 g;F1Plan16 p;
+   assert(iq4_ratio_grid_geometry_77(&f,m,&g));assert(iq4_f1_plan_16(&f,m,&p)==F1_DRAW16);
+   if(!m){assert(abs(g.full.h-480)<=2);assert(abs(g.full.w-(int)((float)crop.w/scale))<=2);
+    assert(abs(2*g.full.x+g.full.w-800)<=3&&abs(2*g.full.y+g.full.h-480)<=3);}
+   for(int py=0;py<480;py+=7)for(int px=0;px<800;px+=7)
+    assert(marked(&p,px,py)==(in(&g.written,px,py)&&!in(&g.full,px,py)));
+   ++newgroups;
+  }
+ }
+ _Alignas(8) unsigned char grid[0x200]={0},lv[8]={0},surface[8]={0};
+ F1Rect16 parent=rect(0,0,800,480),original=rect(0,0,800,480);
+ Iq4GridGeometry77 g={rect(40,0,720,480),original};
+ sptr(grid,0,0xba6540);sptr(grid,8,(uintptr_t)lv);mode=0;digital_mode132=2;
+ iq4_grid_fixture_publish_77(0x1410,(uintptr_t)lv,(uintptr_t)grid,(uintptr_t)surface,0,&g,&parent);
+ iq4_ratio_grid_bounds_77(grid,&original,0x1410);assert(!memcmp(&actual_bounds,&g.full,sizeof actual_bounds));
+ digital_mode132=3;unsigned before=dispatch_calls;
+ iq4_ratio_grid_dispatch_77(grid,surface,&parent,&original,1,0x4abd24);
+ assert(dispatch_calls==before+1&&!memcmp(&actual_clip,&original,sizeof original));
+ digital_mode132=0;mode=1;iq4_grid_fixture_clear_77();newgroups+=2;
+}
+int main(void){int r=old_main();assert(r==0);frame_geometry();cache_and_dispatch();grid_ingress();landscape_exact();panorama_exact();digital_formats132();
  printf("{\"grid_groups\":%u,\"bounds_calls\":%u,\"dispatch_calls\":%u}\n",newgroups,bounds_calls,dispatch_calls);return 0;}

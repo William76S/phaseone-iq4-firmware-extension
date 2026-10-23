@@ -2,30 +2,30 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.5.3",
-    "revision": "replay-save-cancellation",
-    "app_version": "7.05.3",
-    "system_version": "9.05.3",
-    "date": "2026-10-17",
-    "User_bytes": 14962712,
-    "User_sha256": "7d7ce5e12cb8e49ca5c28ff99b02d43e995524dc61b768c07748977e487d15b0",
-    "FWP_bytes": 14963780,
-    "FWP_sha256": "5268baa928606097b69e766231e19c812e5e34e854dc94a6cff7bec3a3ad869f",
-    "compiled_objects": 203,
+    "project_version": "7.5.17",
+    "revision": "lut-recovery-review",
+    "app_version": "7.05.17",
+    "system_version": "9.05.17",
+    "date": "2026-10-23",
+    "User_bytes": 15125048,
+    "User_sha256": "007895abbac0ab48481c6c5c2193cb6db8279cdefb99afdf1ff95794449cbf52",
+    "FWP_bytes": 15126123,
+    "FWP_sha256": "d891839250b7d76c46ae2e86a20bcfcca4d3e85ff061da42d91cbf692ae2a9a5",
+    "compiled_objects": 207,
     "hardware_acceptance": false
   },
   "source_build": {
     "level": "host_verified_source_build",
-    "objects": 203,
+    "objects": 207,
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.5.3/SOURCE_BUILD.json",
+    "record": "docs/verification_7.5.17/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "7.5.3 source build and host checks; immediate Replay/zoom device acceptance pending. 24MP failure is not established to have the same cancellation cause as 4K.",
+    "validation_status": "7.5.15 anti-flicker status, two full source builds and host checks pass; camera acceptance pending",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
-    "hooks": 163,
+    "hooks": 179,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
     "historical_7_0_6_source_build": "docs/verification_7.0.6/SOURCE_BUILD.json"
   },
@@ -44,9 +44,10 @@
         "21:9",
         "17:6"
       ],
-      "current_change": "17:6 appended as persistent ID8; old IDs0..7 and binary configuration layout unchanged; shared opacity, toggle memory, zoom/pan and grid geometry",
-      "record": "docs/verification_7.0.15/RATIO_MASK_17_6.json",
-      "downgrade": "Before <=7.0.14, select and save an old ratio, then change opacity and save once to rotate backup to an old ratio as well. Off alone retains remembered ID8."
+      "current_change": "7.5.12 restores Off / Native as a mask-only choice and aligns grids within the selected digital format",
+      "record": "docs/verification_7.5.12/CURRENT_HOST_TESTS.json",
+      "downgrade": "Before <=7.0.14, select and save an old ratio, then change opacity and save once to rotate backup to an old ratio as well. Off alone retains remembered ID8.",
+      "off_native_available": true
     },
     "dual_EXP_offset": {
       "implementation": "linked",
@@ -61,7 +62,10 @@
       ],
       "Bulb_normalization": "Query endpoint only; native long configuration never overwritten",
       "native_record": "docs/verification_7.0.25/NATIVE_DUAL_LIMITS.json",
-      "negative_control": "docs/verification_7.0.25/DUAL_NEGATIVE_CONTROL.json"
+      "negative_control": "docs/verification_7.0.25/DUAL_NEGATIVE_CONTROL.json",
+      "SensorPlus_allowed": false,
+      "SensorPlus_guard": "CaptureFormat enum5 refused before native OnShow forces enum2; late active-Dual remote request also refused; selected format unchanged",
+      "SensorPlus_record": "analysis/firmware/capture_input_123/STATIC.json"
     },
     "4K_JPEG_XQD_and_SD_routing": {
       "implementation": "linked",
@@ -79,12 +83,19 @@
         "evidence": "analysis/firmware/sd_jpeg_wakeup_119/NATIVE_RESULT.json",
         "host": "pending/wake separation, order, duplicate suppression, reentrant observer and failed notification retry",
         "hardware_acceptance": false
+      },
+      "mirror_timeout_7_5_4": {
+        "client_ownership": "Request may retain client on timeout; every result/exception reaches exact owned release",
+        "failure": "RAW retained; uncertain release remains Hold",
+        "hardware_acceptance": false
       }
     },
     "JPEG_only_safe_RAW_retirement": {
       "implementation": "linked",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending"
+      "current_release_hardware_acceptance": "pending",
+      "queued_native_success": "7.5.4 releases only serial JPEG-worker source/output clients retained for next pending photo before ending exact successful receipt; unknown cleanup keeps RAW",
+      "completion_handoff": "7.5.11: route flags survive receipt-lock contention; reserved closed-file mailboxes retain exact FD/inode/serial/epoch; late or failed completion cannot authorize deletion"
     },
     "paired_deletion": {
       "implementation": "linked",
@@ -94,7 +105,7 @@
     "two_shot_overlay_composite_and_replay": {
       "implementation": "linked",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "pending7.0.26",
+      "current_release_hardware_acceptance": "pending7.5.11",
       "jpeg_size": "Follows admitted ordinary 4K / 24MP",
       "example_24MP_dimensions": [
         5660,
@@ -102,7 +113,9 @@
       ],
       "first_RGB_global_budget_bytes": 72080100,
       "upscaled_4K": false,
-      "record": "docs/verification_7.0.26/README.md"
+      "record": "docs/verification_7.0.26/README.md",
+      "directory_read_fix": "7.5.11: bounded C-string reads shared by immediate registration and replay; transient registration retries and cold-scan fallback",
+      "current_fix_record": "analysis/firmware/review_fixes_130/EVIDENCE.json"
     },
     "H264_MP4_764p_480p": {
       "implementation": "linked",
@@ -134,7 +147,8 @@
       "scope": "Current native DCIM directory; at most 1024 JPEG candidates; XQD priority may delay SD while XQD remains busy",
       "root_cause": "Factory FindFirst takes a literal directory; old /*.* suffix was statted as a nonexistent path. Previous host fixture incorrectly accepted it.",
       "correction": "Exact native current directory, nonzero search handle, NUL-bounded directory identity and cleanup/retry on failed opendir.",
-      "host_evidence_limits": "Actual temporary POSIX directory stat/opendir/readdir; factory catalog, metadata and card ports are fixtures; no camera execution."
+      "host_evidence_limits": "Actual temporary POSIX directory stat/opendir/readdir; factory catalog, metadata and card ports are fixtures; no camera execution.",
+      "shared_directory_contract": "7.5.11 shares bounded directory comparison with immediate composite registration and regular JPEG replay"
     },
     "immediate_replay_JPEG_pre_RGB_retry": {
       "implementation": "linked",
@@ -382,10 +396,11 @@
         "docs/verification_7.0.18/SOURCE_BUILD.json",
         "docs/verification_7.0.18/MANUAL_WB_BACKEND.json",
         "docs/verification_7.0.18/MANUAL_WB_CONVERSION.json",
-        "docs/verification_7.0.18/MANUAL_WB_UI.json"
+        "docs/verification_7.0.18/MANUAL_WB_UI.json",
+        "docs/verification_7.5.14/ADDITIONAL_HOST_CHECKS.json"
       ],
       "guide": "docs/features/manual-white-balance.md",
-      "release_changed": false,
+      "release_changed": true,
       "UI": "Original numeric dialog + native arrow stepper, explicit font5 and parameter title; shared draft only until Apply; K current/grid icons retained",
       "previous_user_feedback": {
         "validation_level": "user_reported_device_failure",
@@ -403,7 +418,9 @@
       "correction": "Native text font0 yields NULL; font5 and native touch arrows added. Only C1/C2 autosave targets; legacy C3 picker target skips preset write.",
       "eyedropper_isolation": "C1/C2 only; both LV and replay reject stale target7 without persistent migration or writing another slot",
       "step_selection": "Manual > Step; shared across both WB trees, RAM only, defaults restored at application start",
-      "fine_value_readback": "Exact last successful draft only while C3 RGB matches; external edits invalidate cache, otherwise nearest10 K/0.1 native inverse approximation"
+      "fine_value_readback": "Exact last successful draft only while C3 RGB matches; external edits invalidate cache, otherwise nearest10 K/0.1 native inverse approximation",
+      "K_long_press": "Current K icon and preset-grid K cell open a separate native Manual WB popup; shared draft, original taps retained; host verified, camera pending",
+      "restore_default": "Reset draft to5000 K / tint0; increment choices remain; Apply required; blocked while applying"
     },
     "jpeg_cold_start_wakeup": {
       "implementation": "linked",
@@ -864,7 +881,7 @@
       "source": "Exact retained RAW/mono cache, no fabricated card path; 24MP source long edge >=11320",
       "encoder": "Dedicated native JPEG encoder with bounded output; quality 100",
       "resource_guard": "Native IFM exclusive ownership serializes card and tether rendering; late consumer retains source until actual completion",
-      "menu": "Storage Setup / JPEG Size / Tether Transfer (read-only, Chinese and English)",
+      "menu": "No transfer-status row from7.5.10; backend retained",
       "success_boundary": "Matching native transfer receipt, not Capture One disk-save confirmation",
       "missing_policy": "Hold transfer, no ordinary RAW fallback",
       "record": "tools/firmware/tether_jpeg_97/README.md",
@@ -930,7 +947,7 @@
     "delay_capture_numeric_editor": {
       "implementation": "linked",
       "static_and_host": "verified",
-      "current_release_hardware_acceptance": "7.1.15 user reports display fixes normal; retained7.1.16 behavior not separately device-tested",
+      "current_release_hardware_acceptance": "7.5.4 boundary and cancellation pending device confirmation; historical 7.1.15 user display feedback retained separately",
       "range_seconds": [
         0,
         30
@@ -953,7 +970,7 @@
       },
       "countdown_cancel": {
         "introduced_in": "7.1.12",
-        "scope": "Exact native TechCam countdown2–30s, matching human RemoteCapture button identity and owner interface; separate XShutter unchanged",
+        "scope": "Exact native TechCam countdown1–30s, matching human RemoteCapture button identity and owner interface; separate XShutter unchanged",
         "input": "Second short press atomically requests cancellation, paired release consumed",
         "completion": "Owning native timer event arbitrates request versus expiry commit, calls originalTimer.Stop, restoresTimeToCapture to configured value and clears sameRemoteCapture input",
         "late_event": "Canceled generation tombstone consumes late ticks until a real fresh initialStart; no timerrearm or DbDoCapture write",
@@ -1002,6 +1019,13 @@
         ],
         "hardware_acceptance": false,
         "runtime_pin_compatibility": "Whole original enum constructor window retained, permitting only precise Manual WB BL at0x4b81f4. Shared Manual WB image draw accepts only exact standby image B at0x4addf0."
+      },
+      "initial_threshold_7_5_4": {
+        "old_direct_ms": "<=1000",
+        "new_direct_ms": "<1000",
+        "native_timer_and_later_countdown_unchanged": true,
+        "record": "docs/verification_7.5.4/LINKED_THRESHOLD.json",
+        "hardware_acceptance": false
       }
     },
     "local_audio_playback": {
@@ -1185,6 +1209,117 @@
       "hardware_acceptance": false,
       "evidence": "analysis/firmware/jpeg_replay_save_120/README.md",
       "raw_black_ref_processing_changed": false
+    },
+    "native_frame_averaging_external_input": {
+      "implementation": "linked",
+      "static_and_host": "verified",
+      "current_release_hardware_acceptance": "pending; no camera used",
+      "inputs": "shared original RemoteCapture boundary reported for Capture One CMD+K and back 12pin remote-release cable; physical transport delivery not emulated",
+      "scope": "active original Frame Averaging tool; InProgress internal frames unchanged; native Close clears Active; ordinary main-screen capture stays ordinary",
+      "route": "original StartFromIqp wake/ready helper -> original FA Start / count / accumulation / stop / restore",
+      "record": "analysis/firmware/capture_input_123/STATIC.json",
+      "native_execution": "analysis/firmware/capture_input_123/NATIVE_EXECUTION.json",
+      "unchanged": [
+        "PC mechanical sync",
+        "RAW/Black Ref processing",
+        "DVFS capture-plan protection"
+      ]
+    },
+    "digital_format_zoom": {
+      "implementation": "linked LV test",
+      "static_and_host": "verified",
+      "current_release_hardware_acceptance": "pending; no camera used",
+      "menu": "Ratio Mask → Digital Zoom",
+      "formats_mm": [
+        [
+          53.4,
+          40.0
+        ],
+        [
+          43.8,
+          32.9
+        ],
+        [
+          36,
+          24
+        ],
+        [
+          23.5,
+          15.6
+        ]
+      ],
+      "ratio_mask_enable_independent": true,
+      "persistent": false,
+      "boot_default": "Native",
+      "raw_dimensions_changed": false,
+      "jpeg_dimensions_changed": false,
+      "video_applies_format_crop": false,
+      "original_sensor_geometries": [
+        [
+          14204,
+          10652
+        ],
+        [
+          7102,
+          5326
+        ]
+      ],
+      "unknown_geometry_or_rotation": "preserve native display",
+      "record": "analysis/firmware/digital_zoom_132/EVIDENCE.json",
+      "user_scope_20261022": "LV framing only. Saved-file crop explicitly cancelled; independent existing JPEG Crop remains unchanged."
+    },
+    "cube_lut": {
+      "implementation": "linked test",
+      "static_and_host": "verified",
+      "current_release_hardware_acceptance": "pending; no camera used",
+      "menu": "Live View Settings → Color LUT",
+      "file": "LUT/*.cube and legacy root LUT.cube on XQD/SD",
+      "grid_sizes": "3D 2..65",
+      "input": "factory processed RGB8; no automatic log conversion",
+      "domains": [
+        "DOMAIN_MIN/MAX",
+        "LUT_3D_INPUT_RANGE"
+      ],
+      "application": [
+        "LV LCD only",
+        "new ordinary card JPEG",
+        "new ordinary IQP JPEG",
+        "composite JPEG with second-shot LUT"
+      ],
+      "strength_percent": [
+        0,
+        25,
+        50,
+        75,
+        100
+      ],
+      "import_defaults": {
+        "mode": "LV+JPEG",
+        "strength_percent": 100,
+        "later_imports": "Preserve current scope and strength"
+      },
+      "configuration_persistent": true,
+      "boot_default": "Restore checked internal selected-table cache and scope/strength; Off if no valid cache",
+      "saved_JPEG_color_persistent": true,
+      "grouped_RAW_preview_graded": false,
+      "RAW_pixels_graded": false,
+      "video_file_graded": false,
+      "new_threads": 0,
+      "new_native_hooks": 0,
+      "record": "docs/verification_7.5.17/README.md",
+      "library_max_per_card": 32,
+      "cache": "three validated model slots plus172-byte current/backup preference; complete-pair validation and exact invalid-record quarantine",
+      "ui_refresh": "native UI-queued completion refresh of all LUT menu pages and scroll extent"
+    },
+    "anti_flicker_status": {
+      "implementation": "linked",
+      "static_and_host": "verified",
+      "camera_acceptance": "pending",
+      "behavior": "One active-route caption after SD: electronic shutter yellow50/60Hz; enabled XF mechanical blue50/60Hz; Off/unknown hidden.",
+      "read_only": true,
+      "extra_threads": 0,
+      "record": "docs/verification_7.5.17/CURRENT_HOST_TESTS.json",
+      "xf_camera_type": 0
     }
   },
   "unimplemented": [
@@ -1192,11 +1327,13 @@
     "hardware_video_encoder",
     "video_replay",
     "XF_body_UI_and_all_physical_shutter_variants",
-    "in_camera_cube_LUT",
     "general_full_size_JPEG",
     "historical_IIQ_large_JPEG_export",
     "standalone_DE_composite_tether",
-    "historical_card_JPEG_USB_enumeration"
+    "historical_card_JPEG_USB_enumeration",
+    "physical_format_cropped_IIQ",
+    "JPEG_from_physical_format_cropped_RAW",
+    "grouped_IIQ_JPEG_prefer_graded_JPEG_preview"
   ],
   "security_incident": {
     "status": "original_save_settings_access_restored_and_user_saved_setup",
@@ -1243,18 +1380,13 @@
     "camera_control": false
   },
   "current_validation": {
-    "level": "static_and_host_only",
-    "release": "7.5.0",
-    "source_build": "docs/verification_7.5.0/SOURCE_BUILD.json",
-    "formal_host_groups": 68,
+    "version": "7.5.17",
+    "host_groups": 75,
+    "host_invocations": 310,
     "tool_tests": 61,
-    "objects": 203,
-    "hooks": 161,
-    "original_pin_windows": 1591,
-    "camera_accessed": false,
+    "original_windows": 1669,
     "hardware_acceptance": false,
-    "sanitizers": "docs/verification_7.5.0/SANITIZER_TESTS.json",
-    "additional_checks": "docs/verification_7.5.0/ADDITIONAL_HOST_CHECKS.json"
+    "record": "docs/verification_7.5.17/README.md"
   },
   "historical_features": {
     "8K_JPEG_native_RAW_ROI": {
@@ -1493,7 +1625,7 @@
     "camera_accessed": false
   },
   "camera_accessed_during_build_phase": false,
-  "camera_access_during_this_revision_note": "7.5.0 source implementation, exact-binary analysis, host checks and two builds only; no camera access or flashing.",
+  "camera_access_during_this_revision_note": "7.5.13 implemented and tested locally; no device connection, firmware flash or GitHub publication.",
   "host_naming_compatibility_candidate": {
     "date": "2026-10-13",
     "application": "Capture One 16.7.7.19",
@@ -2021,5 +2153,195 @@
     "meaning": "Per-photo capture-preparation metadata, copied and frozen by photograph identity before JPEG processing; not a later live-view angle. Exact exposure-instant synchronization is not proven.",
     "production_logic_changed": false,
     "hardware_acceptance": false
+  },
+  "previous_validation_7_5_0": {
+    "level": "static_and_host_only",
+    "release": "7.5.0",
+    "source_build": "docs/verification_7.5.0/SOURCE_BUILD.json",
+    "formal_host_groups": 68,
+    "tool_tests": 61,
+    "objects": 203,
+    "hooks": 161,
+    "original_pin_windows": 1591,
+    "camera_accessed": false,
+    "hardware_acceptance": false,
+    "sanitizers": "docs/verification_7.5.0/SANITIZER_TESTS.json",
+    "additional_checks": "docs/verification_7.5.0/ADDITIONAL_HOST_CHECKS.json"
+  },
+  "review_fixes_7_5_4": {
+    "review": "docs/reviews/2026-10-18.md",
+    "implementation": "analysis/firmware/review_fixes_121/README.md",
+    "issues": [
+      "mirror card timeout client leak",
+      "successful queued JPEG receipt finalization",
+      "17:6 grid bounds/clip",
+      "1-second TechCam initial delay boundary"
+    ],
+    "host_and_linked_binary": "verified",
+    "camera_accessed": false,
+    "hardware_acceptance": false
+  },
+  "user_feedback_20261018": {
+    "record": "docs/verification_7.5.4/DEVICE_USER_FEEDBACK_20261018.json",
+    "immediate_zoom_JPEG": "user reports fixed",
+    "EmptyName_workaround": "accepted",
+    "XQD_slow_ready": "still present",
+    "installed_hash_independently_verified": false
+  },
+  "previous_validation_7_5_4": {
+    "level": "static_and_host_only",
+    "release": "7.5.4",
+    "source_build": "docs/verification_7.5.4/SOURCE_BUILD.json",
+    "formal_host_groups": 68,
+    "formal_host_scenarios": 267,
+    "tool_tests": 61,
+    "objects": 203,
+    "hooks": 164,
+    "original_pin_windows": 1591,
+    "camera_accessed": false,
+    "hardware_acceptance": false,
+    "additional_checks": "docs/verification_7.5.4/ADDITIONAL_HOST_CHECKS.json"
+  },
+  "retired_startup_experiment": {
+    "withdrawn_by_user": true,
+    "date": "2026-10-19",
+    "menu_backend_hooks_objects_removed": true,
+    "native_mount_restored": true,
+    "continue_research": false,
+    "record": "analysis/firmware/startup_withdrawal_127/README.md",
+    "last_reported_result": "FAT exceeds scan limit; errno0; installed hash not independently verified"
+  },
+  "rear_PC_capture_input_research": {
+    "date": "2026-10-22",
+    "level": "hash_bound_static_only",
+    "implemented": false,
+    "camera_accessed": false,
+    "production_changed": false,
+    "named_register_fields_inspected": 964,
+    "GPIO_constructor_objects": 55,
+    "device_trees": 2,
+    "rootfs_regular_files": 2156,
+    "software_PC_input_path": "not_identified_in_inspected_interfaces",
+    "physical_input_circuit": "unknown; no board net mapping or electrical measurement",
+    "record": "analysis/firmware/pc_sync_input_128/EVIDENCE.json",
+    "next_missing_evidence": "PC contact circuit schematic or identified PCB connectivity; generic GPIO/output readback insufficient"
+  },
+  "review_fixes_7_5_11": {
+    "record": "analysis/firmware/review_fixes_130/EVIDENCE.json",
+    "status": "static_and_host_verified_hardware_pending",
+    "affected_objects": [
+      16,
+      29
+    ],
+    "baseline": "7.5.10"
+  },
+  "previous_validation_7_5_5": {
+    "level": "static_and_host_only",
+    "release": "7.5.5",
+    "source_build": "docs/verification_7.5.5/SOURCE_BUILD.json",
+    "formal_host_groups": 70,
+    "formal_host_scenarios": 269,
+    "tool_tests": 61,
+    "objects": 205,
+    "hooks": 172,
+    "camera_accessed": false,
+    "hardware_acceptance": false,
+    "additional_checks": "docs/verification_7.5.5/ADDITIONAL_HOST_CHECKS.json"
+  },
+  "previous_validation_7_5_11": {
+    "level": "static_and_host_only",
+    "release": "7.5.11",
+    "source_build": "docs/verification_7.5.11/SOURCE_BUILD.json",
+    "formal_host_groups": 69,
+    "formal_host_scenarios": 296,
+    "tool_tests": 61,
+    "objects": 203,
+    "hooks": 165,
+    "camera_accessed": false,
+    "hardware_acceptance": false,
+    "additional_checks": "docs/verification_7.5.11/ADDITIONAL_HOST_CHECKS.json"
+  },
+  "previous_validation_7_5_12": {
+    "level": "static_and_host_only",
+    "release": "7.5.12",
+    "source_build": "docs/verification_7.5.12/SOURCE_BUILD.json",
+    "formal_host_groups": 70,
+    "formal_host_scenarios": 297,
+    "tool_tests": 61,
+    "objects": 204,
+    "hooks": 178,
+    "original_pin_windows": 1618,
+    "camera_accessed": false,
+    "hardware_acceptance": false,
+    "additional_checks": "docs/verification_7.5.12/ADDITIONAL_HOST_CHECKS.json"
+  },
+  "single_SD_review_20261022": {
+    "record": "analysis/firmware/sd_review_134/RESULT.json",
+    "production_change": false,
+    "host_recheck": "passed",
+    "hardware_acceptance": false,
+    "repeated_index_suppression_hypothesis": "withdrawn; IFM notification mode0 always notifies"
+  },
+  "previous_validation_7_5_13": {
+    "level": "static_and_host_only",
+    "release": "7.5.13",
+    "source_build": "docs/verification_7.5.13/SOURCE_BUILD.json",
+    "formal_host_groups": 72,
+    "formal_host_scenarios": 303,
+    "tool_tests": 61,
+    "objects": 206,
+    "hooks": 178,
+    "original_pin_windows": 1618,
+    "camera_accessed": false,
+    "hardware_acceptance": false,
+    "additional_checks": "docs/verification_7.5.13/ADDITIONAL_HOST_CHECKS.json"
+  },
+  "previous_validation_7_5_14": {
+    "level": "static_and_host_only",
+    "release": "7.5.14",
+    "source_build": "docs/verification_7.5.14/SOURCE_BUILD.json",
+    "formal_host_groups": 72,
+    "formal_host_scenarios": 306,
+    "tool_tests": 61,
+    "objects": 206,
+    "hooks": 178,
+    "original_pin_windows": 1618,
+    "additional_shortcut_pin_windows": 9,
+    "camera_accessed": false,
+    "hardware_acceptance": false,
+    "additional_checks": "docs/verification_7.5.14/ADDITIONAL_HOST_CHECKS.json"
+  },
+  "previous_validation_7_5_15": {
+    "level": "static_and_host_only",
+    "release": "7.5.15",
+    "source_build": "docs/verification_7.5.15/SOURCE_BUILD.json",
+    "formal_host_groups": 73,
+    "formal_host_scenarios": 308,
+    "tool_tests": 61,
+    "objects": 207,
+    "hooks": 179,
+    "original_pin_windows": 1651,
+    "camera_accessed": false,
+    "hardware_acceptance": false,
+    "additional_checks": "docs/verification_7.5.15/ADDITIONAL_HOST_CHECKS.json"
+  },
+  "previous_validation_7_5_16": {
+    "version": "7.5.16",
+    "host_groups": 73,
+    "host_invocations": 308,
+    "tool_tests": 61,
+    "original_windows": 1656,
+    "hardware_acceptance": false,
+    "record": "docs/verification_7.5.16/README.md"
+  },
+  "review_fixes_7_5_17": {
+    "record": "docs/reviews/2026-10-23-lut.md",
+    "fixed": [
+      "LUT invalid-primary backup promotion",
+      "LUT stale RAM slot after final sync failure",
+      "LUT asynchronous menu extent refresh",
+      "non-XF blue anti-flicker marker"
+    ],
+    "camera_accessed": false
   }
 }

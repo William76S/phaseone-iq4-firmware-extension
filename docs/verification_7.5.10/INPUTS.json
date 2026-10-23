@@ -1,0 +1,4057 @@
+{
+  "schema": "iq4_F1_F3_F4_exact_native_inputs_01",
+  "stock": {
+    "path": "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+    "bytes": 11874544,
+    "sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb"
+  },
+  "compiler": {
+    "path": "build/dependencies/zig-local/zig",
+    "bytes": 188226560,
+    "sha256": "c65cd34917923f575448cc0603dd7c2326da0af0e5c323043d090662dcdf351c"
+  },
+  "C_flags": [
+    "-target",
+    "aarch64-linux-gnu.2.28",
+    "-std=c11",
+    "-O2",
+    "-g0",
+    "-DIQ4_JPEG_API_VERSION=82",
+    "-ffp-contract=off",
+    "-fno-strict-aliasing",
+    "-ffreestanding",
+    "-fno-stack-protector",
+    "-mno-outline-atomics",
+    "-funwind-tables",
+    "-fno-asynchronous-unwind-tables",
+    "-fno-omit-frame-pointer",
+    "-fno-optimize-sibling-calls",
+    "-ffunction-sections",
+    "-fdata-sections",
+    "-fPIC",
+    "-Wall",
+    "-Wextra",
+    "-Werror"
+  ],
+  "objects": [
+    {
+      "path": "build/repro7.5.10/objects/0/ratio_menu.o",
+      "bytes": 35168,
+      "sha256": "cc02788ac9900c8bd25fe3beaee79c64274f5a5e74482bfd20fc9d87b1268cb5"
+    },
+    {
+      "path": "build/repro7.5.10/objects/1/display.o",
+      "bytes": 41504,
+      "sha256": "4d5dbc49fc6d61ed68a15cf69816fb309aac11d0ba71941646ee2bdc9cdc56d1"
+    },
+    {
+      "path": "build/repro7.5.10/objects/2/self_read.o",
+      "bytes": 2192,
+      "sha256": "9459ad604826ae7c70dfb99fc879efa93828c015484bd05cf091cdea457d2953"
+    },
+    {
+      "path": "build/repro7.5.10/objects/3/rtti.o",
+      "bytes": 15136,
+      "sha256": "2a700df1ff7cb45f4f9d23e87eed4608983641c001a54c2451e392bd0773e6ef"
+    },
+    {
+      "path": "build/repro7.5.10/objects/4/dual.o",
+      "bytes": 40608,
+      "sha256": "191e17a72c5aaeddaf113b56f72621c67904bebfe44b5bc6c63d033eb39ff55e"
+    },
+    {
+      "path": "build/repro7.5.10/objects/5/settings.o",
+      "bytes": 9544,
+      "sha256": "16e317c4210c03d7435ebd8f34d71f952f6e8dc57c250a5e013a84a793fbcfa7"
+    },
+    {
+      "path": "build/repro7.5.10/objects/6/ratio_quick.o",
+      "bytes": 35776,
+      "sha256": "583556e55fdc86fb35e198df107c434a16c4e38ea138676be433ddbf68ff9b8f"
+    },
+    {
+      "path": "build/repro7.5.10/objects/7/publish.o",
+      "bytes": 9072,
+      "sha256": "43b95176b8978f6c2a86f320aaa173dce8109d9341236b275ebc86497ce7205d"
+    },
+    {
+      "path": "build/repro7.5.10/objects/8/settings.o",
+      "bytes": 8200,
+      "sha256": "63830f8387ffeaf902c86bff572cc89f5ec35f6428da1f9bf07fd078926cea62"
+    },
+    {
+      "path": "build/repro7.5.10/objects/9/wrappers.o",
+      "bytes": 1104,
+      "sha256": "eddb8ef684aa1d1e5594c8d990dd57ad96d1433e23863d7dcf7f12f52946b389"
+    },
+    {
+      "path": "build/repro7.5.10/objects/10/select.o",
+      "bytes": 1424,
+      "sha256": "53a4a3359cb04974c40f3f4e509288982f327115132dbccb21c37dc90d45bca8"
+    },
+    {
+      "path": "build/repro7.5.10/objects/11/wrappers.o",
+      "bytes": 1888,
+      "sha256": "75c101d72d8aea1e4666ecc9cfdf7e9b937736ba0a3b7fbc5912259f8645e6a0"
+    },
+    {
+      "path": "build/repro7.5.10/objects/12/wrapper.o",
+      "bytes": 1744,
+      "sha256": "d1ecad58db757232b8baff75d0652bf4c67a0386c7ccdf117f1cd354cee7ef10"
+    },
+    {
+      "path": "build/repro7.5.10/objects/13/storage_menu.o",
+      "bytes": 17600,
+      "sha256": "364bbd8bf9141e1db14ec9bbb4b302a18b4db55f80b2f7d97f491e8a47802880"
+    },
+    {
+      "path": "build/repro7.5.10/objects/14/primary.o",
+      "bytes": 6216,
+      "sha256": "396e3741a1118fc902f705675520a15cb1e3198d6f25a768380c6bee8fa4bbe7"
+    },
+    {
+      "path": "build/repro7.5.10/objects/15/wrapper.o",
+      "bytes": 1200,
+      "sha256": "97ee7dbd386f99c8a410f0602480f1f16137dd9007ab83d53d6a7bf9e0122c16"
+    },
+    {
+      "path": "build/repro7.5.10/objects/16/receipt.o",
+      "bytes": 89744,
+      "sha256": "1cea37e944284d2b617679ed64eaaec2e4a4008e027d52165f30f0c2007f9cab"
+    },
+    {
+      "path": "build/repro7.5.10/objects/17/wrappers.o",
+      "bytes": 936,
+      "sha256": "c8b7ad5237f908b4c0e0829a2ff3f9cd7e8770e1d44d8b9a9fc743715ccf2a88"
+    },
+    {
+      "path": "build/repro7.5.10/objects/18/decode.o",
+      "bytes": 8544,
+      "sha256": "18f4505103e1f40b44b0db113c1c6efc92e80982b8a5b8a0602b3e57bb99965e"
+    },
+    {
+      "path": "build/repro7.5.10/objects/19/file.o",
+      "bytes": 7368,
+      "sha256": "6abad57ee9a72f51f5945087f2d6c1be9ae3e9398e79fa07035a27db10e1a2d0"
+    },
+    {
+      "path": "build/repro7.5.10/objects/20/jpeg_gallery_vendor.o",
+      "bytes": 210936,
+      "sha256": "c2047b8db2abc3a04c85f6899a4d0ca20af4b4f0981fb3d3021d019e2414c029"
+    },
+    {
+      "path": "build/repro7.5.10/objects/21/exif.o",
+      "bytes": 2640,
+      "sha256": "d51748b2d32519b4d00a451cd3baca1285e749fc227c26f6873d24b036645dba"
+    },
+    {
+      "path": "build/repro7.5.10/objects/22/jpeg_menu.o",
+      "bytes": 19872,
+      "sha256": "18753988cfb8b473c1c8a4ce7f331c8aa108201b36cb67dea185c6a51fc942df"
+    },
+    {
+      "path": "build/repro7.5.10/objects/23/storage_runtime.o",
+      "bytes": 162280,
+      "sha256": "cbce82081462c9a2e60abb08fc8cb3fa4a4eb278b1813f4543d257794e7e60da"
+    },
+    {
+      "path": "build/repro7.5.10/objects/24/settings.o",
+      "bytes": 8192,
+      "sha256": "b338bcfa19ba0e9be86f27dfa230d04b2d7e94ca9e60670d3d96b1720c533f97"
+    },
+    {
+      "path": "build/repro7.5.10/objects/25/plan.o",
+      "bytes": 1480,
+      "sha256": "100e484848c8b04dfd957793f369ad1d2cc3a66be2f05b8c5582dd82f59c40ac"
+    },
+    {
+      "path": "build/repro7.5.10/objects/26/policy.o",
+      "bytes": 6200,
+      "sha256": "994d9af3e23ce920fc79395cf33a1e9411da6a2070ea87f897aac8e459c8a2ee"
+    },
+    {
+      "path": "build/repro7.5.10/objects/27/ctor_wrapper.o",
+      "bytes": 1208,
+      "sha256": "16fe9d824b9f7285b42ca63102d620dd7f62d82a655d6330786a8ab5b56dcdd0"
+    },
+    {
+      "path": "build/repro7.5.10/objects/28/delete_lookup.o",
+      "bytes": 1216,
+      "sha256": "346cb419889b8c8b8100250de65c3dab69c33563b593b71d8957db93d352f8af"
+    },
+    {
+      "path": "build/repro7.5.10/objects/29/gallery.o",
+      "bytes": 108304,
+      "sha256": "ff72f5499d05548d236f48a185fddee6c96449671ac646ece10d937bded3b9bc"
+    },
+    {
+      "path": "build/repro7.5.10/objects/30/geometry.o",
+      "bytes": 2312,
+      "sha256": "069946e6992cac68fbc100ec5ec7e340345dffee1e89c8152db4839de4a3fb00"
+    },
+    {
+      "path": "build/repro7.5.10/objects/31/wrappers.o",
+      "bytes": 3648,
+      "sha256": "f8df227d519740cc3a9dd6d93b9cdde3ede9a9a30e92716d6907e8944257838e"
+    },
+    {
+      "path": "build/repro7.5.10/objects/32/lv_settings_wrapper.o",
+      "bytes": 1272,
+      "sha256": "686d4bc875cff6e2d8a1828e1635026c30cf758025f4ca740779e016547a4b64"
+    },
+    {
+      "path": "build/repro7.5.10/objects/33/pair.o",
+      "bytes": 20912,
+      "sha256": "766c4a051b454541911624f0fef8c8a80a4aedb548e7d0bc5e6f8447cb138a56"
+    },
+    {
+      "path": "build/repro7.5.10/objects/34/wrappers.o",
+      "bytes": 1448,
+      "sha256": "4844e3136a2a529505c85c0eda2b80d2d8fee60b9af147a5397d3c4b57610af1"
+    },
+    {
+      "path": "build/repro7.5.10/objects/35/native_calls.o",
+      "bytes": 6032,
+      "sha256": "dffe33acf1c43f24be20a79cf675316f4e101b392992e1cf9d9c8bebb9380f2a"
+    },
+    {
+      "path": "build/repro7.5.10/objects/36/worker.o",
+      "bytes": 5616,
+      "sha256": "3d28fcbc38786fa92b04d76eb69e70f10d8d7ecf8c2ab3c68b7b78275f346537"
+    },
+    {
+      "path": "build/repro7.5.10/objects/37/thread_calls.o",
+      "bytes": 3488,
+      "sha256": "174ebee0de855dd76b90077f5e8c9c19aab739da08997355fc5ad66446039ce8"
+    },
+    {
+      "path": "build/repro7.5.10/objects/38/movie_binding.o",
+      "bytes": 7176,
+      "sha256": "f28f8dd6c53cfbe5d532049adbb45554154311bf84944884625ffda3c9393c2a"
+    },
+    {
+      "path": "build/repro7.5.10/objects/39/menu_native_calls.o",
+      "bytes": 3408,
+      "sha256": "b8927630133120ed4e2dabc7b73eccab78570bb5904ee979f1aec5c4de369fee"
+    },
+    {
+      "path": "build/repro7.5.10/objects/40/card.o",
+      "bytes": 24368,
+      "sha256": "ab4e8a0b7f1e7534bca8d6c00d8aca0c0d43d57845e4d00d4a7fb6e399d6d2e6"
+    },
+    {
+      "path": "build/repro7.5.10/objects/41/card_linux.o",
+      "bytes": 4936,
+      "sha256": "aea971774e79e4f3c67876f2e24c3880c28e605ececd511bbe7bf9dcbe5565ec"
+    },
+    {
+      "path": "build/repro7.5.10/objects/42/fdinfo.o",
+      "bytes": 2256,
+      "sha256": "09b6af9b5fa82ae8723b51d83244c85cd7b7f0a34ee0c4912fe29e19f2819ef0"
+    },
+    {
+      "path": "build/repro7.5.10/objects/43/fs06.o",
+      "bytes": 21224,
+      "sha256": "3ae1c43101ae1f86a6ca5a3a4c1c1b94134c02acfb10274ababf09347df309cc"
+    },
+    {
+      "path": "build/repro7.5.10/objects/44/card_native_calls.o",
+      "bytes": 6552,
+      "sha256": "91ab2f3e156a229bbe48bdb374ff77f8d7a6b08e593f9a760d39fcc51867a550"
+    },
+    {
+      "path": "build/repro7.5.10/objects/45/fs_native_linux.o",
+      "bytes": 6368,
+      "sha256": "3954f803ad8d02dbef8b3c690d5b12abb6480ae188ac113e5b9406f20c310dd3"
+    },
+    {
+      "path": "build/repro7.5.10/objects/46/movie_1.o",
+      "bytes": 15144,
+      "sha256": "9f71a47324a82f12c3c272fd4f177152114ba9b704ffe3d4269f389d5b12b788"
+    },
+    {
+      "path": "build/repro7.5.10/objects/47/movie_linux.o",
+      "bytes": 2200,
+      "sha256": "4bbcffd60700bbcdc21cfb10e3de5af207b8be207d172c62c927d52d7c0e9f21"
+    },
+    {
+      "path": "build/repro7.5.10/objects/48/native_mp4_1.o",
+      "bytes": 31728,
+      "sha256": "653ccf79f5402a6df7975667b60d10c28df9a54138c87dcc09270cbfbd75ea86"
+    },
+    {
+      "path": "build/repro7.5.10/objects/49/checked_stream02.o",
+      "bytes": 15928,
+      "sha256": "e8f6ce6d936585b27937bda041d2692b439748d355f4bcad320516d2365c7aaf"
+    },
+    {
+      "path": "build/repro7.5.10/objects/50/activity.o",
+      "bytes": 3688,
+      "sha256": "48e61243242abd2b78534581f9e6d6a19d3fa377b90bdaff1774f1a11d4cec3d"
+    },
+    {
+      "path": "build/repro7.5.10/objects/51/source.o",
+      "bytes": 33760,
+      "sha256": "5448a667c9bbe8cf81b2ab4a7f0b160f335751c8f068d88ea717570d14afdae9"
+    },
+    {
+      "path": "build/repro7.5.10/objects/52/session.o",
+      "bytes": 14592,
+      "sha256": "8bf0a5d1e26b09793491452c0c8f738ab34fd218bddb1cdb8f9417200e9c5f73"
+    },
+    {
+      "path": "build/repro7.5.10/objects/53/control.o",
+      "bytes": 29008,
+      "sha256": "437e081c07fd0552f11debc156b4421230ebffe6431b32e9596f51f13058d282"
+    },
+    {
+      "path": "build/repro7.5.10/objects/54/border.o",
+      "bytes": 22040,
+      "sha256": "26a5c27c357af26d90ffb7488b0f976498cef0567827e80418abd02e3a73f805"
+    },
+    {
+      "path": "build/repro7.5.10/objects/55/composite_wrapper.o",
+      "bytes": 1296,
+      "sha256": "31666366609ad1f7f8f2157dd53821f3338f603ddda21b51a6f856a9cab95908"
+    },
+    {
+      "path": "build/repro7.5.10/objects/56/display_wrapper.o",
+      "bytes": 1800,
+      "sha256": "a7540f06267a0074fe1742aa4fb1b3f8fab9e02ae511b6b82f10e73258ccf712"
+    },
+    {
+      "path": "build/repro7.5.10/objects/57/video_quick.o",
+      "bytes": 28768,
+      "sha256": "59212ffc7b815afd8e593fdbab57e6cb220757b4e752bfd5bc34b6ea0c7f19cd"
+    },
+    {
+      "path": "build/repro7.5.10/objects/58/quick_wrapper.o",
+      "bytes": 2128,
+      "sha256": "cf2ce5e1c5c5d8414cc1365406c443f2b31daf2ec6502303fd0243d5f8ab3a06"
+    },
+    {
+      "path": "build/repro7.5.10/objects/59/video_settings.o",
+      "bytes": 19520,
+      "sha256": "0abd93efe24023dc037aa1ff2d192858c13715ce4150b5bf777aa0c455481e38"
+    },
+    {
+      "path": "build/repro7.5.10/objects/60/shutter.o",
+      "bytes": 20920,
+      "sha256": "db6f70698b00f1109eee96d51845a227498d559fbcd4fc96f4248d846dbf9706"
+    },
+    {
+      "path": "build/repro7.5.10/objects/61/wrappers.o",
+      "bytes": 1576,
+      "sha256": "35e24cdb0d41603a94ff72ac92676cc0cea14d2a4156cd9ff2dec3d5d1771de7"
+    },
+    {
+      "path": "build/repro7.5.10/objects/62/wrappers.o",
+      "bytes": 3328,
+      "sha256": "34fbcfcfaf99e9be161e219f9a33f556d90d77c24dd89d947e4d9ce8b33da062"
+    },
+    {
+      "path": "build/repro7.5.10/objects/63/native_writev_1.o",
+      "bytes": 1536,
+      "sha256": "56641873ffaf6256939c550999d4bd565954b78fc867141e8accba15d42fcffe"
+    },
+    {
+      "path": "build/repro7.5.10/objects/64/resolution.o",
+      "bytes": 11520,
+      "sha256": "96d354df787ac1ee33dc079d8eefd549155af099f88e9559f85ff691f3b87652"
+    },
+    {
+      "path": "build/repro7.5.10/objects/65/encoder.o",
+      "bytes": 10016,
+      "sha256": "8235974695e6ee457e9d37fb8392d12e6adecd42c9531eecb557ea13b9046814"
+    },
+    {
+      "path": "build/repro7.5.10/objects/66/copy_mb_aarch64_neon.o",
+      "bytes": 3344,
+      "sha256": "6e76b8f83d956845d0f01dfde711c058d74ad9af43b18283555ceb00a7f28ed4"
+    },
+    {
+      "path": "build/repro7.5.10/objects/67/deblocking_aarch64_neon.o",
+      "bytes": 9280,
+      "sha256": "d63bab50e0fd91bd1ccea2603ae25d5035f4101370de7425e4e610019a09eaee"
+    },
+    {
+      "path": "build/repro7.5.10/objects/68/expand_picture_aarch64_neon.o",
+      "bytes": 3648,
+      "sha256": "b9b939b13c3ba9142d68122df32ff050e3dda29c068a64742b7fec8e55e7a445"
+    },
+    {
+      "path": "build/repro7.5.10/objects/69/intra_pred_common_aarch64_neon.o",
+      "bytes": 2560,
+      "sha256": "404eb0b575e17c2c71335f7ae951dadcd5106443277fef671f08515ad38892c5"
+    },
+    {
+      "path": "build/repro7.5.10/objects/70/mc_aarch64_neon.o",
+      "bytes": 28320,
+      "sha256": "680da2df6b527c6c9f83e27ef68b7757f11dac5a47f4bbcc984f0dfe9ff1c222"
+    },
+    {
+      "path": "build/repro7.5.10/objects/71/WelsTaskThread.o",
+      "bytes": 28000,
+      "sha256": "3c2fd887424357d0dc7b989dc4eab2cce10aff5c11f2e6f18e3c5c03c4a3d4ba"
+    },
+    {
+      "path": "build/repro7.5.10/objects/72/WelsThread.o",
+      "bytes": 34824,
+      "sha256": "20d94bdda1973b4cb3dd23bcb6c17bebdd5e6353def4e0076dd2f26564ca6c23"
+    },
+    {
+      "path": "build/repro7.5.10/objects/73/WelsThreadLib.o",
+      "bytes": 19584,
+      "sha256": "04831db7c09be4e00b15609955aa7c2b10711d7a6ad021ca1f64c1959e23b7ee"
+    },
+    {
+      "path": "build/repro7.5.10/objects/74/WelsThreadPool.o",
+      "bytes": 114016,
+      "sha256": "c58c98096e24013ec822e175bbcaf38dd836f1d421f71b2ee04c291804fdbf55"
+    },
+    {
+      "path": "build/repro7.5.10/objects/75/common_tables.o",
+      "bytes": 25744,
+      "sha256": "1cd632b61b61802f1932aeb77392b855f704e857aac61901b8b4a82494c2d88e"
+    },
+    {
+      "path": "build/repro7.5.10/objects/76/copy_mb.o",
+      "bytes": 15728,
+      "sha256": "fedde7b276a36e7bdaf05ec82a851b70717a7d83c052fe0715d2cd817410e9c0"
+    },
+    {
+      "path": "build/repro7.5.10/objects/77/cpu.o",
+      "bytes": 3112,
+      "sha256": "f3b296f55e650bedf9a24c517c6a760e5feee66d8ffcd3030c92d5c8df8ac612"
+    },
+    {
+      "path": "build/repro7.5.10/objects/78/crt_util_safe_x.o",
+      "bytes": 19144,
+      "sha256": "42652a3bc7971b3e363c3915d5b6c33e31a67b30089b10a837f39c6fe3b63e41"
+    },
+    {
+      "path": "build/repro7.5.10/objects/79/deblocking_common.o",
+      "bytes": 33040,
+      "sha256": "c4078ce513fa6ff7df03882dd699e1e8d1adbfc2801ee812a374796d738f1eae"
+    },
+    {
+      "path": "build/repro7.5.10/objects/80/expand_pic.o",
+      "bytes": 33968,
+      "sha256": "722419526a8a3074a95c9ca826427c1a6f7fb2654fdf76e1e9f7aa0da59d7b36"
+    },
+    {
+      "path": "build/repro7.5.10/objects/81/intra_pred_common.o",
+      "bytes": 7184,
+      "sha256": "d19014b90e13895a46c712a9435a5da3650b88b7fa8895cc14a2a0dc1101d866"
+    },
+    {
+      "path": "build/repro7.5.10/objects/82/mc.o",
+      "bytes": 155896,
+      "sha256": "1b85e534f50cb3940ac82b837c56d28dd973c61812312385cfefb7834db48f79"
+    },
+    {
+      "path": "build/repro7.5.10/objects/83/memory_align.o",
+      "bytes": 19728,
+      "sha256": "e5e8560e7c8736bcaaed94cd3f50ad12c166e174e6d202611dd37a0ce3396860"
+    },
+    {
+      "path": "build/repro7.5.10/objects/84/sad_common.o",
+      "bytes": 47768,
+      "sha256": "7ea1470cac7240553ceacdad088c88742990e43cb54f0f5c9da5ad4e44162e2a"
+    },
+    {
+      "path": "build/repro7.5.10/objects/85/utils.o",
+      "bytes": 13888,
+      "sha256": "50990e170308a225524e75c8646f603ed970f0632cbce4b641cec01b8a33a83a"
+    },
+    {
+      "path": "build/repro7.5.10/objects/86/welsCodecTrace.o",
+      "bytes": 18336,
+      "sha256": "108585c1edd18f596f8749e766eb4d90a3879e6363846ca1ffabac233ec8fabf"
+    },
+    {
+      "path": "build/repro7.5.10/objects/87/intra_pred_aarch64_neon.o",
+      "bytes": 7864,
+      "sha256": "4ef523675a285659a9f32909c395b5288db7a5f36e928e16aaf8d62308763744"
+    },
+    {
+      "path": "build/repro7.5.10/objects/88/intra_pred_sad_3_opt_aarch64_neon.o",
+      "bytes": 9640,
+      "sha256": "ba887a28bc9882ae02cfafc5f64ed01eae0e846ff47b79b9eabecd01fb2cb786"
+    },
+    {
+      "path": "build/repro7.5.10/objects/89/memory_aarch64_neon.o",
+      "bytes": 2632,
+      "sha256": "23d8d12cc65444aada1b28ce983f27b0701886281b03d94f9353b21d611bcea5"
+    },
+    {
+      "path": "build/repro7.5.10/objects/90/pixel_aarch64_neon.o",
+      "bytes": 11304,
+      "sha256": "d56629fe1d9077ee0ca0c66bf5da0fb64cabe120a35bef4acb189fd197e42335"
+    },
+    {
+      "path": "build/repro7.5.10/objects/91/reconstruct_aarch64_neon.o",
+      "bytes": 8848,
+      "sha256": "e03e8b31b42ca2f5a7e66be9976797db7ab86fb3eecee98e74a822f081c5adf9"
+    },
+    {
+      "path": "build/repro7.5.10/objects/92/svc_motion_estimation_aarch64_neon.o",
+      "bytes": 6304,
+      "sha256": "91fa1a42f1a7dbf839ea05593cedd29d4cb2f78c103b53182ccd7dc5651de781"
+    },
+    {
+      "path": "build/repro7.5.10/objects/93/au_set.o",
+      "bytes": 91312,
+      "sha256": "59d6adf63359ff268effa06d7eb6b01481801c80e98fa5dc10f626ebb385f322"
+    },
+    {
+      "path": "build/repro7.5.10/objects/94/deblocking.o",
+      "bytes": 144232,
+      "sha256": "93d87910d51c1098693f0c43d2f085ac328a5b3fca11b5fc7352fffbda24b5e9"
+    },
+    {
+      "path": "build/repro7.5.10/objects/95/decode_mb_aux.o",
+      "bytes": 46336,
+      "sha256": "cd69855b9b3169d3dcec3f998e5518a6a1a0e4123ad78938e0bb43d49288a647"
+    },
+    {
+      "path": "build/repro7.5.10/objects/96/encode_mb_aux.o",
+      "bytes": 51256,
+      "sha256": "2998076db714f6c877ec3c59b457aee133f8000f4c5801cc4980f73dc1f763ae"
+    },
+    {
+      "path": "build/repro7.5.10/objects/97/encoder.o",
+      "bytes": 84984,
+      "sha256": "96ee5a4988368da323bee552d6a6903d44cf2c16558e02bd11a8295c39664ecb"
+    },
+    {
+      "path": "build/repro7.5.10/objects/98/encoder_data_tables.o",
+      "bytes": 10688,
+      "sha256": "35293baca090bc01abe3f0e04da20dddeb39e0014bbc2b3400a6ebef77a73094"
+    },
+    {
+      "path": "build/repro7.5.10/objects/99/encoder_ext.o",
+      "bytes": 400424,
+      "sha256": "5798193a76a40d541b8dd7f239fd2c3348ddf1168beaf340f32346366708a8c9"
+    },
+    {
+      "path": "build/repro7.5.10/objects/100/get_intra_predictor.o",
+      "bytes": 71680,
+      "sha256": "9efdc900037e0b1b4129a3bd45e2ed5f3f87b5e1c6dfd06424b88c32758f7b9a"
+    },
+    {
+      "path": "build/repro7.5.10/objects/101/md.o",
+      "bytes": 109864,
+      "sha256": "cda5d28553246b21ab23e134e776afa129450674ade1e9b484be8d2b3e91be58"
+    },
+    {
+      "path": "build/repro7.5.10/objects/102/mv_pred.o",
+      "bytes": 31344,
+      "sha256": "210dc99c75f2fa6f61e9786fcb9d4a49005cd3b9163d6f1ce99e1bbda53ee579"
+    },
+    {
+      "path": "build/repro7.5.10/objects/103/nal_encap.o",
+      "bytes": 22400,
+      "sha256": "171fc22d9edf2382868c309d2a181d424a0d30673db1789df4d10ad23c102b77"
+    },
+    {
+      "path": "build/repro7.5.10/objects/104/paraset_strategy.o",
+      "bytes": 124288,
+      "sha256": "78c0515422981b6ffe5f909d9fc46f085b89d2a36d28c0609bbf12bf972aa63a"
+    },
+    {
+      "path": "build/repro7.5.10/objects/105/picture_handle.o",
+      "bytes": 17568,
+      "sha256": "580dcb1f38375f01357ac3e48d0f55b02f736b9e436528244e544e46c2f51ca1"
+    },
+    {
+      "path": "build/repro7.5.10/objects/106/ratectl.o",
+      "bytes": 167912,
+      "sha256": "1f0fb41a3e7b85580bb8eb47452668b35b96ed89df1ad454e15e0ff0a466ac3a"
+    },
+    {
+      "path": "build/repro7.5.10/objects/107/ref_list_mgr_svc.o",
+      "bytes": 158600,
+      "sha256": "2b6f5b7aa1cf76a560d237b7c5b9ff6f757eb7da16121096e72148b3dc292640"
+    },
+    {
+      "path": "build/repro7.5.10/objects/108/sample.o",
+      "bytes": 68352,
+      "sha256": "7e5ec7afd591d11dd4735570fb9c1c02fb712c1bf181a18e3034a18c7a60f76c"
+    },
+    {
+      "path": "build/repro7.5.10/objects/109/set_mb_syn_cabac.o",
+      "bytes": 56048,
+      "sha256": "a2c0ee9beacb1537e147f4423564ba1eb69724fa644b983f723df970668df73f"
+    },
+    {
+      "path": "build/repro7.5.10/objects/110/set_mb_syn_cavlc.o",
+      "bytes": 66664,
+      "sha256": "b333ecc07426f32a5951d5c2aecaefbda7f323ad3bc3950de284a0ba63baf3af"
+    },
+    {
+      "path": "build/repro7.5.10/objects/111/slice_multi_threading.o",
+      "bytes": 83112,
+      "sha256": "f885998497f6932549eaf7411188c36ff49dfc0a0ecea4763582fbe25831b707"
+    },
+    {
+      "path": "build/repro7.5.10/objects/112/svc_base_layer_md.o",
+      "bytes": 199696,
+      "sha256": "647efbecfb0bfa0da0e7510574447d9c2e3fe77bf6113a936996fb95f475d703"
+    },
+    {
+      "path": "build/repro7.5.10/objects/113/svc_enc_slice_segment.o",
+      "bytes": 58856,
+      "sha256": "9613122e9b9795ed02a235a02add4b4cfac166c63366e3530e21d37167bb4f5e"
+    },
+    {
+      "path": "build/repro7.5.10/objects/114/svc_encode_mb.o",
+      "bytes": 87416,
+      "sha256": "6ce80126881437ce2cf256af01966ad44ee4924f303d6a30246e9c9c0e7deda0"
+    },
+    {
+      "path": "build/repro7.5.10/objects/115/svc_encode_slice.o",
+      "bytes": 223808,
+      "sha256": "0753ffcc09ce4b1a829e8978dab046f7f555d7c1731d6934d00cc3a59dcff2b1"
+    },
+    {
+      "path": "build/repro7.5.10/objects/116/svc_mode_decision.o",
+      "bytes": 123480,
+      "sha256": "a9c9c45fa46f1d32a3802beda3cc9107cc46be52f1c5c0797af461903333e422"
+    },
+    {
+      "path": "build/repro7.5.10/objects/117/svc_motion_estimate.o",
+      "bytes": 128512,
+      "sha256": "156072ced14b7d418fe2b530ae1bb15689fa97cd3c56ba95b26e0cefde7bbdce"
+    },
+    {
+      "path": "build/repro7.5.10/objects/118/svc_set_mb_syn_cabac.o",
+      "bytes": 259952,
+      "sha256": "bced4c09b6a6c5b210fa2dbbf543bb5adc1e25dddc0d7a9e1c3038025ac10439"
+    },
+    {
+      "path": "build/repro7.5.10/objects/119/svc_set_mb_syn_cavlc.o",
+      "bytes": 103488,
+      "sha256": "90941ee6ed6cac927f394fb84737734cf7662542f750bf626769b12d38a8cdb7"
+    },
+    {
+      "path": "build/repro7.5.10/objects/120/wels_preprocess.o",
+      "bytes": 207112,
+      "sha256": "56652b5376ad064ea20a3e0894fc1256dd23d24af7c64eb56d6697e15fa880d9"
+    },
+    {
+      "path": "build/repro7.5.10/objects/121/wels_task_base.o",
+      "bytes": 5880,
+      "sha256": "653a9e4706b45a7f1a554fd248d2f58c66345961e3ba02a2124416431699462e"
+    },
+    {
+      "path": "build/repro7.5.10/objects/122/wels_task_encoder.o",
+      "bytes": 96728,
+      "sha256": "2ad9bd5d56658cf280aca277230136b7d7c2f8f375afeebf48227745f90036ab"
+    },
+    {
+      "path": "build/repro7.5.10/objects/123/wels_task_management.o",
+      "bytes": 107360,
+      "sha256": "4c11cbb6bbc8be81715e89f2baaef265919bdf9312fae7898e307398ca00af50"
+    },
+    {
+      "path": "build/repro7.5.10/objects/124/welsEncoderExt.o",
+      "bytes": 201992,
+      "sha256": "656afd9b35c3f1ded0e58c0a82e926ff5436dfb981e2daf9de85fb349d0602ef"
+    },
+    {
+      "path": "build/repro7.5.10/objects/125/AdaptiveQuantization.o",
+      "bytes": 37584,
+      "sha256": "07235bcb412fdee4d2574c6896ad6dbdb35e404d749cecdb404096af87dffac6"
+    },
+    {
+      "path": "build/repro7.5.10/objects/126/adaptive_quantization_aarch64_neon.o",
+      "bytes": 3288,
+      "sha256": "3dd33f540a167681139bc6603ced58cee8986b501dc4dfdac3b6198a37a7835e"
+    },
+    {
+      "path": "build/repro7.5.10/objects/127/down_sample_aarch64_neon.o",
+      "bytes": 4864,
+      "sha256": "4522d82d44b7dcda1e2c4c79b5e6783b1ba9428c00425182a872b7c847435fde"
+    },
+    {
+      "path": "build/repro7.5.10/objects/128/pixel_sad_aarch64_neon.o",
+      "bytes": 2312,
+      "sha256": "45a825ff3b54fae8e544f1b84b57aa7ccaeced3584bced3cbb08369632afb9ce"
+    },
+    {
+      "path": "build/repro7.5.10/objects/129/vaa_calc_aarch64_neon.o",
+      "bytes": 8656,
+      "sha256": "7c34a45a9a5d243b9f6ac04ccb7ff063be59d598df75d9a1603b7b645fb8e1c4"
+    },
+    {
+      "path": "build/repro7.5.10/objects/130/BackgroundDetection.o",
+      "bytes": 52840,
+      "sha256": "3a573947d2ba85b4f172f4f6ecd4a297d17b97cf3eb1d9d7bf6fe032649459cd"
+    },
+    {
+      "path": "build/repro7.5.10/objects/131/WelsFrameWork.o",
+      "bytes": 48400,
+      "sha256": "ebdb9a223132fcbdefb72058ede4316db15200d1ae5a8bbe8978713f76ce3566"
+    },
+    {
+      "path": "build/repro7.5.10/objects/132/WelsFrameWorkEx.o",
+      "bytes": 10120,
+      "sha256": "4f278f2aa338cabc46bb50d8f6a3638f3b602e402fa06eb51746ac4df44faf8c"
+    },
+    {
+      "path": "build/repro7.5.10/objects/133/memory.o",
+      "bytes": 10672,
+      "sha256": "3b3a30e00a08012221463b095159522da679d053f23dae8d5171d8eff401ad18"
+    },
+    {
+      "path": "build/repro7.5.10/objects/134/ComplexityAnalysis.o",
+      "bytes": 73648,
+      "sha256": "13a215f9eaff6c1f22141c0ae9ece8ca56f51ec918c580b6c38ceb6456bb9ebb"
+    },
+    {
+      "path": "build/repro7.5.10/objects/135/denoise.o",
+      "bytes": 30656,
+      "sha256": "e94036ff7dbd6c688628723aa47c903043481992a90294a81c295aa0fb8616c9"
+    },
+    {
+      "path": "build/repro7.5.10/objects/136/denoise_filter.o",
+      "bytes": 8968,
+      "sha256": "acc1da93102e4cbf269271ac1e270906f870df6fc3fb4f8276746cd57cd603f2"
+    },
+    {
+      "path": "build/repro7.5.10/objects/137/downsample.o",
+      "bytes": 49456,
+      "sha256": "444c4f654a5fdeb4a904f47c92d9a355e82b7bbe1fa75dd5ef9bca78bf059181"
+    },
+    {
+      "path": "build/repro7.5.10/objects/138/downsamplefuncs.o",
+      "bytes": 27896,
+      "sha256": "e48b990106c29abb0506056375fdb3056e87058921031a4ef47c37b21de177bd"
+    },
+    {
+      "path": "build/repro7.5.10/objects/139/imagerotate.o",
+      "bytes": 27608,
+      "sha256": "d8eea706c810a90aa3a0f49b180791fb22db635a01296d356294dbd00ee4693c"
+    },
+    {
+      "path": "build/repro7.5.10/objects/140/imagerotatefuncs.o",
+      "bytes": 8128,
+      "sha256": "1a2dd120254f672e88ed34bf35a9295fe5395510952a369031c1c71a38ba80d4"
+    },
+    {
+      "path": "build/repro7.5.10/objects/141/SceneChangeDetection.o",
+      "bytes": 50704,
+      "sha256": "3577516b5a2625adccc16e0592d0ad929fc7d98b7f193de6bdb2396c19d33ef0"
+    },
+    {
+      "path": "build/repro7.5.10/objects/142/ScrollDetection.o",
+      "bytes": 24248,
+      "sha256": "17ebae49a3fddd37aff05c60b2744d1c913df14d6141007f752796920eed45e0"
+    },
+    {
+      "path": "build/repro7.5.10/objects/143/ScrollDetectionFuncs.o",
+      "bytes": 21744,
+      "sha256": "f9738dba02345caf797f34e546358bfed212dcc0d9ecbe827a7d2e3595d56843"
+    },
+    {
+      "path": "build/repro7.5.10/objects/144/vaacalcfuncs.o",
+      "bytes": 39872,
+      "sha256": "e789e99dec3ef966072ade71dd53009c3d59e6664ce8a65ad4be70b7f84660ad"
+    },
+    {
+      "path": "build/repro7.5.10/objects/145/vaacalculation.o",
+      "bytes": 26336,
+      "sha256": "bb1fd53eb63dd41e616a397bdbe38e1a92906592ef882ea544e2372b1e5a8bc2"
+    },
+    {
+      "path": "build/repro7.5.10/objects/146/parallel.o",
+      "bytes": 3040,
+      "sha256": "2eaf4f2af8b7e489b07c2faa4ed07b1f784443f7be35d3da9250adf4c5a373d5"
+    },
+    {
+      "path": "build/repro7.5.10/objects/147/convert.o",
+      "bytes": 7648,
+      "sha256": "0af4ff49a88b3581a26c21ad6eccd7e4cc326d333e0f2d493826f6d4800b9219"
+    },
+    {
+      "path": "build/repro7.5.10/objects/148/mix.o",
+      "bytes": 4128,
+      "sha256": "e4e46bb30056032ddd5011bd3801154d3d70e07c63c7a12cf293fbb2a23d1878"
+    },
+    {
+      "path": "build/repro7.5.10/objects/149/native.o",
+      "bytes": 10072,
+      "sha256": "3f4a192fd505154907d67931c063b07e5b6a984ed0fbd127b52138a506d463b3"
+    },
+    {
+      "path": "build/repro7.5.10/objects/150/wrappers.o",
+      "bytes": 1896,
+      "sha256": "0264292c9c294472af5632b7e0eb63c3b21d0a51f86576b5c505010280bd9365"
+    },
+    {
+      "path": "build/repro7.5.10/objects/151/de_quick.o",
+      "bytes": 28048,
+      "sha256": "93f126f72d0914e04c446f45517643b9700be724ccc1d4ca30db54748fe3085f"
+    },
+    {
+      "path": "build/repro7.5.10/objects/152/de_settings.o",
+      "bytes": 25776,
+      "sha256": "9b47c072abf06fed3caeb970f311e8437e497c0f7980e668472f8b3f82c4037b"
+    },
+    {
+      "path": "build/repro7.5.10/objects/153/display.o",
+      "bytes": 12424,
+      "sha256": "583f6f9a3b1626738d5a055a7247dce86e7694ad14b7505c9601501c25ca5d59"
+    },
+    {
+      "path": "build/repro7.5.10/objects/154/core.o",
+      "bytes": 31648,
+      "sha256": "0b64f5c9ccc4d00ea1b32507b2493705d49c1681db81f7ddc0fd78c6d8e24018"
+    },
+    {
+      "path": "build/repro7.5.10/objects/155/config.o",
+      "bytes": 9424,
+      "sha256": "0deba740689384edb72e1b0a294f7e1e73195980815866917c832206e8cd4e48"
+    },
+    {
+      "path": "build/repro7.5.10/objects/156/retention.o",
+      "bytes": 1416,
+      "sha256": "e8103c88801599aa40470767a2f0bc1cfd93df87b3850647e36b2e9828b7324d"
+    },
+    {
+      "path": "build/repro7.5.10/objects/157/hooks.o",
+      "bytes": 1136,
+      "sha256": "d211e876c2e14ef762f75ec0b137138838b5bcb835a67b2272c3e2c47307c200"
+    },
+    {
+      "path": "build/repro7.5.10/objects/158/preview_wrapper.o",
+      "bytes": 1128,
+      "sha256": "da16cbe8198938026fccfced8f3a6812c3c52e28478a976bff43ab03cec44782"
+    },
+    {
+      "path": "build/repro7.5.10/objects/159/capacity.o",
+      "bytes": 2616,
+      "sha256": "9a2d85572129624cd362b56bdd99edeef2ee433d2e063ad5fdf585510a9fb02f"
+    },
+    {
+      "path": "build/repro7.5.10/objects/160/runtime.o",
+      "bytes": 14680,
+      "sha256": "1955d07ccdefa86f4d1fdb5ab9f5bf1c7dd3bea792a170f228d5e3fbf77083bf"
+    },
+    {
+      "path": "build/repro7.5.10/objects/161/wrapper.o",
+      "bytes": 936,
+      "sha256": "706b0a50efb4e9f7ed6609f6b2fe12d9ad6b8bff24530c90d98ff246d21304cb"
+    },
+    {
+      "path": "build/repro7.5.10/objects/162/localization.o",
+      "bytes": 22088,
+      "sha256": "a0c5bec46c5072eb8bf93d89afd6eae4fa41e20e8739b90a79c5f6afdb47fab8"
+    },
+    {
+      "path": "build/repro7.5.10/objects/163/language_wrapper.o",
+      "bytes": 1048,
+      "sha256": "d11d416552d331a481a769f9f513c456a9e3c19e74590ac2576f240d9402ed67"
+    },
+    {
+      "path": "build/repro7.5.10/objects/164/initialize.o",
+      "bytes": 4392,
+      "sha256": "c517db5eaaedf0e2a1247d78536e4dcc909b86b2d085eeb0f83af7305d9cf205"
+    },
+    {
+      "path": "build/repro7.5.10/objects/165/contract.o",
+      "bytes": 137536,
+      "sha256": "f082417891ffe3638c263afdf764a05a3c71d91b55c4e28835d2c18f6ac7cdd4"
+    },
+    {
+      "path": "build/repro7.5.10/objects/166/runtime.o",
+      "bytes": 76944,
+      "sha256": "524c98ff27e0b776de46f6dc323117fb699073ca2a5f3014bdcf0886860e6ccb"
+    },
+    {
+      "path": "build/repro7.5.10/objects/167/size_settings.o",
+      "bytes": 9072,
+      "sha256": "6f951fcf0d642410af7753c394b48d9145a986872eaf5fbc10d94ead859921c1"
+    },
+    {
+      "path": "build/repro7.5.10/objects/169/render.o",
+      "bytes": 88168,
+      "sha256": "d8cd04ca0daae635e61fd8a08ac2c6f79a51ccff679ee218a692f6c833dd77a7"
+    },
+    {
+      "path": "build/repro7.5.10/objects/170/backend.o",
+      "bytes": 56792,
+      "sha256": "8d2d8c356d4c0b89567b1014a3a80e766f21240c88f5ec2b5f71368307b09c3e"
+    },
+    {
+      "path": "build/repro7.5.10/objects/171/conversion.o",
+      "bytes": 10576,
+      "sha256": "1bf6dcfa67256a8adb287dc05e4d1a114c94229ca469d85c8c81ceb53f2781af"
+    },
+    {
+      "path": "build/repro7.5.10/objects/172/ui.o",
+      "bytes": 79096,
+      "sha256": "a49f7a12302a6607bad97cfb075c98752e12d0fa549fd58410ce24a3aa0cffd5"
+    },
+    {
+      "path": "build/repro7.5.10/objects/173/backup.o",
+      "bytes": 6632,
+      "sha256": "c5e74e4afe4bec85c3f6ef3069353132521cf5466f410c3c8e4914942a142db0"
+    },
+    {
+      "path": "build/repro7.5.10/objects/174/runtime.o",
+      "bytes": 128552,
+      "sha256": "120e1adf8e176bb74922e2abf19b573428960bf35c762d11bf1e0066b934575d"
+    },
+    {
+      "path": "build/repro7.5.10/objects/175/wrappers.o",
+      "bytes": 4120,
+      "sha256": "0595097a5c20ea6e3ef1170ead8011bcd835466e825627caaa1c0029b64c499e"
+    },
+    {
+      "path": "build/repro7.5.10/objects/176/ui.o",
+      "bytes": 17456,
+      "sha256": "f78ee31ce458ed5a3881786273bc9eeba144d1ee20afd26153fc13d5db8ec165"
+    },
+    {
+      "path": "build/repro7.5.10/objects/177/metadata.o",
+      "bytes": 6240,
+      "sha256": "0408aeeed8e4374009a939c70b3e66d76ed36d33d3e12da4159595b2d14542f3"
+    },
+    {
+      "path": "build/repro7.5.10/objects/178/transport.o",
+      "bytes": 15352,
+      "sha256": "2814f61310335fa89b942225ed884ea6d17ae12f10ba825ea28ea691e93637e2"
+    },
+    {
+      "path": "build/repro7.5.10/objects/179/render.o",
+      "bytes": 11696,
+      "sha256": "ed5965a8cb79ac6b116322b946582565878d16d698892f5b645711d7a2c203fc"
+    },
+    {
+      "path": "build/repro7.5.10/objects/180/router.o",
+      "bytes": 31504,
+      "sha256": "d96bcae2e216427e188841b57a5bf62ec5186dff9e545d94f0342591ee702fde"
+    },
+    {
+      "path": "build/repro7.5.10/objects/181/backend.o",
+      "bytes": 9640,
+      "sha256": "66b9e8f809fdbdd600943e8723d2736a48b074599be5a748cdbfff4b66e994d3"
+    },
+    {
+      "path": "build/repro7.5.10/objects/182/ui.o",
+      "bytes": 54816,
+      "sha256": "8c5288abc8e627dfe7750e926c06bd999ddcd152d98c10d36a51fe26f72bf84f"
+    },
+    {
+      "path": "build/repro7.5.10/objects/183/standby_trace99.o",
+      "bytes": 12504,
+      "sha256": "c39644703915f4280cc2158b58b7ca594f9e658f759a023a1047c1e41dcad291"
+    },
+    {
+      "path": "build/repro7.5.10/objects/184/standby_trace99_wrappers.o",
+      "bytes": 1136,
+      "sha256": "ad1287aca55f00d894a34d2c8cb2bb0e5672935fba7a896dc06ca6d875acb871"
+    },
+    {
+      "path": "build/repro7.5.10/objects/185/timer_ui.o",
+      "bytes": 24208,
+      "sha256": "cfa9844f868ab6ac3e65caa1410ada9bc5818feb556ee751fcb1db4723d59fe6"
+    },
+    {
+      "path": "build/repro7.5.10/objects/186/runtime.o",
+      "bytes": 10264,
+      "sha256": "1052167ef17e40e0fd1a964ba43609980a2f834a089bd1e718164de95625908a"
+    },
+    {
+      "path": "build/repro7.5.10/objects/187/score.o",
+      "bytes": 2528,
+      "sha256": "fe4c854fdc1e1506bd6eb959c4d4a0fd7140c392df0f87c037c7ca2404a21712"
+    },
+    {
+      "path": "build/repro7.5.10/objects/188/native_backend.o",
+      "bytes": 43544,
+      "sha256": "3cdd9ff7bdbd823acac2c0450a289d90ec7de87185cc2b80a753811214918090"
+    },
+    {
+      "path": "build/repro7.5.10/objects/189/ui.o",
+      "bytes": 41312,
+      "sha256": "2e1c1c3f01dc9467bd692968dc477edc4df8a5748816af02dd4fa9b3c65d8db6"
+    },
+    {
+      "path": "build/repro7.5.10/objects/190/runtime-original.o",
+      "bytes": 44104,
+      "sha256": "11e0a97111594aa621392ca77517ac93585807ed9c25969ca90fdb7be545ba29"
+    },
+    {
+      "path": "build/repro7.5.10/objects/191/cancel.o",
+      "bytes": 35232,
+      "sha256": "8c422185d3827173d6e20d871f020f7f1b5df3079baebb991af88c75c7a72719"
+    },
+    {
+      "path": "build/repro7.5.10/objects/192/cancel_wrappers.o",
+      "bytes": 1848,
+      "sha256": "3b77cceea71ec737165aa2dd6290dae9fbd0d9a7165f683a40daa453c1271ce9"
+    },
+    {
+      "path": "build/repro7.5.10/objects/193/tool_ui_107.o",
+      "bytes": 26864,
+      "sha256": "eaf90e0bb3ae01063f11dfe363b7ff3680a602e35d773ca1d1e2b5681c33cf94"
+    },
+    {
+      "path": "build/repro7.5.10/objects/194/tool_ui_wrappers_107.o",
+      "bytes": 3528,
+      "sha256": "c40a2fea09ac8d9a7e56f83be32b3521d52ddef7cd8c0219d3254314ee12d993"
+    },
+    {
+      "path": "build/repro7.5.10/objects/195/shortcut_icon.o",
+      "bytes": 10608,
+      "sha256": "0d7abc890ec8c64e69f5337e9ab4507c4b00ec7cbd7f2c3b64ebf752bc60dd90"
+    },
+    {
+      "path": "build/repro7.5.10/objects/196/settings.o",
+      "bytes": 8984,
+      "sha256": "ba12873bf86bec00dff83007c8b74ac86a22f97b11961a850ad734bffd02c455"
+    },
+    {
+      "path": "build/repro7.5.10/objects/197/telemetry.o",
+      "bytes": 4328,
+      "sha256": "7eead0f7a89d96fd42f36696999ee53a56113c3a88870ad7b2ee8a0830ff4148"
+    },
+    {
+      "path": "build/repro7.5.10/objects/198/activity.o",
+      "bytes": 2824,
+      "sha256": "3d601b410264707003393e95666de4d7c48417c6044859627de56e715c6b6245"
+    },
+    {
+      "path": "build/repro7.5.10/objects/200/ui.o",
+      "bytes": 15504,
+      "sha256": "6ef2016b2e5f906edeb9bfb6c9bc35b86d7316be065addbccb57692f552d59b4"
+    },
+    {
+      "path": "build/repro7.5.10/objects/201/backend.o",
+      "bytes": 21784,
+      "sha256": "d66261c5fd7e5ffe83d70c01730ce926a92e571cc006262b55a20b52008651e1"
+    },
+    {
+      "path": "build/repro7.5.10/objects/202/runtime.o",
+      "bytes": 31176,
+      "sha256": "1cdcfaf646581d94166c08c8c9d4520b34aae862402a3c98827c432e6b2bd8f4"
+    },
+    {
+      "path": "build/repro7.5.10/objects/203/native.o",
+      "bytes": 20336,
+      "sha256": "bb48e3bbb0e4d55e54617281a27e0e8b5326b1458761f94585d5545aa0aed0fb"
+    },
+    {
+      "path": "build/repro7.5.10/objects/204/settings.o",
+      "bytes": 8960,
+      "sha256": "75f95dcbc63f3239ded4e430263f33ebb207d205a26202bb09561d26a4392cc4"
+    }
+  ],
+  "aliases": [
+    {
+      "symbol": "__cxa_begin_catch",
+      "va": 4234496,
+      "kind": "finite_original_F4_dependency",
+      "original_first16_LE": "d05900d0114e40f91062029120021fd6"
+    },
+    {
+      "symbol": "__cxa_end_catch",
+      "va": 4237824,
+      "kind": "finite_original_F4_dependency",
+      "original_first16_LE": "d05900b0118e43f910621c9120021fd6"
+    },
+    {
+      "symbol": "__gxx_personality_v0",
+      "va": 4236864,
+      "kind": "finite_original_F4_dependency",
+      "original_first16_LE": "d05900b0119e42f910e2149120021fd6"
+    },
+    {
+      "symbol": "_setjmp",
+      "va": 4235584,
+      "kind": "original_plt",
+      "original_first16_LE": "d05900b0115e41f910e20a9120021fd6"
+    },
+    {
+      "symbol": "calloc",
+      "va": 4237152,
+      "kind": "original_plt",
+      "original_first16_LE": "d05900b011e642f91022179120021fd6"
+    },
+    {
+      "symbol": "free",
+      "va": 4239648,
+      "kind": "original_plt",
+      "original_first16_LE": "d0590090115645f910a22a9120021fd6"
+    },
+    {
+      "symbol": "iq4_f3_original_errno_location_03",
+      "va": 4236512,
+      "kind": "exact_original_XQD_capture_03",
+      "original_first16_LE": "d05900b0114642f91022129120021fd6"
+    },
+    {
+      "symbol": "iq4_f3_original_syscall_03",
+      "va": 4238912,
+      "kind": "exact_original_XQD_capture_03",
+      "original_first16_LE": "d05900b0119e44f910e2249120021fd6"
+    },
+    {
+      "symbol": "iq4_native_original_syscall_01",
+      "va": 4238912,
+      "kind": "frozen_original_IFM_wait",
+      "original_first16_LE": "d05900b0119e44f910e2249120021fd6"
+    },
+    {
+      "symbol": "iq4_stock_menu_set_01",
+      "va": 5223268,
+      "kind": "native_SetMenu",
+      "original_first16_LE": "fd7bbea9fd030091e00f00f9e10b00f9"
+    },
+    {
+      "symbol": "longjmp",
+      "va": 4239456,
+      "kind": "original_plt",
+      "original_first16_LE": "d0590090112645f91022299120021fd6"
+    },
+    {
+      "symbol": "memcmp",
+      "va": 4239712,
+      "kind": "finite_original_F4_dependency",
+      "original_first16_LE": "d0590090116645f910222b9120021fd6"
+    },
+    {
+      "symbol": "memcpy",
+      "va": 4236592,
+      "kind": "finite_original_F4_dependency",
+      "original_first16_LE": "d05900b0115a42f910c2129120021fd6"
+    },
+    {
+      "symbol": "memset",
+      "va": 4235680,
+      "kind": "finite_original_F4_dependency",
+      "original_first16_LE": "d05900b0117641f910a20b9120021fd6"
+    },
+    {
+      "symbol": "strlen",
+      "va": 4239008,
+      "kind": "original_plt",
+      "original_first16_LE": "d05900b011b644f910a2259120021fd6"
+    },
+    {
+      "symbol": "iq4_stock_dual_update_01",
+      "va": 5473484,
+      "kind": "native Dual Exposure existing function or epilogue",
+      "original_first16_LE": "fd7bbaa9fd030091e00f00f9e00f40f9"
+    },
+    {
+      "symbol": "iq4_stock_dual_quantize_02",
+      "va": 7452676,
+      "kind": "code",
+      "original_first16_LE": "fd7bbda9fd030091e01f00bd00608352"
+    },
+    {
+      "symbol": "iq4_stock_quick_append_01",
+      "va": 5046920,
+      "kind": "FUNC",
+      "original_first16_LE": "fd7bbea9fd030091e00f00f9e10b00f9"
+    },
+    {
+      "symbol": "iq4_stock_quick_dialog_dtor_01",
+      "va": 5116352,
+      "kind": "native_lv_dialog_base_destructor",
+      "original_first16_LE": "fd7bbea9fd030091e00f00f9603500b0"
+    },
+    {
+      "symbol": "iq4_stock_dual_format_04",
+      "va": 4235056,
+      "kind": "native original snprintf import",
+      "original_first16_LE": "d05900d011da40f910c2069120021fd6"
+    },
+    {
+      "symbol": "strnlen",
+      "va": 4234880,
+      "kind": "original imported routine",
+      "original_first16_LE": "d05900d011ae40f91062059120021fd6",
+      "original_first16_sha256": "f53216bb93b942fc000940b054866c4263229ddd4542b0ba070fd1047c1b1c9d"
+    },
+    {
+      "symbol": "strcmp",
+      "va": 4238144,
+      "kind": "original imported routine",
+      "original_first16_LE": "d05900b011de43f910e21e9120021fd6",
+      "original_first16_sha256": "fd2543410a2f960e7d7580b3dd596ac2877ee3b223baa32eb895193a4a4f93ac"
+    },
+    {
+      "symbol": "memchr",
+      "va": 4237904,
+      "kind": "original imported routine",
+      "original_first16_LE": "d05900b011a243f910021d9120021fd6",
+      "original_first16_sha256": "bc06a7bbd6f5839a231a3e351b68bf25d573ffabd5d5329d30e7760189354ba4"
+    },
+    {
+      "symbol": "iq4_stock_jpeg_catalog_fs_resume_01",
+      "va": 4797956,
+      "kind": "original scanner interior resume",
+      "original_first16_LE": "e00f01f9e01f40f900d843f9e02f01f9"
+    },
+    {
+      "symbol": "iq4_stock_jpeg_catalog_path_resume_01",
+      "va": 4797968,
+      "kind": "original scanner interior resume",
+      "original_first16_LE": "e02f01f912000014e01f40f900e843f9"
+    },
+    {
+      "symbol": "iq4_stock_jpeg_original_append_02",
+      "va": 5134520,
+      "kind": "original native SubMenu append",
+      "original_first16_LE": "fd7bbca9fd030091f35301a9e01700f9"
+    },
+    {
+      "symbol": "iq4_stock_storage_original_policy_55",
+      "va": 6986404,
+      "kind": "exact native Storage observer policy",
+      "original_first16_LE": "fd7bbda9fd030091e00f00f9e00f40f9"
+    },
+    {
+      "symbol": "iq4_new_raw_syscall_55",
+      "va": 4238912,
+      "kind": "exact original 55 native continuation",
+      "original_first16_LE": "d05900b0119e44f910e2249120021fd6"
+    },
+    {
+      "symbol": "iq4_new_raw_errno_55",
+      "va": 4236512,
+      "kind": "exact original 55 native continuation",
+      "original_first16_LE": "d05900b0114642f91022129120021fd6"
+    },
+    {
+      "symbol": "iq4_new_raw_original_open_55",
+      "va": 4236496,
+      "kind": "exact original 55 native continuation",
+      "original_first16_LE": "d05900b0114242f91002129120021fd6"
+    },
+    {
+      "symbol": "iq4_new_raw_original_enqueue_55",
+      "va": 9197800,
+      "kind": "exact original 55 native continuation",
+      "original_first16_LE": "fd7bbea9fd030091e00f00f9e10b00f9"
+    },
+    {
+      "symbol": "iq4_new_raw_original_node_event_55",
+      "va": 9188056,
+      "kind": "exact original 55 native continuation",
+      "original_first16_LE": "fd7bbea9fd030091e00f00f9c0c901b0"
+    },
+    {
+      "symbol": "iq4_new_raw_original_xqd_store_55",
+      "va": 9302428,
+      "kind": "exact original 55 native continuation",
+      "original_first16_LE": "ff0337d1ffab40d1fd7b00a9fd030091"
+    },
+    {
+      "symbol": "iq4_new_raw_original_writer_close_55",
+      "va": 8227384,
+      "kind": "exact original 55 native continuation",
+      "original_first16_LE": "fd7bbea9fd030091f30b00f9f30300aa"
+    },
+    {
+      "symbol": "iq4_new_raw_original_file_close_55",
+      "va": 8542220,
+      "kind": "exact original 55 native continuation",
+      "original_first16_LE": "fd7bbea9fd030091e00f00f9e00f40f9"
+    },
+    {
+      "symbol": "iq4_new_raw_original_file_dtor_55",
+      "va": 8542132,
+      "kind": "exact original 55 native continuation",
+      "original_first16_LE": "fd7bbea9fd030091e00f00f9402b00f0"
+    },
+    {
+      "symbol": "iq4_new_raw_original_refs_55",
+      "va": 9198812,
+      "kind": "exact original 55 native continuation",
+      "original_first16_LE": "fd7bbda9fd030091e01700f9e11300f9"
+    },
+    {
+      "symbol": "iq4_new_raw_original_backup_enqueue_55",
+      "va": 4819392,
+      "kind": "exact original 55 native continuation",
+      "original_first16_LE": "fd7bbea9fd030091e00f00f9e11700b9"
+    },
+    {
+      "symbol": "iq4_gallery_syscall_55",
+      "va": 4238912,
+      "kind": "exact original syscall PLT, JPEG read-only source",
+      "original_first16_LE": "d05900b0119e44f910e2249120021fd6"
+    },
+    {
+      "symbol": "iq4_stock_original_catalog_lookup_55",
+      "va": 4781296,
+      "kind": "original imported routine",
+      "original_first16_LE": "ff4300d1e00700f9e10300f9e00740f9",
+      "original_first16_sha256": "37e8fff483ab35228808015c04ec5b3a16d65294fb5496d2cb7f0a33f068525c"
+    },
+    {
+      "symbol": "iq4_stock_jpeg_gallery_zoom_continue_55",
+      "va": 4751928,
+      "kind": "exact original 55 native continuation",
+      "original_first16_LE": "e0030691e1db41f96b160094e0030691"
+    },
+    {
+      "symbol": "iq4_stock_jpeg_gallery_zoom_failure_55",
+      "va": 4753592,
+      "kind": "exact original 55 native continuation",
+      "original_first16_LE": "a03700b003c01791c2508052a03700b0"
+    },
+    {
+      "symbol": "iq4_stock_jpeg_gallery_preview_continue_55",
+      "va": 4762012,
+      "kind": "exact original 55 native continuation",
+      "original_first16_LE": "e0830591e17f41f9430c0094e0830591"
+    },
+    {
+      "symbol": "iq4_stock_jpeg_gallery_preview_failure_55",
+      "va": 4762824,
+      "kind": "exact original 55 native continuation",
+      "original_first16_LE": "803700f003801e91c2d58052803700f0"
+    },
+    {
+      "symbol": "iq4_stock_jpeg_gallery_final_continue_55",
+      "va": 4766760,
+      "kind": "exact original 55 native continuation",
+      "original_first16_LE": "e0430691e19f41f9b261ff97e0430691"
+    },
+    {
+      "symbol": "iq4_stock_jpeg_gallery_final_failure_55",
+      "va": 4767668,
+      "kind": "exact original 55 native continuation",
+      "original_first16_LE": "803700d003202491a2138152803700d0"
+    },
+    {
+      "symbol": "iq4_stock_jpeg_gallery_metadata_resume_55",
+      "va": 4754388,
+      "kind": "exact original 55 native continuation",
+      "original_first16_LE": "fd030091f35301a9e81300fde02700f9"
+    },
+    {
+      "symbol": "__isoc99_sscanf",
+      "va": 4237712,
+      "kind": "exact original dynamic PLT import",
+      "original_first16_LE": "d05900b0117243f910821b9120021fd6"
+    },
+    {
+      "symbol": "fread",
+      "va": 4238256,
+      "kind": "exact original dynamic PLT import",
+      "original_first16_LE": "d05900b011fa43f910c21f9120021fd6"
+    },
+    {
+      "symbol": "getenv",
+      "va": 4238512,
+      "kind": "exact original dynamic PLT import",
+      "original_first16_LE": "d05900b0113a44f910c2219120021fd6"
+    },
+    {
+      "symbol": "malloc",
+      "va": 4236768,
+      "kind": "exact original dynamic PLT import",
+      "original_first16_LE": "d05900b0118642f91022149120021fd6"
+    },
+    {
+      "symbol": "strchr",
+      "va": 4236880,
+      "kind": "exact original dynamic PLT import",
+      "original_first16_LE": "d05900b011a242f91002159120021fd6"
+    },
+    {
+      "symbol": "strncmp",
+      "va": 4236624,
+      "kind": "exact original dynamic PLT import",
+      "original_first16_LE": "d05900b0116242f91002139120021fd6"
+    },
+    {
+      "symbol": "strstr",
+      "va": 4236384,
+      "kind": "exact original dynamic PLT import",
+      "original_first16_LE": "d05900b0112642f91022119120021fd6"
+    },
+    {
+      "symbol": "iq4_pair_original_sd_mode_get_61",
+      "va": 4805704,
+      "kind": "original imported routine",
+      "original_first16_LE": "fd7bbda9fd030091e00f00f9e0830091"
+    },
+    {
+      "symbol": "iq4_f3_current_native_thread_06",
+      "va": 7408396,
+      "kind": "finite_original_F4_dependency",
+      "original_first16_LE": "fd7bbfa9fd030091130d0094fd7bc1a8"
+    },
+    {
+      "symbol": "iq4_f3_register_client_05",
+      "va": 9217004,
+      "kind": "finite_original_F4_dependency",
+      "original_first16_LE": "fd7bbca9fd030091f30b00f9e01700f9"
+    },
+    {
+      "symbol": "iq4_f3_release_request_05",
+      "va": 9217800,
+      "kind": "finite_original_F4_dependency",
+      "original_first16_LE": "fd7bbca9fd030091f30b00f9e01700f9"
+    },
+    {
+      "symbol": "iq4_f3_request_device_06",
+      "va": 9217432,
+      "kind": "finite_original_F4_dependency",
+      "original_first16_LE": "fd7bbca9fd030091f30b00f9e01700f9"
+    },
+    {
+      "symbol": "iq4_f3_wait_request_05",
+      "va": 9218184,
+      "kind": "finite_original_F4_dependency",
+      "original_first16_LE": "fd7bbca9fd030091f30b00f9e01700f9"
+    },
+    {
+      "symbol": "strncpy",
+      "va": 4237760,
+      "kind": "original_plt",
+      "original_first16_LE": "d05900b0117e43f910e21b9120021fd6"
+    },
+    {
+      "symbol": "iq4_f4_native_bool_set_62",
+      "va": 4278704,
+      "kind": "original imported routine",
+      "original_first16_LE": "fd7bbca9fd030091f30b00f9e01700f9"
+    },
+    {
+      "symbol": "iq4_f4_original_size_ctor_65",
+      "va": 4396896,
+      "kind": "original imported routine",
+      "original_first16_LE": "ff4300d1e00700f9e10700b9e20300b9"
+    },
+    {
+      "symbol": "iq4_f4_original_set_config_65",
+      "va": 7037852,
+      "kind": "original imported routine",
+      "original_first16_LE": "fd7bbaa9fd030091f30b00f9e01f00f9"
+    },
+    {
+      "symbol": "iq4_de_original_rgb24_74",
+      "va": 8099884,
+      "kind": "native_de_rgb24_conversion",
+      "original_first16_LE": "ff4301d1e01700f9e11300f9e20f00f9"
+    },
+    {
+      "symbol": "iq4_jpeg_preview_load_resume_78",
+      "va": 4753936,
+      "kind": "original_preview_load_resume",
+      "original_first16_LE": "fd030091f30b00f9e01700f9e11300f9"
+    },
+    {
+      "symbol": "iq4_stock_language_resume_70",
+      "va": 7051532,
+      "kind": "exact_original_Language_GetText_continuation_70",
+      "original_first16_LE": "e00700f9e10700b9e00740b91f000071",
+      "original_first16_sha256": "3871f6ed5d54ee4bbd86226bf5ce7a1b67f7116b36f6f5ed5808889bd3eeb082"
+    },
+    {
+      "symbol": "iq4_standby_native_pl_write_96",
+      "va": 7851744,
+      "kind": "verified_native_standby_lifecycle_continuation",
+      "original_first16_LE": "fd7bbca9fd030091e00f00f9e11700b9",
+      "original_first16_sha256": "12a5d36fa61cbbb15b884a5506e46a1152606012ba53c5f69276aea1d05f92c0"
+    },
+    {
+      "symbol": "iq4_standby_native_power_defer_96",
+      "va": 7033236,
+      "kind": "verified_native_standby_lifecycle_continuation",
+      "original_first16_LE": "e00f40f900e04091031c56f9e00f40f9",
+      "original_first16_sha256": "80ffc41e889be35fb359586d25f5f950364708c4fae089e8f53a70573cfe7628"
+    },
+    {
+      "symbol": "iq4_standby_native_power_resume_96",
+      "va": 7032876,
+      "kind": "verified_native_standby_lifecycle_continuation",
+      "original_first16_LE": "fd030091e00f00f9e11700b9e01740b9",
+      "original_first16_sha256": "40bd688eb69dc853ffef079b80a01b69464d8bfdb6caa7ad8b003ba1013643b3"
+    },
+    {
+      "symbol": "iq4_standby_native_thermal_resume_96",
+      "va": 7032692,
+      "kind": "verified_native_standby_lifecycle_continuation",
+      "original_first16_LE": "fd030091e00f00f9e00f40f9030841f9",
+      "original_first16_sha256": "9dcd977b15d846a61aa68c84fb048d346aad2c44f95f1d6f761b729bdcc8d694"
+    },
+    {
+      "symbol": "iq4_standby_native_reject_log_96",
+      "va": 7628108,
+      "kind": "verified_native_standby_lifecycle_continuation",
+      "original_first16_LE": "fd7bafa9fd030091e04f00b9e12300f9",
+      "original_first16_sha256": "437f134e95a16b3842edd315e1a70cb46b13b636c92f206065345923d3e29778"
+    },
+    {
+      "symbol": "iq4_delay_native_tick_continue_105",
+      "va": 9405540,
+      "kind": "exact_original_delay_event_continuation",
+      "original_first16_LE": "00e045b91fa00f7189020054e04740f9"
+    },
+    {
+      "symbol": "iq4_delay_native_event_continue_105",
+      "va": 9397848,
+      "kind": "exact_original_delay_event_continuation",
+      "original_first16_LE": "e04740f9010080527b74f897e02b01f9"
+    },
+    {
+      "symbol": "iq4_standby_button_draw_continue_106",
+      "va": 5546676,
+      "kind": "finite_original_standby_draw_continuation",
+      "original_first16_LE": "e02740f9000040f900a00391010040f9"
+    },
+    {
+      "symbol": "iq4_standby_button_draw_return_106",
+      "va": 5547936,
+      "kind": "finite_original_standby_draw_continuation",
+      "original_first16_LE": "e11f40f9e00315aa6b35fc9733000014"
+    },
+    {
+      "symbol": "iq4_delay_tool_native_ctor_107",
+      "va": 5690768,
+      "kind": "finite_original_delay_tools_continuation",
+      "original_first16_LE": "fd7bb9a9fd030091f35301a9e02f00f9"
+    },
+    {
+      "symbol": "iq4_delay_tool_draw_continue_107",
+      "va": 5547580,
+      "kind": "finite_original_delay_tools_continuation",
+      "original_first16_LE": "e02740f9004c40f91f0000f1a0060054"
+    },
+    {
+      "symbol": "iq4_delay_tool_draw_return_107",
+      "va": 5547936,
+      "kind": "finite_original_delay_tools_continuation",
+      "original_first16_LE": "e11f40f9e00315aa6b35fc9733000014"
+    },
+    {
+      "symbol": "iq4_delay_tool_label_continue_107",
+      "va": 4904176,
+      "kind": "finite_original_delay_tools_continuation",
+      "original_first16_LE": "1f0000f1601f0054e00341f91f0000f1"
+    },
+    {
+      "symbol": "iq4_delay_tool_label_return_107",
+      "va": 4905184,
+      "kind": "finite_original_delay_tools_continuation",
+      "original_first16_LE": "e11f40f9e00314aa1ba9fe970b000014"
+    },
+    {
+      "symbol": "iq4_delay_tool_event_continue_107",
+      "va": 5694424,
+      "kind": "finite_original_delay_tools_continuation",
+      "original_first16_LE": "f30b40f9fd7bc6a8c0035fd6000002d1"
+    },
+    {
+      "symbol": "iq4_standby_image_draw_continue_108",
+      "va": 4906484,
+      "kind": "finite_original_standby_image_draw_continuation",
+      "original_first16_LE": "008840b91f0000710c01005404008052",
+      "original_first16_sha256": "1dad2553b4557d3c50267101d81dd3882321f0aab496f08be6f689f33954514d"
+    },
+    {
+      "symbol": "iq4_standby_image_draw_return_108",
+      "va": 4907076,
+      "kind": "finite_original_standby_image_draw_continuation",
+      "original_first16_LE": "e11f40f9e00313aa42a7fe9714000014",
+      "original_first16_sha256": "a6772e1d73bbf9f077d4bfdbb758e6af5d94dfcbf44c11995afb01862ca14767"
+    },
+    {
+      "symbol": "iq4_standby_native_power_return_109",
+      "va": 7033712,
+      "kind": "exact_original_shutdown_epilogue_after_zero_unsaved_callback_deferral",
+      "original_first16_LE": "fd7bc4a8c0035fd6fd7bbea9fd030091",
+      "original_first16_sha256": "2b86c2240ec8ca766be4d76afecbe6e4f5edf4e9ab7368e2d3ddd6e7cced0b73"
+    },
+    {
+      "symbol": "iq4_new_raw_original_route_done_110",
+      "va": 9197968,
+      "kind": "exact original storage completion return",
+      "original_first16_LE": "fd7bbea9fd030091e00f00f9e10b00f9"
+    },
+    {
+      "symbol": "iq4_new_raw_original_presence_110",
+      "va": 4812276,
+      "kind": "exact original catalog presence query",
+      "original_first16_LE": "fd7bbca9fd030091f30b00f9e01700f9"
+    },
+    {
+      "symbol": "iq4_new_raw_original_jpeg_pending_118",
+      "va": 4819348,
+      "kind": "exact original JPEG pending256 setter; SD-only completion",
+      "original_first16_LE": "fd7bbea9fd030091e00f00f9e11700b9"
+    },
+    {
+      "symbol": "iq4_new_raw_original_jpeg_notify_119",
+      "va": 4245684,
+      "kind": "original IFM photo publication notification; wakes native JPEG worker after pending",
+      "original_first16_LE": "fd7bbca9fd030091f30b00f9e01700f9"
+    },
+    {
+      "symbol": "iq4_delay_native_threshold_continue_121",
+      "va": 9403904,
+      "kind": "exact_initial_TechCam_delay_branch_after_corrected_comparison",
+      "original_first16_LE": "c9000054e04740f900c01391017d8052",
+      "original_first16_sha256": "ae74d85e87c77c2d640c7cdad22255223dd0bb99afed49f964c6fe15eb69e2b3"
+    }
+  ],
+  "BL_hooks": [
+    {
+      "va": 5365196,
+      "old_hex": "9b64fd97",
+      "original_target": 4681784,
+      "target_symbol": "iq4_de_lv_draw_wrapper_74"
+    },
+    {
+      "va": 5171800,
+      "old_hex": "43320094",
+      "original_target": 5223268,
+      "target_symbol": "iq4_extensions_lv_menu_wrapper_01"
+    },
+    {
+      "va": 5471848,
+      "old_hex": "99010094",
+      "original_target": 5473484,
+      "target_symbol": "iq4_dual_open_wrapper_01"
+    },
+    {
+      "va": 5473600,
+      "old_hex": "b18c0794",
+      "original_target": 7452676,
+      "target_symbol": "iq4_dual_long_tick_wrapper_02"
+    },
+    {
+      "va": 5467828,
+      "old_hex": "dfd8fd97",
+      "original_target": 4903472,
+      "target_symbol": "iq4_dual_label_ctor_03"
+    },
+    {
+      "va": 5467860,
+      "old_hex": "de64fe97",
+      "original_target": 5046860,
+      "target_symbol": "iq4_dual_attach_wrapper_03"
+    },
+    {
+      "va": 5345796,
+      "old_hex": "21dcfe97",
+      "original_target": 5046920,
+      "target_symbol": "iq4_de_quick_append_wrapper_74"
+    },
+    {
+      "va": 5378604,
+      "old_hex": "e5fffe97",
+      "original_target": 5116352,
+      "target_symbol": "iq4_de_quick_cleanup_wrapper_74"
+    },
+    {
+      "va": 5473884,
+      "old_hex": "3546fb97",
+      "original_target": 4235056,
+      "target_symbol": "iq4_dual_display_ev_wrapper_04"
+    },
+    {
+      "va": 4344780,
+      "old_hex": "57ef1294",
+      "original_target": 9308456,
+      "target_symbol": "iq4_stock_jpeg_policy_ctor_wrapper_01"
+    },
+    {
+      "va": 9310020,
+      "old_hex": "c8000094",
+      "original_target": 9310820,
+      "target_symbol": "iq4_stock_jpeg_thumbnail_01"
+    },
+    {
+      "va": 9310040,
+      "old_hex": "1c020094",
+      "original_target": 9312200,
+      "target_symbol": "iq4_stock_jpeg_4k_01"
+    },
+    {
+      "va": 9310620,
+      "old_hex": "f8cdec97",
+      "original_target": 4278652,
+      "target_symbol": "iq4_stock_jpeg_presence_01"
+    },
+    {
+      "va": 9310716,
+      "old_hex": "8e0ff197",
+      "original_target": 5394484,
+      "target_symbol": "iq4_stock_jpeg_free_space_01"
+    },
+    {
+      "va": 9311760,
+      "old_hex": "d8010094",
+      "original_target": 9313648,
+      "target_symbol": "iq4_stock_jpeg_encode_write_01"
+    },
+    {
+      "va": 9313144,
+      "old_hex": "7e000094",
+      "original_target": 9313648,
+      "target_symbol": "iq4_stock_jpeg_encode_write_01"
+    },
+    {
+      "va": 5178664,
+      "old_hex": "e4d4ff97",
+      "original_target": 5134520,
+      "target_symbol": "iq4_stock_jpeg_size_append_wrapper_02"
+    },
+    {
+      "va": 6986388,
+      "old_hex": "04000094",
+      "original_target": 6986404,
+      "target_symbol": "iq4_stock_storage_policy_wrapper_55"
+    },
+    {
+      "va": 7983872,
+      "old_hex": "7aa10494",
+      "original_target": 9197800,
+      "target_symbol": "iq4_new_raw_enqueue_thunk_55",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 9197636,
+      "old_hex": "a5f6ff97",
+      "original_target": 9188056,
+      "target_symbol": "iq4_new_raw_node_event_55",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 9198676,
+      "old_hex": "a1f5ff97",
+      "original_target": 9188056,
+      "target_symbol": "iq4_new_raw_node_event_55",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 9302072,
+      "old_hex": "59000094",
+      "original_target": 9302428,
+      "target_symbol": "iq4_new_raw_xqd_store_55",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 8544204,
+      "old_hex": "4191ef97",
+      "original_target": 4236496,
+      "target_symbol": "iq4_new_raw_open_55",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 9294912,
+      "old_hex": "7eedfb97",
+      "original_target": 8227384,
+      "target_symbol": "iq4_new_raw_sd_close_55",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 9304296,
+      "old_hex": "b317fd97",
+      "original_target": 8542132,
+      "target_symbol": "iq4_new_raw_xqd_dtor_55",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 9304304,
+      "old_hex": "b117fd97",
+      "original_target": 8542132,
+      "target_symbol": "iq4_new_raw_xqd_dtor_55",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 9291316,
+      "old_hex": "aaa5ff97",
+      "original_target": 9198812,
+      "target_symbol": "iq4_new_raw_refs_55",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 4810860,
+      "old_hex": "55080094",
+      "original_target": 4819392,
+      "target_symbol": "iq4_new_raw_backup_enqueue_55",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 4812584,
+      "old_hex": "72e1ff97",
+      "original_target": 4781296,
+      "target_symbol": "iq4_stock_delete_lookup_wrapper_55"
+    },
+    {
+      "va": 4814384,
+      "old_hex": "c3c0ff97",
+      "original_target": 4749628,
+      "target_symbol": "iq4_stock_jpeg_pending_clear_guard_55"
+    },
+    {
+      "va": 4795804,
+      "old_hex": "47d3ff97",
+      "original_target": 4750008,
+      "target_symbol": "iq4_stock_jpeg_gallery_card_refresh_55"
+    },
+    {
+      "va": 4762280,
+      "old_hex": "f8150094",
+      "original_target": 4784776,
+      "target_symbol": "iq4_stock_jpeg_gallery_preview_enqueue_55"
+    },
+    {
+      "va": 4752980,
+      "old_hex": "691e0094",
+      "original_target": 4784120,
+      "target_symbol": "iq4_stock_jpeg_gallery_final_enqueue_55"
+    },
+    {
+      "va": 4767100,
+      "old_hex": "9f100094",
+      "original_target": 4784120,
+      "target_symbol": "iq4_stock_jpeg_gallery_final_enqueue_55"
+    },
+    {
+      "va": 4801716,
+      "old_hex": "2a450e94",
+      "original_target": 8542556,
+      "target_symbol": "iq4_jpeg_pair_sd_raw_wrapper_61"
+    },
+    {
+      "va": 4802064,
+      "old_hex": "d3440e94",
+      "original_target": 8542556,
+      "target_symbol": "iq4_jpeg_pair_xqd_raw_wrapper_61"
+    },
+    {
+      "va": 4801220,
+      "old_hex": "61040094",
+      "original_target": 4805704,
+      "target_symbol": "iq4_jpeg_only_delete_wrapper_61"
+    },
+    {
+      "va": 5125644,
+      "old_hex": "a6d1fd97",
+      "original_target": 4553892,
+      "target_symbol": "iq4_f4_composite_wrapper_62"
+    },
+    {
+      "va": 9407792,
+      "old_hex": "206fec97",
+      "original_target": 4278704,
+      "target_symbol": "iq4_f4_xt_forward_wrapper_62"
+    },
+    {
+      "va": 5374872,
+      "old_hex": "f244fc97",
+      "original_target": 4396896,
+      "target_symbol": "iq4_f4_lv_config_size_65"
+    },
+    {
+      "va": 5374988,
+      "old_hex": "e4570694",
+      "original_target": 7037852,
+      "target_symbol": "iq4_f4_lv_start_request_65"
+    },
+    {
+      "va": 5367836,
+      "old_hex": "d14bfc97",
+      "original_target": 4396896,
+      "target_symbol": "iq4_f4_lv_unzoom_size_65"
+    },
+    {
+      "va": 8097812,
+      "old_hex": "06020094",
+      "original_target": 8099884,
+      "target_symbol": "iq4_de_preview_wrapper_74"
+    },
+    {
+      "va": 5365412,
+      "old_hex": "f6e6fc97",
+      "original_target": 4553340,
+      "target_symbol": "iq4_ratio_grid_bounds_wrapper_77"
+    },
+    {
+      "va": 9309232,
+      "old_hex": "07cbf897",
+      "original_target": 7419980,
+      "target_symbol": "iq4_de_replay_wait_77"
+    },
+    {
+      "va": 5621416,
+      "old_hex": "20e1fa97",
+      "original_target": 4279080,
+      "target_symbol": "iq4_capacity_read_wrapper_70"
+    },
+    {
+      "va": 7993508,
+      "old_hex": "7d010094",
+      "original_target": 7995032,
+      "target_symbol": "iq4_capture_frame_start_79"
+    },
+    {
+      "va": 9312576,
+      "old_hex": "24d8ee97",
+      "original_target": 4815312,
+      "target_symbol": "iq4_jpeg8k_borrow_80"
+    },
+    {
+      "va": 9312620,
+      "old_hex": "d2abec97",
+      "original_target": 4245684,
+      "target_symbol": "iq4_jpeg8k_dispatch_80"
+    },
+    {
+      "va": 4811596,
+      "old_hex": "12d6ff97",
+      "original_target": 4768660,
+      "target_symbol": "iq4_jpeg8k_load_80"
+    },
+    {
+      "va": 4769748,
+      "old_hex": "ef0a0094",
+      "original_target": 4780944,
+      "target_symbol": "iq4_jpeg8k_scale_80"
+    },
+    {
+      "va": 4770120,
+      "old_hex": "ac0d0094",
+      "original_target": 4784120,
+      "target_symbol": "iq4_jpeg8k_submit_80"
+    },
+    {
+      "va": 8090840,
+      "old_hex": "f062f397",
+      "original_target": 4784280,
+      "target_symbol": "iq4_jpeg8k_request_80"
+    },
+    {
+      "va": 8093392,
+      "old_hex": "d6ae0694",
+      "original_target": 9845288,
+      "target_symbol": "iq4_jpeg8k_pixels_80"
+    },
+    {
+      "va": 8091844,
+      "old_hex": "cd61f397",
+      "original_target": 4784120,
+      "target_symbol": "iq4_jpeg8k_publish_80"
+    },
+    {
+      "va": 8094472,
+      "old_hex": "3c5ff397",
+      "original_target": 4784120,
+      "target_symbol": "iq4_jpeg8k_publish_80"
+    },
+    {
+      "va": 4770188,
+      "old_hex": "231c0a94",
+      "original_target": 7420440,
+      "target_symbol": "iq4_jpeg8k_wait_80"
+    },
+    {
+      "va": 8087340,
+      "old_hex": "5c030094",
+      "original_target": 8090780,
+      "target_symbol": "iq4_jpeg8k_consume_80"
+    },
+    {
+      "va": 10016512,
+      "old_hex": "74540094",
+      "original_target": 10102992,
+      "target_symbol": "iq4_jpeg8k_memdest_80"
+    },
+    {
+      "va": 9547532,
+      "old_hex": "90adf897",
+      "original_target": 7628108,
+      "target_symbol": "iq4_jpeg8k_workspace_error_80"
+    },
+    {
+      "va": 9846056,
+      "old_hex": "a2fafe97",
+      "original_target": 9578416,
+      "target_symbol": "iq4_jpeg8k_decode_profile_80"
+    },
+    {
+      "va": 9848928,
+      "old_hex": "3ed5fe97",
+      "original_target": 9543000,
+      "target_symbol": "iq4_jpeg8k_process_profile_80"
+    },
+    {
+      "va": 9845824,
+      "old_hex": "c4090094",
+      "original_target": 9855824,
+      "target_symbol": "iq4_jpeg8k_cache_profile_80"
+    },
+    {
+      "va": 8094288,
+      "old_hex": "77050094",
+      "original_target": 8099884,
+      "target_symbol": "iq4_jpeg24_rgb_pack_82"
+    },
+    {
+      "va": 8094360,
+      "old_hex": "35050094",
+      "original_target": 8099692,
+      "target_symbol": "iq4_jpeg24_mono_pack_82"
+    },
+    {
+      "va": 4304704,
+      "old_hex": "2ceb0594",
+      "original_target": 5856240,
+      "target_symbol": "iq4_manual_wb_bind_84"
+    },
+    {
+      "va": 4317448,
+      "old_hex": "b70f0f94",
+      "original_target": 8265700,
+      "target_symbol": "iq4_manual_wb_processor_84"
+    },
+    {
+      "va": 4359212,
+      "old_hex": "c2000a94",
+      "original_target": 6981428,
+      "target_symbol": "iq4_manual_wb_handler_84"
+    },
+    {
+      "va": 5171492,
+      "old_hex": "e5dbff97",
+      "original_target": 5134520,
+      "target_symbol": "iq4_manual_wb_append_lv_84"
+    },
+    {
+      "va": 5181044,
+      "old_hex": "91d2ff97",
+      "original_target": 5134520,
+      "target_symbol": "iq4_manual_wb_append_iq_84"
+    },
+    {
+      "va": 4948468,
+      "old_hex": "93000094",
+      "original_target": 4949056,
+      "target_symbol": "iq4_manual_wb_icon_init_84"
+    },
+    {
+      "va": 5277248,
+      "old_hex": "8afdff97",
+      "target_symbol": "iq4_manual_wb_grid_ctor_84",
+      "branch_kind": "BL",
+      "original_target": 5274728
+    },
+    {
+      "va": 6617444,
+      "old_hex": "2921fd97",
+      "original_target": 5864968,
+      "target_symbol": "iq4_manual_wb_autosave_ctor_86"
+    },
+    {
+      "va": 5252828,
+      "old_hex": "23040094",
+      "original_target": 5257064,
+      "target_symbol": "iq4_manual_wb_picker_target_86"
+    },
+    {
+      "va": 5361328,
+      "old_hex": "2e9aff97",
+      "original_target": 5257064,
+      "target_symbol": "iq4_manual_wb_picker_target_86"
+    },
+    {
+      "va": 5361240,
+      "old_hex": "89110094",
+      "original_target": 5379196,
+      "target_symbol": "iq4_manual_wb_pick_lv_88"
+    },
+    {
+      "va": 5252716,
+      "old_hex": "5a2dfe97",
+      "original_target": 4774868,
+      "target_symbol": "iq4_manual_wb_pick_replay_88"
+    },
+    {
+      "va": 5345868,
+      "old_hex": "0fdcfe97",
+      "original_target": 5046920,
+      "target_symbol": "iq4_pc_quick_append_wrapper_90"
+    },
+    {
+      "va": 5189808,
+      "old_hex": "02caff97",
+      "target_symbol": "iq4_standby_camera_append_96",
+      "original_target": 5134520
+    },
+    {
+      "va": 9397856,
+      "old_hex": "7b74f897",
+      "target_symbol": "iq4_standby_interface_wait_96",
+      "original_target": 7419980
+    },
+    {
+      "va": 7982484,
+      "old_hex": "8dfdff97",
+      "target_symbol": "iq4_standby_capture_plan_96",
+      "original_target": 7979976
+    },
+    {
+      "va": 7980492,
+      "old_hex": "6bf5ff97",
+      "target_symbol": "iq4_standby_capture_body_96",
+      "original_target": 7969656
+    },
+    {
+      "va": 7900848,
+      "old_hex": "da2afe97",
+      "target_symbol": "iq4_standby_virtual_wait_wrapper_96",
+      "original_target": 7420440
+    },
+    {
+      "va": 7900872,
+      "old_hex": "fcf1ff97",
+      "target_symbol": "iq4_standby_arm_96",
+      "original_target": 7886520
+    },
+    {
+      "va": 7901016,
+      "old_hex": "b02afe97",
+      "target_symbol": "iq4_standby_external_wait_wrapper_96",
+      "original_target": 7420440
+    },
+    {
+      "va": 7901836,
+      "old_hex": "0bf1ff97",
+      "target_symbol": "iq4_standby_arm_96",
+      "original_target": 7886520
+    },
+    {
+      "va": 7033308,
+      "old_hex": "411f0394",
+      "target_symbol": "iq4_standby_power_write_wrapper_96",
+      "original_target": 7851744
+    },
+    {
+      "va": 7020516,
+      "old_hex": "1a860194",
+      "target_symbol": "iq4_standby_manager_wait_96",
+      "original_target": 7419980
+    },
+    {
+      "va": 9299128,
+      "old_hex": "b8faff97",
+      "target_symbol": "iq4_tether_store_97",
+      "original_target": 9293720
+    },
+    {
+      "va": 9289640,
+      "old_hex": "01ffff97",
+      "target_symbol": "iq4_tether_retry_status_97",
+      "original_target": 9288620
+    },
+    {
+      "va": 5172048,
+      "old_hex": "84deff97",
+      "target_symbol": "iq4_delay_menu_ctor_lv_98",
+      "original_target": 5137760
+    },
+    {
+      "va": 5192684,
+      "old_hex": "5dcaff97",
+      "target_symbol": "iq4_delay_menu_ctor_camera_98",
+      "original_target": 5137760
+    },
+    {
+      "va": 9402924,
+      "old_hex": "8197fa97",
+      "target_symbol": "iq4_standby_resume_lv_96",
+      "original_target": 7985200
+    },
+    {
+      "va": 7903456,
+      "old_hex": "8616fe97",
+      "target_symbol": "iq4_standby_trace_pl_wrapper_99",
+      "original_target": 7402232
+    },
+    {
+      "va": 7909576,
+      "old_hex": "3a26f297",
+      "target_symbol": "iq4_standby_trace_igloo_wrapper_99",
+      "original_target": 4278704
+    },
+    {
+      "va": 7022084,
+      "old_hex": "d24f0294",
+      "target_symbol": "iq4_standby_reject_wrapper_96",
+      "original_target": 7628108
+    },
+    {
+      "va": 4317200,
+      "old_hex": "081d1394",
+      "target_symbol": "iq4_melody_buzzer_ctor_99",
+      "original_target": 9327664
+    },
+    {
+      "va": 9327760,
+      "old_hex": "32ffff97",
+      "target_symbol": "iq4_melody_buzzer_base_dtor_99",
+      "original_target": 9326936
+    },
+    {
+      "va": 9327792,
+      "old_hex": "f0ffff97",
+      "target_symbol": "iq4_melody_buzzer_nondelete_99",
+      "original_target": 9327728
+    },
+    {
+      "va": 9327804,
+      "old_hex": "4992ec97",
+      "target_symbol": "iq4_melody_buzzer_delete_99",
+      "original_target": 4234720
+    },
+    {
+      "va": 5184948,
+      "old_hex": "c1ceff97",
+      "target_symbol": "iq4_melody_system_append_99",
+      "original_target": 5134520
+    },
+    {
+      "va": 5141840,
+      "old_hex": "b0020094",
+      "target_symbol": "iq4_melody_menu_transition_99",
+      "original_target": 5144592
+    },
+    {
+      "va": 5142016,
+      "old_hex": "84020094",
+      "target_symbol": "iq4_melody_menu_transition_99",
+      "original_target": 5144592
+    },
+    {
+      "va": 5178732,
+      "old_hex": "bdce0094",
+      "target_symbol": "iq4_format_xqd_ctor_100",
+      "original_target": 5390432
+    },
+    {
+      "va": 5178884,
+      "old_hex": "97ce0094",
+      "target_symbol": "iq4_format_sd_ctor_100",
+      "original_target": 5390432
+    },
+    {
+      "va": 5393020,
+      "old_hex": "cdbffb97",
+      "target_symbol": "iq4_format_confirm_100",
+      "original_target": 4278704
+    },
+    {
+      "va": 5394364,
+      "old_hex": "e94fff97",
+      "target_symbol": "iq4_format_base_dtor_100",
+      "original_target": 5214048
+    },
+    {
+      "va": 9445224,
+      "old_hex": "acfbff97",
+      "target_symbol": "iq4_format_xqd_100",
+      "original_target": 9440792
+    },
+    {
+      "va": 4635420,
+      "old_hex": "bf541294",
+      "target_symbol": "iq4_format_sd_100",
+      "original_target": 9440792
+    },
+    {
+      "va": 5657036,
+      "old_hex": "3ff0fd97",
+      "target_symbol": "iq4_delay_shortcut_show_105",
+      "original_target": 5116616
+    },
+    {
+      "va": 5657232,
+      "old_hex": "0ef0fd97",
+      "target_symbol": "iq4_delay_shortcut_show_105",
+      "original_target": 5116616
+    },
+    {
+      "va": 9403920,
+      "old_hex": "ce76f897",
+      "target_symbol": "iq4_delay_timer_arm_105",
+      "original_target": 7428424
+    },
+    {
+      "va": 9403876,
+      "old_hex": "5173ec97",
+      "target_symbol": "iq4_delay_start_wrapper_105",
+      "original_target": 4279080
+    },
+    {
+      "va": 5656796,
+      "old_hex": "c1020094",
+      "target_symbol": "iq4_delay_shortpress_107",
+      "original_target": 5659616
+    },
+    {
+      "va": 5454944,
+      "old_hex": "4ce60094",
+      "target_symbol": "iq4_delay_tool_fa_ctor_wrapper_107",
+      "original_target": 5690768
+    },
+    {
+      "va": 5468076,
+      "old_hex": "79d90094",
+      "target_symbol": "iq4_delay_tool_dual_ctor_wrapper_107",
+      "original_target": 5690768
+    },
+    {
+      "va": 5695588,
+      "old_hex": "189c0694",
+      "target_symbol": "iq4_delay_tool_timer_destroy_107",
+      "original_target": 7428292
+    },
+    {
+      "va": 5459260,
+      "old_hex": "1d7ffb97",
+      "target_symbol": "iq4_delay_fa_control_107",
+      "original_target": 4278704
+    },
+    {
+      "va": 5459308,
+      "old_hex": "117ffb97",
+      "target_symbol": "iq4_delay_fa_control_107",
+      "original_target": 4278704
+    },
+    {
+      "va": 5460472,
+      "old_hex": "ee7dfb97",
+      "target_symbol": "iq4_delay_fa_control_107",
+      "original_target": 4278704
+    },
+    {
+      "va": 5652812,
+      "old_hex": "e04ffd97",
+      "target_symbol": "iq4_delay_shortcut_icon_ctor_108",
+      "original_target": 4948172
+    },
+    {
+      "va": 9290148,
+      "old_hex": "fba5ff97",
+      "original_target": 9197968,
+      "target_symbol": "iq4_new_raw_route_done_110",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 9291428,
+      "old_hex": "bba4ff97",
+      "original_target": 9197968,
+      "target_symbol": "iq4_new_raw_route_done_110",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 5066608,
+      "old_hex": "9906ff97",
+      "original_target": 4811220,
+      "target_symbol": "iq4_jpeg_replay_cancel_120"
+    },
+    {
+      "va": 5104176,
+      "old_hex": "e9e1fe97",
+      "original_target": 4811220,
+      "target_symbol": "iq4_jpeg_replay_cancel_120"
+    },
+    {
+      "va": 9403784,
+      "old_hex": "fd72ec97",
+      "target_symbol": "iq4_capture_remote_value_123",
+      "original_target": 4278652
+    }
+  ],
+  "auxiliary_hooks": [
+    {
+      "va": 5474208,
+      "old_hex": "60003fd6",
+      "branch_kind": "BL",
+      "target_symbol": "iq4_dual_range_wrapper_03"
+    },
+    {
+      "va": 5474320,
+      "old_hex": "40003fd6",
+      "branch_kind": "BL",
+      "target_symbol": "iq4_dual_clamp_base_wrapper_04"
+    },
+    {
+      "va": 6986964,
+      "old_hex": "40003fd6",
+      "original_operation": "BLR x2, virtual JPEGMode setter",
+      "target_symbol": "iq4_stock_jpeg_policy_set_01",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 6987096,
+      "old_hex": "40003fd6",
+      "original_operation": "BLR x2, virtual JPEGMode setter",
+      "target_symbol": "iq4_stock_jpeg_policy_set_01",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 6987408,
+      "old_hex": "40003fd6",
+      "original_operation": "BLR x2, virtual JPEGMode setter",
+      "target_symbol": "iq4_stock_jpeg_policy_set_01",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 6987568,
+      "old_hex": "40003fd6",
+      "original_operation": "BLR x2, virtual JPEGMode setter",
+      "target_symbol": "iq4_stock_jpeg_policy_set_01",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 6987700,
+      "old_hex": "40003fd6",
+      "original_operation": "BLR x2, virtual JPEGMode setter",
+      "target_symbol": "iq4_stock_jpeg_policy_set_01",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 6987892,
+      "old_hex": "40003fd6",
+      "original_operation": "BLR x2, virtual JPEGMode setter",
+      "target_symbol": "iq4_stock_jpeg_policy_set_01",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 4797952,
+      "old_hex": "00d043f9",
+      "branch_kind": "B",
+      "target_symbol": "iq4_stock_jpeg_catalog_fs_wrapper_01"
+    },
+    {
+      "va": 4797964,
+      "old_hex": "00d843f9",
+      "branch_kind": "B",
+      "target_symbol": "iq4_stock_jpeg_catalog_path_wrapper_01"
+    },
+    {
+      "va": 9307672,
+      "old_hex": "e0003fd6",
+      "target_symbol": "iq4_new_raw_sd_store_55",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 4751924,
+      "old_hex": "20340054",
+      "target_symbol": "iq4_stock_jpeg_gallery_zoom_gate_55",
+      "branch_kind": "B"
+    },
+    {
+      "va": 4762008,
+      "old_hex": "80190054",
+      "target_symbol": "iq4_stock_jpeg_gallery_preview_gate_55",
+      "branch_kind": "B"
+    },
+    {
+      "va": 4766756,
+      "old_hex": "801c0054",
+      "target_symbol": "iq4_stock_jpeg_gallery_final_gate_55",
+      "branch_kind": "B"
+    },
+    {
+      "va": 4754384,
+      "old_hex": "fd7bb2a9",
+      "target_symbol": "iq4_stock_jpeg_gallery_metadata_entry_55",
+      "branch_kind": "B"
+    },
+    {
+      "va": 5549072,
+      "old_hex": "60023fd6",
+      "original_operation": "BLR x19, virtual native RemoteCapture Bool setter",
+      "target_symbol": "iq4_f4_touch_down_wrapper_62",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 5549208,
+      "old_hex": "60023fd6",
+      "original_operation": "BLR x19, virtual native RemoteCapture Bool setter",
+      "target_symbol": "iq4_f4_touch_up_wrapper_62",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 4794776,
+      "old_hex": "40003fd6",
+      "branch_kind": "BL",
+      "target_symbol": "iq4_de_ready_wrapper_74"
+    },
+    {
+      "va": 4898684,
+      "old_hex": "60023fd6",
+      "branch_kind": "BL",
+      "target_symbol": "iq4_ratio_grid_dispatch_wrapper_77"
+    },
+    {
+      "va": 4753932,
+      "old_hex": "fd7bb9a9",
+      "target_symbol": "iq4_jpeg_preview_load_entry_78",
+      "branch_kind": "B"
+    },
+    {
+      "va": 7051528,
+      "old_hex": "ff4300d1",
+      "branch_kind": "B",
+      "target_symbol": "iq4_l10n_language_wrapper_70"
+    },
+    {
+      "va": 5116664,
+      "old_hex": "40003fd6",
+      "branch_kind": "BL",
+      "target_symbol": "iq4_capture_mode_show_79"
+    },
+    {
+      "va": 7941452,
+      "old_hex": "40003fd6",
+      "branch_kind": "BL",
+      "target_symbol": "iq4_capture_manager_event_79"
+    },
+    {
+      "va": 7032872,
+      "old_hex": "fd7bbca9",
+      "target_symbol": "iq4_standby_power_entry_96",
+      "branch_kind": "B"
+    },
+    {
+      "va": 7032688,
+      "old_hex": "fd7bbea9",
+      "target_symbol": "iq4_standby_thermal_entry_96",
+      "branch_kind": "B"
+    },
+    {
+      "va": 7031700,
+      "old_hex": "40003fd6",
+      "target_symbol": "iq4_standby_signal_ack_96",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 9327564,
+      "old_hex": "60003fd6",
+      "target_symbol": "iq4_melody_warning_tone_99",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 9327604,
+      "old_hex": "60003fd6",
+      "target_symbol": "iq4_melody_warning_tone_99",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 9327644,
+      "old_hex": "60003fd6",
+      "target_symbol": "iq4_melody_warning_tone_99",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 5116752,
+      "old_hex": "40003fd6",
+      "target_symbol": "iq4_melody_dialog_close_99",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 9405536,
+      "old_hex": "e04740f9",
+      "target_symbol": "iq4_delay_tick_wrapper_105",
+      "branch_kind": "B"
+    },
+    {
+      "va": 5546672,
+      "old_hex": "e22740f9",
+      "branch_kind": "B",
+      "target_symbol": "iq4_standby_button_draw_wrapper_106"
+    },
+    {
+      "va": 5547576,
+      "old_hex": "e07b0939",
+      "target_symbol": "iq4_delay_tool_draw_wrapper_107",
+      "branch_kind": "B"
+    },
+    {
+      "va": 4904172,
+      "old_hex": "e00f41f9",
+      "target_symbol": "iq4_delay_tool_label_wrapper_107",
+      "branch_kind": "B"
+    },
+    {
+      "va": 5694420,
+      "old_hex": "1f2003d5",
+      "target_symbol": "iq4_delay_tool_event_wrapper_107",
+      "branch_kind": "B"
+    },
+    {
+      "va": 4906480,
+      "old_hex": "e02740f9",
+      "target_symbol": "iq4_standby_image_draw_wrapper_108",
+      "branch_kind": "B"
+    },
+    {
+      "va": 9217740,
+      "old_hex": "60003fd6",
+      "target_symbol": "iq4_dvfs_native_request_117",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 9218508,
+      "old_hex": "80003fd6",
+      "target_symbol": "iq4_dvfs_native_request_wait_117",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 9403900,
+      "old_hex": "1fa00f71",
+      "target_symbol": "iq4_delay_threshold_wrapper_121",
+      "branch_kind": "B"
+    }
+  ],
+  "compile": [],
+  "required_functions": [
+    "iq4_linked_contract_current_01",
+    "iq4_extensions_contract_current_01",
+    "iq4_native_copy_rtti_current_01",
+    "iq4_dual_after_open_01",
+    "iq4_extensions_installation_error_02",
+    "iq4_dual_long_tick_02",
+    "iq4_dual_long_tick_wrapper_02",
+    "iq4_dual_open_wrapper_01",
+    "iq4_dual_label_ctor_03",
+    "iq4_dual_attach_03",
+    "iq4_dual_attach_wrapper_03",
+    "iq4_dual_range_03",
+    "iq4_dual_range_wrapper_03",
+    "iq4_ratio_settings_load_01",
+    "iq4_ratio_settings_save_01",
+    "iq4_f1_mode_get_01",
+    "iq4_f1_opacity_get_01",
+    "iq4_f1_toggle_on_ui_01",
+    "iq4_f1_quick_menu_root_on_ui_01",
+    "iq4_dual_clamp_base_04",
+    "iq4_dual_clamp_base_wrapper_04",
+    "iq4_dual_display_ev_04",
+    "iq4_dual_display_ev_wrapper_04",
+    "iq4_extensions_installation_stage_02",
+    "iq4_f1_menu_initialize_04",
+    "iq4_stock_jpeg_bound_01",
+    "iq4_stock_jpeg_destination_get_01",
+    "iq4_stock_jpeg_mode_get_01",
+    "iq4_stock_jpeg_mode_set_01",
+    "iq4_stock_jpeg_size_get_01",
+    "iq4_stock_jpeg_size_set_01",
+    "iq4_stock_jpeg_policy_bind_01",
+    "iq4_stock_jpeg_policy_set_01",
+    "iq4_stock_jpeg_policy_ctor_wrapper_01",
+    "iq4_stock_jpeg_after_menu_append_01",
+    "iq4_stock_jpeg_catalog_select_01",
+    "iq4_stock_jpeg_extended_size_get_02",
+    "iq4_stock_jpeg_extended_size_set_02",
+    "iq4_stock_jpeg_quality_get_02",
+    "iq4_stock_jpeg_size_child_02",
+    "iq4_stock_xqd_format_get_55",
+    "iq4_stock_xqd_format_set_55",
+    "iq4_stock_storage_normalize_sd_55",
+    "iq4_stock_storage_after_policy_55",
+    "iq4_stock_storage_normalize_idle_55",
+    "iq4_new_raw_bind_55",
+    "iq4_new_raw_settings_enter_55",
+    "iq4_new_raw_settings_leave_55",
+    "iq4_new_raw_active_55",
+    "iq4_new_raw_policy_55",
+    "iq4_new_raw_acquire_55",
+    "iq4_new_raw_publication_55",
+    "iq4_new_raw_end_55",
+    "iq4_new_raw_backup_suppressed_55",
+    "iq4_new_raw_enqueue_thunk_55",
+    "iq4_new_raw_node_event_55",
+    "iq4_new_raw_xqd_store_55",
+    "iq4_new_raw_sd_store_55",
+    "iq4_new_raw_open_55",
+    "iq4_new_raw_sd_close_55",
+    "iq4_new_raw_xqd_dtor_55",
+    "iq4_new_raw_refs_55",
+    "iq4_new_raw_backup_enqueue_55",
+    "iq4_stock_jpeg_decode_rgb_55",
+    "iq4_stock_jpeg_decode_file_55",
+    "iq4_stock_jpeg_probe_file_55",
+    "iq4_stock_jpeg_decode_crop_rgb_55",
+    "iq4_stock_jpeg_decode_crop_file_55",
+    "iq4_stock_jpeg_probe_bytes_55",
+    "iq4_stock_jpeg_decoder_bound_55",
+    "iq4_stock_jpeg_orientation_55",
+    "iq4_stock_jpeg_last_failure_55",
+    "iq4_stock_jpeg_ctor_01",
+    "iq4_stock_storage_capture_format_55",
+    "iq4_stock_delete_lookup_wrapper_55",
+    "iq4_stock_jpeg_pending_clear_guard_55",
+    "iq4_stock_jpeg_gallery_card_enter_55",
+    "iq4_stock_jpeg_gallery_card_guard_55",
+    "iq4_stock_jpeg_gallery_card_leave_55",
+    "iq4_stock_jpeg_only_gallery_bound_55",
+    "iq4_stock_jpeg_gallery_bind_55",
+    "iq4_stock_jpeg_gallery_prepare_retire_55",
+    "iq4_stock_jpeg_gallery_commit_retire_55",
+    "iq4_stock_jpeg_gallery_metadata_55",
+    "iq4_stock_jpeg_gallery_is_photo_55",
+    "iq4_stock_jpeg_gallery_card_refresh_55",
+    "iq4_stock_jpeg_gallery_preview_enqueue_55",
+    "iq4_stock_jpeg_gallery_final_enqueue_55",
+    "iq4_jpeg_gallery_inverse_roi_55",
+    "iq4_jpeg_gallery_rotate_rgb_55",
+    "iq4_stock_jpeg_gallery_delete_card_61",
+    "iq4_stock_jpeg_gallery_forget_deleted_61",
+    "iq4_stock_jpeg_gallery_delete_path_61",
+    "iq4_jpeg_pair_raw_delete_61",
+    "iq4_jpeg_only_delete_61",
+    "iq4_jpeg_pair_sd_raw_wrapper_61",
+    "iq4_jpeg_pair_xqd_raw_wrapper_61",
+    "iq4_jpeg_only_delete_wrapper_61",
+    "iq4_f4_mode_enabled_62",
+    "iq4_f4_mode_toggle_on_ui_62",
+    "iq4_f4_recording_active_on_ui_62",
+    "iq4_f4_shutter_request_62",
+    "iq4_f4_control_tick_on_ui_62",
+    "iq4_f4_lv_leaving_on_ui_62",
+    "iq4_f4_shutter_admissible_on_ui_62",
+    "iq4_f4_touch_edge_62",
+    "iq4_f4_xt_forward_62",
+    "iq4_f4_source_start_on_ui_02",
+    "iq4_f4_session_init_on_ui_02",
+    "iq4_f4_after_composite_62",
+    "iq4_f4_lv_config_size_65",
+    "iq4_f4_lv_start_request_65",
+    "iq4_f4_lv_unzoom_size_65",
+    "iq4_f4_resolution_request_on_ui_66",
+    "iq4_f4_resolution_forget_on_ui_66",
+    "iq4_f4_resolution_requested_66",
+    "iq4_f4_worker_cleanup_67",
+    "iq4_h264_open_67",
+    "iq4_h264_encode_67",
+    "iq4_h264_close_67",
+    "iq4_h264_eligible_cpus_69",
+    "iq4_h264_choose_threads_69",
+    "iq4_rgb_to_i420_69",
+    "iq4_double_mix_rgb24_74",
+    "iq4_de_capture_read_74",
+    "iq4_de_preview_after_native_74",
+    "iq4_de_ready_after_native_74",
+    "iq4_de_preview_wrapper_74",
+    "iq4_de_ready_wrapper_74",
+    "iq4_new_raw_enqueue_55",
+    "iq4_de_capture_policy_native_74",
+    "iq4_de_storage_eligible_on_ui_74",
+    "iq4_stock_jpeg_encode_write_01",
+    "iq4_stock_jpeg_4k_01",
+    "iq4_de_quick_append_wrapper_74",
+    "iq4_de_quick_cleanup_wrapper_74",
+    "iq4_de_lv_draw_wrapper_74",
+    "iq4_de_quick_append_on_ui_74",
+    "iq4_de_quick_cleanup_on_ui_74",
+    "iq4_de_settings_root_on_ui_74",
+    "iq4_de_settings_refresh_on_ui_74",
+    "iq4_de_ui_refresh_on_ui_74",
+    "iq4_de_after_stock_draw_74",
+    "iq4_de_preview_visit_on_ui_74",
+    "iq4_de_view_74",
+    "iq4_de_capture_begin_worker_74",
+    "iq4_de_capture_rgb_worker_74",
+    "iq4_de_capture_end_worker_74",
+    "iq4_de_capture_submit_native_74",
+    "iq4_de_capture_ready_native_74",
+    "iq4_f4_size_choice_on_ui_77",
+    "iq4_f4_size_set_on_ui_77",
+    "iq4_f1_plan_16",
+    "iq4_f1_after_stock_draw_16",
+    "iq4_ratio_grid_geometry_77",
+    "iq4_ratio_grid_bounds_wrapper_77",
+    "iq4_ratio_grid_dispatch_wrapper_77",
+    "iq4_de_replay_wait_77",
+    "iq4_de_gallery_offer_77",
+    "iq4_de_gallery_pending_77",
+    "iq4_de_gallery_drain_77",
+    "iq4_f4_after_stock_draw_62",
+    "iq4_f4_before_stock_draw_62",
+    "iq4_f4_border_cleanup_on_ui_62",
+    "iq4_f4_border_restore_on_ui_62",
+    "iq4_f4_current_lv_on_ui_62",
+    "iq4_f4_current_manager_on_ui_62",
+    "iq4_f4_quick_append_on_ui_62",
+    "iq4_f4_quick_cleanup_on_ui_62",
+    "iq4_f4_ui_refresh_on_ui_62",
+    "iq4_ratio_quick_append_on_ui_01",
+    "iq4_ratio_quick_cleanup_on_ui_01",
+    "iq4_f1_before_native_menu_04",
+    "iq4_f1_mode_set_on_ui_01",
+    "iq4_f1_opacity_set_on_ui_01",
+    "iq4_f1_report_16",
+    "iq4_ratio_grid_bounds_77",
+    "iq4_ratio_grid_dispatch_77",
+    "iq4_jpeg_preview_load_78",
+    "iq4_jpeg_preview_load_entry_78",
+    "iq4_capacity_estimate_70",
+    "iq4_capacity_read_wrapper_70",
+    "iq4_capacity_read_ui_70",
+    "iq4_capacity_ui_refresh_70",
+    "iq4_capacity_observe_jpeg_70",
+    "iq4_capacity_storage_binding_70",
+    "iq4_l10n_language_wrapper_70",
+    "iq4_l10n_title_text_70",
+    "iq4_l10n_title_bind_70",
+    "iq4_l10n_copy_70",
+    "iq4_l10n_chinese_70",
+    "iq4_l10n_text_70",
+    "iq4_stock_storage_effective_output_79",
+    "iq4_stock_storage_jpeg_only_79",
+    "iq4_capture_format_allowed_79",
+    "iq4_capture_mode_show_79",
+    "iq4_new_raw_retry_55",
+    "iq4_capture_frame_start_79",
+    "iq4_capture_manager_event_79",
+    "iq4_jpeg8k_end_80",
+    "iq4_jpeg8k_failure_80",
+    "iq4_jpeg8k_detail_80",
+    "iq4_jpeg8k_normalize_pins_80",
+    "iq4_jpeg8k_borrow_80",
+    "iq4_jpeg8k_dispatch_80",
+    "iq4_jpeg8k_load_80",
+    "iq4_jpeg8k_scale_80",
+    "iq4_jpeg8k_submit_80",
+    "iq4_jpeg8k_request_80",
+    "iq4_jpeg8k_pixels_80",
+    "iq4_jpeg8k_publish_80",
+    "iq4_jpeg8k_wait_80",
+    "iq4_jpeg8k_consume_80",
+    "iq4_jpeg8k80_settings_load_80",
+    "iq4_jpeg8k80_settings_save_80",
+    "iq4_jpeg8k_memdest_80",
+    "iq4_jpeg8k_workspace_error_80",
+    "iq4_jpeg8k_decode_profile_80",
+    "iq4_jpeg8k_process_profile_80",
+    "iq4_jpeg8k_cache_profile_80",
+    "iq4_jpeg8k_begin_mode_80",
+    "iq4_jpeg8k_mode_80",
+    "iq4_jpeg8k_timing_80",
+    "iq4_stock_jpeg_last_failure_mode_80",
+    "iq4_jpeg_timing_81_begin",
+    "iq4_jpeg_timing_81_end",
+    "iq4_jpeg24_rgb_pack_82",
+    "iq4_jpeg24_mono_pack_82",
+    "iq4_manual_wb_bind_84",
+    "iq4_manual_wb_processor_84",
+    "iq4_manual_wb_handler_84",
+    "iq4_manual_wb_get_84",
+    "iq4_manual_wb_available_84",
+    "iq4_manual_wb_apply_84",
+    "iq4_manual_wb_status_84",
+    "iq4_manual_wb_native_ports_84",
+    "iq4_manual_wb_snapshot_84",
+    "iq4_manual_wb_encode_84",
+    "iq4_manual_wb_decode_84",
+    "iq4_manual_wb_supported_84",
+    "iq4_manual_wb_forward_84",
+    "iq4_manual_wb_inverse_84",
+    "iq4_manual_wb_values_valid_84",
+    "iq4_manual_wb_rgb_from_coordinates_84",
+    "iq4_manual_wb_append_lv_84",
+    "iq4_manual_wb_append_iq_84",
+    "iq4_manual_wb_icon_init_84",
+    "iq4_manual_wb_refresh_ui_84",
+    "iq4_manual_wb_backup_84",
+    "iq4_manual_wb_grid_ctor_84",
+    "iq4_pc_quick_append_wrapper_90",
+    "iq4_pc_quick_append_90",
+    "iq4_pc_menu_root_90",
+    "iq4_pc_enable_90",
+    "iq4_pc_set_focal_90",
+    "iq4_pc_view_90",
+    "iq4_pc_config_91",
+    "iq4_pc_photo_status_91",
+    "iq4_pc_photo_report_91",
+    "iq4_pc_photo_start_92",
+    "iq4_pc_photo_pitch_92",
+    "iq4_new_raw_perspective_91",
+    "iq4_standby_camera_append_96",
+    "iq4_standby_interface_wait_96",
+    "iq4_standby_capture_plan_96",
+    "iq4_standby_capture_body_96",
+    "iq4_standby_virtual_wait_wrapper_96",
+    "iq4_standby_arm_96",
+    "iq4_standby_external_wait_wrapper_96",
+    "iq4_standby_power_write_wrapper_96",
+    "iq4_standby_power_entry_96",
+    "iq4_standby_thermal_entry_96",
+    "iq4_standby_manager_wait_96",
+    "iq4_standby_signal_ack_96",
+    "iq4_standby_mode_96",
+    "iq4_standby_set_mode_96",
+    "iq4_standby_raw_queued_96",
+    "iq4_standby_cm_event_96",
+    "iq4_standby_snapshot_wait_96",
+    "iq4_jpeg_metadata_apply_97",
+    "iq4_jpeg_metadata_add_97",
+    "iq4_new_raw_capture_seconds_97",
+    "iq4_tether_send_jpeg_97",
+    "iq4_tether_transport_state_97",
+    "iq4_tether_jpeg_render_97",
+    "iq4_tether_jpeg_free_97",
+    "iq4_jpeg_cached_begin_80",
+    "iq4_tether_store_97",
+    "iq4_tether_retry_status_97",
+    "iq4_tether_admit_97",
+    "iq4_tether_invalidate_97",
+    "iq4_tether_status_97",
+    "iq4_delay_bind_98",
+    "iq4_delay_get_98",
+    "iq4_delay_apply_98",
+    "iq4_delay_menu_ctor_lv_98",
+    "iq4_delay_menu_ctor_camera_98",
+    "iq4_standby_resume_lv_96",
+    "iq4_standby_trace_pl_wrapper_99",
+    "iq4_standby_trace_igloo_wrapper_99",
+    "iq4_standby_trace_snapshot_99",
+    "iq4_standby_trace_prepare_99",
+    "iq4_standby_trace_clock_99",
+    "iq4_standby_diagnostics_96",
+    "iq4_standby_reject_wrapper_96",
+    "iq4_standby_request_rejected_96",
+    "iq4_standby_waiting_96",
+    "iq4_melody_buzzer_ctor_99",
+    "iq4_melody_warning_tone_99",
+    "iq4_melody_buzzer_base_dtor_99",
+    "iq4_melody_buzzer_nondelete_99",
+    "iq4_melody_buzzer_delete_99",
+    "iq4_melody_system_append_99",
+    "iq4_melody_menu_transition_99",
+    "iq4_melody_dialog_close_99",
+    "iq4_melody_start_99",
+    "iq4_melody_stop_99",
+    "iq4_melody_interrupt_99",
+    "iq4_melody_status_99",
+    "iq4_melody_ui_before_show_99",
+    "iq4_melody_ui_post_refresh_99",
+    "iq4_melody_ui_quiesce_99",
+    "iq4_format_xqd_ctor_100",
+    "iq4_format_sd_ctor_100",
+    "iq4_format_confirm_100",
+    "iq4_format_base_dtor_100",
+    "iq4_format_xqd_100",
+    "iq4_format_sd_100",
+    "iq4_standby_maintenance_begin_100",
+    "iq4_standby_maintenance_ready_100",
+    "iq4_standby_maintenance_end_100",
+    "iq4_stock_card_maintenance_begin_100",
+    "iq4_stock_card_maintenance_ready_100",
+    "iq4_stock_card_maintenance_commit_100",
+    "iq4_stock_card_maintenance_end_100",
+    "iq4_stock_jpeg_gallery_cold_reset_100",
+    "iq4_delay_shortcut_show_105",
+    "iq4_standby_display_policy_105",
+    "iq4_delay_timer_arm_105",
+    "iq4_delay_cancel_request_105",
+    "iq4_delay_tick_gate_105",
+    "iq4_delay_tick_wrapper_105",
+    "iq4_delay_capture_start_105",
+    "iq4_delay_start_wrapper_105",
+    "iq4_standby_button_overlay_106",
+    "iq4_standby_button_draw_wrapper_106",
+    "iq4_delay_shortpress_107",
+    "iq4_delay_tool_register_107",
+    "iq4_delay_tool_timer_destroy_107",
+    "iq4_delay_tool_event_107",
+    "iq4_delay_tool_input_107",
+    "iq4_delay_tool_frame_action_107",
+    "iq4_delay_tool_draw_107",
+    "iq4_delay_tool_label_107",
+    "iq4_delay_tool_fa_ctor_wrapper_107",
+    "iq4_delay_tool_dual_ctor_wrapper_107",
+    "iq4_delay_tool_draw_wrapper_107",
+    "iq4_delay_tool_label_wrapper_107",
+    "iq4_delay_tool_event_wrapper_107",
+    "iq4_delay_countdown_107",
+    "iq4_delay_fa_control_107",
+    "iq4_delay_shortcut_icon_ctor_108",
+    "iq4_standby_image_draw_wrapper_108",
+    "iq4_standby_image_overlay_108",
+    "iq4_new_raw_route_done_110",
+    "iq4_jpeg_crop_get_112",
+    "iq4_jpeg_crop_set_112",
+    "iq4_jpeg_crop_settings_load_112",
+    "iq4_jpeg_crop_settings_save_112",
+    "iq4_new_raw_acquire_snapshot_114",
+    "iq4_pc_photo_admit_114",
+    "iq4_pc_photo_begin_114",
+    "iq4_pc_photo_report_114",
+    "iq4_tether_admit_114",
+    "iq4_power_menu_append_116",
+    "iq4_power_cpu_sample_116",
+    "iq4_power_activity_observe_116",
+    "iq4_dvfs_enable_117",
+    "iq4_dvfs_disable_117",
+    "iq4_dvfs_shutdown_117",
+    "iq4_dvfs_enabled_117",
+    "iq4_dvfs_enter_117",
+    "iq4_dvfs_leave_117",
+    "iq4_dvfs_boost_117",
+    "iq4_dvfs_native_request_117",
+    "iq4_dvfs_native_request_wait_117",
+    "iq4_dvfs_native_idle_117",
+    "iq4_dvfs_native_pin_117",
+    "iq4_power_backend_prepare_117",
+    "iq4_power_backend_set_low_117",
+    "iq4_power_backend_restore_117",
+    "iq4_dvfs_startup_117",
+    "iq4_dvfs_desired_117",
+    "iq4_dvfs_set_desired_117",
+    "iq4_dvfs_settings_load_117",
+    "iq4_dvfs_settings_save_117",
+    "iq4_jpeg_replay_cancel_120",
+    "iq4_delay_threshold_wrapper_121",
+    "iq4_capture_remote_value_123"
+  ],
+  "custom_F3_pipeline_removed": true,
+  "stock_JPEG_reused": true,
+  "removed_legacy_hook_symbols": [
+    "iq4_f3_core_native_join_wrapper_01",
+    "iq4_f3_core_native_terminal_wrapper_01",
+    "iq4_f3_core_native_wrapper_01",
+    "iq4_f3_decode_native_join_wrapper_02",
+    "iq4_f3_decode_native_reader_wrapper_02",
+    "iq4_f3_decode_native_row_wrapper_02",
+    "iq4_f3_fanout_refs_wrapper_03",
+    "iq4_f3_fanout_select_wrapper_03",
+    "iq4_f3_file_settings_append_wrapper_04",
+    "iq4_f3_ifm_wait_wrapper_01",
+    "iq4_f3_legacy_jpeg_disabled_01",
+    "iq4_f3_ordinary_enqueue_thunk_01",
+    "iq4_f3_ordinary_node_reset_wrapper_01",
+    "iq4_f3_ordinary_queue_unlock_thunk_01",
+    "iq4_f3_raw_acquired_wrapper_01",
+    "iq4_f3_raw_close_wrapper_01",
+    "iq4_f3_raw_open_wrapper_01",
+    "iq4_f3_sd_store_wrapper_01",
+    "iq4_f3_storage_output_append_wrapper_01",
+    "iq4_f3_storage_regular_enter_01",
+    "iq4_f3_storage_regular_leave_01",
+    "iq4_f3_storage_silent_enter_01",
+    "iq4_f3_storage_silent_leave_01",
+    "iq4_f3_storage_size_append_wrapper_01",
+    "iq4_f3_xqd_dtor_wrapper_03",
+    "iq4_f3_xqd_open_wrapper_03",
+    "iq4_f3_xqd_store_wrapper_03",
+    "iq4_startup_user_122",
+    "iq4_startup_menu_122",
+    "iq4_startup_snapshot_122",
+    "iq4_startup_rescan_122",
+    "iq4_startup_probe_122",
+    "iq4_startup_fsck_122",
+    "iq4_startup_mount_122",
+    "iq4_startup_menu_append_122",
+    "iq4_startup_power_122",
+    "iq4_startup_partition_124",
+    "iq4_startup_mount_syscall_124",
+    "iq4_startup_report_124"
+  ],
+  "stock_JPEG_XQD_bridge_linked": true,
+  "F3_manual_full_RAW_implementation_linked": false,
+  "recording_implementation_linked": true,
+  "recording_removed": false,
+  "link_backend": {
+    "path": "tools/firmware/f4_h264_link_67/elf_append.py",
+    "bytes": 45613,
+    "sha256": "2fa3a64b47fab72c6c67becc34bd46a37a8be23a27bba63e6dcbae1e33014a87"
+  },
+  "delta_from75": {
+    "new_hooks": [
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5365412,
+          "old_hex": "f6e6fc97",
+          "original_target": 4553340,
+          "target_symbol": "iq4_ratio_grid_bounds_wrapper_77"
+        }
+      },
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 4898684,
+          "old_hex": "60023fd6",
+          "branch_kind": "BL",
+          "target_symbol": "iq4_ratio_grid_dispatch_wrapper_77"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 9309232,
+          "old_hex": "07cbf897",
+          "original_target": 7419980,
+          "target_symbol": "iq4_de_replay_wait_77"
+        }
+      }
+    ]
+  },
+  "delta_from77": {
+    "new_hooks": [
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 4753932,
+          "old_hex": "fd7bb9a9",
+          "target_symbol": "iq4_jpeg_preview_load_entry_78",
+          "branch_kind": "B"
+        }
+      }
+    ]
+  },
+  "delta_from78": {
+    "new_hooks": [
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5621416,
+          "old_hex": "20e1fa97",
+          "original_target": 4279080,
+          "target_symbol": "iq4_capacity_read_wrapper_70"
+        }
+      },
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 7051528,
+          "old_hex": "ff4300d1",
+          "branch_kind": "B",
+          "target_symbol": "iq4_l10n_language_wrapper_70"
+        }
+      }
+    ]
+  },
+  "source_manifests": [
+    {
+      "path": "build/repro7.5.10/SOURCE_LOCK.json",
+      "bytes": 58126,
+      "sha256": "56e67ea78bdfd9ec23292c39ddea2473d2d9277f94d8c61c1a273a9870336e4e"
+    }
+  ],
+  "receipts": [],
+  "expected_hook_count": 165,
+  "delta_from79": {
+    "new_hooks": [
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 5116664,
+          "old_hex": "40003fd6",
+          "branch_kind": "BL",
+          "target_symbol": "iq4_capture_mode_show_79"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 7993508,
+          "old_hex": "7d010094",
+          "original_target": 7995032,
+          "target_symbol": "iq4_capture_frame_start_79"
+        }
+      },
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 7941452,
+          "old_hex": "40003fd6",
+          "branch_kind": "BL",
+          "target_symbol": "iq4_capture_manager_event_79"
+        }
+      }
+    ]
+  },
+  "delta_from80": {
+    "new_hooks": [
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 9312576,
+          "old_hex": "24d8ee97",
+          "original_target": 4815312,
+          "target_symbol": "iq4_jpeg8k_borrow_80"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 9312620,
+          "old_hex": "d2abec97",
+          "original_target": 4245684,
+          "target_symbol": "iq4_jpeg8k_dispatch_80"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 4811596,
+          "old_hex": "12d6ff97",
+          "original_target": 4768660,
+          "target_symbol": "iq4_jpeg8k_load_80"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 4769748,
+          "old_hex": "ef0a0094",
+          "original_target": 4780944,
+          "target_symbol": "iq4_jpeg8k_scale_80"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 4770120,
+          "old_hex": "ac0d0094",
+          "original_target": 4784120,
+          "target_symbol": "iq4_jpeg8k_submit_80"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 8090840,
+          "old_hex": "f062f397",
+          "original_target": 4784280,
+          "target_symbol": "iq4_jpeg8k_request_80"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 8093392,
+          "old_hex": "d6ae0694",
+          "original_target": 9845288,
+          "target_symbol": "iq4_jpeg8k_pixels_80"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 8091844,
+          "old_hex": "cd61f397",
+          "original_target": 4784120,
+          "target_symbol": "iq4_jpeg8k_publish_80"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 8094472,
+          "old_hex": "3c5ff397",
+          "original_target": 4784120,
+          "target_symbol": "iq4_jpeg8k_publish_80"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 4770188,
+          "old_hex": "231c0a94",
+          "original_target": 7420440,
+          "target_symbol": "iq4_jpeg8k_wait_80"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 8087340,
+          "old_hex": "5c030094",
+          "original_target": 8090780,
+          "target_symbol": "iq4_jpeg8k_consume_80"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 10016512,
+          "old_hex": "74540094",
+          "original_target": 10102992,
+          "target_symbol": "iq4_jpeg8k_memdest_80"
+        }
+      }
+    ],
+    "description": "Own the selected 8K native RAW ROI request and completion lifetime; preserve original 4K calls."
+  },
+  "delta_from806": {
+    "new_hooks": [
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 9547532,
+          "old_hex": "90adf897",
+          "original_target": 7628108,
+          "target_symbol": "iq4_jpeg8k_workspace_error_80"
+        }
+      }
+    ],
+    "description": "Catch native RAW processor workspace rejection for the exact active 8K consumer; preserve the original fixed-format log and ordinary processing."
+  },
+  "delta_from807": {
+    "new_hooks": [
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 9846056,
+          "old_hex": "a2fafe97",
+          "original_target": 9578416,
+          "target_symbol": "iq4_jpeg8k_decode_profile_80"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 9848928,
+          "old_hex": "3ed5fe97",
+          "original_target": 9543000,
+          "target_symbol": "iq4_jpeg8k_process_profile_80"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 9845824,
+          "old_hex": "c4090094",
+          "original_target": 9855824,
+          "target_symbol": "iq4_jpeg8k_cache_profile_80"
+        }
+      }
+    ],
+    "description": "Measure selected 8K RAW row-cache batch, decoded-view/missing-row worker wait, and local RAW processing synchronously; preserve native arguments, indirect result and ordinary processing."
+  },
+  "delta_from809": {
+    "description": "Remove8K production path; preserve4K and24MP; observe exact4K jobs, optimize bounded private24MP packing and fenced output transfer",
+    "new_hooks": [
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 8094288,
+          "old_hex": "77050094",
+          "original_target": 8099884,
+          "target_symbol": "iq4_jpeg24_rgb_pack_82"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 8094360,
+          "old_hex": "35050094",
+          "original_target": 8099692,
+          "target_symbol": "iq4_jpeg24_mono_pack_82"
+        }
+      }
+    ]
+  },
+  "delta_from84": {
+    "description": "Manual WB via stock Custom3, native conversion, SettingsHandlers transaction and shared LV/IQ WB menu settings with K current-mode glyph.",
+    "new_hooks": [
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 4304704,
+          "old_hex": "2ceb0594",
+          "original_target": 5856240,
+          "target_symbol": "iq4_manual_wb_bind_84"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 4317448,
+          "old_hex": "b70f0f94",
+          "original_target": 8265700,
+          "target_symbol": "iq4_manual_wb_processor_84"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 4359212,
+          "old_hex": "c2000a94",
+          "original_target": 6981428,
+          "target_symbol": "iq4_manual_wb_handler_84"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5171492,
+          "old_hex": "e5dbff97",
+          "original_target": 5134520,
+          "target_symbol": "iq4_manual_wb_append_lv_84"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5181044,
+          "old_hex": "91d2ff97",
+          "original_target": 5134520,
+          "target_symbol": "iq4_manual_wb_append_iq_84"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 4948468,
+          "old_hex": "93000094",
+          "original_target": 4949056,
+          "target_symbol": "iq4_manual_wb_icon_init_84"
+        }
+      }
+    ]
+  },
+  "delta_from85": {
+    "description": "Fix Manual WB runtime pin rejection, exact native enum DTO identity, and WB preset grid K drawing",
+    "new_hooks": [
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5277248,
+          "old_hex": "8afdff97",
+          "target_symbol": "iq4_manual_wb_grid_ctor_84",
+          "branch_kind": "BL",
+          "original_target": 5274728
+        }
+      }
+    ]
+  },
+  "delta_from86": {
+    "description": "Restore native Manual WB numeric controls and reserve C3 against eyedropper auto-save",
+    "new_hooks": [
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 6617444,
+          "old_hex": "2921fd97",
+          "original_target": 5864968,
+          "target_symbol": "iq4_manual_wb_autosave_ctor_86"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5252828,
+          "old_hex": "23040094",
+          "original_target": 5257064,
+          "target_symbol": "iq4_manual_wb_picker_target_86"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5361328,
+          "old_hex": "2e9aff97",
+          "original_target": 5257064,
+          "target_symbol": "iq4_manual_wb_picker_target_86"
+        }
+      }
+    ]
+  },
+  "delta_from88": {
+    "description": "Read-only last successful LV/replay eyedropper result, independent of WB preset and auto-save",
+    "new_hooks": [
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5361240,
+          "old_hex": "89110094",
+          "original_target": 5379196,
+          "target_symbol": "iq4_manual_wb_pick_lv_88"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5252716,
+          "old_hex": "5a2dfe97",
+          "original_target": 4774868,
+          "target_symbol": "iq4_manual_wb_pick_replay_88"
+        }
+      }
+    ]
+  },
+  "delta_from90": {
+    "description": "Perspective guide test: append a left LV toolbar switch after all native controls",
+    "new_hooks": [
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5345868,
+          "old_hex": "0fdcfe97",
+          "original_target": 5046920,
+          "target_symbol": "iq4_pc_quick_append_wrapper_90"
+        }
+      }
+    ]
+  },
+  "delta_from96": {
+    "description": "Technical-camera continuous native mechanical preparation, successful-photo rearm and cancellable wait; Original is the boot default",
+    "new_hooks": [
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5189808,
+          "old_hex": "02caff97",
+          "target_symbol": "iq4_standby_camera_append_96",
+          "original_target": 5134520
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 9397856,
+          "old_hex": "7b74f897",
+          "target_symbol": "iq4_standby_interface_wait_96",
+          "original_target": 7419980
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 7982484,
+          "old_hex": "8dfdff97",
+          "target_symbol": "iq4_standby_capture_plan_96",
+          "original_target": 7979976
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 7980492,
+          "old_hex": "6bf5ff97",
+          "target_symbol": "iq4_standby_capture_body_96",
+          "original_target": 7969656
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 7900848,
+          "old_hex": "da2afe97",
+          "target_symbol": "iq4_standby_virtual_wait_wrapper_96",
+          "original_target": 7420440
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 7900872,
+          "old_hex": "fcf1ff97",
+          "target_symbol": "iq4_standby_arm_96",
+          "original_target": 7886520
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 7901016,
+          "old_hex": "b02afe97",
+          "target_symbol": "iq4_standby_external_wait_wrapper_96",
+          "original_target": 7420440
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 7901836,
+          "old_hex": "0bf1ff97",
+          "target_symbol": "iq4_standby_arm_96",
+          "original_target": 7886520
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 7033308,
+          "old_hex": "411f0394",
+          "target_symbol": "iq4_standby_power_write_wrapper_96",
+          "original_target": 7851744
+        }
+      },
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 7032872,
+          "old_hex": "fd7bbca9",
+          "target_symbol": "iq4_standby_power_entry_96",
+          "branch_kind": "B"
+        }
+      },
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 7032688,
+          "old_hex": "fd7bbea9",
+          "target_symbol": "iq4_standby_thermal_entry_96",
+          "branch_kind": "B"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 7020516,
+          "old_hex": "1a860194",
+          "target_symbol": "iq4_standby_manager_wait_96",
+          "original_target": 7419980
+        }
+      },
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 7031700,
+          "old_hex": "40003fd6",
+          "target_symbol": "iq4_standby_signal_ack_96",
+          "branch_kind": "BL"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 9402924,
+          "old_hex": "8197fa97",
+          "target_symbol": "iq4_standby_resume_lv_96",
+          "original_target": 7985200
+        }
+      },
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 5546672,
+          "old_hex": "e22740f9",
+          "branch_kind": "B",
+          "target_symbol": "iq4_standby_button_draw_wrapper_106"
+        }
+      },
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 4906480,
+          "old_hex": "e02740f9",
+          "target_symbol": "iq4_standby_image_draw_wrapper_108",
+          "branch_kind": "B"
+        }
+      }
+    ]
+  },
+  "delta_from97": {
+    "description": "Capture-time EXIF metadata and fresh ordinary JPEG tether routing through the native image worker and acknowledged IQP file transport.",
+    "new_hooks": [
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 9299128,
+          "old_hex": "b8faff97",
+          "target_symbol": "iq4_tether_store_97",
+          "original_target": 9293720
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 9289640,
+          "old_hex": "01ffff97",
+          "target_symbol": "iq4_tether_retry_status_97",
+          "original_target": 9288620
+        }
+      }
+    ]
+  },
+  "delta_from98": {
+    "description": "Original Delay Capture leaves become an explicit-Apply native numeric editor; underlying UInt property remains original with Off or 1..30 seconds.",
+    "new_hooks": [
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5172048,
+          "old_hex": "84deff97",
+          "target_symbol": "iq4_delay_menu_ctor_lv_98",
+          "original_target": 5137760
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5192684,
+          "old_hex": "5dcaff97",
+          "target_symbol": "iq4_delay_menu_ctor_camera_98",
+          "original_target": 5137760
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5657036,
+          "old_hex": "3ff0fd97",
+          "target_symbol": "iq4_delay_shortcut_show_105",
+          "original_target": 5116616
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5657232,
+          "old_hex": "0ef0fd97",
+          "target_symbol": "iq4_delay_shortcut_show_105",
+          "original_target": 5116616
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 9403920,
+          "old_hex": "ce76f897",
+          "target_symbol": "iq4_delay_timer_arm_105",
+          "original_target": 7428424
+        }
+      },
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 9405536,
+          "old_hex": "e04740f9",
+          "target_symbol": "iq4_delay_tick_wrapper_105",
+          "branch_kind": "B"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 9403876,
+          "old_hex": "5173ec97",
+          "target_symbol": "iq4_delay_start_wrapper_105",
+          "original_target": 4279080
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5656796,
+          "old_hex": "c1020094",
+          "target_symbol": "iq4_delay_shortpress_107",
+          "original_target": 5659616
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5454944,
+          "old_hex": "4ce60094",
+          "target_symbol": "iq4_delay_tool_fa_ctor_wrapper_107",
+          "original_target": 5690768
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5468076,
+          "old_hex": "79d90094",
+          "target_symbol": "iq4_delay_tool_dual_ctor_wrapper_107",
+          "original_target": 5690768
+        }
+      },
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 5547576,
+          "old_hex": "e07b0939",
+          "target_symbol": "iq4_delay_tool_draw_wrapper_107",
+          "branch_kind": "B"
+        }
+      },
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 4904172,
+          "old_hex": "e00f41f9",
+          "target_symbol": "iq4_delay_tool_label_wrapper_107",
+          "branch_kind": "B"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5695588,
+          "old_hex": "189c0694",
+          "target_symbol": "iq4_delay_tool_timer_destroy_107",
+          "original_target": 7428292
+        }
+      },
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 5694420,
+          "old_hex": "1f2003d5",
+          "target_symbol": "iq4_delay_tool_event_wrapper_107",
+          "branch_kind": "B"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5459260,
+          "old_hex": "1d7ffb97",
+          "target_symbol": "iq4_delay_fa_control_107",
+          "original_target": 4278704
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5459308,
+          "old_hex": "117ffb97",
+          "target_symbol": "iq4_delay_fa_control_107",
+          "original_target": 4278704
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5460472,
+          "old_hex": "ee7dfb97",
+          "target_symbol": "iq4_delay_fa_control_107",
+          "original_target": 4278704
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5652812,
+          "old_hex": "e04ffd97",
+          "target_symbol": "iq4_delay_shortcut_icon_ctor_108",
+          "original_target": 4948172
+        }
+      },
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 9403900,
+          "old_hex": "1fa00f71",
+          "target_symbol": "iq4_delay_threshold_wrapper_121",
+          "branch_kind": "B"
+        }
+      }
+    ]
+  },
+  "delta_from99": {
+    "description": "Native single-tone melody test UI; lazy scheduler posts finite requests to the original Buzzer event thread, verified native thread context before tone, warning priority and joined lifecycle; no PCM/FPGA changes.",
+    "new_hooks": [
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 4317200,
+          "old_hex": "081d1394",
+          "target_symbol": "iq4_melody_buzzer_ctor_99",
+          "original_target": 9327664
+        }
+      },
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 9327564,
+          "old_hex": "60003fd6",
+          "target_symbol": "iq4_melody_warning_tone_99",
+          "branch_kind": "BL"
+        }
+      },
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 9327604,
+          "old_hex": "60003fd6",
+          "target_symbol": "iq4_melody_warning_tone_99",
+          "branch_kind": "BL"
+        }
+      },
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 9327644,
+          "old_hex": "60003fd6",
+          "target_symbol": "iq4_melody_warning_tone_99",
+          "branch_kind": "BL"
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 9327760,
+          "old_hex": "32ffff97",
+          "target_symbol": "iq4_melody_buzzer_base_dtor_99",
+          "original_target": 9326936
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 9327792,
+          "old_hex": "f0ffff97",
+          "target_symbol": "iq4_melody_buzzer_nondelete_99",
+          "original_target": 9327728
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 9327804,
+          "old_hex": "4992ec97",
+          "target_symbol": "iq4_melody_buzzer_delete_99",
+          "original_target": 4234720
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5184948,
+          "old_hex": "c1ceff97",
+          "target_symbol": "iq4_melody_system_append_99",
+          "original_target": 5134520
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5141840,
+          "old_hex": "b0020094",
+          "target_symbol": "iq4_melody_menu_transition_99",
+          "original_target": 5144592
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5142016,
+          "old_hex": "84020094",
+          "target_symbol": "iq4_melody_menu_transition_99",
+          "original_target": 5144592
+        }
+      },
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 5116752,
+          "old_hex": "40003fd6",
+          "target_symbol": "iq4_melody_dialog_close_99",
+          "branch_kind": "BL"
+        }
+      }
+    ]
+  },
+  "delta_from100": {
+    "description": "Serialize extension gallery/JPEG and capture-preparation owners before the unchanged native XQD/SD format operation. Exact native UI lifecycle, bounded owner drain, atomic JPEG fence and worker-only catalog reset; no forced unmount or fake completion.",
+    "new_hooks": [
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5178732,
+          "old_hex": "bdce0094",
+          "target_symbol": "iq4_format_xqd_ctor_100",
+          "original_target": 5390432
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5178884,
+          "old_hex": "97ce0094",
+          "target_symbol": "iq4_format_sd_ctor_100",
+          "original_target": 5390432
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5393020,
+          "old_hex": "cdbffb97",
+          "target_symbol": "iq4_format_confirm_100",
+          "original_target": 4278704
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 5394364,
+          "old_hex": "e94fff97",
+          "target_symbol": "iq4_format_base_dtor_100",
+          "original_target": 5214048
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 9445224,
+          "old_hex": "acfbff97",
+          "target_symbol": "iq4_format_xqd_100",
+          "original_target": 9440792
+        }
+      },
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 4635420,
+          "old_hex": "bf541294",
+          "target_symbol": "iq4_format_sd_100",
+          "original_target": 9440792
+        }
+      }
+    ]
+  },
+  "delta_from117": {
+    "description": "Opt-in CPUFreq idle policy: exact native resource request callbacks restore original performance before hardware work; original arguments, return, exceptions and resource lifecycles retained.",
+    "new_hooks": [
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 9217740,
+          "old_hex": "60003fd6",
+          "target_symbol": "iq4_dvfs_native_request_117",
+          "branch_kind": "BL"
+        }
+      },
+      {
+        "kind": "auxiliary_hooks",
+        "hook": {
+          "va": 9218508,
+          "old_hex": "80003fd6",
+          "target_symbol": "iq4_dvfs_native_request_wait_117",
+          "branch_kind": "BL"
+        }
+      }
+    ]
+  },
+  "delta_from123": {
+    "description": "Active native FA remote requests use factory StartFromIqp before ordinary capture; InProgress internal frames stay native. Sensor+ refused before Dual forces full-size CaptureFormat.",
+    "new_hooks": [
+      {
+        "kind": "BL_hooks",
+        "hook": {
+          "va": 9403784,
+          "old_hex": "fd72ec97",
+          "target_symbol": "iq4_capture_remote_value_123",
+          "original_target": 4278652
+        }
+      }
+    ]
+  }
+}

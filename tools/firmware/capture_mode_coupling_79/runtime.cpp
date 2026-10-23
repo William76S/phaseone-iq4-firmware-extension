@@ -21,6 +21,9 @@ extern "C" void iq4_standby_cm_event_96(void *,void *,uintptr_t);
 namespace {
 constexpr uintptr_t manager_vt=0xb8f358,frame_vt=0xba1d98,dual_vt=0xba2608;
 static uintptr_t ui_manager;
+/* The native group is constructed once by main and outlives its dialogs.
+ * Retain that group only, not a borrowed UI control or list iterator. */
+static uintptr_t frame_group;
 [[maybe_unused]] static unsigned checked;
 #ifdef IQ4_MODE_COUPLING_HOST79
 extern "C" uintptr_t iq4_mode_test_call_79(uintptr_t,uintptr_t);
@@ -34,6 +37,7 @@ static uintptr_t call(uintptr_t f,uintptr_t p){return iq4_mode_test_call_79(f,p)
 static int pins(){return iq4_mode_test_pins_79();}
 #else
 #include "pins.h"
+#include "route_pins_123.h"
 #include "../melody_99/shared_pins.h"
 static uintptr_t call(uintptr_t f,uintptr_t p){return ((uintptr_t(*)(uintptr_t))f)(p);}
 static int pins(){
@@ -43,6 +47,11 @@ static int pins(){
         size_t n=p.bytes-i;if(n>sizeof data)n=sizeof data;
         if(iq4_native_self_read_01(nullptr,p.va+i,data,n)!=1||
            !iq4_ui_melody_pin_99(p.va+i,data,p.data+i,n))return 0;
+    }
+    for(const auto &p:CaptureRoutePins123)for(size_t i=0;i<p.bytes;i+=sizeof data){
+        size_t n=p.bytes-i;if(n>sizeof data)n=sizeof data;
+        if(iq4_native_self_read_01(nullptr,p.va+i,data,n)!=1||
+           memcmp(data,p.data+i,n))return 0;
     }
     __atomic_store_n(&checked,1,__ATOMIC_RELEASE);return 1;
 }
@@ -74,6 +83,35 @@ static int snapshot(Snapshot *s){
     return 1;
 }
 static int raw_dialog(uintptr_t p){uintptr_t vt;return word(p,&vt)&&(vt==frame_vt||vt==dual_vt);}
+static int named_bool(uintptr_t p,uintptr_t name){uintptr_t actual;
+    return p<=UINTPTR_MAX-0xd0&&object(p,0x9f18e0)&&
+        object(p+8,0x9f1988)&&word(p+0x10,&actual)&&actual==name;
+}
+static int frame_binding(uintptr_t p){
+    return p>=4096&&p<=UINTPTR_MAX-0xa58&&object(p,0xbf8660)&&
+        named_bool(p+8,0xbf83e8)&&named_bool(p+0xe0,0xbf8400)&&
+        named_bool(p+0x290,0xbf8438)&&named_bool(p+0x980,0xbf8510);
+}
+struct RawFormat {uintptr_t manager,root,config,property;uint32_t value;};
+static int raw_format_snapshot(RawFormat *s){
+    s->manager=__atomic_load_n(&ui_manager,__ATOMIC_ACQUIRE);
+    uintptr_t name;
+    if(!object(s->manager,manager_vt)||s->manager>UINTPTR_MAX-0x798||
+       !word(s->manager+0x790,&s->root)||s->root>UINTPTR_MAX-0x40||
+       !word(s->root+0x38,&s->config)||s->config>UINTPTR_MAX-0x660||
+       !word(s->config+0x658,&s->property)||s->property>UINTPTR_MAX-0xc8||
+       !object(s->property,0xbb3738)||!object(s->property+8,0xbb37e0)||
+       !word(s->property+0x10,&name)||name!=0xbb1338)return 0;
+    const uintptr_t value=call(0x59144c,s->property);
+    if(value<1||value>5)return 0;s->value=(uint32_t)value;return 1;
+}
+/* CaptureFormat enum5 is Sensor+ (native table c05630 -> operation2).
+ * Native Dual OnShow otherwise replaces it with enum2, full-size IIQ14. */
+static int sensor_plus(){
+    RawFormat a={},b={};return pins()&&raw_format_snapshot(&a)&&
+        raw_format_snapshot(&b)&&a.manager==b.manager&&a.root==b.root&&
+        a.config==b.config&&a.property==b.property&&a.value==b.value&&a.value==5;
+}
 /* Inspect resident dialog-manager lists, never retain a borrowed dialog.
  * A settings popup may cover a RAW mode, so checking only the top page would
  * permit changing the output beneath an already configured sequence. */
@@ -245,11 +283,18 @@ done:
     if(!iq4_f4_native_mutex_unlock_02(0xf553c0,&rc)||rc)result=-1;return result;
 }
 static void wake_no_dtor(NativeObserver*){}
+enum WarningReason {JpegOnly=1,SensorPlus=2,RemoteFailed=3};
+static const char *warning_text(unsigned reason){
+    if(reason==SensorPlus)return "Sensor+ cannot use Dual EXP.\nPlease select a full-size\nIIQ format first.";
+    if(reason==RemoteFailed)return "Frame Averaging request\ncould not be confirmed.\nPlease check the camera.";
+    return "JPEG Only cannot use\nthis mode. Please select\nIIQ or IIQ+JPEG.";
+}
 static void wake_notified(NativeObserver *observer,void *event){
     if(observer!=&wake.observer||event!=wake.event||
         !__atomic_load_n(&wake.ready,__ATOMIC_ACQUIRE)||!wake_on_ui())return;
-    if(!__atomic_exchange_n(&wake.blocked,0,__ATOMIC_ACQ_REL))return;
-    try{warn((void*)wake.manager,"JPEG Only cannot use\nthis mode. Please select\nIIQ or IIQ+JPEG.");}
+    const unsigned reason=__atomic_exchange_n(&wake.blocked,0,__ATOMIC_ACQ_REL);
+    if(!reason)return;
+    try{warn((void*)wake.manager,warning_text(reason));}
     catch(...){/* The capture remains refused if the native warning fails. */}
 }
 static void bind_wake(void *manager){
@@ -268,33 +313,35 @@ static void bind_wake(void *manager){
         wake_registered()!=1)return;
     __atomic_store_n(&wake.ready,1,__ATOMIC_RELEASE);
 }
-static void post_warning(){
-    __atomic_store_n(&wake.blocked,1,__ATOMIC_RELEASE);
+static void post_warning(unsigned reason=JpegOnly){
+    __atomic_store_n(&wake.blocked,reason,__ATOMIC_RELEASE);
     if(__atomic_load_n(&wake.ready,__ATOMIC_ACQUIRE))
         (void)iq4_f4_native_event_notify_02(wake.event);
 }
 struct DualSnapshot {uintptr_t manager,root,group,sensor,mode;};
-static int dual_snapshot(DualSnapshot *s){
+static int dual_snapshot(DualSnapshot *s,bool require_sensor_mode=true){
     s->manager=__atomic_load_n(&ui_manager,__ATOMIC_ACQUIRE);
     return object(s->manager,manager_vt)&&word(s->manager+0x790,&s->root)&&
         s->root<=UINTPTR_MAX-0x2a8&&word(s->root+0x2a0,&s->group)&&
         s->group<=UINTPTR_MAX-0x1d0&&object(s->group,0xbffb50)&&
         object(s->group+0xe0,0x9f18e0)&&call(0x41497c,s->group+0xe0)==1&&
+        (!require_sensor_mode||(
         word(s->root+0x28,&s->sensor)&&s->sensor<=UINTPTR_MAX-0xef8&&
         word(s->sensor+0xef0,&s->mode)&&s->mode<=UINTPTR_MAX-0xe0&&object(s->mode,0xbb33f8)&&
-        call(0x58fb7c,s->mode)==3;
+        call(0x58fb7c,s->mode)==3));
 }
-static int dual_active(){
+static int dual_active(bool require_sensor_mode=true){
     DualSnapshot a={},b={};
-    return dual_snapshot(&a)&&dual_snapshot(&b)&&!memcmp(&a,&b,sizeof a);
+    return dual_snapshot(&a,require_sensor_mode)&&dual_snapshot(&b,require_sensor_mode)&&!memcmp(&a,&b,sizeof a);
 }
-static void bool_set_false(void *p){
+static void bool_set(void *p,bool value){
 #ifdef IQ4_MODE_COUPLING_HOST79
-    iq4_mode_test_bool_set_79(p,0);
+    iq4_mode_test_bool_set_79(p,value);
 #else
-    ((void(*)(void*,bool))0x4149b0)(p,false);
+    ((void(*)(void*,bool))0x4149b0)(p,value);
 #endif
 }
+static void bool_set_false(void *p){bool_set(p,false);}
 #ifndef IQ4_MODE_COUPLING_HOST79
 static void delegate(void *m,void *d,uintptr_t f){((void(*)(void*,void*))f)(m,d);}
 #else
@@ -363,9 +410,59 @@ extern "C" void iq4_capture_mode_show_79(void *manager,void *dialog,uintptr_t or
     int only=-1;
     try{only=iq4_stock_storage_jpeg_only_79();}
     catch(...){only=-1;}
-    if(only!=1){delegate(manager,dialog,original);return;}
+    if(only!=1){
+        bool unsupported=false;
+        try{unsupported=object((uintptr_t)dialog,dual_vt)&&sensor_plus();}
+        catch(...){/* Unknown RAW format retains native entry behavior. */}
+        if(unsupported){
+            try{warn(manager,warning_text(SensorPlus));}catch(...){}
+            return; // Never enter Dual merely because its warning failed.
+        }
+        try{
+            uintptr_t group=0;
+            if(object((uintptr_t)dialog,frame_vt)&&
+                word((uintptr_t)dialog+0x410,&group)&&frame_binding(group))
+                __atomic_store_n(&frame_group,group,__ATOMIC_RELEASE);
+        }catch(...){/* Unbound group cannot redirect an external request. */}
+        delegate(manager,dialog,original);return;
+    }
     try{warn(manager,"JPEG Only cannot use\nthis mode. Please select\nIIQ or IIQ+JPEG.");}
     catch(...){/* Refuse this RAW mode even if a warning cannot be allocated. */}
+}
+extern "C" int iq4_capture_remote_value_123(void *property){
+    /* The original getter executes first, preserving its exception behavior.
+     * This one call site is before every XI ordinary-capture branch, for XF
+     * as well as TechCam. It never handles DbDoBlackCapture or PC sync. */
+    const int value=(int)call(0x41497c,(uintptr_t)property);
+    if(value!=1)return value;
+    bool consumed=false;unsigned failure=RemoteFailed;
+    try{
+        const uintptr_t p=(uintptr_t)property;
+        if(!pins()||p<4096+0xe0||!object(p-0xe0,0xbd5758)||
+            !named_bool(p,0xbd4d58))return value;
+        if(dual_active(false)&&sensor_plus()){
+            failure=SensorPlus;consumed=true;bool_set_false(property);post_warning(SensorPlus);return 0;
+        }
+        const uintptr_t group=__atomic_load_n(&frame_group,__ATOMIC_ACQUIRE);
+        if(iq4_standby_mode_96()||!frame_binding(group)||
+            call(0x41497c,group+8)!=1||call(0x41497c,group+0xe0)!=0)return value;
+        /* Re-read active/InProgress immediately before consuming input. FA
+         * sets InProgress before it emits its first internal RemoteCapture;
+         * those frames must pass through, never restart the sequence. */
+        if(__atomic_load_n(&frame_group,__ATOMIC_ACQUIRE)!=group||
+            call(0x41497c,group+8)!=1||call(0x41497c,group+0xe0)!=0)return value;
+        consumed=true;bool_set_false(property);
+        if(iq4_stock_storage_jpeg_only_79()==1){post_warning();return 0;}
+        /* Reuse the factory FA command, including its camera wake/ready
+         * helper, Start handler, frame count, accumulation, stop and restore.
+         * Do not set FrameAveragingMode or touch a capture-manager request. */
+        bool_set((void*)(group+0x980),true);return 0;
+    }catch(...){
+        /* A setter stores before its notification may throw. Once consumed,
+         * never fall back to a stray ordinary single-frame exposure. */
+        if(consumed){post_warning(failure);return 0;}
+        return value;
+    }
 }
 extern "C" void iq4_capture_frame_start_79(void *handler){
     uint32_t state;

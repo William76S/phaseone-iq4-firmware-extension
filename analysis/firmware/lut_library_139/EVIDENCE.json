@@ -1,0 +1,99 @@
+{
+  "version": {
+    "schema": "iq4_clean_source_release_v1",
+    "project_version": "7.5.16",
+    "revision": "lut-library-restore",
+    "app_version": "7.05.16",
+    "system_version": "9.05.16",
+    "date": "2026-10-23",
+    "User_bytes": 15119032,
+    "User_sha256": "4e682c5238b30bae1ecd339022e4ac0685815a5b0b308504043a74566820ede9",
+    "FWP_bytes": 15120107,
+    "FWP_sha256": "d39ffdac4f38025dcc8399dba53eaf71344ae0a13959305128df608cbe2b8745",
+    "compiled_objects": 207,
+    "hardware_acceptance": false
+  },
+  "level": "static native contracts, host tests and reproducible build; not device acceptance",
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "implementation": [
+    "Card root LUT directory plus legacy LUT.cube;32 entries per card, bounded UTF-8 leaf names, no card writes",
+    "Immutable scan generation tokens and restat before importing",
+    "Checked little-endian binary table with exact dimensions/domain/table checksum",
+    "Private UBIFS A/B model cache and small current/backup configuration; source card not required at boot",
+    "Startup from existing extension initialization; all subsequent file work on existing idle JPEG worker",
+    "Model reservation before persistence, atomic model+scope+strength switch after publication; in-flight snapshots remain valid"
+  ],
+  "private_cache_max_bytes": 3295616,
+  "preference_bytes": 172,
+  "changed_recipe_ids": [
+    0,
+    162,
+    208,
+    209
+  ],
+  "unchanged_recipe_count": 203,
+  "native_hooks": 179,
+  "original_windows": 1656,
+  "host_groups": 73,
+  "host_invocations": 308,
+  "tools_tests": 61,
+  "source_members": [
+    {
+      "path": "tools/firmware/cube_lut_133/core.cpp",
+      "bytes": 12459,
+      "sha256": "5a2f08911a22fc91bbdffa791e133a4acd477cc29d25524558ffbda6c10a2c82"
+    },
+    {
+      "path": "tools/firmware/cube_lut_133/import.cpp",
+      "bytes": 15139,
+      "sha256": "b9b3ac282c0d0ee1af77c690190d0acc2b3da4bd8517a49bac50531e92da96f6"
+    },
+    {
+      "path": "tools/firmware/cube_lut_133/store139.inc",
+      "bytes": 10729,
+      "sha256": "47dd56614d0b9481c877a3c888c626e8f7d88c7c7a182f6d1306001bb7ad82c4"
+    },
+    {
+      "path": "tools/firmware/cube_lut_133/lut.h",
+      "bytes": 3193,
+      "sha256": "289f394a5b94c2877f3c46755f7e60ec97aec29b006d660800bc8b10a8ff22a3"
+    },
+    {
+      "path": "tools/firmware/cube_lut_133/menu.inc",
+      "bytes": 6601,
+      "sha256": "6bf4a7f8d6a16afd9d5b188303fccd083a8c37331d4cd1df2d8300bf6c51c86f"
+    },
+    {
+      "path": "tools/firmware/cube_lut_133/menu_pins139.h",
+      "bytes": 4394,
+      "sha256": "2d8a096b30ad3ce8526da551031eed33b8dba36c94bc0bf45728df60f2835014"
+    },
+    {
+      "path": "tools/firmware/localization_70/ratio_menu.c",
+      "bytes": 12162,
+      "sha256": "dceac414af78cdcc0b8d5cb2c95ecc280cbe6f648d6eb46510e54bcc267bdeb8"
+    },
+    {
+      "path": "tools/firmware/localization_70/localization.c",
+      "bytes": 3576,
+      "sha256": "381d551fb1f1a1a6e29281f81be6564e1aa946bdf3685c0138faee6514feda4f"
+    },
+    {
+      "path": "tools/firmware/localization_70/localization.h",
+      "bytes": 957,
+      "sha256": "f3d613dc76dfd981730e53d7ae492195c61a8aae10270a530082dd9bdb216276"
+    },
+    {
+      "path": "tools/firmware/localization_70/catalog.def",
+      "bytes": 8212,
+      "sha256": "e5de4227c5af0b51989b09ac2291267a21aa35127173517b4e5895e737d95632"
+    }
+  ],
+  "remaining": [
+    "Device UI, first capture and restart behavior need camera confirmation",
+    "Grouped IIQ+JPEG replay may still use RAW preview",
+    "Video files are not LUT graded",
+    "No new JPEG speed measurement or image-quality change"
+  ]
+}

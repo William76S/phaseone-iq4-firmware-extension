@@ -1,11 +1,15 @@
 #include "src/display/ratio_mask_display.h"
+#include "tools/firmware/digital_zoom_132/zoom.h"
+#include "tools/firmware/cube_lut_133/lut.h"
+#include "tools/firmware/cube_lut_133/test_support.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-static unsigned groups,mode=1,opacity=65,fill_count;
-static F1Rect16 fills[4];
+static unsigned groups,mode=1,opacity=65,fill_count,digital_mode132;
+static F1Rect16 fills[8];static unsigned fill_alpha132[8];
+unsigned iq4_digital_zoom_active_132(void){return digital_mode132;}
 unsigned iq4_f1_mode_get_01(void){return mode;}
 unsigned iq4_f1_opacity_get_01(void){return opacity;}
 void iq4_f1_report_16(unsigned c,const F1Facts16*f,unsigned n){(void)c;(void)f;(void)n;}
@@ -17,8 +21,9 @@ uintptr_t iq4_f1_fixture_table_word_16(uintptr_t a){
  assert(a>=0xb7b7c8&&a<0xb7b7f8);return draw[(a-0xb7b7c8)/8];
 }
 void iq4_f1_fixture_fill_16(void*s,const F1Rect16*b,const F1Rect16*c,const F1Color16*k){
- assert(s&&fill_count<4&&b->w>0&&b->h>0&&b->x>=c->x&&b->y>=c->y);
- assert(b->x+b->w<=c->x+c->w&&b->y+b->h<=c->y+c->h&&k->alpha==166);
+ assert(s&&fill_count<8&&b->w>0&&b->h>0&&b->x>=c->x&&b->y>=c->y);
+ assert(b->x+b->w<=c->x+c->w&&b->y+b->h<=c->y+c->h&&(k->alpha==166||(digital_mode132&&k->alpha==255)));
+ fill_alpha132[fill_count]=k->alpha;
  fills[fill_count++]=*b;
 }
 static F1Rect16 rect(int x,int y,int w,int h){F1Rect16 r={0xb73b98,x,y,w,h};return r;}
@@ -157,6 +162,13 @@ static void ingress(void){
  assert(!memcmp(stack,before,sizeof stack)&&!memcmp(lv,lv_before,sizeof lv));
  for(size_t n=0;n<640*480*3;n++)assert(source[n]==23);
  ++groups;mode=0;fill_count=0;iq4_f1_after_stock_draw_16(&c);assert(fill_count==0);++groups;
+ unsigned error=0;Iq4Cube133 *lut=iq4_cube_parse_133(lut_invert133,sizeof lut_invert133-1,&error);
+ assert(lut&&!error&&iq4_lut_install_133(lut));mode=0;memset(screen,100,800*480*4);
+ iq4_f1_after_stock_draw_16(&c);
+ for(unsigned y=0;y<480;++y)for(unsigned x=0;x<800;++x)for(unsigned channel=0;channel<4;++channel)
+  assert(screen[4*(800*y+x)+channel]==(channel&&x>=80&&x<720?155:100));
+ for(size_t i=0;i<640*480*3;++i)assert(source[i]==23);
+ iq4_lut_set_mode_133(0);++groups;
  free(source);free(screen);
 }
 int main(void){geometry();ingress();printf("{\"groups\":%u,\"passed\":true,\"target_executed\":false,\"camera_access\":false}\n",groups);return 0;}

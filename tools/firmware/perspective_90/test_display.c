@@ -18,6 +18,7 @@ static void pose(float r,float p){float v[2]={r,p};memcpy(group+0x1a8,v,8);}
 static F1Rect16 box(int x,int y,int w,int h){return (F1Rect16){RECT_VT,x,y,w,h};}
 unsigned iq4_f1_mode_get_01(void){return mode;}
 unsigned iq4_f1_opacity_get_01(void){return opacity;}
+unsigned iq4_digital_zoom_active_132(void){return 0;}
 void iq4_f1_report_16(unsigned c,const F1Facts16*f,unsigned n){(void)c;(void)f;(void)n;}
 uintptr_t iq4_f1_fixture_table_word_16(uintptr_t p){
  static const uintptr_t a[]={0,0xb7d030,0x485e54,0x485eb4,0x4865a0,0x486da4,UINTPTR_MAX-0x57,0xb7d030,0x485eac,0x485edc,0x486738,0x486db8};

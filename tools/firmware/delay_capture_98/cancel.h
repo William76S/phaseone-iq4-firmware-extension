@@ -25,6 +25,8 @@ void iq4_delay_tick_wrapper_105(void);
 /* Exact initial RemoteCapture UInt-getter call, before the native branch. */
 uint32_t iq4_delay_capture_start_105(void *raw_delay,void *interface_object);
 void iq4_delay_start_wrapper_105(void);
+/* Initial TechCam delay comparison only: 1000ms now arms the native timer. */
+void iq4_delay_threshold_wrapper_121(void);
 #ifdef __cplusplus
 }
 #endif

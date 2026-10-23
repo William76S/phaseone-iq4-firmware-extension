@@ -1,0 +1,24 @@
+{
+  "schema": "iq4_user_capacity_timing_v1",
+  "date": "2026-10-19",
+  "source": "user reply to the three requested Startup Timing rows",
+  "raw_rows": [
+    "0.0/1",
+    "0.0/1",
+    "32.6/`"
+  ],
+  "mapped_seconds": {
+    "partition_wait": 0.0,
+    "kernel_mount": 0.0,
+    "capacity_report": 32.6
+  },
+  "calls": {
+    "partition_wait": 1,
+    "kernel_mount": 1,
+    "capacity_report": null
+  },
+  "third_call_count": "trailing backtick could not be parsed; duration32.6 is explicit",
+  "exact_installed_firmware_and_hash_verified": false,
+  "measurement_status_supplied": false,
+  "inference": "The reported delay is inside synchronous capacity reporting, not the measured mount syscall or partition wait. Earlier parent and child times were from another report; do not treat both reports as the same boot."
+}

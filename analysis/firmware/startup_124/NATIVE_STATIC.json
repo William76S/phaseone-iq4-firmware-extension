@@ -1,0 +1,49 @@
+{
+  "level": "static_original",
+  "original_User_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "camera_accessed": false,
+  "target_executed": false,
+  "hardware_acceptance": false,
+  "hooks": [
+    {
+      "va": "0x9009b4",
+      "old_hex": "3a020094",
+      "original_target": "0x90129c",
+      "role": "partition_node_wait",
+      "ABI": "uint64(media,path,uint32_timeout)"
+    },
+    {
+      "va": "0x900c78",
+      "old_hex": "4626ec97",
+      "original_target": "0x40a590",
+      "role": "kernel_mount",
+      "ABI": "int(source,target,type,uint64_flags,data)"
+    },
+    {
+      "va": "0x900d60",
+      "old_hex": "b5ddf997",
+      "original_target": "0x778434",
+      "role": "capacity_report_mode0",
+      "ABI": "uint64(uint32_log,format,partition)"
+    },
+    {
+      "va": "0x900da8",
+      "old_hex": "a3ddf997",
+      "original_target": "0x778434",
+      "role": "capacity_report_mode3",
+      "ABI": "uint64(uint32_log,format,partition)"
+    }
+  ],
+  "imports": {
+    "0x40a590": "mount",
+    "0x409fc0": "system"
+  },
+  "commands": {
+    "0xdc34e8": "fsck.fat -a %s",
+    "0xdc3648": "df %s"
+  },
+  "fsck_256": "Native code accepts0x100 as fixed errors, logging possible improper removal; it is a raw system wait status, not256 errors.",
+  "user_readout": "DEVICE_USER_READOUT_20261019.json",
+  "inference": "Mount total36.4s includes probe0.1s and fsck3.7s; about32.6s remain. df is a concrete synchronous capacity-statistics candidate, not an established cause.",
+  "policy": "Keep partition wait, mount arguments/return, fsck and df exactly; only add timing on the existing owning XQD mount thread."
+}

@@ -15,6 +15,8 @@ static unsigned char button[0xc8],event[16];
 static unsigned char message_panel[0xa0],message_label[0xa8],message_footer[0xa8];
 static unsigned char queue[0xa00],other_queue[0xa00],registration[0x88],frame_handler[0x200];
 static unsigned char cm[0x9000],core[0x700],dual_group[0x200],sensor_group[0x1000],sensor_mode[0x200];
+static unsigned char fa_group[0xb00],remote_group[0x200],config_group[0x700],raw_format[0x200];
+static unsigned fa_requests=0,remote_clears=0,raw_reads=0,raw_flip=0,throw_raw=0;
 static uint32_t format,mode,presence=2;
 static unsigned pin_ok=1,bound=1,reads=0,flip=0,delegates=0,throw_delegate=0,throw_getter=0;
 static unsigned format_bound=1,throw_format=0,fail_format_read=0;
@@ -105,8 +107,13 @@ extern "C" uintptr_t iq4_mode_test_call_79(uintptr_t fn,uintptr_t p){
         if(p==(uintptr_t)xqd+0x468)return !!(present&2);
         if(p==(uintptr_t)dual_group+0xe0)return get<uint8_t>(dual_group,0x1a0);
         if(p==(uintptr_t)cm+0x8c0)return get<uint8_t>(cm,0x980);
+        if(p==(uintptr_t)remote_group+0xe0)return get<uint8_t>(remote_group,0x1a0);
+        for(unsigned o:{8u,0xe0u})if(p==(uintptr_t)fa_group+o)return get<uint8_t>(fa_group,o+0xc0);
     }
     if(fn==0x58fb7c){assert(p==(uintptr_t)sensor_mode);return get<uint32_t>(sensor_mode,0xc0);}
+    if(fn==0x59144c){assert(p==(uintptr_t)raw_format);++raw_reads;
+        if(throw_raw)throw std::runtime_error("raw getter fixture");
+        return get<uint32_t>(raw_format,0xc0)+(raw_flip&&raw_reads%2==0);}
     assert(!"unexpected native call");return 0;
 }
 extern "C" int iq4_mode_test_pins_79(){return pin_ok;}
@@ -136,7 +143,10 @@ extern "C" void iq4_mode_test_frame_start_79(void *p){
     put(p,0x158,(uint32_t)1);
 }
 extern "C" void iq4_mode_test_bool_set_79(void *p,int value){
-    assert(p==cm+0x8c0&&value==0);++bool_sets;put(cm,0x980,(uint8_t)0);
+    if(p==cm+0x8c0){assert(value==0);++bool_sets;put(cm,0x980,(uint8_t)0);}
+    else if(p==remote_group+0xe0){assert(value==0);++remote_clears;put(remote_group,0x1a0,(uint8_t)0);}
+    else if(p==fa_group+0x980){assert(value==1);++fa_requests;put(fa_group,0xa40,(uint8_t)1);}
+    else assert(!"unexpected native bool target");
     if(throw_bool_after_store)throw std::runtime_error("native notify after stored false");
 }
 extern "C" void iq4_mode_test_capture_event_79(void *p,void *e,uintptr_t original){
@@ -376,6 +386,97 @@ int main(){
         assert(cm_events==maintenance_events+1&&cm_starts==maintenance_starts+1&&bool_sets==cleared);
         ++no_card_cases;
     }
+    /* Host transport fixtures below model input delivery only, not sensor
+     * acquisition/RAW accumulation. The native helper/setup is also checked
+     * independently against the original AArch64 instructions. */
+    for(const auto&r:{Region{(uintptr_t)fa_group,sizeof fa_group},Region{(uintptr_t)remote_group,sizeof remote_group},
+        Region{(uintptr_t)config_group,sizeof config_group},Region{(uintptr_t)raw_format,sizeof raw_format}})regions.push_back(r);
+    put(fa_group,0,(uintptr_t)0xbf8660);
+    const unsigned fa_offsets[]={8,0xe0,0x290,0x980};
+    const uintptr_t fa_names[]={0xbf83e8,0xbf8400,0xbf8438,0xbf8510};
+    for(unsigned k=0;k<4;++k){put(fa_group,fa_offsets[k],(uintptr_t)0x9f18e0);
+        put(fa_group,fa_offsets[k]+8,(uintptr_t)0x9f1988);put(fa_group,fa_offsets[k]+0x10,fa_names[k]);}
+    put(remote_group,0,(uintptr_t)0xbd5758);put(remote_group,0xe0,(uintptr_t)0x9f18e0);
+    put(remote_group,0xe8,(uintptr_t)0x9f1988);put(remote_group,0xf0,(uintptr_t)0xbd4d58);
+    put(frame,0x410,(uintptr_t)fa_group);put(core,0x38,(uintptr_t)config_group);
+    put(config_group,0x658,(uintptr_t)raw_format);put(raw_format,0,(uintptr_t)0xbb3738);
+    put(raw_format,8,(uintptr_t)0xbb37e0);put(raw_format,0x10,(uintptr_t)0xbb1338);
+    format=0;format_bound=1;bound=1;presence=2;zh=0;put(dual_group,0x1a0,(uint8_t)0);
+    put(raw_format,0xc0,(uint32_t)4);put(sensor_mode,0xc0,(uint32_t)0);
+    // Main screen, before FA is opened: an ordinary remote shot stays ordinary.
+    put(remote_group,0x1a0,(uint8_t)1);
+    assert(iq4_capture_remote_value_123(remote_group+0xe0)==1&&!fa_requests&&!remote_clears);
+    iq4_capture_mode_show_79(manager,frame,0x4e28f8);remove(frame);
+    put(fa_group,0xc8,(uint8_t)1);put(fa_group,0x1a0,(uint8_t)0);
+    // C1 CMD+K and the back 12pin remote both reach this same native input.
+    for(unsigned transport=0;transport<2;++transport){
+        const unsigned f=fa_requests,c=remote_clears;
+        put(remote_group,0x1a0,(uint8_t)1);put(fa_group,0xa40,(uint8_t)0);
+        tid=2;assert(iq4_capture_remote_value_123(remote_group+0xe0)==0);tid=1;
+        assert(fa_requests==f+1&&remote_clears==c+1&&get<uint8_t>(fa_group,0xa40)==1);
+        assert(!get<uint8_t>(remote_group,0x1a0));
+        // A coalesced stale input sees false; it cannot request a second sequence.
+        assert(iq4_capture_remote_value_123(remote_group+0xe0)==0&&fa_requests==f+1);
+        // Once native setup has published InProgress, every individual frame
+        // passes through, without restarting or clearing the native sequence.
+        put(fa_group,0x1a0,(uint8_t)1);
+        for(unsigned frame_no=0;frame_no<8;++frame_no){put(remote_group,0x1a0,(uint8_t)1);
+            assert(iq4_capture_remote_value_123(remote_group+0xe0)==1);
+            assert(fa_requests==f+1&&remote_clears==c+1);}
+        put(fa_group,0x1a0,(uint8_t)0);put(fa_group,0xa40,(uint8_t)0);
+    }
+    // Native Close clears Active, regardless of remembered frame-count settings.
+    put(fa_group,0xc8,(uint8_t)0);const unsigned saved_requests=fa_requests;
+    assert(iq4_capture_remote_value_123(remote_group+0xe0)==1&&fa_requests==saved_requests);
+    // Unknown identity, maintenance/foreign property and selected Always On
+    // remain native. No capture-manager pending bit is touched by this bridge.
+    put(fa_group,0xc8,(uint8_t)1);standby_selection=1;
+    assert(iq4_capture_remote_value_123(remote_group+0xe0)==1);standby_selection=0;
+    put(remote_group,0xf0,(uintptr_t)0);assert(iq4_capture_remote_value_123(remote_group+0xe0)==1);
+    put(remote_group,0xf0,(uintptr_t)0xbd4d58);
+    put(fa_group,0,(uintptr_t)0);assert(iq4_capture_remote_value_123(remote_group+0xe0)==1);
+    put(fa_group,0,(uintptr_t)0xbf8660);pin_ok=0;
+    assert(iq4_capture_remote_value_123(remote_group+0xe0)==1);pin_ok=1;
+    const unsigned old_cm_sets=bool_sets;
+    format=1;put(remote_group,0x1a0,(uint8_t)1);
+    assert(iq4_capture_remote_value_123(remote_group+0xe0)==0&&fa_requests==saved_requests);
+    pump();assert(strstr(text,"JPEG Only"));tap();assert(bool_sets==old_cm_sets);format=0;
+    // A notify failure after storing false must not fall back to a normal shot.
+    put(remote_group,0x1a0,(uint8_t)1);throw_bool_after_store=1;
+    assert(iq4_capture_remote_value_123(remote_group+0xe0)==0&&!get<uint8_t>(remote_group,0x1a0));
+    throw_bool_after_store=0;assert(fa_requests==saved_requests);pump();assert(strstr(text,"confirmed"));tap();
+    // Sensor+ is refused before native Dual OnShow can change RAW format/op.
+    put(fa_group,0xc8,(uint8_t)0);put(raw_format,0xc0,(uint32_t)5);
+    put(sensor_mode,0xc0,(uint32_t)2);
+    for(zh=0;zh<2;++zh){const unsigned d=delegates,w=shows;
+        iq4_capture_mode_show_79(manager,dual,0x4e28f8);
+        assert(delegates==d&&shows==w+1&&strstr(text,"Sensor+"));expect_layout();tap();
+        assert(get<uint32_t>(raw_format,0xc0)==5&&get<uint32_t>(sensor_mode,0xc0)==2);
+        // FA itself remains allowed with Sensor+; the guard is Dual-only.
+        iq4_capture_mode_show_79(manager,frame,0x4e28f8);remove(frame);assert(delegates==d+1);
+        iq4_capture_mode_show_79(manager,blackref,0x4e28f8);remove(blackref);assert(delegates==d+2);
+    }
+    for(unsigned raw=1;raw<=4;++raw){put(raw_format,0xc0,(uint32_t)raw);const unsigned d=delegates;
+        iq4_capture_mode_show_79(manager,dual,0x4e28f8);remove(dual);assert(delegates==d+1);}
+    // A tethered late format change is caught even when it also changed the
+    // operation to Sensor+ (2), so testing only native operation3 is insufficient.
+    zh=0;put(raw_format,0xc0,(uint32_t)5);put(dual_group,0x1a0,(uint8_t)1);
+    put(remote_group,0x1a0,(uint8_t)1);const unsigned late_clears=remote_clears;
+    tid=2;assert(iq4_capture_remote_value_123(remote_group+0xe0)==0);tid=1;
+    assert(remote_clears==late_clears+1&&fa_requests==saved_requests);pump();assert(strstr(text,"Sensor+"));tap();
+    // Ordinary Sensor+ and independent maintenance retain their original route.
+    put(dual_group,0x1a0,(uint8_t)0);put(remote_group,0x1a0,(uint8_t)1);
+    assert(iq4_capture_remote_value_123(remote_group+0xe0)==1);
+    // Torn/unknown CaptureFormat is not falsely identified as Sensor+.
+    for(unsigned kind=0;kind<3;++kind){const unsigned d=delegates;
+        raw_reads=0;raw_flip=kind==0;throw_raw=kind==1;
+        if(kind==2)put(raw_format,0x10,(uintptr_t)0);
+        iq4_capture_mode_show_79(manager,dual,0x4e28f8);remove(dual);assert(delegates==d+1);
+        raw_flip=throw_raw=0;put(raw_format,0x10,(uintptr_t)0xbb1338);
+    }
+    throw_getter=1;try{iq4_capture_remote_value_123(remote_group+0xe0);assert(false);}catch(const std::runtime_error&){}
+    throw_getter=0;
+    printf("PASS external FA routing: C1/12pin shared input, repeated/stale request, 8 internal-frame passthroughs each, main/closed/AlwaysOn/foreign/unknown preservation, JPEG Only, native notification failure; native Sensor+ enum5 Dual entry/late remote refusal and bilingual warning, no RAW format write\n");
     printf("PASS no-card output intent: %u bilingual entry/worker/Black Ref cases; stable format reads, unavailable/torn/exception intent remains unknown; actual card routing unchanged\n",no_card_cases);
     printf("PASS Always On entry guard: %u active/LV-paused/output/card/language cases; repeated taps, short dismissal, Original recovery, unknown/Black Ref delegates and failed warning pins\n",standby_cases);
     printf("PASS mode/output runtime: %u card/primary/archive/overflow plans; torn/unknown snapshots; native Frame/Dual mode and format gates; late-ready Frame idle start; Dual pending/node-ready consume gate; every CM event retained; safe native UI event warning; ordinary Black Ref dispatch and exceptions\n",plans);

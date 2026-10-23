@@ -1,4 +1,6 @@
 #include "../ratio_grid_77/grid.h"
+#include "../digital_zoom_132/zoom.h"
+#include "../cube_lut_133/lut.h"
 #include "../ratio_grid_77/cache.inc"
 #include "../../../src/runtime/ratio_mask_settings.h"
 
@@ -103,7 +105,8 @@ static enum F1Reason16 plan77(const F1Facts16 *f,unsigned mode,F1Plan16 *p,Iq4Gr
     int32_t sw,sh;
     if(g){g->full.w=0;g->full.h=0;}
     if(!p)return F1_SHAPE16;clear_plan(p);
-    if(mode==0&&!native_frame)return F1_OFF16;
+    const unsigned zoom=iq4_digital_zoom_active_132();
+    if(mode==0&&!native_frame&&!zoom)return F1_OFF16;
     if(mode>=IQ4_RATIO_MASK_MODE_COUNT)return F1_BAD_MODE16;
     if(!f||!shape(&f->destination)||!shape(&f->projected)||!shape(&f->clip)||
        !shape(&f->roi)||!shape(&f->surface_bounds))return F1_SHAPE16;
@@ -185,7 +188,30 @@ static enum F1Reason16 plan77(const F1Facts16 *f,unsigned mode,F1Plan16 *p,Iq4Gr
     rd=mode==1?24u:mode==2?9u:mode==3?2u:mode==4?1u:mode==5?4u:mode==6?6u:mode==7?9u:6u;
     if(native_frame){rn=(uint32_t)f->source_w;rd=(uint32_t)f->source_h;}
     if(f->rotation==90||f->rotation==270){uint32_t t=rn;rn=rd;rd=t;}
-    if(f->roi.x==0&&f->roi.y==0&&f->roi.w==f->engine_w&&
+    if(zoom){
+        Iq4ZoomRect132 crop;
+        if(!iq4_digital_zoom_frame_132(zoom,f->engine_w,f->engine_h,&crop))return F1_SOURCE16;
+        int32_t cw=crop.w,ch=crop.h;
+        if(mode){
+            if((int64_t)cw*rd>(int64_t)ch*rn)cw=(int32_t)((int64_t)ch*rn/rd);
+            else ch=(int32_t)((int64_t)cw*rd/rn);
+        }
+        const int32_t l=crop.x+(crop.w-cw)/2,t=crop.y+(crop.h-ch)/2;
+        const int32_t r=l+cw,b=t+ch;
+        if(g){
+            const int64_t gl=map_unclipped_77(l,f->engine_w,f->engine_w,f->roi.x,f->roi.w,ow,xskip,sw,written.x,written.w);
+            const int64_t gr=map_unclipped_77(r,f->engine_w,f->engine_w,f->roi.x,f->roi.w,ow,xskip,sw,written.x,written.w);
+            const int64_t gt=map_unclipped_77(t,f->engine_h,f->engine_h,f->roi.y,f->roi.h,oh,yskip,sh,written.y,written.h);
+            const int64_t gb=map_unclipped_77(b,f->engine_h,f->engine_h,f->roi.y,f->roi.h,oh,yskip,sh,written.y,written.h);
+            if(gl>=-1048576&&gt>=-1048576&&gr<=1048576&&gb<=1048576&&gr>gl&&gb>gt){
+                g->full=(F1Rect16){RECT_VT,(int32_t)gl,(int32_t)gt,(int32_t)(gr-gl),(int32_t)(gb-gt)};g->written=written;
+            }
+        }
+        kx=map_edge(l,f->engine_w,f->engine_w,f->roi.x,f->roi.w,ow,xskip,sw,written.x,written.w);
+        ky=map_edge(t,f->engine_h,f->engine_h,f->roi.y,f->roi.h,oh,yskip,sh,written.y,written.h);
+        kw=map_edge(r,f->engine_w,f->engine_w,f->roi.x,f->roi.w,ow,xskip,sw,written.x,written.w)-kx;
+        kh=map_edge(b,f->engine_h,f->engine_h,f->roi.y,f->roi.h,oh,yskip,sh,written.y,written.h)-ky;
+    }else if(f->roi.x==0&&f->roi.y==0&&f->roi.w==f->engine_w&&
        f->roi.h==f->engine_h&&f->scale_bits==f->normal_scale_bits&&
        xskip==0&&yskip==0){
         /* Preserve the existing normal-view projected pixel boundaries exactly. */
@@ -297,11 +323,12 @@ extern void iq4_f1_fixture_fill_16(void*,const F1Rect16*,const F1Rect16*,const F
 #include "../perspective_90/runtime.inc"
 void iq4_f1_after_stock_draw_16(const F1Call16 *c) {
     unsigned mode=iq4_f1_mode_get_01(),opacity=iq4_f1_opacity_get_01(),i;uintptr_t s,lv,surface,engine,draw,manager,provider;
+    const unsigned zoom=iq4_digital_zoom_active_132();
     F1Facts16 f;F1Plan16 plan;F1Color16 black={0,0,0,0};Iq4GridGeometry77 geometry;
     enum F1Reason16 reason;
     grid_clear77();
     if(iq4_pc_enabled_90())pc90_state(PC90_WAIT);
-    if((mode==0&&!iq4_pc_enabled_90())||mode>=IQ4_RATIO_MASK_MODE_COUNT||opacity>100u||!c){return;}
+    if((mode==0&&!zoom&&!iq4_pc_enabled_90()&&!(iq4_lut_mode_133()&IQ4_LUT_LV133))||mode>=IQ4_RATIO_MASK_MODE_COUNT||opacity>100u||!c){return;}
     s=c->caller_sp;
     /* Exact BL provenance plus native on-stack objects. No fake external owner.
      * The stack belongs to the active original LV callback for this call only. */
@@ -338,8 +365,28 @@ void iq4_f1_after_stock_draw_16(const F1Call16 *c) {
     f.animation_active=*(const uint8_t*)(lv+0x138);f.countdown=u32(lv+0x1b8);
     reason=plan77(&f,mode,&plan,&geometry,mode==0);
     if(reason!=F1_DRAW16)return;
+    /* Native frame and the optional reference overlay have already drawn.
+     * Grade only freshly written LCD pixels; source frames, icons and masks
+     * are untouched. JPEGs are graded separately before their encoder. */
+    if(iq4_lut_mode_133()&IQ4_LUT_LV133){
+        uint64_t lut=iq4_lut_display_133();
+        if(lut){iq4_lut_lcd_133(lut,(uint8_t*)f.surface_pixels,geometry.written.x,
+            geometry.written.y,geometry.written.w,geometry.written.h);iq4_lut_release_133(lut);}
+    }
+    if(zoom){
+        F1Plan16 outside;F1Color16 opaque={255,0,0,0};
+        if(plan77(&f,0,&outside,0,1)!=F1_DRAW16)return;
+        for(i=0;i<outside.count;++i){
+#ifdef IQ4_F1_DISPLAY16_HOST
+            iq4_f1_fixture_fill_16((void*)surface,&outside.bands[i],&f.clip,&opaque);
+#else
+            ((void(*)(void*,const F1Rect16*,const F1Rect16*,const F1Color16*))NATIVE_FILL)
+                ((void*)surface,&outside.bands[i],&f.clip,&opaque);
+#endif
+        }
+    }
     pc90_draw(lv,surface,&f,&geometry);
-    if(mode==0)return;
+    if(mode==0&&!zoom)return;
     if(geometry.full.w>0&&geometry.full.h>0){
         uintptr_t grid=ptr(lv+0xd48),parent=ptr(s+0x28);
         if(grid&&!(grid&7)&&ptr(grid)==0xba6540&&ptr(grid+8)==lv&&
@@ -348,6 +395,7 @@ void iq4_f1_after_stock_draw_16(const F1Call16 *c) {
             if(shape(&pr))grid_publish77(c->caller_sp,lv,grid,surface,mode,&geometry,&pr);
         }
     }
+    if(mode==0)return;
     /* Integer round-to-nearest percent to native alpha. Each source redraw
      * precedes this hook, so blending never uses a cached masked frame. */
     black.alpha=(uint8_t)((opacity*255u+50u)/100u);

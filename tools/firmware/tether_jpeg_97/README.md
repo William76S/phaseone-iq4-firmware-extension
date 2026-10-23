@@ -14,7 +14,7 @@ This module adds a fresh-capture JPEG path to the factory IQP storage worker. It
 
 Only positively classified fresh ordinary photographs enter this policy. Factory maintenance and other capture types retain their native path. An ordinary photograph with missing or invalid policy stays blocked; it must not silently become an IIQ transfer. Failure keeps the native unsaved ownership rather than reporting storage success. Card RAW retirement remains governed by all required card JPEG publications, independently of host transfer.
 
-Storage Setup → JPEG Size → Tether Transfer is a read-only bilingual status. Its received state means native protocol acknowledgement, **not proof that Capture One decoded, wrote or displayed the file**. The current native ACK occurs when the transfer is queued for application delivery; later host save errors are not available as camera confirmation.
+The JPEG Size transfer status row was removed in7.5.10. Transfer routing and internal status remain available to the backend. Native ACK means the transfer was queued for application delivery; it is not proof that Capture One decoded, wrote or displayed the file.
 
 ## Source, rendering and encoding
 

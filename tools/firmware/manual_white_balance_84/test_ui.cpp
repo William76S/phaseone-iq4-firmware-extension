@@ -14,7 +14,8 @@ struct Block { uintptr_t address; size_t bytes; };
 static std::vector<Block> blocks;
 static unsigned stock_appends,own_appends,shows,constructs,backend_applies,icon_updates,stock_draws,fills;
 static unsigned allocations,fail_allocation,stage=100,notifications;
-static unsigned grid_constructs;
+static unsigned grid_constructs,gesture_calls,popup_constructs;
+static bool bad_shortcut_pins;
 static std::vector<void*> notified;
 static bool current_ok=true,throw_append=false,bad_pins=false;
 static unsigned bridge_failure;
@@ -66,6 +67,9 @@ extern "C" int ui84_host_read(uintptr_t p,void *out,size_t n) {
             if(standby_image_variant_108==4)((char*)out)[0x4addf0-p+4]^=1;
         }
         if(bad_pins&&p==manual_wb_ui_pins84[0].va)((char*)out)[0]^=1;return 1;}
+    for(const auto&b:wb_shortcut_pins136)if(p>=b.va&&p+n>=p&&p+n<=b.va+b.size) {
+        memcpy(out,b.bytes+p-b.va,n);if(bad_shortcut_pins&&p==wb_shortcut_pins136[0].va)((char*)out)[0]^=1;return 1;
+    }
     return 0;
 }
 extern "C" uintptr_t ui84_host_delay_label_target_107(void) { return 0x1700100; }
@@ -125,6 +129,12 @@ extern "C" void ui84_host_show(void *p) {
     ++shows;uintptr_t h=(uintptr_t)host_m+0x78;void *node=make(0x20);
     memory(node,8,h);memory(node,16,h);memory(node,24,(uintptr_t)p);memory(host_m,0x80,(uintptr_t)node);memory(host_m,0x88,(uintptr_t)node);
 }
+extern "C" void ui84_host_gesture(void*,void*) {++gesture_calls;}
+extern "C" void ui84_host_gesture_mask(void*p,uint64_t mask) {memcpy((char*)p+0x72,&mask,8);}
+extern "C" void ui84_host_popup_ctor(void*p,void*m,uint32_t title) {
+    assert(m==host_m&&title==1260);++popup_constructs;memory(p,0,0xb93cd0);memory(p,0xb0,(uintptr_t)m);
+}
+extern "C" void ui84_host_popup_set(void*p,void*root) {memory(p,0x108,(uintptr_t)root);}
 extern "C" void ui84_host_icon_update(void*) {++icon_updates;}
 extern "C" uintptr_t ui84_host_capture_show_target(void) {return ui84_fixture_show_target;}
 extern "C" uint32_t ui84_host_index(void *p) {for(auto v:presentations)if(v.dto==p)return v.index;assert(false);return 0;}
@@ -184,7 +194,7 @@ static void protocol() {
     picker_protocol();
     void *o0,*o1;void *p0=parent(&o0),*p1=parent(&o1);
     iq4_manual_wb_append_lv_84(p0,o0);iq4_manual_wb_append_iq_84(p1,o1);
-    assert(stock_appends==2&&own_appends==36&&trees[0].menu&&trees[1].menu&&trees[0].menu!=trees[1].menu);
+    assert(stock_appends==2&&own_appends==38&&trees[0].menu&&trees[1].menu&&trees[0].menu!=trees[1].menu);
     assert(children(p0)==5&&children(p1)==5); /* Three native rows, Manual and last-pick readout. */
     assert(at((void*)at(p0,0x38),0x18)==(uintptr_t)trees[0].pick_menu);
     assert(val32(trees[0].menu,0x14)==1260&&text_value(trees[0].menu,true)=="Manual");
@@ -197,7 +207,7 @@ static void protocol() {
     assert(text_value(trees[0].pick_items[PickTint])=="-0.3");
     assert(text_value(trees[1].pick_items[PickSource])=="Live View");
     assert(text_value(trees[1].pick_items[PickStatus])=="Approximate values");
-    for(auto &tree:trees)for(void *item:tree.pick_items)assert(action(item)==0);
+    for(auto &tree:trees)if(tree.ready)for(void *item:tree.pick_items)assert(action(item)==0);
     assert(!backend_applies&&!shows);pick_origin=2;
     assert(text_value(trees[0].pick_items[PickSource])=="Playback");
     pick_result=-4;assert(text_value(trees[0].pick_menu)=="Unavailable");
@@ -230,7 +240,7 @@ static void protocol() {
         assert(children(trees[0].step_axes[a])==3);
         assert(text_value(trees[1].step_items[a][2])=="Selected");
     }
-    assert(children(trees[0].menu)==4&&children(trees[0].step_menu)==2);
+    assert(children(trees[0].menu)==5&&children(trees[0].step_menu)==2);
     assert(val32(trees[0].step_menu,0x14)==1262);
     assert(val32(trees[0].step_axes[0],0x14)==1263&&val32(trees[1].step_axes[1],0x14)==1264);
     const auto before_step_applies=backend_applies;
@@ -306,7 +316,7 @@ static void grid_protocol() {
     for(uint32_t index=0;index<9;++index) {
         void *cell=make(0xb0);iq4_manual_wb_grid_ctor_84(cell,dto,index,host_style,(void*)0xb91718,true);
         void *child=(void*)at(cell,0xa0);
-        assert(at(cell)==0xb96820&&val32(cell,0x88)==index&&at(cell,0x80)==(uintptr_t)dto);
+        assert(at(cell)==(index==8?(uintptr_t)&shortcut_grid_table136[2]:0xb96820)&&val32(cell,0x88)==index&&at(cell,0x80)==(uintptr_t)dto);
         assert(at(child,8)==at(cell,0x90)&&at((void*)at(child,8),8)==(uintptr_t)cell);
         assert(at((void*)at(cell,0xa8))==0xb848f0); /* Native secondary indicator untouched. */
         assert(at((void*)at(cell,0x98),8)==(uintptr_t)cell); /* Name label remains native. */
@@ -333,11 +343,57 @@ static void grid_protocol() {
     iq4_manual_wb_grid_ctor_84(cell,foreign,8,host_style,(void*)0xb91718,false);
     assert(grid_constructs==10&&at((void*)at(cell,0xa0))==0xb848f0&&backend_applies==applies);
 }
+static void shortcut_protocol(bool rejected=false,bool allocation_failure=false) {
+    bad_shortcut_pins=rejected;
+    void*dto=property(),*control=make(0xd0),*child=make(0xa0);
+    memory(control,0,0xb86c20);memory(control,0xb8,(uintptr_t)dto);memory(control,0xc8,(uintptr_t)child);
+    memory(child,0,0xb848f0);memory(child,8,(uintptr_t)control);
+    void*observer=make(24);memory(control,0x60,(uintptr_t)observer);u32(control,0x68,987);
+    iq4_manual_wb_icon_init_84(control);assert(!backend_applies);
+    if(rejected){assert(at(control)==0xb86c20&&at(child)==(uintptr_t)&icon_table[2]);return;}
+    assert(at(control)==(uintptr_t)&shortcut_control_table136[2]);
+    for(unsigned i=0;i<55;++i)if(i!=2+0x108/8&&i!=2+0x120/8){uintptr_t v;assert(ui84_host_read(0xb86c10+8*i,&v,8)&&v==shortcut_control_table136[i]);}
+    auto dispatch=(void(*)(void*,void*))at((void*)at(control),0x108);
+    auto mask=(void(*)(void*,uint64_t))at((void*)at(control),0x120);
+    mask(control,0x101);uint64_t accepted=0;memcpy(&accepted,(char*)control+0x72,8);assert(accepted==0x100000101ULL);
+    assert(at(control,0x60)==(uintptr_t)observer&&val32(control,0x68)==987);
+    void*event=make(16),*session=make(0xc8);memory(event,8,(uintptr_t)session);u32(session,0xc4,123);
+    u32(event,0,1);dispatch(control,event);assert(gesture_calls==1&&!shows);
+    u32(event,0,32);set_index(dto,0);dispatch(control,event);assert(gesture_calls==2&&!shows);
+    set_index(dto,8);current_ok=false;dispatch(control,event);assert(gesture_calls==3&&!shows);current_ok=true;
+    if(allocation_failure)fail_allocation=allocations+1;
+    dispatch(control,event);
+    if(allocation_failure){assert(!shows&&!backend_applies);const auto n=allocations;dispatch(control,event);assert(allocations==n);return;}
+    assert(shows==1&&popup_constructs==1&&trees[ShortcutTree].ready&&at(shortcut_popup136,0x108)==(uintptr_t)trees[ShortcutTree].menu);
+    assert(!trees[0].ready&&!trees[1].ready&&!backend_applies); // Cold shortcut needs no earlier menu visit.
+    dispatch(control,event);assert(shows==1);close_dialogs();dispatch(control,event);assert(shows==1); // Repeat of same hold never reopens.
+    u32(session,0xc4,124);dispatch(control,event);assert(shows==2&&popup_constructs==1);close_dialogs();
+    void*cell=make(0xb0);set_index(dto,0);iq4_manual_wb_grid_ctor_84(cell,dto,8,host_style,(void*)0xb91718,false);
+    auto grid=(void(*)(void*,void*))at((void*)at(cell),0x108);
+    grid(cell,event);assert(shows==3&&!backend_applies);close_dialogs();
+    u32(event,0,1);grid(cell,event);assert(gesture_calls==4);u32(event,0,32);
+    void*o,*p=parent(&o);iq4_manual_wb_append_lv_84(p,o);
+    assert(trees[0].menu!=trees[ShortcutTree].menu&&trees[0].items[Restore]!=trees[ShortcutTree].items[Restore]);
+    draft={7300,-17};draft_valid=draft_dirty=1;status=Edit;selected_step[0]=0;selected_step[1]=1;
+    assert(text_value(trees[ShortcutTree].items[Restore],true)=="Restore to default");
+    action(trees[ShortcutTree].items[Restore]);assert(draft.kelvin==5000&&draft.tint_tenths==0&&draft_dirty&&status==Edit&&!backend_applies);
+    assert(selected_step[0]==0&&selected_step[1]==1&&camera_k==5500&&camera_t==-20);
+    assert(text_value(trees[0].items[Temperature])=="5000 K"&&text_value(trees[0].items[Tint])=="0.0");
+    action(trees[0].items[Apply]);assert(backend_applies==1&&last_k==5000&&last_t==0);
+    draft={6800,33};draft_dirty=1;status=Applying;backend_status=2;
+    action(trees[ShortcutTree].items[Restore]);assert(draft.kelvin==6800&&draft.tint_tenths==33&&backend_applies==1);
+    status=Edit;current_ok=false;action(trees[ShortcutTree].items[Restore]);assert(draft.kelvin==6800&&backend_applies==1);current_ok=true;
+    puts("PASS WB shortcuts: native taps/other presets, cold K hold, shared drafts, repeated holds, observer/mask preservation, reset draft only, pending and thread guards");
+}
 int main(int argc,char **argv) {
     setup();
     const unsigned char old_show[]={0x40,0x00,0x3f,0xd6};
     assert(memcmp(ui84_fixture_show_window+0x30,old_show,4)!=0);
     if(argc>1) {
+        if(!strncmp(argv[1],"shortcuts",9)) {
+            shortcut_protocol(!strcmp(argv[1],"shortcuts-pins"),!strcmp(argv[1],"shortcuts-allocation"));
+            for(auto b:blocks)free((void*)b.address);return 0;
+        }
         void *o,*p=parent(&o);
         if(!strncmp(argv[1],"standby-image-",14)) {
             if(!strcmp(argv[1],"standby-image-stock"))standby_image_variant_108=0;

@@ -10,7 +10,16 @@
 #include <utility>
 #include <vector>
 using Pair=std::pair<uint32_t,uint32_t>;
-static std::atomic<unsigned> refreshes{0};
+static std::atomic<unsigned> refreshes{0},idle_waits{0};
+static std::mutex event_mutex;
+static std::condition_variable event_cv;
+extern "C" void iq4_f4_thread_wake_02(uint32_t*p){
+ std::lock_guard<std::mutex> lock(event_mutex);__atomic_fetch_add(p,1,__ATOMIC_RELEASE);event_cv.notify_all();
+}
+extern "C" int iq4_f4_thread_wait_idle_146(uint32_t*p,uint32_t mark){
+ std::unique_lock<std::mutex> lock(event_mutex);++idle_waits;
+ event_cv.wait(lock,[=]{return __atomic_load_n(p,__ATOMIC_ACQUIRE)!=mark;});return 1;
+}
 extern "C" void iq4_melody_ui_post_refresh_99(void){++refreshes;}
 struct Host {
     std::atomic<bool> ready{true},fail_launch{false},fail_join{false};
@@ -93,8 +102,11 @@ int main(){
             wait([&]{return refreshes.load()>previous_refreshes;});
             assert(iq4_melody_song_99()==song);
             {std::lock_guard<std::mutex> lock(h.mutex);assert(h.tones==expected(song));}
-            const unsigned count=h.calls;std::this_thread::sleep_for(std::chrono::milliseconds(3));
-            assert(h.calls==count); // Finite excerpt, no automatic loop.
+            const unsigned count=h.calls;
+            std::this_thread::sleep_for(std::chrono::milliseconds(3));
+            const unsigned rests=h.rests,waits=idle_waits;
+            std::this_thread::sleep_for(std::chrono::milliseconds(30));
+            assert(h.calls==count&&h.rests==rests&&idle_waits==waits); // Finite excerpt, no automatic loop.
         }
         assert(h.launches==1);assert(iq4_melody_shutdown_99()&&h.joins==1);
         assert(!iq4_melody_available_99()&&!h.thread.joinable());

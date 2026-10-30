@@ -28,6 +28,7 @@ long iq4_gallery_syscall_55(long op,...){
     }
     if(op==SYS_fstat)return fstat((int)a,(struct stat *)b);
     if(op==SYS_read){++reads;return read((int)a,(void *)b,(size_t)c);}
+    if(op==SYS_lseek)return lseek((int)a,(off_t)b,(int)c);
     if(op==SYS_close)return close((int)a);
     abort();
 }

@@ -29,6 +29,7 @@
 #include "../jpeg_8k_80/size_settings.h"
 #include "../double_exposure_mix_74/mix.h"
 #include "../jpeg_8k_80/render.h"
+#include "../tether_jpeg_97/share146.h"
 #include <stdlib.h>
 #include "../perspective_90/capture.h"
 #include "../perspective_90/resample.h"
@@ -36,6 +37,8 @@
 #include "../jpeg_crop_112/settings.h"
 #include "../jpeg_crop_112/crop.h"
 #include "../cube_lut_133/lut.h"
+#include "../halation_142/glow.h"
+#include "../film_grain_143/grain.h"
 #include "../../../src/display/ratio_mask_menu.h"
 struct Binding {uintptr_t task,group[2],fs[2],power[2],ifm;uint32_t native_out,source,extra_out,sd_source;uintptr_t viewmodel;};
 static Binding binding;
@@ -631,7 +634,7 @@ static int policy_snapshot113(void*ctx,Iq4NewRawPolicy55*out,bool resolve_follow
   crop=iq4_f1_mode_get_01();
   if(crop>IQ4_JPEG_CROP_MODE_17_6_112)return 0;
  }
- *out={format,size,mode,0,0,__atomic_load_n(&policy_generation,__ATOMIC_ACQUIRE),crop,0};return 1;
+ *out={format,size,mode,0,0,__atomic_load_n(&policy_generation,__ATOMIC_ACQUIRE),crop,0,0,0};return 1;
 }
 static int receipt_policy(void*ctx,Iq4NewRawPolicy55*out){return policy_snapshot113(ctx,out,true);}
 static int receipt_catalog(void*ctx,uintptr_t node,uint32_t index,const char*base,uint32_t raw_mask,int after_cleanup){
@@ -737,6 +740,7 @@ extern "C" void iq4_stock_jpeg_ctor_01(uintptr_t task,uintptr_t sd,uintptr_t ifm
   else size_choice=0;
   uint32_t crop_setting=0;
   crop_choice=iq4_jpeg_crop_settings_load_112(&crop_setting)==IQ4_JPEG_CROP_SETTINGS_OK112?crop_setting:0u;
+  iq4_grain_restore_143();
   /* Cold JPEG-only can bind its true gallery only after our actual card
    * clients and receipt provider exist. Keep factory RAW storage available
    * while that finite bind runs; never rewrite the saved format on refusal. */
@@ -987,7 +991,11 @@ static void derived_prepare74(uintptr_t encoder,uintptr_t fn,const void*rgb,uint
   derived74.jpeg=(uint8_t*)derived_allocate74(104857600u);if(!derived74.jpeg)return;
   JpegCropPixels112 cropped;
   if(!cropped.prepare(request.rgb,w,h,job_policy.crop,derived_guard74)||!cropped.color(job_policy.lut,derived_guard74))return;
-  const int count=(int)call(fn,encoder,(uintptr_t)cropped.pixels,cropped.width,cropped.height,100,
+  Iq4GlowPixels142 glow;
+  if(!glow.prepare(job_policy.glow,(const uint8_t*)cropped.pixels,cropped.width,cropped.height,derived_guard74,cropped.owned))return;
+  Iq4GrainPixels143 grain;
+  if(!grain.prepare(job_policy.grain,glow.pixels,cropped.width,cropped.height,derived_guard74,glow.owned?glow.owned:cropped.owned))return;
+  const int count=(int)call(fn,encoder,(uintptr_t)grain.pixels,cropped.width,cropped.height,100,
                             (uintptr_t)derived74.jpeg,104857600u);
   if(count<4||count>104857600||derived74.jpeg[0]!=0xff||derived74.jpeg[1]!=0xd8||
      derived74.jpeg[count-2]!=0xff||derived74.jpeg[count-1]!=0xd9)return;
@@ -1127,13 +1135,20 @@ extern "C" int iq4_stock_jpeg_encode_write_01(uintptr_t task,const char*base,con
     failure(IQ4_JPEG_FAILURE_CROP112,1);return 0;
    }
    output_width=cropped.width;output_height=cropped.height;
+   Iq4GlowPixels142 glow;
+   if(!glow.prepare(job_policy.glow,(const uint8_t*)cropped.pixels,output_width,output_height,write_guard,cropped.owned))return 0;
+   Iq4GrainPixels143 grain;
+   if(!grain.prepare(job_policy.grain,glow.pixels,output_width,output_height,write_guard,glow.owned?glow.owned:cropped.owned))return 0;
    JpegTiming80 timing(IQ4_JPEG8K_ENCODE80);
-   count=(int)call(fn,encoder,(uintptr_t)cropped.pixels,output_width,output_height,100,pixels,104857600u);
+   count=(int)call(fn,encoder,(uintptr_t)grain.pixels,output_width,output_height,100,pixels,104857600u);
   }
   unsigned char marker[2];
   if(count>=4&&count<=104857600&&rd(pixels,marker,2)&&marker[0]==0xff&&marker[1]==0xd8&&
-     rd(pixels+(uint32_t)count-2,marker,2)&&marker[0]==0xff&&marker[1]==0xd9)
+     rd(pixels+(uint32_t)count-2,marker,2)&&marker[0]==0xff&&marker[1]==0xd9){
+   if(raw_ticket.serial&&write_guard())iq4_tether_jpeg_offer_146(job_node,&job_policy,&job_snapshot,
+    (const uint8_t*)pixels,(uint32_t)count,output_width,output_height,corrected.success_status);
    derived_prepare74(encoder,fn,rgb,w,h);
+  }
   // Ordinary 4K/24MP only. The receipt freezes this photograph's native
   // timestamp before queueing; missing metadata never drops valid JPEG bytes.
   // Keep the derived/composite JPEG's existing APP1/thumbnail contract intact.

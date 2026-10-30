@@ -72,6 +72,15 @@ static bool identity(const Tool &t,bool current){
  return t.kind==2&&word(t.dialog+0x3c0,t.control)&&
   word(t.control+0x270,t.remote)&&word(t.child+0x90,t.remote);
 }
+static bool may_have_countdown(const Tool &t){
+ uint32_t ignored=0;
+ /* This is only a negative fast path. The snapshot rejects an absent or
+  * committed ticket using extension-owned atomics before reading native
+  * objects. A positive result does not authorize drawing: remaining() still
+  * checks both complete identities and obtains a fresh ticket snapshot.
+  * A newly appearing ticket is redrawn by the original timer notification. */
+ return t.kind&&t.remote&&iq4_delay_countdown_107(t.remote,&ignored)==1;
+}
 static bool remaining(const Tool &t,uint32_t *ms){
  uint32_t result=0;
  // A visible tool may be drawn below a native transient/modal. GetCurrent
@@ -147,11 +156,13 @@ extern "C" int iq4_delay_tool_input_107(uintptr_t property,uintptr_t button,uint
  if(!remote||!abort)return 0;
  try{
   for(const auto &t:tools){
-   if(!identity(t,true))continue;
+   if(!t.kind)continue;
    const uintptr_t start=t.kind==1?t.group+0x290:t.remote;
    const bool match=button?(button==t.child&&property==start):
     (t.kind==1&&(property==t.group+0x368||property==t.group+0x440));
-   if(match){*remote=t.remote;*abort=t.kind==1?t.group+0x440:0;return 1;}
+   /* Unrelated input needs no native graph reads. A matching stored address
+    * still requires the original thread, focus and reciprocal identities. */
+   if(match&&identity(t,true)){*remote=t.remote;*abort=t.kind==1?t.group+0x440:0;return 1;}
   }
  }catch(...){}
  return 0;
@@ -162,13 +173,14 @@ extern "C" int iq4_delay_tool_frame_action_107(uintptr_t dialog,uintptr_t *remot
  return 0;
 }
 extern "C" int iq4_delay_tool_draw_107(void *button,void *canvas,void *box,void *font){
- try{for(const auto &t:tools)if(t.child==(uintptr_t)button)return draw_text(t,(uintptr_t)canvas,(uintptr_t)box,(uintptr_t)font);}catch(...){}
+ try{for(const auto &t:tools)if(t.child==(uintptr_t)button&&may_have_countdown(t))
+  return draw_text(t,(uintptr_t)canvas,(uintptr_t)box,(uintptr_t)font);}catch(...){}
  return 0;
 }
 extern "C" int iq4_delay_tool_label_107(void *label,void *canvas,void *box,void *font){
  try{
   const auto &t=tools[0];uintptr_t expected=0,panel=0;
-  if(t.kind==1&&word((uintptr_t)label,0xb846f0)&&get(t.dialog+0x3f0,&expected)&&
+  if(t.kind==1&&may_have_countdown(t)&&word((uintptr_t)label,0xb846f0)&&get(t.dialog+0x3f0,&expected)&&
    expected==(uintptr_t)label&&get(t.dialog+0x3e8,&panel)&&pointer(panel)&&
    equal<unsigned char>(panel+0x6f,1))return draw_text(t,(uintptr_t)canvas,(uintptr_t)box,(uintptr_t)font,(uintptr_t)label);
  }catch(...){}

@@ -928,6 +928,86 @@
         "Read-only status, not a lighting-frequency detector or exposure control.",
         "Camera placement, colour, physical body changes and menu transitions require device acceptance."
       ]
+    },
+    {
+      "id": "halation",
+      "title": "JPEG film halation and color-preserving bloom",
+      "scope": "production",
+      "summary": "JPEG glow with persistent complete settings, under LV Settings / Film Settings.",
+      "sources": [
+        "tools/firmware/halation_142/core.cpp",
+        "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+        "tools/firmware/tether_jpeg_97/router.cpp",
+        "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+        "tools/firmware/film_grain_143/settings.c",
+        "tools/firmware/localization_70/jpeg_menu.c",
+        "tools/firmware/localization_70/ratio_menu.c"
+      ],
+      "headers": [
+        "tools/firmware/halation_142/glow.h",
+        "tools/firmware/halation_142/tables.inc",
+        "tools/firmware/halation_142/menu.inc",
+        "tools/firmware/halation_142/settings.h",
+        "tools/firmware/halation_142/state151.inc",
+        "tools/firmware/film_settings_151/menu.h",
+        "tools/firmware/film_settings_151/menu.inc"
+      ],
+      "tests": [
+        "tools/firmware/halation_142/test_core.cpp",
+        "tools/firmware/halation_142/validate.py",
+        "analysis/firmware/halation_142/target_check.py"
+      ],
+      "symbol_prefixes": [
+        "iq4_glow_"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py",
+        "python3 tools/firmware/halation_142/run_host.py --fetch-fixtures"
+      ],
+      "limitations": [
+        "Host benchmarks are not IQ4 timing; camera acceptance pending.",
+        "sRGB neutral-axis assumption on rendered RGB; native transfer/style curves uncalibrated.",
+        "JPEG only, no LV/video/RAW effect; paired RAW replay may remain ungraded.",
+        "Settings persist across normal restarts; camera persistence acceptance pending; GPL-2.0-only notices retained."
+      ]
+    },
+    {
+      "id": "film-grain",
+      "title": "JPEG film grain",
+      "scope": "production",
+      "summary": "Photo-seeded, luminance-dependent monochrome grain in final JPEG RGB; independent persistent setting under LV Settings / Film Settings.",
+      "sources": [
+        "tools/firmware/film_grain_143/core.cpp",
+        "tools/firmware/film_grain_143/settings.c",
+        "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+        "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+        "tools/firmware/tether_jpeg_97/router.cpp"
+      ],
+      "headers": [
+        "tools/firmware/film_grain_143/grain.h",
+        "tools/firmware/film_grain_143/settings.h",
+        "tools/firmware/film_grain_143/state.inc",
+        "tools/firmware/film_grain_143/tables.inc",
+        "tools/firmware/film_grain_143/menu.inc",
+        "tools/firmware/film_settings_151/menu.h",
+        "tools/firmware/film_settings_151/menu.inc"
+      ],
+      "tests": [
+        "tools/firmware/film_grain_143/test_core.cpp",
+        "tools/firmware/film_grain_143/test_settings.c",
+        "tools/firmware/film_grain_143/validate.py"
+      ],
+      "symbol_prefixes": [
+        "iq4_grain_"
+      ],
+      "host_commands": [
+        "python3 tests/run_current.py",
+        "python3 tools/firmware/film_grain_143/validate.py"
+      ],
+      "limitations": [
+        "JPEG only; RAW and LV unchanged. Paired IIQ+JPEG gallery retains RAW preview.",
+        "Actual IQ4 timing and camera acceptance pending."
+      ]
     }
   ]
 }

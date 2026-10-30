@@ -1,5 +1,7 @@
 # External Frame Averaging and the Sensor+ Dual EXP guard
 
+**Interpretation correction, 2026-10-24:** the old emulation labels call Settings+0x828 “BlackControl”; its constructor and RTTI prove it is **ShutterMode**. The saved-value test remains valid, but is not a test of saving BlackControl. Native FA sends one sequence-start GlobalRemote, then CaptureManager runs the acquisition loop; the InProgress passthrough guard must not be read as proof that the UI sends RemoteCapture for every frame. See [the verified sequence and accumulation study](../frame_averaging_144/README.md). Historical JSON records are retained without rewriting.
+
 The user reported that Capture One CMD+K and a **remote-release cable on the back's 12pin connector** took an ordinary single frame while the native Frame Averaging tool was open and configured. This cable is not a mechanical PC-sync input. Separately, entering native Dual EXP from IIQ14 Sensor+ produced a full-resolution image; the requested behavior is to refuse that combination.
 
 ## Original behavior and implementation

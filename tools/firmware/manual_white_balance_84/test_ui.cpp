@@ -46,7 +46,7 @@ extern "C" int ui84_host_read(uintptr_t p,void *out,size_t n) {
         if(bridge_failure==2)actual[0x30]^=1; /* Valid BL; incorrect registered target. */
         if(bridge_failure==3)actual[0x33]^=0x80; /* B instead of BL. */
         if(bridge_failure==4)actual[0x2f]^=1; /* A stock neighbour remains strict. */
-        memcpy(out,actual+p-0x4e12c8,n);return 1;
+        memcpy(out,actual+(p-0x4e12c8),n);return 1;
     }
     for(const auto &b:manual_wb_ui_pins84)if(p>=b.va&&p+n>=p&&p+n<=b.va+b.size) {
         memcpy(out,b.bytes+(p-b.va),n);
@@ -54,14 +54,14 @@ extern "C" int ui84_host_read(uintptr_t p,void *out,size_t n) {
             uint32_t code=0x14000000u|((uint32_t)((ui84_host_delay_label_target_107()-0x4ad4ec)/4)&0x03ffffffu);
             if(delay_label_variant_107==2)code^=1;
             if(delay_label_variant_107==3)code^=0x80000000u;
-            memcpy((char*)out+0x4ad4ec-p,&code,4);
+            memcpy((char*)out+(0x4ad4ec-p),&code,4);
             if(delay_label_variant_107==4)((char*)out)[0x4ad4ec-p-1]^=1;
         }
         if(p<=0x4addf0&&p+n>=0x4addf4&&standby_image_variant_108) {
             uint32_t code=0x14000000u|((uint32_t)((ui84_host_standby_image_target_108()-0x4addf0)/4)&0x03ffffffu);
             if(standby_image_variant_108==2)code^=1;
             if(standby_image_variant_108==3)code^=0x80000000u;
-            memcpy((char*)out+0x4addf0-p,&code,4);
+            memcpy((char*)out+(0x4addf0-p),&code,4);
             /* This hook is at the beginning of the64-byte pin chunk. Change
              * a following neighbour rather than underflowing this read. */
             if(standby_image_variant_108==4)((char*)out)[0x4addf0-p+4]^=1;
@@ -131,8 +131,8 @@ extern "C" void ui84_host_show(void *p) {
 }
 extern "C" void ui84_host_gesture(void*,void*) {++gesture_calls;}
 extern "C" void ui84_host_gesture_mask(void*p,uint64_t mask) {memcpy((char*)p+0x72,&mask,8);}
-extern "C" void ui84_host_popup_ctor(void*p,void*m,uint32_t title) {
-    assert(m==host_m&&title==1260);++popup_constructs;memory(p,0,0xb93cd0);memory(p,0xb0,(uintptr_t)m);
+extern "C" void ui84_host_popup_ctor(void*p,void*m,void*root,uint32_t width,bool modal) {
+    assert(m==host_m&&!root&&width==750&&!modal);++popup_constructs;memory(p,0,0xb931b0);memory(p,0xb0,(uintptr_t)m);
 }
 extern "C" void ui84_host_popup_set(void*p,void*root) {memory(p,0x108,(uintptr_t)root);}
 extern "C" void ui84_host_icon_update(void*) {++icon_updates;}

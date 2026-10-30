@@ -39,6 +39,14 @@ int iq4_stock_jpeg_decode_crop_file_55(const char*,uint32_t,uint32_t,uint32_t,
  uint32_t,uint8_t*,size_t,uint32_t,uint32_t,uint32_t,int(*)(void*),void*,
  struct Iq4JpegDecodeResult55*);
 int iq4_stock_jpeg_decoder_bound_55(void);
+/* One synchronous replay operation may share an immutable compressed file
+ * across header, thumbnail and fit decoders. Load closes and validates the
+ * file before returning. Caller retains the card/node lease and invokes each
+ * decoder's guard; no global cache or RAW-retirement shortcut. Zero-init,
+ * do not copy ownership, and dispose after all consumers have returned. */
+struct Iq4JpegFile146 { uint8_t *bytes; size_t size; };
+int iq4_jpeg_file_load_146(const char*,int(*)(void*),void*,struct Iq4JpegFile146*);
+void iq4_jpeg_file_dispose_146(struct Iq4JpegFile146*);
 #ifdef __cplusplus
 }
 #endif

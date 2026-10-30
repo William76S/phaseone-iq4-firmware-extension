@@ -1,0 +1,192 @@
+{
+  "level": "host_algorithm",
+  "machine": "arm64",
+  "processor": "unavailable in sandbox",
+  "camera_measured": false,
+  "comparisons": [
+    {
+      "name": "gray-step-ramp",
+      "width": 1536,
+      "height": 768,
+      "jpeg_bytes": [
+        138265,
+        503712,
+        636041,
+        777931,
+        500257
+      ],
+      "mean_change": 0.00665283203125,
+      "rms_change": 3.265223655394568,
+      "channel_differences_preserved": true
+    },
+    {
+      "name": "tone-and-color",
+      "width": 1536,
+      "height": 768,
+      "jpeg_bytes": [
+        34439,
+        400586,
+        508807,
+        623810,
+        402685
+      ],
+      "mean_change": 0.007227579752604167,
+      "rms_change": 3.0997602691383204,
+      "channel_differences_preserved": true
+    },
+    {
+      "name": "neon",
+      "width": 3840,
+      "height": 2562,
+      "jpeg_bytes": [
+        12774063,
+        13012127,
+        13392283,
+        13990596,
+        12967692
+      ],
+      "mean_change": -0.0008057466497527973,
+      "rms_change": 2.6135432481119376,
+      "channel_differences_preserved": true
+    },
+    {
+      "name": "street-lamp",
+      "width": 1204,
+      "height": 1600,
+      "jpeg_bytes": [
+        615357,
+        1076145,
+        1236616,
+        1401397,
+        1056376
+      ],
+      "mean_change": 0.0016938330564784053,
+      "rms_change": 2.2198663900935816,
+      "channel_differences_preserved": true
+    },
+    {
+      "name": "daylight-metal",
+      "width": 3840,
+      "height": 2560,
+      "jpeg_bytes": [
+        5929726,
+        6940742,
+        7874258,
+        8968825,
+        7000230
+      ],
+      "mean_change": -0.0010904947916666667,
+      "rms_change": 3.3564540353483543,
+      "channel_differences_preserved": true
+    }
+  ],
+  "performance": [
+    {
+      "width": 3840,
+      "height": 2880,
+      "size": "fine",
+      "median_ms": 139.8895,
+      "samples_ms": [
+        139.8895,
+        140.448292,
+        136.406042
+      ],
+      "scratch_bytes": 51208,
+      "conditional_rgb_copy_bytes": 33177600
+    },
+    {
+      "width": 3840,
+      "height": 2880,
+      "size": "coarse",
+      "median_ms": 100.975208,
+      "samples_ms": [
+        101.528542,
+        100.975208,
+        100.546542
+      ],
+      "scratch_bytes": 40968,
+      "conditional_rgb_copy_bytes": 33177600
+    },
+    {
+      "width": 5660,
+      "height": 4245,
+      "size": "fine",
+      "median_ms": 243.389584,
+      "samples_ms": [
+        243.389584,
+        241.4495,
+        246.443083
+      ],
+      "scratch_bytes": 65784,
+      "conditional_rgb_copy_bytes": 72080100
+    },
+    {
+      "width": 5660,
+      "height": 4245,
+      "size": "coarse",
+      "median_ms": 192.946875,
+      "samples_ms": [
+        189.070208,
+        192.946875,
+        193.684833
+      ],
+      "scratch_bytes": 55524,
+      "conditional_rgb_copy_bytes": 72080100
+    }
+  ],
+  "coarse_phase_stddev": [
+    7.010623577000343,
+    7.007097119856972,
+    7.007147813184741,
+    6.9990278810478195
+  ],
+  "source_photos": [
+    {
+      "author": "JINDONG H",
+      "license": "CC0-1.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Neon_streets_(Unsplash).jpg",
+      "sha256": "401ba941fd51c203b79f734d76c2279ffde61d8c2f644a53bf3130370cab22d7",
+      "color": "embedded ICC converted to sRGB with Pillow/LittleCMS",
+      "comparison_size": [
+        3072,
+        2050
+      ],
+      "name": "neon",
+      "file": "neon.jpg",
+      "download_url": "https://upload.wikimedia.org/wikipedia/commons/3/32/Neon_streets_%28Unsplash%29.jpg"
+    },
+    {
+      "author": "Kanimozhi Vennila",
+      "license": "CC0-1.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Street_Light_at_Night.jpg",
+      "sha256": "c41e962f80b2d4ab46bbb5f3691925e910a50b10f72e6f4acd8fae7d043043fd",
+      "color": "sRGB display-code assumption; no profile supplied",
+      "comparison_size": [
+        1204,
+        1600
+      ],
+      "name": "street-lamp",
+      "file": "street-lamp.jpg",
+      "download_url": "https://upload.wikimedia.org/wikipedia/commons/5/53/Street_Light_at_Night.jpg"
+    },
+    {
+      "author": "Nenad Stojkovi\u0107 / Shixart1985",
+      "license": "CC-BY-2.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Metal_frames_are_stacked_at_a_construction_site_during_the_day_under_clear_skies_with_visible_sunlight_shining_down.jpg",
+      "sha256": "c10225add21c3dd9301001eef7985157268b318573aba7560871e48178549b73",
+      "color": "embedded ICC converted to sRGB with Pillow/LittleCMS",
+      "comparison_size": [
+        3072,
+        2048
+      ],
+      "name": "daylight-metal",
+      "file": "daylight-metal.jpg",
+      "download_url": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Metal_frames_are_stacked_at_a_construction_site_during_the_day_under_clear_skies_with_visible_sunlight_shining_down.jpg"
+    }
+  ],
+  "limitations": [
+    "Host RGB algorithm timing only; not IQ4 timing, render, JPEG encode or card I/O.",
+    "Already encoded display RGB; no claim of physical film emulsion simulation.",
+    "Fine grain can be reduced by JPEG compression; compressed sizes measured separately."
+  ]
+}

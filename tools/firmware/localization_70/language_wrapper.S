@@ -1,3 +1,4 @@
+#include "title_ids.h"
 .text
 .p2align 2
 .global iq4_l10n_language_wrapper_70
@@ -6,9 +7,9 @@ iq4_l10n_language_wrapper_70:
 .cfi_startproc
  cmp w1,#116
  b.eq .Lmanual84
- cmp w1,#1252
+ cmp w1,#IQ4_PRIVATE_TITLE_FIRST70
  b.lo .Lfactory70
- cmp w1,#1275
+ cmp w1,#IQ4_PRIVATE_TITLE_LAST70
  b.hi .Lfactory70
  /* AAPCS64 const char* GetText(Language*, int): tail return, x0/x1 and
   * caller LR unchanged. Extension title IDs and Custom 3 (116) are admitted. */

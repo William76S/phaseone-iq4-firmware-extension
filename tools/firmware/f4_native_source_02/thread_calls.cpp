@@ -25,3 +25,9 @@ static long futex(uint32_t*p,int op,uint32_t value,const void*timeout){
 }
 extern "C" void iq4_f4_thread_wake_02(uint32_t*p){__atomic_fetch_add(p,1,__ATOMIC_RELEASE);(void)futex(p,129,1,0);}
 extern "C" void iq4_f4_thread_wait_02(uint32_t*p,uint32_t value){const int64_t timeout[2]={0,100000000};(void)futex(p,128,value,timeout);}
+
+extern "C" int iq4_f4_thread_wait_idle_146(uint32_t*p,uint32_t value){
+ const long rc=futex(p,128,value,0);
+ /* Linux raw syscall returns: success, interrupted or generation changed. */
+ return rc==0||rc==-4||rc==-11;
+}

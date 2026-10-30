@@ -6,6 +6,9 @@
 #include "../f1_stock_display_payload_16/payload.h"
 #include "../digital_zoom_132/zoom.h"
 #include "../cube_lut_133/lut.h"
+#include "../film_settings_151/menu.h"
+#include "../film_grain_143/grain.h"
+#include "../halation_142/glow.h"
 
 /* This translation unit is the complete added menu runtime. Native C++ objects
  * are only constructed by their pinned native constructors. No replacement
@@ -47,9 +50,9 @@ static void *opacity_menu[MENUS], *opacity_items[MENUS][OPACITY_ITEMS];
 static uintptr_t bound_parent[MENUS];
 static unsigned building[MENUS];
 static uintptr_t menu_table[24], item_table[22];
-/* Off/Native disables only the ratio mask. Digital Zoom has a separate mode
- * and remains accessible from either the shortcut or LV Settings submenu. */
-static const char *const labels[MODES] = {"Off / Native", "XPan 65:24", "16:9", "3:2", "1:1", "5:4", "7:6", "21:9", "17:6"};
+/* Mode 0 remains the persisted disabled state, controlled by the LV toggle.
+ * Only actual aspect ratios are selectable rows; numeric mode IDs are stable. */
+static const char *const labels[MODES] = {"Off", "XPan 65:24", "16:9", "3:2", "1:1", "5:4", "7:6", "21:9", "17:6"};
 
 /* Keep the existing display callback ABI, without diagnostic collection or UI. */
 void iq4_f1_report_16(unsigned code,const F1Facts16 *f,unsigned filled) {
@@ -189,6 +192,7 @@ void iq4_f1_menu_initialize_04(void) {
      * No setting file is created during startup. Missing files keep defaults. */
     load_settings();
     iq4_lut_startup_139();
+    iq4_grain_restore_143();iq4_glow_restore_151();
 }
 
 /* Original SubMenu list: list+0 VT, list+8 base, sentinel+0 VT,
@@ -226,7 +230,7 @@ static void *ensure_menu(unsigned k) {
         ctor(0x4e5744, own_menu[k]);
         iq4_l10n_title_bind_70(own_menu[k],IQ4_L10N_RATIO70);
         put(own_menu[k], 0, (uintptr_t)&menu_table[2]);
-        for (i = 0; i < ITEMS; ++i) {
+        for (i = 1; i < ITEMS; ++i) {
             own_items[k][i] = native_new(0x38);
             if (!own_items[k][i]) return NULL;
             ctor(0x4e9d30, own_items[k][i]);
@@ -283,5 +287,6 @@ void iq4_f1_before_native_menu_04(void *selector, void *root, uintptr_t return_p
     if(!menu) return;
     append(root,menu);
     void *lut=lut_menu133();if(lut)append(root,lut);
+    void *film=iq4_film_menu_root_151();if(film)append(root,film);
     bound_parent[0]=parent;
 }

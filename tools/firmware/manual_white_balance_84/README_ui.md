@@ -1,5 +1,8 @@
 # Manual White Balance native UI adapter
 
+7.6.4修正K长按快捷弹窗参数：原厂PopupMenu第四形参为750像素宽度，标题由手动白平衡子菜单提供。两处长按共享此修复；host和原厂字节检查通过，实际触屏仍待本版验收。
+
+
 This module adds a Manual page to the original White Balance settings. The LV
 shortcut and IQ Settings paths instantiate separate native menu trees with the
 same WhiteBalance property. Each path receives its own resident submenu. A third

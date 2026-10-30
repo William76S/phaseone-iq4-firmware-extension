@@ -11,6 +11,9 @@ int iq4_f4_thread_join_02(uint64_t,void**,int*);
 /* Own Linux futex; native UI never waits. Timeout is bounded 100 ms. */
 void iq4_f4_thread_wake_02(uint32_t*);
 void iq4_f4_thread_wait_02(uint32_t*,uint32_t);
+/* Idle-only event wait: no timeout. A changed generation prevents sleeping;
+ * wake must follow every command/closing publication. Active work stays timed. */
+int iq4_f4_thread_wait_idle_146(uint32_t*,uint32_t);
 #ifdef __cplusplus
 }
 #endif

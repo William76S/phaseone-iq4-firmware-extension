@@ -44,9 +44,12 @@ static int decode55(const uint8_t*in,size_t bytes,uint32_t rx,uint32_t ry,uint32
  if(guard(ctx)!=1){jpeg_destroy_decompress(&d->jpeg);free(d);return -1;}
  if(!jpeg_start_decompress(&d->jpeg)||d->jpeg.output_components!=3){jpeg_destroy_decompress(&d->jpeg);free(d);return 0;}
  const uint32_t dw=d->jpeg.output_width,dh=d->jpeg.output_height;unsigned rows=0;
- d->row=malloc((size_t)dw*3);if(!d->row){jpeg_destroy_decompress(&d->jpeg);free(d);return 0;}
+ const size_t scanbytes=((size_t)dw*3+3u)&~(size_t)3u;
+ d->row=malloc(scanbytes+(size_t)w*sizeof(uint32_t));if(!d->row){jpeg_destroy_decompress(&d->jpeg);free(d);return 0;}
+ uint32_t*columns=(uint32_t*)(void*)(d->row+scanbytes);
+ for(uint32_t x=0;x<w;++x)columns[x]=(uint32_t)(((uint64_t)rx*2*w+(uint64_t)(x*2+1)*rw)*dw/((uint64_t)w*2*sw));
  while(d->jpeg.output_scanline<dh){if(guard(ctx)!=1){jpeg_destroy_decompress(&d->jpeg);free(d->row);free(d);return -1;}JSAMPROW row=d->row;unsigned before=d->jpeg.output_scanline;if(jpeg_read_scanlines(&d->jpeg,&row,1)!=1||d->jpeg.output_scanline!=before+1){jpeg_destroy_decompress(&d->jpeg);free(d->row);free(d);return 0;}
-  while(rows<h&&(uint32_t)(((uint64_t)ry*2*h+(uint64_t)(rows*2+1)*rh)*dh/((uint64_t)h*2*sh))==before){uint8_t*dst=out+(size_t)rows*stride;for(uint32_t x=0;x<w;++x){uint32_t sx=(uint32_t)(((uint64_t)rx*2*w+(uint64_t)(x*2+1)*rw)*dw/((uint64_t)w*2*sw));memcpy(dst+x*3,row+sx*3,3);}++rows;}
+  while(rows<h&&(uint32_t)(((uint64_t)ry*2*h+(uint64_t)(rows*2+1)*rh)*dh/((uint64_t)h*2*sh))==before){uint8_t*dst=out+(size_t)rows*stride;for(uint32_t x=0;x<w;++x){uint32_t sx=columns[x];memcpy(dst+x*3,row+sx*3,3);}++rows;}
  }
  if(rows!=h||!jpeg_finish_decompress(&d->jpeg)||d->error.num_warnings||guard(ctx)!=1){jpeg_destroy_decompress(&d->jpeg);free(d->row);free(d);return 0;}
  jpeg_destroy_decompress(&d->jpeg);free(d->row);free(d);

@@ -1,0 +1,37 @@
+{
+  "camera_accessed": false,
+  "level": "host real file/entropy + synthetic native pools",
+  "fixture": "generated 4000x3000 noise, EXIF6",
+  "results": [
+    {
+      "kind": "before",
+      "case": "metadata",
+      "output": "pixel_hash=111cbee9e01969ff\nREAL JPEG file opens=5 reads=1170; original file.c/decode.c used\nPASS gallery metadata, scoped native service/decoder fixtures, entered=3 left=3\n"
+    },
+    {
+      "kind": "before",
+      "case": "thumb_then_fit",
+      "output": "pixel_hash=111cbee9e01969ff\nREAL JPEG file opens=4 reads=936; original file.c/decode.c used\nPASS gallery thumb_then_fit, scoped native service/decoder fixtures, entered=3 left=3\n"
+    },
+    {
+      "kind": "before",
+      "case": "zoom",
+      "output": "pixel_hash=fef10c290b9c0a42\nREAL JPEG file opens=3 reads=702; original file.c/decode.c used\nPASS gallery zoom, scoped native service/decoder fixtures, entered=3 left=3\n"
+    },
+    {
+      "kind": "after",
+      "case": "metadata",
+      "output": "pixel_hash=111cbee9e01969ff\nREAL JPEG file opens=3 reads=470; original file.c/decode.c used\nPASS gallery metadata, scoped native service/decoder fixtures, entered=3 left=3\n"
+    },
+    {
+      "kind": "after",
+      "case": "thumb_then_fit",
+      "output": "pixel_hash=111cbee9e01969ff\nREAL JPEG file opens=3 reads=470; original file.c/decode.c used\nPASS gallery thumb_then_fit, scoped native service/decoder fixtures, entered=3 left=3\n"
+    },
+    {
+      "kind": "after",
+      "case": "zoom",
+      "output": "pixel_hash=fef10c290b9c0a42\nREAL JPEG file opens=3 reads=470; original file.c/decode.c used\nPASS gallery zoom, scoped native service/decoder fixtures, entered=3 left=3\n"
+    }
+  ]
+}

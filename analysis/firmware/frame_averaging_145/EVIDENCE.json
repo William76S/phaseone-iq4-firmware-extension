@@ -1,0 +1,123 @@
+{
+  "release": {
+    "schema": "iq4_clean_source_release_v1",
+    "project_version": "7.5.20",
+    "revision": "fa-ui-overhead",
+    "app_version": "7.05.20",
+    "system_version": "9.05.20",
+    "date": "2026-10-24",
+    "User_bytes": 15201752,
+    "User_sha256": "754d8b6e35cfe1cc93e5b3e37812043b5c43f04ae3834a438add72b8e50af2e0",
+    "FWP_bytes": 15202827,
+    "FWP_sha256": "8861aec8582921089a3db3f7591e07ddb561cccdad87d80aed48c8f3917a2368",
+    "compiled_objects": 210,
+    "hardware_acceptance": false
+  },
+  "before_release": "7.5.19",
+  "changed_objects": [
+    {
+      "id": 193,
+      "before": {
+        "path": "build/repro7.5.19/objects/193/tool_ui_107.o",
+        "bytes": 26864,
+        "sha256": "eaf90e0bb3ae01063f11dfe363b7ff3680a602e35d773ca1d1e2b5681c33cf94"
+      },
+      "after": {
+        "path": "build/repro7.5.20/objects/193/tool_ui_107.o",
+        "bytes": 28048,
+        "sha256": "620723691c47af91a8350a6cf7648cde6a2d0ef58b99285feb8cc2741c85e6e9"
+      }
+    }
+  ],
+  "unchanged_objects": 209,
+  "hooks": 179,
+  "original_windows": 1669,
+  "host_groups": 78,
+  "host_runs": 334,
+  "tool_tests": 61,
+  "counts": {
+    "kind": "isolated host fixture guarded-read counts",
+    "device_timing": false,
+    "before_commit": "1062313207994e69294e3a41b8401c08c8101143",
+    "before_source_sha256": {
+      "tool_ui_107.cpp": "b67fc01663275538f234f29505b51f21bdc2c280475aa66de203c637a0166117",
+      "test_tool_ui_107.cpp": "a7f2ac78d6d79fbaf9bbdd4b86d9c50bab48452f268f08e0aa97794a5434da6e"
+    },
+    "sources": {
+      "tools/firmware/delay_capture_98/tool_ui_107.cpp": "22f121c27f143d6f690ace33dfe1e8d579b92f4f1fbc376ca1fbadb2c27ad9ad",
+      "tools/firmware/delay_capture_98/test_tool_ui_107.cpp": "6a0428d550f5cb516f0c434535151df472d259584fb9500586224c94b691d720"
+    },
+    "variants": {
+      "before": {
+        "cases": {
+          "no_ticket_button": {
+            "self_read_calls": 64,
+            "snapshot_calls": 1
+          },
+          "no_ticket_progress": {
+            "self_read_calls": 72,
+            "snapshot_calls": 1
+          },
+          "unrelated_input": {
+            "self_read_calls": 84,
+            "snapshot_calls": 0
+          },
+          "active_ticket_button": {
+            "self_read_calls": 136,
+            "snapshot_calls": 1
+          }
+        },
+        "regression_exit": 0
+      },
+      "after": {
+        "cases": {
+          "no_ticket_button": {
+            "self_read_calls": 0,
+            "snapshot_calls": 1
+          },
+          "no_ticket_progress": {
+            "self_read_calls": 0,
+            "snapshot_calls": 1
+          },
+          "unrelated_input": {
+            "self_read_calls": 0,
+            "snapshot_calls": 0
+          },
+          "active_ticket_button": {
+            "self_read_calls": 136,
+            "snapshot_calls": 2
+          }
+        },
+        "regression_exit": 0
+      }
+    },
+    "production_regression": {
+      "exit": 0,
+      "stdout": "tool delay UI: ticket preflight counts/races, original exposure bindings, current/native identities, FA progress panel, cancellation mappings and finite cleanup PASS\n"
+    }
+  },
+  "sanitizers": {
+    "kind": "host AddressSanitizer and UndefinedBehaviorSanitizer",
+    "device_access": false,
+    "sources": {
+      "tools/firmware/delay_capture_98/tool_ui_107.cpp": "22f121c27f143d6f690ace33dfe1e8d579b92f4f1fbc376ca1fbadb2c27ad9ad",
+      "tools/firmware/delay_capture_98/test_tool_ui_107.cpp": "6a0428d550f5cb516f0c434535151df472d259584fb9500586224c94b691d720"
+    },
+    "exit": 0,
+    "stdout": "tool delay UI: ticket preflight counts/races, original exposure bindings, current/native identities, FA progress panel, cancellation mappings and finite cleanup PASS\n",
+    "stderr": ""
+  },
+  "ARM_connected_cases": 2,
+  "independent_review": "No blocking issues; confirmed negative-only rejection, original positive identity checks, modal visibility versus input focus, lifecycle and no input consumption.",
+  "sensor_or_accumulation_speedup_measured": false,
+  "camera_accessed": false,
+  "hardware_acceptance": false,
+  "preserved": [
+    "RAW accumulation and normalization",
+    "Black Ref and native exposure timing",
+    "native compression and DMA",
+    "DVFS whole-plan leases",
+    "actual delay cancellation and shutter dispatch",
+    "JPEG effects and storage"
+  ]
+}

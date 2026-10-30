@@ -15,6 +15,9 @@ alignas(8) unsigned char box[24];
 uintptr_t selected,current_thread;
 uint32_t milliseconds;unsigned snapshots,formats,draws,destroys;
 unsigned subscriptions,invalidations;
+unsigned native_reads,snapshot_change_after,snapshot_throw_at;
+uint32_t next_milliseconds;
+bool break_owner_after_snapshot;
 bool pin_ok=true,throw_snapshot=false,switch_page=false;
 char drawn[32];
 uint32_t drawn_fg,drawn_bg;
@@ -43,6 +46,7 @@ void fixture(){
  memset(controls,0,sizeof controls);memset(children,0,sizeof children);memset(dialogs,0,sizeof dialogs);
  memset(manager,0,sizeof manager);memset(root,0,sizeof root);memset(xf,0,sizeof xf);memset(frame,0,sizeof frame);
  milliseconds=3000;snapshots=formats=draws=destroys=0;pin_ok=true;throw_snapshot=switch_page=false;
+ native_reads=snapshot_change_after=snapshot_throw_at=0;next_milliseconds=0;break_owner_after_snapshot=false;
  subscriptions=invalidations=0;
  current_thread=address(threads[0]);put(manager,0,uintptr_t(0xb8f358));put(manager,8,current_thread);put(root,0x40,address(xf));put(root,0x238,address(frame));
  put(root,0x20,address(settings));put(settings,0x28e0,uintptr_t(0x9f1c50));put(settings,0x28e8,uintptr_t(0x9f1cf8));put(settings,0x28f0,uintptr_t(0xbb1638));
@@ -75,14 +79,59 @@ extern "C" uintptr_t delay_tools107_host_target(uintptr_t p){
 }
 extern "C" int delay_tools107_host_pins(){return pin_ok;}
 extern "C" int iq4_native_self_read_01(void *,uintptr_t p,void *out,size_t n){
+ ++native_reads;
  if((p==0x3ea8a90||p==0x3ea8b08)&&n==4){uint32_t fixture=p==0x3ea8a90?0xff000000:0xffffffff;memcpy(out,&fixture,n);return 1;}
  for(const auto &s:spans){const uintptr_t at=address(s.base);if(p>=at&&n<=s.n&&p-at<=s.n-n){memcpy(out,(const void *)p,n);return 1;}}
  return 0;
 }
 extern "C" int iq4_delay_countdown_107(uintptr_t p,uint32_t *out){
- require(p==address(xf+0xe0));++snapshots;if(throw_snapshot)throw std::runtime_error("snapshot");
+ require(p==address(xf+0xe0));++snapshots;if(throw_snapshot||snapshot_throw_at==snapshots)throw std::runtime_error("snapshot");
  if(switch_page)selected=0;
- if(!milliseconds)return 0;*out=milliseconds;return 1;
+ const uint32_t captured=milliseconds;
+ if(snapshot_change_after==snapshots)milliseconds=next_milliseconds;
+ if(break_owner_after_snapshot&&snapshots==2)put(children[0],8,address(controls[1]));
+ if(!captured)return 0;*out=captured;return 1;
+}
+static void preflight_regressions(){
+ fixture();milliseconds=0;native_reads=snapshots=0;
+ require(overlay(0)==0&&progress()==0&&overlay(1)==0);
+ require(native_reads==0&&snapshots==3&&draws==0&&formats==0);
+ uintptr_t remote=0x1111,abort_dto=0x2222;
+ native_reads=snapshots=0;
+ require(iq4_delay_tool_input_107(0x12345678,0x87654320,&remote,&abort_dto)==0);
+ require(native_reads==0&&snapshots==0&&remote==0x1111&&abort_dto==0x2222);
+ // A matching address is only a candidate, even with no active countdown.
+ // Wrong UI thread and damaged native ownership must still refuse input.
+ current_thread=address(threads[1]);
+ require(iq4_delay_tool_input_107(address(frame+0x290),address(children[0]),&remote,&abort_dto)==0);
+ require(remote==0x1111&&abort_dto==0x2222);
+ milliseconds=3000;require(overlay(0)==0&&progress()==0&&draws==0);
+ current_thread=address(threads[0]);put(children[0],8,address(controls[1]));
+ require(iq4_delay_tool_input_107(address(frame+0x290),address(children[0]),&remote,&abort_dto)==0);
+ require(overlay(0)==0&&progress()==0&&draws==0);
+ // The first query is advisory: commit/cancel between queries must not draw
+ // its cached value. Both the button and progress-label path recheck it.
+ for(unsigned label_path:{0u,1u}){
+  fixture();snapshot_change_after=1;next_milliseconds=0;
+  require((label_path?progress():overlay(0))==0&&snapshots==2&&draws==0&&formats==0);
+  fixture();snapshot_change_after=1;next_milliseconds=2000;
+  require((label_path?progress():overlay(0))==1&&snapshots==2&&!strcmp(drawn,"2s"));
+  // A ticket published just after a negative preflight preserves this native
+  // draw. Its regular notification dirties the control for the next draw.
+  fixture();milliseconds=0;snapshot_change_after=1;next_milliseconds=3000;native_reads=0;
+  require((label_path?progress():overlay(0))==0&&native_reads==0&&snapshots==1&&draws==0);
+  iq4_delay_tool_event_107(controls[0],settings+0x28e8);require(invalidations==3);
+  require((label_path?progress():overlay(0))==1&&!strcmp(drawn,"3s"));
+  fixture();snapshot_throw_at=2;
+  require((label_path?progress():overlay(0))==0&&snapshots==2&&draws==0&&formats==0);
+  fixture();break_owner_after_snapshot=true;
+  require((label_path?progress():overlay(0))==0&&snapshots==2&&draws==0&&formats==0);
+ }
+ fixture();milliseconds=3000;native_reads=snapshots=0;
+ require(overlay(0)==1&&snapshots==2&&native_reads>0);
+ iq4_delay_tool_timer_destroy_107(controls[0]+0xa8);
+ native_reads=snapshots=0;require(overlay(0)==0&&progress()==0&&native_reads==0&&snapshots==0);
+ iq4_delay_tool_timer_destroy_107(controls[1]+0xa8);
 }
 int main(){
  fixture();unsigned char before[sizeof controls];memcpy(before,controls,sizeof controls);
@@ -120,5 +169,6 @@ int main(){
  put(box,0x10,801);require(overlay(0)==0);put(box,0x10,100);
  iq4_delay_tool_timer_destroy_107(controls[0]+0xa8);require(destroys==1&&overlay(0)==0&&progress()==0);
  selected=address(dialogs[1]);require(overlay(1)==1);iq4_delay_tool_timer_destroy_107(controls[1]+0xa8);require(overlay(1)==0&&destroys==2);
- puts("tool delay UI: actual ticket only, original exposure bindings, current/native identities, FA progress panel, cancellation mappings and finite cleanup PASS");
+ preflight_regressions();
+ puts("tool delay UI: ticket preflight counts/races, original exposure bindings, current/native identities, FA progress panel, cancellation mappings and finite cleanup PASS");
 }

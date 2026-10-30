@@ -1,5 +1,7 @@
 #include "../stock_new_raw_receipt_55/receipt.h"
 #include "../cube_lut_133/lut.h"
+#include "../halation_142/glow.h"
+#include "../film_grain_143/grain.h"
 #include "../stock_new_raw_receipt_55/pins.h"
 #include "cardless_completion_pins_110.h"
 #include "sd_wake_pins_119.h"
@@ -304,7 +306,7 @@ extern "C" void iq4_new_raw_enqueue_55(void*pool,void*node,void*cm){uint64_t cre
     admitted_policy.format<=2&&admitted_policy.crop<=8&&(admitted_policy.size==0||admitted_policy.size==2);
  }catch(...){policy_ready=false;}
  if(ordinary)try{
-  if(policy_ready&&admitted_policy.format){captured_lut.key=iq4_lut_capture_133();admitted_policy.lut=captured_lut.key;}
+  if(policy_ready&&admitted_policy.format){captured_lut.key=iq4_lut_capture_133();admitted_policy.lut=captured_lut.key;admitted_policy.glow=iq4_glow_capture_142();admitted_policy.grain=iq4_grain_capture_143(admitted_id.number);}
   try{if(policy_ready&&(admitted_policy.format==1||admitted_policy.format==2))
     admitted_snapshot.status_id=iq4_pc_photo_admit_114();
    admitted_snapshot.perspective=perspectiveSnapshot(uintptr_t(cm),admitted_id);
@@ -473,7 +475,7 @@ static bool acquire_candidate114(const Entry&e,uintptr_t node,uint32_t index,
  if(e.state!=1||e.epoch!=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)||e.id.node!=node||
     !e.sealed||!read(node+0xd8,&actual,4)||actual!=index||
     std::memcmp(&e.policy,&p,offsetof(Iq4NewRawPolicy55,jpeg_mask))||
-    e.policy.generation!=p.generation||e.policy.crop!=p.crop||e.policy.lut!=p.lut||
+    e.policy.generation!=p.generation||e.policy.crop!=p.crop||e.policy.lut!=p.lut||e.policy.glow!=p.glow||e.policy.grain!=p.grain||
     !(jpeg&Cards)||(jpeg&~Cards)||(raw&Cards)!=e.expected)return false;
  if(e.policy.format==1){
   for(unsigned k=0;k<2;++k)if(e.expected&(k?Sd:Xqd)){

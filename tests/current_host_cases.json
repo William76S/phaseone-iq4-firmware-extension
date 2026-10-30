@@ -75,11 +75,14 @@
       "-DIQ4_F1_DISPLAY16_HOST"
     ],
     "sources": [
-      "tools/firmware/cube_lut_133/core.cpp"
+      "tools/firmware/cube_lut_133/core.cpp",
+      "tools/firmware/halation_142/core.cpp",
+      "tools/firmware/film_grain_143/core.cpp"
     ],
     "c_sources": [
       "tools/firmware/ratio_landscape_78/display.c",
-      "tests/display/test_ratio_mask_landscape_grid.c"
+      "tests/display/test_ratio_mask_landscape_grid.c",
+      "tools/firmware/film_grain_143/test_store_stub.c"
     ]
   },
   {
@@ -88,7 +91,12 @@
     "defines": [],
     "sources": [
       "tools/firmware/raw_safety_70/test_black_ref.cpp",
-      "tools/firmware/cube_lut_133/core.cpp"
+      "tools/firmware/cube_lut_133/core.cpp",
+      "tools/firmware/halation_142/core.cpp",
+      "tools/firmware/film_grain_143/core.cpp"
+    ],
+    "c_sources": [
+      "tools/firmware/film_grain_143/test_store_stub.c"
     ]
   },
   {
@@ -210,6 +218,9 @@
       ],
       [
         "queue_busy"
+      ],
+      [
+        "recycled_jpeg"
       ]
     ]
   },
@@ -265,6 +276,9 @@
       ],
       [
         "foreign_owner"
+      ],
+      [
+        "recycled_jpeg"
       ]
     ],
     "c_sources": [
@@ -282,7 +296,9 @@
     "sources": [
       "tools/firmware/capture_capacity_70/storage_runtime.cpp",
       "tools/firmware/double_exposure_replay_native_77/test_runtime.cpp",
-      "tools/firmware/cube_lut_133/core.cpp"
+      "tools/firmware/cube_lut_133/core.cpp",
+      "tools/firmware/halation_142/core.cpp",
+      "tools/firmware/film_grain_143/core.cpp"
     ],
     "runs": [
       [
@@ -771,12 +787,49 @@
       ],
       [
         "lut4k_key"
+      ],
+      [
+        "glow4k"
+      ],
+      [
+        "native24_glow"
+      ],
+      [
+        "glow4k_sd"
+      ],
+      [
+        "glow4k_archive"
+      ],
+      [
+        "glow4k_only"
+      ],
+      [
+        "grain4k"
+      ],
+      [
+        "grain4k_only"
+      ],
+      [
+        "grain4k_sd"
+      ],
+      [
+        "grain4k_archive"
+      ],
+      [
+        "native24_grain"
+      ],
+      [
+        "native24_grain_sd"
+      ],
+      [
+        "grain4k_effects"
       ]
     ],
     "c_sources": [
       "tools/firmware/stock_storage_router_55/plan.c",
       "tools/firmware/jpeg_metadata_97/metadata.c",
-      "tools/firmware/cube_lut_133/test_import_stub.c"
+      "tools/firmware/cube_lut_133/test_import_stub.c",
+      "tools/firmware/film_grain_143/test_store_stub.c"
     ]
   },
   {
@@ -785,7 +838,12 @@
     "defines": [],
     "sources": [
       "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
-      "tools/firmware/cube_lut_133/core.cpp"
+      "tools/firmware/cube_lut_133/core.cpp",
+      "tools/firmware/halation_142/core.cpp",
+      "tools/firmware/film_grain_143/core.cpp"
+    ],
+    "c_sources": [
+      "tools/firmware/film_grain_143/test_store_stub.c"
     ]
   },
   {
@@ -852,19 +910,132 @@
   },
   {
     "name": "jpeg_size_menu",
-    "cxx": false,
+    "cxx": true,
     "defines": [
       "-DIQ4_L10N_HOST"
     ],
     "sources": [
-      "tools/firmware/localization_70/jpeg_menu.c",
-      "tools/firmware/localization_70/localization.c",
-      "tools/firmware/jpeg_8k_80/test_menu.c"
+      "tools/firmware/halation_142/core.cpp",
+      "tools/firmware/film_grain_143/core.cpp"
     ],
     "runs": [
       [
         "analysis/firmware/extracted/P1Linux_6.03.21.bin"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "0"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "1"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "2"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "3"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "4"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "5"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "6"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "7"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "8"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "9"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "10"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "11"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "12"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "13"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "14"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "15"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "16"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "17"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "18"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "19"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "20"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "21"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "22"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "23"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "24"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "25"
+      ],
+      [
+        "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+        "26"
       ]
+    ],
+    "c_sources": [
+      "tools/firmware/localization_70/jpeg_menu.c",
+      "tools/firmware/localization_70/localization.c",
+      "tools/firmware/jpeg_8k_80/test_menu.c",
+      "tools/firmware/film_grain_143/test_store_stub.c"
     ]
   },
   {
@@ -1059,10 +1230,13 @@
     "cxx": true,
     "defines": [],
     "sources": [
-      "tools/firmware/cube_lut_133/core.cpp"
+      "tools/firmware/cube_lut_133/core.cpp",
+      "tools/firmware/halation_142/core.cpp",
+      "tools/firmware/film_grain_143/core.cpp"
     ],
     "c_sources": [
-      "tools/firmware/perspective_90/test_display.c"
+      "tools/firmware/perspective_90/test_display.c",
+      "tools/firmware/film_grain_143/test_store_stub.c"
     ]
   },
   {
@@ -1072,12 +1246,15 @@
       "-DIQ4_L10N_HOST"
     ],
     "sources": [
-      "tools/firmware/cube_lut_133/core.cpp"
+      "tools/firmware/cube_lut_133/core.cpp",
+      "tools/firmware/halation_142/core.cpp",
+      "tools/firmware/film_grain_143/core.cpp"
     ],
     "c_sources": [
       "tools/firmware/perspective_90/test_menu.c",
       "tools/firmware/localization_70/localization.c",
-      "tools/firmware/cube_lut_133/test_import_stub.c"
+      "tools/firmware/cube_lut_133/test_import_stub.c",
+      "tools/firmware/film_grain_143/test_store_stub.c"
     ]
   },
   {
@@ -1209,7 +1386,12 @@
     "sources": [
       "tools/firmware/tether_jpeg_97/router.cpp",
       "tools/firmware/tether_jpeg_97/test_router.cpp",
-      "tools/firmware/cube_lut_133/core.cpp"
+      "tools/firmware/cube_lut_133/core.cpp",
+      "tools/firmware/halation_142/core.cpp",
+      "tools/firmware/film_grain_143/core.cpp"
+    ],
+    "c_sources": [
+      "tools/firmware/film_grain_143/test_store_stub.c"
     ]
   },
   {
@@ -1379,12 +1561,15 @@
       "-pthread"
     ],
     "sources": [
-      "tools/firmware/cube_lut_133/core.cpp"
+      "tools/firmware/cube_lut_133/core.cpp",
+      "tools/firmware/halation_142/core.cpp",
+      "tools/firmware/film_grain_143/core.cpp"
     ],
     "c_sources": [
       "tests/display/test_ratio_mask_snapshot.c",
       "tools/firmware/localization_70/localization.c",
-      "tools/firmware/cube_lut_133/test_import_stub.c"
+      "tools/firmware/cube_lut_133/test_import_stub.c",
+      "tools/firmware/film_grain_143/test_store_stub.c"
     ]
   },
   {
@@ -1394,10 +1579,13 @@
       "-pthread"
     ],
     "sources": [
-      "tools/firmware/cube_lut_133/core.cpp"
+      "tools/firmware/cube_lut_133/core.cpp",
+      "tools/firmware/halation_142/core.cpp",
+      "tools/firmware/film_grain_143/core.cpp"
     ],
     "c_sources": [
-      "tools/firmware/perspective_90/test_photo_status.c"
+      "tools/firmware/perspective_90/test_photo_status.c",
+      "tools/firmware/film_grain_143/test_store_stub.c"
     ]
   },
   {
@@ -1490,7 +1678,12 @@
     "defines": [],
     "sources": [
       "tools/firmware/cube_lut_133/core.cpp",
-      "tools/firmware/cube_lut_133/test_core.cpp"
+      "tools/firmware/cube_lut_133/test_core.cpp",
+      "tools/firmware/halation_142/core.cpp",
+      "tools/firmware/film_grain_143/core.cpp"
+    ],
+    "c_sources": [
+      "tools/firmware/film_grain_143/test_store_stub.c"
     ]
   },
   {
@@ -1502,7 +1695,12 @@
     "sources": [
       "tools/firmware/cube_lut_133/core.cpp",
       "tools/firmware/cube_lut_133/import.cpp",
-      "tools/firmware/cube_lut_133/test_import.cpp"
+      "tools/firmware/cube_lut_133/test_import.cpp",
+      "tools/firmware/halation_142/core.cpp",
+      "tools/firmware/film_grain_143/core.cpp"
+    ],
+    "c_sources": [
+      "tools/firmware/film_grain_143/test_store_stub.c"
     ]
   },
   {
@@ -1528,7 +1726,12 @@
     "sources": [
       "tools/firmware/cube_lut_133/core.cpp",
       "tools/firmware/cube_lut_133/import.cpp",
-      "tools/firmware/cube_lut_133/test_persistence140.cpp"
+      "tools/firmware/cube_lut_133/test_persistence140.cpp",
+      "tools/firmware/halation_142/core.cpp",
+      "tools/firmware/film_grain_143/core.cpp"
+    ],
+    "c_sources": [
+      "tools/firmware/film_grain_143/test_store_stub.c"
     ]
   },
   {
@@ -1537,6 +1740,221 @@
     "defines": [],
     "sources": [
       "tools/firmware/cube_lut_133/test_ui140.cpp"
+    ]
+  },
+  {
+    "name": "halation_core",
+    "cxx": true,
+    "defines": [
+      "-DIQ4_GLOW_HOST142"
+    ],
+    "sources": [
+      "tools/firmware/halation_142/core.cpp",
+      "tools/firmware/halation_142/test_core.cpp"
+    ],
+    "c_sources": [
+      "tools/firmware/film_grain_143/test_store_stub.c"
+    ]
+  },
+  {
+    "name": "film_grain_core",
+    "cxx": true,
+    "defines": [
+      "-DIQ4_GRAIN_HOST143"
+    ],
+    "sources": [
+      "tools/firmware/film_grain_143/core.cpp",
+      "tools/firmware/film_grain_143/test_core.cpp"
+    ],
+    "c_sources": [
+      "tools/firmware/film_grain_143/test_store_stub.c"
+    ]
+  },
+  {
+    "name": "film_grain_store",
+    "cxx": false,
+    "defines": [
+      "-DIQ4_GRAIN_SETTINGS_HOST143"
+    ],
+    "sources": [
+      "tools/firmware/film_grain_143/settings.c",
+      "tools/firmware/film_grain_143/test_settings.c"
+    ]
+  },
+  {
+    "name": "jpeg_probe_stream146",
+    "cxx": false,
+    "defines": [
+      "-DIQ4_DECODER_HOST_TEST55"
+    ],
+    "sources": [
+      "tools/firmware/stock_jpeg_decode_55_memory/file.c",
+      "tools/firmware/stock_jpeg_decode_55_memory/test_stream146.c"
+    ]
+  },
+  {
+    "name": "video_idle_session146",
+    "cxx": false,
+    "defines": [
+      "-D_POSIX_C_SOURCE=200809L",
+      "-pthread"
+    ],
+    "sources": [
+      "tools/firmware/f4_video_clean_77/session.c",
+      "tools/firmware/f4_video_clean_77/test_session.c"
+    ],
+    "runs": [
+      [
+        "0"
+      ],
+      [
+        "1"
+      ],
+      [
+        "2"
+      ],
+      [
+        "3"
+      ],
+      [
+        "4"
+      ],
+      [
+        "5"
+      ],
+      [
+        "6"
+      ],
+      [
+        "7"
+      ],
+      [
+        "8"
+      ],
+      [
+        "9"
+      ],
+      [
+        "10"
+      ],
+      [
+        "11"
+      ],
+      [
+        "12"
+      ],
+      [
+        "13"
+      ],
+      [
+        "14"
+      ],
+      [
+        "15"
+      ],
+      [
+        "16"
+      ],
+      [
+        "17"
+      ],
+      [
+        "18"
+      ],
+      [
+        "19"
+      ],
+      [
+        "20"
+      ]
+    ]
+  },
+  {
+    "name": "de_display_mapping146",
+    "cxx": true,
+    "defines": [
+      "-DIQ4_F1_DISPLAY16_HOST",
+      "-DIQ4_DE_DISPLAY_HOST74"
+    ],
+    "sources": [
+      "tools/firmware/cube_lut_133/core.cpp"
+    ],
+    "c_sources": [
+      "tools/firmware/ratio_landscape_78/display.c",
+      "tools/firmware/double_exposure_display_74/display.c",
+      "tools/firmware/double_exposure_display_74/test_display.c"
+    ]
+  },
+  {
+    "name": "jpeg_share_lifecycle146",
+    "cxx": true,
+    "defines": [],
+    "sources": [
+      "tools/firmware/tether_jpeg_97/test_share146.cpp"
+    ]
+  },
+  {
+    "name": "video_control_session146",
+    "cxx": false,
+    "defines": [
+      "-D_POSIX_C_SOURCE=200809L",
+      "-pthread"
+    ],
+    "sources": [
+      "tools/firmware/f4_video_clean_77/session.c",
+      "tools/firmware/f4_video_clean_77/test_control_session146.c"
+    ]
+  },
+  {
+    "name": "lut_lv_cache149",
+    "cxx": true,
+    "defines": [
+      "-ffp-contract=off"
+    ],
+    "sources": [
+      "tools/firmware/cube_lut_133/test_lcd149.cpp"
+    ]
+  },
+  {
+    "name": "cube_lut_merged150",
+    "cxx": true,
+    "defines": [
+      "-DIQ4_LUT_HOST133"
+    ],
+    "sources": [
+      "tools/firmware/cube_lut_133/core.cpp",
+      "tools/firmware/cube_lut_133/import.cpp",
+      "tools/firmware/cube_lut_133/test_merged150.cpp",
+      "tools/firmware/halation_142/core.cpp",
+      "tools/firmware/film_grain_143/core.cpp"
+    ],
+    "c_sources": [
+      "tools/firmware/film_grain_143/test_store_stub.c"
+    ]
+  },
+  {
+    "name": "glow_store151",
+    "cxx": false,
+    "defines": [
+      "-DIQ4_GRAIN_SETTINGS_HOST143"
+    ],
+    "sources": [
+      "tools/firmware/film_grain_143/settings.c",
+      "tools/firmware/halation_142/test_settings151.c"
+    ]
+  },
+  {
+    "name": "glow_restart151",
+    "cxx": true,
+    "defines": [
+      "-DIQ4_GRAIN_SETTINGS_HOST143"
+    ],
+    "sources": [
+      "tools/firmware/halation_142/core.cpp",
+      "tools/firmware/halation_142/test_restart151.cpp"
+    ],
+    "c_sources": [
+      "tools/firmware/film_grain_143/settings.c"
     ]
   }
 ]

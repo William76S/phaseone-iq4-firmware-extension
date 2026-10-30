@@ -6,6 +6,8 @@ struct Iq4Cube133 {
  unsigned n;char title[65];float lo[3],hi[3];
  struct Axis {unsigned index;float t;} axis[3][256];
  float *table;
+ /* Optional immutable LV-only R-axis interpolation cache; not serialized. */
+ float *lcd_r149; unsigned lcd_building149;
 };
 namespace {
 struct Span{const char*p;size_t n;};
@@ -57,19 +59,83 @@ static Iq4Cube133*drop(uint64_t key){Slot*s=find(key);if(!s||!s->refs)return nul
 static uint64_t acquire(unsigned bit){
  enter();uint64_t key=0;if((mode&bit)&&strength){auto*s=find(selected);if(s&&s->refs<1000000){++s->refs;key=(selected&~UINT64_C(255))|strength;}}leave();return key;
 }
-static float lerp(float a,float b,float t){return a*(1-t)+b*t;}
+/* Three independent RGB lanes, same float operation order and final 8-bit
+ * quantization as the scalar reference. No approximate LUT, larger persistent
+ * table, fast-math, FMA contraction or cross-pixel state. AArch64 lowers this
+ * vector arithmetic to its baseline SIMD instructions. Load exactly 3 floats. */
+typedef float RgbVector146 __attribute__((vector_size(16)));
+static RgbVector146 rgb146(const float*p){return RgbVector146{p[0],p[1],p[2],0.f};}
+static RgbVector146 lerp146(RgbVector146 a,RgbVector146 b,float t){return a*(1-t)+b*t;}
 static void pixel(const Iq4Cube133&m,unsigned percent,const uint8_t*src,uint8_t*dst){
  const auto a=m.axis[0][src[0]],b=m.axis[1][src[1]],c=m.axis[2][src[2]];
  const size_t i=3u*(a.index+m.n*(b.index+m.n*c.index)),y=3u*m.n,z=y*m.n;
- const float*t=m.table;const float k=percent*.01f;
- for(unsigned ch=0;ch<3;++ch){
-  float v=lerp(lerp(lerp(t[i+ch],t[i+3+ch],a.t),lerp(t[i+y+ch],t[i+y+3+ch],a.t),b.t),
-               lerp(lerp(t[i+z+ch],t[i+z+3+ch],a.t),lerp(t[i+y+z+ch],t[i+y+z+3+ch],a.t),b.t),c.t);
-  v=lerp(src[ch]/255.f,v,k)*255.f;
-  dst[ch]=(uint8_t)(v<=0?0:v>=255?255:v+.5f);
+ const float*t=m.table+i;const float k=percent*.01f;
+ RgbVector146 v=lerp146(lerp146(lerp146(rgb146(t),rgb146(t+3),a.t),
+                              lerp146(rgb146(t+y),rgb146(t+y+3),a.t),b.t),
+                       lerp146(lerp146(rgb146(t+z),rgb146(t+z+3),a.t),
+                              lerp146(rgb146(t+y+z),rgb146(t+y+z+3),a.t),b.t),c.t);
+ const RgbVector146 original={(float)src[0],(float)src[1],(float)src[2],0.f};
+ v=lerp146(original/255.f,v,k)*255.f;
+ for(unsigned ch=0;ch<3;++ch)dst[ch]=(uint8_t)(v[ch]<=0?0:v[ch]>=255?255:v[ch]+.5f);
+}
+/* Precompute exactly the first (R) interpolation, leaving the original G/B
+ * order and final quantization intact. No coarser sampling or frame skipping.
+ * One 65-point cache plus memo is 13,011,968 bytes; all live models
+ * share a 26 MiB ceiling. */
+static unsigned lcd_bytes149;
+static constexpr unsigned LcdBudget149=26u*1024u*1024u;
+/* 4096 exact-color memo entries are local to this immutable model. Each atomic
+ * word stores input RGB + strength with its output, never a lossy color key.
+ * Low-hit noisy images bypass memoization after two rows; large 65-point maps
+ * then use the compact original table rather than random reads of a 13 MiB cache. */
+#ifdef IQ4_LUT_CACHE_HOST149
+extern "C" void*iq4_lut_cache_alloc_149(size_t);
+extern "C" void iq4_lut_cache_free_149(void*);
+static void*cache_alloc149(size_t n){return iq4_lut_cache_alloc_149(n);}
+static void cache_free149(void*p){iq4_lut_cache_free_149(p);}
+#else
+static void*cache_alloc149(size_t n){return malloc(n);}
+static void cache_free149(void*p){free(p);}
+#endif
+static unsigned cache_bytes149(const Iq4Cube133&m){return m.n*m.n*256u*3u*sizeof(float)+4096u*sizeof(uint64_t);}
+static void prepare_lcd149(Iq4Cube133*m){
+ if(__atomic_load_n(&m->lcd_r149,__ATOMIC_ACQUIRE))return;
+ unsigned zero=0;if(!__atomic_compare_exchange_n(&m->lcd_building149,&zero,1u,false,__ATOMIC_ACQUIRE,__ATOMIC_RELAXED))return;
+ if(__atomic_load_n(&m->lcd_r149,__ATOMIC_ACQUIRE)){__atomic_store_n(&m->lcd_building149,0u,__ATOMIC_RELEASE);return;}
+ const unsigned bytes=cache_bytes149(*m);unsigned used=__atomic_load_n(&lcd_bytes149,__ATOMIC_ACQUIRE);bool reserved=false;
+ while(used<=LcdBudget149-bytes){
+  if(__atomic_compare_exchange_n(&lcd_bytes149,&used,used+bytes,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){reserved=true;break;}
  }
+ float*cache=reserved?(float*)cache_alloc149(bytes):nullptr;
+ if(cache){
+  for(unsigned b=0;b<m->n;++b)for(unsigned g=0;g<m->n;++g)for(unsigned r=0;r<256;++r){
+   const auto a=m->axis[0][r];const float*t=m->table+3u*(a.index+m->n*(g+m->n*b));
+   const RgbVector146 v=lerp146(rgb146(t),rgb146(t+3),a.t);
+   float*d=cache+3u*(r+256u*(g+m->n*b));for(unsigned ch=0;ch<3;++ch)d[ch]=v[ch];
+  }
+  memset((uint8_t*)cache+bytes-4096u*sizeof(uint64_t),0,4096u*sizeof(uint64_t));
+  __atomic_store_n(&m->lcd_r149,cache,__ATOMIC_RELEASE);
+ }else if(reserved)__atomic_sub_fetch(&lcd_bytes149,bytes,__ATOMIC_RELEASE);
+ __atomic_store_n(&m->lcd_building149,0u,__ATOMIC_RELEASE);
+}
+static void lcd_pixel149(const Iq4Cube133&m,const float*cache,unsigned percent,const uint8_t*src,uint8_t*dst){
+ const auto b=m.axis[1][src[1]],c=m.axis[2][src[2]];
+ const size_t i=3u*(src[0]+256u*(b.index+m.n*c.index)),y=3u*256u,z=y*m.n;
+ const float*t=cache+i;
+ RgbVector146 v=lerp146(lerp146(rgb146(t),rgb146(t+y),b.t),
+                      lerp146(rgb146(t+z),rgb146(t+y+z),b.t),c.t);
+ if(percent==100)v=v*255.f;
+ else{const RgbVector146 original={(float)src[0],(float)src[1],(float)src[2],0.f};v=lerp146(original/255.f,v,percent*.01f)*255.f;}
+ for(unsigned ch=0;ch<3;++ch)dst[ch]=(uint8_t)(v[ch]<=0?0:v[ch]>=255?255:v[ch]+.5f);
 }
 static Iq4Cube133*held_model(uint64_t key){enter();auto*s=find(key);Iq4Cube133*m=s?s->model:nullptr;leave();return m;}
+/* Import/settings/restore caller, never the LCD draw callback. A retained
+ * generation survives concurrent selection changes during preparation. */
+static void prepare_selected149(){
+ const uint64_t key=acquire(IQ4_LUT_LV133);if(!key)return;
+ auto*m=held_model(key);if(m)prepare_lcd149(m);iq4_lut_release_133(key);
+}
+
 static bool axes(Iq4Cube133*m){
  for(unsigned ch=0;ch<3;++ch){float span=m->hi[ch]-m->lo[ch];if(!(span>0)||!__builtin_isfinite(span))return false;
   for(unsigned x=0;x<256;++x){float t=(x/255.f-m->lo[ch])/span;if(t<0)t=0;if(t>1)t=1;t*=m->n-1;
@@ -82,7 +148,11 @@ static uint32_t sum(const uint8_t*p,size_t n){uint32_t v=2166136261u;while(n--)v
 static void put_float(uint8_t*p,float v){uint32_t u;static_assert(sizeof v==sizeof u,"binary32");memcpy(&u,&v,4);put32(p,u);}
 static float get_float(const uint8_t*p){uint32_t u=get32(p);float v;memcpy(&v,&u,4);return v;}
 }
-extern "C" void iq4_cube_free_133(Iq4Cube133*m){if(m){free(m->table);free(m);}}
+extern "C" void iq4_cube_free_133(Iq4Cube133*m){if(m){
+ float*cache=__atomic_load_n(&m->lcd_r149,__ATOMIC_ACQUIRE);
+ if(cache){cache_free149(cache);__atomic_sub_fetch(&lcd_bytes149,cache_bytes149(*m),__ATOMIC_RELEASE);}
+ free(m->table);free(m);
+}}
 extern "C" Iq4Cube133*iq4_cube_parse_133(const char*bytes,size_t length,unsigned*error){
  if(error)*error=IQ4_LUT_PARSE133;
  if(!bytes||!length||length>16u*1024*1024)return nullptr;
@@ -124,15 +194,15 @@ extern "C" int iq4_lut_commit_139(uint64_t key,unsigned target_mode,unsigned tar
  if(target_mode>3||target_strength>100)return 0;enter();auto*s=find(key);
  if(!s||!s->refs||key==selected){leave();return 0;}
  Iq4Cube133*old=drop(selected);selected=key;
- strength=target_strength;__atomic_store_n(&mode,target_mode,__ATOMIC_RELEASE);leave();iq4_cube_free_133(old);return 1;
+ strength=target_strength;__atomic_store_n(&mode,target_mode,__ATOMIC_RELEASE);leave();iq4_cube_free_133(old);prepare_selected149();return 1;
 }
 extern "C" unsigned iq4_lut_mode_133(){return __atomic_load_n(&mode,__ATOMIC_ACQUIRE);}
 extern "C" int iq4_lut_settings_139(unsigned n,unsigned percent){
  if(n>3||percent>100)return 0;enter();int ok=!n||find(selected);
- if(ok){strength=percent;__atomic_store_n(&mode,n,__ATOMIC_RELEASE);}leave();return ok;
+ if(ok){strength=percent;__atomic_store_n(&mode,n,__ATOMIC_RELEASE);}leave();if(ok)prepare_selected149();return ok;
 }
 extern "C" unsigned iq4_lut_strength_133(){enter();unsigned n=strength;leave();return n;}
-extern "C" int iq4_lut_set_mode_133(unsigned n){if(n>3)return 0;enter();int ok=!n||find(selected);if(ok)__atomic_store_n(&mode,n,__ATOMIC_RELEASE);leave();return ok;}
+extern "C" int iq4_lut_set_mode_133(unsigned n){if(n>3)return 0;enter();int ok=!n||find(selected);if(ok)__atomic_store_n(&mode,n,__ATOMIC_RELEASE);leave();if(ok)prepare_selected149();return ok;}
 extern "C" int iq4_lut_set_strength_133(unsigned n){if(n>100)return 0;enter();strength=n;leave();return 1;}
 extern "C" void iq4_lut_title_133(char*out,size_t n){if(!out||!n)return;enter();auto*s=find(selected);const char*p=s?s->model->title:"";size_t size=strlen(p);if(size>=n)size=n-1;memcpy(out,p,size);out[size]=0;leave();}
 extern "C" uint64_t iq4_lut_capture_133(){return acquire(2);}
@@ -150,7 +220,29 @@ extern "C" int iq4_lut_rgb_133(uint64_t key,const uint8_t*src,uint8_t*dst,uint32
 extern "C" int iq4_lut_lcd_133(uint64_t key,uint8_t*p,int32_t x,int32_t y,int32_t w,int32_t h){
  if(!key||!p||x<0||y<0||w<=0||h<=0||x>800-w||y>480-h)return 0;
  Iq4LutLease133 hold(key);if(hold.key!=key)return 0;auto*m=held_model(key);if(!m)return 0;
- for(int32_t row=y;row<y+h;++row)for(int32_t col=x;col<x+w;++col){uint8_t*rgb=p+4*(800*row+col)+1;pixel(*m,(unsigned)(key&255),rgb,rgb);}return 1;
+ const float*cache=__atomic_load_n(&m->lcd_r149,__ATOMIC_ACQUIRE);
+ if(cache){
+  auto*memo=(uint64_t*)(void*)(cache+(size_t)m->n*m->n*256u*3u);
+  unsigned hits=0,attempts=0;bool enabled=true;const unsigned percent=(unsigned)(key&255);
+  for(int32_t row=y;row<y+h;++row){
+   if(!enabled){
+    if(m->n>33){for(int32_t col=x;col<x+w;++col){uint8_t*rgb=p+4*(800*row+col)+1;pixel(*m,percent,rgb,rgb);}}
+    else{for(int32_t col=x;col<x+w;++col){uint8_t*rgb=p+4*(800*row+col)+1;lcd_pixel149(*m,cache,percent,rgb,rgb);}}
+    continue;
+   }
+   for(int32_t col=x;col<x+w;++col){uint8_t*argb=p+4*(800*row+col);uint32_t raw;memcpy(&raw,argb,4);
+    {const uint32_t color=raw>>8,tag=color|((percent+1u)<<24);const unsigned index=(color*UINT32_C(2654435761))>>20;
+     const uint64_t saved=__atomic_load_n(memo+index,__ATOMIC_RELAXED);++attempts;
+     if((uint32_t)(saved>>32)==tag){const uint32_t result=((uint32_t)saved<<8)|(raw&255u);memcpy(argb,&result,4);++hits;continue;}
+     lcd_pixel149(*m,cache,percent,argb+1,argb+1);uint32_t result;memcpy(&result,argb,4);
+     __atomic_store_n(memo+index,((uint64_t)tag<<32)|(result>>8),__ATOMIC_RELAXED);
+    }
+   }
+   if(row==y+1&&hits*2<attempts)enabled=false;
+  }
+ }
+ else{for(int32_t row=y;row<y+h;++row)for(int32_t col=x;col<x+w;++col){uint8_t*rgb=p+4*(800*row+col)+1;pixel(*m,(unsigned)(key&255),rgb,rgb);}}
+ return 1;
 }
 /* A checked binary cache avoids parsing megabytes of decimal text at boot.
  * No C++ pointers, padding, axis caches or native ABI are stored on disk. */

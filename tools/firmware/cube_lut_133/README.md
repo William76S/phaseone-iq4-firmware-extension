@@ -2,6 +2,9 @@
 
 `Live View Settings → Color LUT → LUT Library` lists up to32 CUBE files
 per card from the root `LUT/` directory and the legacy root `LUT.cube`.
+Since7.6.3 these appear in one64-row maximum list: filenames are deduplicated
+(ASCII case-insensitive), XQD wins, and same-card LUT/ wins over the root file.
+Both card scans publish together; merged entries preserve exact source identity.
 The first visit requests a scan; Refresh handles changed cards/files.
 Names are bounded UTF-8 and source files are read-only. Native menu
 GetVisible (+0x58) hides unused rows and GetEnabled (+0x60) gates actions.
@@ -101,3 +104,13 @@ This is host/static validation. Real import timing, LV frame rate, image
 appearance and playback after restart require camera testing.
 
 `test_persistence140.cpp` adds recovered-config and model-corruption cases plus a40-case filesystem fault matrix. `test_ui140.cpp` covers native queue ownership and menu refresh. The expanded native checker binds18 original windows.
+
+## 7.6.2 LCD computation cache
+
+`core.cpp` prepares an exact R-axis interpolation cache off the draw callback,
+with a per-model, strength-tagged exact-color memo. All live models share a
+26 MiB reservation limit. Publication is atomic and model references protect
+readers; OOM/budget exhaustion preserves the original exact algorithm. The
+first two rows select memo use versus a compact fallback for noisy large
+LUTs. JPEG interpolation, serialized format, photo keys and draw allocation
+behavior are unchanged. See [evidence and reproducer](../../../analysis/firmware/lv_lut_zoom_149/README.md).

@@ -43,6 +43,10 @@ uintptr_t de_display_test_table_word_74(uintptr_t a) {
 }
 uintptr_t iq4_f1_fixture_table_word_16(uintptr_t a) {return de_display_test_table_word_74(a);}
 int de_display_test_pins_74(void) {return pins_valid;}
+uintptr_t iq4_grid_fixture_bounds_77(void*a,const F1Rect16*b){(void)a;(void)b;assert(0);return 0;}
+unsigned iq4_grid_fixture_dispatch_77(void*a,void*b,const F1Rect16*c,const F1Rect16*d,unsigned e,uintptr_t f){(void)a;(void)b;(void)c;(void)d;(void)e;(void)f;assert(0);return 0;}
+unsigned iq4_digital_zoom_active_132(void){return 0;}
+void iq4_f1_report_16(unsigned r,const F1Facts16*f,unsigned c){(void)r;(void)f;(void)c;}
 unsigned iq4_f1_mode_get_01(void) {return mode;}
 unsigned iq4_f1_opacity_get_01(void) {return 100;}
 int iq4_de_preview_visit_on_ui_74(int (*callback)(void *,const uint8_t *,uint32_t,uint32_t,uint32_t,uint32_t),void *context) {

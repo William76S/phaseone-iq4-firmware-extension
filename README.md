@@ -2,11 +2,11 @@
 
 本项目为 Phase One IQ4 数码后背增加外接机械快门待命模式、手动白平衡、构图遮罩、JPEG 保存与按比例裁切、原厂 Dual EXP 曝光差调节、两张叠加和机内录像，复用后背原厂菜单、Live View 与存储服务。
 
-**当前版本：7.5.17 · 2026-10-23**，P1Linux/IQ **7.05.17**、System **9.05.17**。修复LUT备份恢复、保存失败后的重试、扫描完成后的菜单刷新，以及非XF机身误显示蓝色提示。[本版说明](docs/RELEASE7.5.17.md)。
+**当前测试版本：7.6.4 · 固件构建于2026-10-26**，P1Linux/IQ **7.06.4**、System **9.06.4**。LV Settings新增胶片设定，统一颗粒与光晕菜单，光晕设置可重启恢复，并修正两处K长按弹窗参数。[本版说明](docs/RELEASE7.6.4.md) · [下载固件](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.4/IQ4_7.6.4.fwp)。87组383次主机回归及两次完整构建通过；实机触屏/重启仍待验收。
 
 **7.5 尚待实机确认。** 原厂RAW、Black Ref、保存和热保护流程保留；实际频率转换、节电、温度及全部功能兼容性需要设备验证。状态不明不降频，检测到外部策略变化时让出；恢复失败明确停止策略，不能当作已恢复性能。没有强制休眠或取消照片处理。
 
-[7.5.17固件](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.5.17/IQ4_7.5.17.fwp) · [GitHub Release](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.5.17) · [English overview](docs/README.en.md) · [本版说明](docs/RELEASE7.5.17.md) · [安装与恢复](deploy/iq4_7.5.17/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [LUT使用](docs/features/color-lut.md)
+[7.6.4测试固件](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.4/IQ4_7.6.4.fwp) · [GitHub Release](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.6.4) · [English overview](docs/README.en.md) · [7.6.4说明](docs/RELEASE7.6.4.md) · [安装与恢复](deploy/iq4_7.6.4/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [LUT使用](docs/features/color-lut.md)
 
 新开发者或 agent 从[接入指南](docs/AGENT_START_HERE.md)开始，用 `python3 tools/repro/navigate.py --feature jpeg`（裁切用 `--feature jpeg-crop`） 查实际源码、连接点与测试。仓库包含自行编写的扩展源码；**原厂应用只有经过版本检查的二进制输入，没有原厂完整源码**。匹配基线是 XFSystem8.02.0 中的 P1Linux6.03.21。安装包仅替换 Linux User 应用，不替换内核、FPGA或XF/XT机身固件；7.x是本项目版本。
 
@@ -22,9 +22,11 @@
 | 防闪烁频率状态 | SD图标右侧显示当前快门对应的50Hz／60Hz；XF机械快门蓝色，电子快门黄色，关闭或未知时隐藏。只读状态，无需额外开关。 |
 | Manual／手动白平衡 | LV左侧原有WB入口或IQ Settings→White Balance→Manual／手动。Temperature／色温2500–10000 K、步进10／50／100 K；Tint／色调−30至+30、步进0.1／0.5／1。先编辑草稿，再按Apply／应用。主界面／图形预设页长按K可快捷进入；恢复默认将草稿设为5000 K／0，步进保持。原Custom3选项显示为手动，当前WB图标在该模式显示K。仅支持具有有效原厂转换表的彩色传感器。 |
 | 吸管数值读取 | 白平衡设置→选择时：当前值获取；显示上一次取样的近似色温、色调和来源。自动保存关闭也可读取；换预设或Manual不改该记录，重启清空。 |
-| Ratio Mask／比例遮罩 | LV右侧图标短按开关、蓝点表示开启；长按选比例、透明度与数码变焦；关闭／原生只关闭遮罩。XPan65:24、16:9、3:2、1:1、横向5:4、横向7:6、21:9、17:6；辅助线适配遮罩，设置保存，支持放大。仅改变显示。 |
+| Ratio Mask／比例遮罩 | LV右侧图标短按开关、蓝点表示开启；长按选比例、透明度与数码变焦；比例列表不再包含关闭／原生。XPan65:24、16:9、3:2、1:1、横向5:4、横向7:6、21:9、17:6；辅助线适配遮罩，设置保存，支持放大。仅改变显示。 |
 | JPEG | 存储设置→JPEG尺寸选4K或2400万像素；质量100。XQD可选仅IIQ／仅JPEG／IIQ+JPEG，SD主存储、归档、溢出策略联动。同名RAW/JPEG配对删除，独立JPEG与合成图加入回放。 |
-| Color LUT／色彩LUT（测试） | 实时取景设置→色彩LUT→LUT库，选择XQD或SD卡LUT文件夹中的CUBE，每卡最多32个。选中色表在机内缓存，范围与强度随重启恢复；可选LV、JPEG或同时应用。已保存JPEG保持颜色；R+J组合仍可能显示RAW预览。[用法](docs/features/color-lut.md) |
+| Film Grain／胶片颗粒（测试） | 实时取景设置→胶片设定→胶片颗粒；关闭／弱／中／强、细／粗，正常重启保留。4K/24MP卡／联机及最终两张合成JPEG；参数和种子随照片冻结。R+J配对回放保持RAW，JPEG Only显示效果，RAW/LV/视频不改。[用法](tools/firmware/film_grain_143/README.md) |
+| JPEG Glow／JPEG光晕（测试） | 实时取景设置→胶片设定→JPEG光晕；关闭、胶片红晕、彩色柔光，强度／范围／高光起点独立。4K/24MP普通卡、联机及最终两张合成JPEG，RAW/LV/视频不改；参数随照片冻结。设置正常重启恢复。[算法与成本](tools/firmware/halation_142/README.md) |
+| Color LUT／色彩LUT（测试） | 实时取景设置→色彩LUT→LUT库，统一选择XQD/SD卡LUT文件夹中的CUBE，重名优先XQD；每卡最多32个，合并最多64项。选中色表在机内缓存，范围与强度随重启恢复；可选LV、JPEG或同时应用。已保存JPEG保持颜色；R+J组合仍可能显示RAW预览。[用法](docs/features/color-lut.md) |
 | Digital Zoom／数码变焦（取景测试） | 比例遮罩→数码变焦。原生、43.8×32.9、36×24、23.5×15.6 mm画幅居中适配LV；与遮罩开关独立。仅取景，未裁切RAW/JPEG，重启恢复原生。 |
 | JPEG Crop／JPEG裁切（测试） | 存储设置→JPEG尺寸→JPEG裁切：关闭、XPan65:24、16:9、3:2、1:1、5:4、7:6、21:9、17:6。另有“跟随比例遮罩”；首次仍默认关闭，旧固定比例可独立使用。跟随时使用当前已开启的遮罩比例，关闭遮罩则保存完整JPEG。按输出图的横竖方向居中裁切，不放大。4K／24MP 是裁切前的渲染尺寸；开启透视校正时先拉正再裁切，RAW 完整保留。 |
 | JPEG 联机（测试） | 普通新拍照片按 IIQ Only／JPEG Only／IIQ+JPEG 走原厂 IQP 通道；4K／24MP，支持不依赖存储卡的渲染。7.0.28空命名模板下一次4K IIQ+JPEG自动入库和显示通过；原非空模板仍有后缀问题，其他组合待测。[接口与边界](tools/firmware/tether_jpeg_97/README.md) |
@@ -79,7 +81,7 @@ JPEG耗时调试页已从当前菜单移除。下面保留历史设备测量及�
 
 ## 构建与验收
 
-本版源检查、完整构建与复现结果以[7.5.17验证目录](docs/verification_7.5.17/README.md)的实际记录为准；尚未完成的步骤不视为通过。User/FWP大小和最终哈希以[release.json](tools/repro/release.json)及对应收据为准。手动白平衡检查分别覆盖转换、Custom3后端、私有快照和两个原厂UI入口，保留冷扫描真实目录负对照、中英文提示及既有功能回归。主机替身没有执行原厂RAW像素算法或相机白平衡处理，不能证明相机图像、速度、Black Ref或重启持久化。macOS同一源码根两次输出也不代表Linux或独立克隆复现。
+本版源检查、完整构建与复现结果以[7.6.4验证目录](docs/verification_7.6.4/README.md)的实际记录为准；尚未完成的步骤不视为通过。User/FWP大小和最终哈希以[release.json](tools/repro/release.json)及对应收据为准。手动白平衡检查分别覆盖转换、Custom3后端、私有快照和两个原厂UI入口，保留冷扫描真实目录负对照、中英文提示及既有功能回归。主机替身没有执行原厂RAW像素算法或相机白平衡处理，不能证明相机图像、速度、Black Ref或重启持久化。macOS同一源码根两次输出也不代表Linux或独立克隆复现。
 
 7.1实测有首次触发进入十秒流程、闲置后再次需要两次触发的问题。7.1.1修正普通IIQ16 Extended和Sensor+被误拒；后续用户确认首次单次触发可拍，但静置会退出Always On。7.1.2新增诊断将退出定位为普通计划首项6被误拒，7.1.3补齐该精确计划，之后用户报告Always On已工作，但等待计时与Original有问题。7.1.4修正退出清理和等待显示，但7.1.8实测仍出现累加秒数；7.1.9扩大到原厂CaptureExposing持续的自有主体阶段，静态快门图标保留，实机显示待确认。**本版完整设备验证仍待完成**。没有证据证明是固定一分钟的强制休眠。
 

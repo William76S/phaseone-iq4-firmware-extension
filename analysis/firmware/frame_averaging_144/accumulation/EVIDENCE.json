@@ -1,0 +1,202 @@
+{
+  "schema": 1,
+  "status": "static-only",
+  "original": "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+  "original_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "fields": [
+    {
+      "descriptor": "0xf5d998",
+      "field_id": "0x188",
+      "register_index": 5,
+      "mask": "0x1000",
+      "name": "PL_INT_MASK_FRAME_AVERAGING"
+    },
+    {
+      "descriptor": "0xf5db58",
+      "field_id": "0x167",
+      "register_index": 6,
+      "mask": "0x1000",
+      "name": "PL_INT_FRAME_AVERAGING"
+    },
+    {
+      "descriptor": "0xf5e858",
+      "field_id": "0x93",
+      "register_index": 54,
+      "mask": "0x1",
+      "name": "DMA_FRAME_AVERAGING_WR_CTRL_EN"
+    },
+    {
+      "descriptor": "0xf5f818",
+      "field_id": "0x89",
+      "register_index": 112,
+      "mask": "0x1",
+      "name": "DMA_FRAME_AVERAGING_RD_CTRL_EN"
+    },
+    {
+      "descriptor": "0xf5edb8",
+      "field_id": "0xce",
+      "register_index": 77,
+      "mask": "0xffff",
+      "name": "FRAME_AVERAGING_CTRL_NUM_OF_FRAMES"
+    },
+    {
+      "descriptor": "0xf5edd8",
+      "field_id": "0xd1",
+      "register_index": 77,
+      "mask": "0x10000",
+      "name": "FRAME_AVERAGING_CTRL_OFFSET"
+    },
+    {
+      "descriptor": "0xf5edf8",
+      "field_id": "0xcf",
+      "register_index": 77,
+      "mask": "0x20000",
+      "name": "FRAME_AVERAGING_CTRL_REQUEST_STOP"
+    },
+    {
+      "descriptor": "0xf5ee18",
+      "field_id": "0xd0",
+      "register_index": 77,
+      "mask": "0xff000000",
+      "name": "FRAME_AVERAGING_CTRL_SKIP_FRAMES"
+    },
+    {
+      "descriptor": "0xf5ee38",
+      "field_id": "0xd2",
+      "register_index": 78,
+      "mask": "0x3ffffff",
+      "name": "FRAME_AVERAGING_MULT_CONST_VALUE"
+    },
+    {
+      "descriptor": "0xf5ee58",
+      "field_id": "0xd4",
+      "register_index": 79,
+      "mask": "0xffff",
+      "name": "FRAME_AVERAGING_STATUS_ACC_FRAMES"
+    },
+    {
+      "descriptor": "0xf5ee78",
+      "field_id": "0xd3",
+      "register_index": 79,
+      "mask": "0x10000",
+      "name": "FRAME_AVERAGING_STATUS_ACC_FRAMES_OVERFLOW"
+    },
+    {
+      "descriptor": "0xf5eb58",
+      "field_id": "0x5a",
+      "register_index": 67,
+      "mask": "0xf",
+      "name": "DIGITAL_GAIN_MULT"
+    },
+    {
+      "descriptor": "0xf5eb78",
+      "field_id": "0x5b",
+      "register_index": 67,
+      "mask": "0xffff0000",
+      "name": "DIGITAL_GAIN_BLACK_MULT"
+    },
+    {
+      "descriptor": "0xf5e9b8",
+      "field_id": "0x139",
+      "register_index": 60,
+      "mask": "0x7",
+      "name": "IMG_PROC_CTRL_IMAGE_IN_MUX"
+    },
+    {
+      "descriptor": "0xf5e9d8",
+      "field_id": "0x13b",
+      "register_index": 60,
+      "mask": "0x38",
+      "name": "IMG_PROC_CTRL_BLACK_IN_MUX"
+    },
+    {
+      "descriptor": "0xf5e9f8",
+      "field_id": "0x13a",
+      "register_index": 60,
+      "mask": "0xc0",
+      "name": "IMG_PROC_CTRL_CAL_OUT_MUX"
+    },
+    {
+      "descriptor": "0xf5ea18",
+      "field_id": "0x138",
+      "register_index": 60,
+      "mask": "0x700",
+      "name": "IMG_PROC_CTRL_COMP_MODE"
+    }
+  ],
+  "coefficient": {
+    "scale": 67108864,
+    "ordinary_average": "min(2^26-1, floor((2^26-1)/N + 1))",
+    "special_path": "gain factor 4 with coupled DIGITAL_GAIN_MULT and DIGITAL_GAIN_BLACK_MULT",
+    "returned_divisor": "float(2^26) / float(coefficient)",
+    "not_proven": "internal accumulator width, exact FPGA rounding, raw output bit depth"
+  },
+  "windows": [
+    {
+      "name": "native_plan_to_frame_average",
+      "start": "0x79c4d4",
+      "end": "0x79c530",
+      "sha256": "3bd7b5b85a924f00de8b29874fd73cd15ac5871ee2e344d6d96e36881f988c1c"
+    },
+    {
+      "name": "circular_read_write_buffer_binding",
+      "start": "0x79b3c8",
+      "end": "0x79b4b0",
+      "sha256": "c12c060aaf9faadcb3ec422f4e1c5d503d4df1979578882a2e368e32165c3ec0"
+    },
+    {
+      "name": "native_mode_selection",
+      "start": "0x79b6e0",
+      "end": "0x79b708",
+      "sha256": "eaa4a008078a62eb2dcfe6f335cc2ec6edca595814b30b36f935af3b1a071cda"
+    },
+    {
+      "name": "average_normalization_coefficient",
+      "start": "0x79bf44",
+      "end": "0x79bf8c",
+      "sha256": "4b3fc9f24f4523d1a8ba31e35a6a998b1ac164c202b30b67407a2c7d52d7468f"
+    },
+    {
+      "name": "integration_slice_mode",
+      "start": "0x79b838",
+      "end": "0x79b88c",
+      "sha256": "d3f84d03266f38509dbd87caac839e88e332913661d17ab027becfbbe9c47384"
+    },
+    {
+      "name": "PL_frame_count_and_coefficient_write",
+      "start": "0x79b8c0",
+      "end": "0x79b910",
+      "sha256": "24870c561ab67fe3f6bb53ae8a1ae4c0acb1bb08f4abea85567e2a93456aadaa"
+    },
+    {
+      "name": "actual_frame_count_and_divisor",
+      "start": "0x79bb9c",
+      "end": "0x79bc58",
+      "sha256": "d4419e1dc52945ab2f43c9563fbac3d36edf52e55fcc18f6e813a56f8026dd47"
+    },
+    {
+      "name": "partial_stop_recompute",
+      "start": "0x79c060",
+      "end": "0x79c10c",
+      "sha256": "eaf5b03d768eae7981f55fd2563dc134ba40a1444ed495de37748f2a683434ba"
+    },
+    {
+      "name": "special_factor_four_path",
+      "start": "0x79c2dc",
+      "end": "0x79c360",
+      "sha256": "714a1a1bc789743b71cda1050d69622538f8a7df6d9a24d5fb24df59e4030fb2"
+    },
+    {
+      "name": "DMA_channel_dispatch",
+      "start": "0x781898",
+      "end": "0x781cd8",
+      "sha256": "791f214b9706f5794681a007770d60931e9381a434a2dc2218670dec7c9fd699"
+    },
+    {
+      "name": "hardware_image_calibration_mux",
+      "start": "0x7858e8",
+      "end": "0x785bd8",
+      "sha256": "905d3b5b93be187a37b49c570f580547f8a6a6cce563295f3d5fa456ee356fd0"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 本指南区分两种构建：无需相机原件的主机测试，以及从扩展源码生成可安装 `.fwp` 的完整构建。主机测试通过不能证明相机已经接受或运行固件。
 
-当前候选 **7.5**（包版本 **7.5.3**），P1Linux/IQ **7.05.3**、System **9.05.3**，日期 **2026-10-17**。系统设置仅保留动态调频开关，并独立保存选择；首次默认关闭。已移除功耗调试页及其独立采样线程。精确大小、哈希、完整构建与检查结果以[release.json](tools/repro/release.json)和[验证记录](docs/verification_7.5.3/README.md)为准。本轮离线未刷写，原厂RAW与Black Ref流程保持。
+当前本地构建基线 **7.6.4**，P1Linux/IQ **7.06.4**、System **9.06.4**，日期 **2026-10-26**。本版新增胶片设定分组、光晕持久化并修正K长按弹窗参数，保留动态调频与原有拍摄功能。精确身份由[release.json](tools/repro/release.json)和[验证记录](docs/verification_7.6.4/README.md)确定；设备验收仍独立进行。
 
 本版仅持久化开／关偏好，原可见频率和策略副本仍只存本次启动RAM；每次开机重新读取硬件。已绑定的原厂JPEG worker首次等待时独立恢复偏好，无须进入菜单。启用后策略线程每秒只取一次CPU／I/O等待增量，繁忙且已在工作档时跳过整份频率元数据扫描。空闲时逐级降低，CPU负载升高时快速升档，原厂资源请求和扩展工作开始前直接恢复原性能。它不是整机休眠实现。相关源码、同步与失败边界见[模块说明](tools/firmware/power_policy_117/README.md)。
 
@@ -37,7 +37,7 @@ python3 tools/repro/bootstrap.py --firmware /path/to/XFSystem8.02.0.fwp
 python3 tools/repro/build.py --jobs 4
 ```
 
-准备工具提取并验证User、容器和所需原库，准备固定版Zig/OpenH264；已有Zig时准备命令可加 `--zig /path/to/zig`。使用 `--help` 查看实际参数。当前默认输出为 `deploy/rebuilt7.5.3/IQ4_7.5.3.fwp`，过程保存在 `build/repro7.5.3`；已存在输出被拒绝，避免覆盖原件和旧证据。
+准备工具提取并验证User、容器和所需原库，准备固定版Zig/OpenH264；已有Zig时准备命令可加 `--zig /path/to/zig`。使用 `--help` 查看实际参数。当前默认输出为 `deploy/rebuilt7.6.4/IQ4_7.6.4.fwp`，过程保存在 `build/repro7.6.4`；已存在输出被拒绝，避免覆盖原件和旧证据。
 
 原厂输入必须匹配下列身份：
 

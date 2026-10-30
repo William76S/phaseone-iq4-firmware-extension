@@ -1,5 +1,66 @@
 # 更新日志
 
+## 7.6.4 · 2026-10-26
+
+- LV Settings新增胶片设定，包含原胶片颗粒与JPEG光晕菜单。
+- 光晕四项参数持久化，启动恢复；Off记住其它选择，失败不更新活动值。
+- 修正主界面/图形预设页K长按弹窗的width/title ABI错误。
+- 新增配置、新进程恢复、菜单分配失败及正确PopupMenu参数回归；设备验收待完成。
+
+
+## 7.6.3 · 2026-10-26
+
+- LUT库统一显示SD/XQD文件，按文件名去重，优先XQD，最多64个不同文件。
+- JPEG回放在原厂替换缓存节点后重新匹配当前目录记录，避免误走RAW加载路径。
+- 删除比例遮罩Off / Native选项；继续使用LV短按开关和比例记忆。
+- 新增双卡和节点替换回归，旧实现负对照失败、修复后真实JPEG缩略图/预览通过；设备验收待完成。
+
+
+## 7.6.2 · 2026-10-26
+
+- 数码变焦同步原厂平移范围，修复44×33、135、APS-C向右下偏位及大面积黑屏。
+- LV LUT精确预计算与颜色复用；后台准备、26MiB预算、OOM和高噪声回退，JPEG处理结果保持。
+- 补齐真实clamp负对照和原厂ARM64几何验证；84组360次主机、61工具和双构建通过。实机帧率及画面待验收。[详情](RELEASE7.6.2.md)
+
+## 7.6.1 · 2026-10-25
+
+- 录像模式和未完成分辨率事务继续取得控制事件；变化显式唤醒，真实空闲仍可睡眠。
+- JPEG复用适配真实入队的零mask，匹配忽略物理路由位但保留全部成片身份。
+- 新增真实controller/session异步联合回归、零mask与路由变化测试；旧实现失败、修后通过。
+- 210对象双构建一致，83组359次主机、61工具及相关ASan/UBSan通过；未实机验收。
+
+## 7.6 · 2026-10-24（包版本7.6.0）
+
+- JPEG尺寸/方向探测改为按需读头；回放准备共用一次压缩文件读取。
+- 正在等待的IQP任务可复用精确同张卡JPEG的私有副本，目的地确认独立。
+- LUT三通道SIMD、DE叠加与回放解码坐标预计算，保留原像素结果。
+- 音乐/录像真正空闲时改为事件等待，保留开始、停止、关机和活动阶段检查。
+- RAW/Black Ref/采集时序/DVFS保护不改；主机性能证据与设备验收分开。[详情](RELEASE7.6.0.md)
+
+## 7.5.20 · 2026-10-24
+
+- 无倒计时FA按钮／进度绘制提前返回原厂路径，减少受保护读取。
+- 无关工具输入提前负匹配，匹配者保留完整校验。
+- 保留原厂采集等待、帧数、RAW、Black Ref和DVFS保护；不宣称已实测整组提速。
+- 210对象双构建、78组334次主机、61工具和ARM连通检查通过。
+
+## 7.5.19 · 2026-10-23
+
+- 添加JPEG胶片颗粒：强度和粗细可调、正常重启保留。
+- 颗粒在LUT/光晕之后应用，卡／联机／最终叠加合成冻结照片参数与种子。
+- 保持R+J的RAW回放；JPEG Only显示文件效果。
+- 修复小尺寸下粗细相同和可选菜单内存不足连带禁用问题。
+- 完整双构建、78组334次主机、61工具、ARM64与消毒器通过；尚未实机验收。
+
+
+## 7.5.18 · 2026-10-23 (local research build)
+
+- Added Storage Setup → JPEG Glow: film-red halation and colored bloom for existing4K/24MP card, tethered and final two-shot JPEGs. Job snapshots isolate in-flight photographs from menu changes; RAM settings reset Off at startup.
+- Reproduced the pinned Ricoh-GRMod C/TS baseline and retained GPL-2.0-only provenance. Full-area energy sampling, Q16 diffusion and interpolated lift tables preserve thin/faint lights; RGB avoids another YCbCr422 roundtrip.
+- Shared the native title-dispatch range with C: fixes omitted LUT-library headings and includes all new glow headings.
+- Two208-object builds match;76 host groups/316 runs,61 tool checks and ASan/UBSan pass. Six linked ARM64 pixel cases and12 native title dispatch cases pass offline. No camera acceptance or device performance claim.
+
+
 ## 7.5.17 · 2026-10-23
 
 - 修复LUT主配置引用损坏缓存时覆盖有效备份的问题；完整校验配对并保留损坏记录，恢复后可正常关闭LUT。

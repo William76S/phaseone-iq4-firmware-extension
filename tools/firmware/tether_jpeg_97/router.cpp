@@ -1,6 +1,9 @@
 #include "router.h"
 #include "../cube_lut_133/lut.h"
+#include "../halation_142/glow.h"
+#include "../film_grain_143/grain.h"
 #include "render.h"
+#include "share146.h"
 #include "transport.h"
 #include "../jpeg_metadata_97/metadata.h"
 #include "../native_runtime_01/self_read.h"
@@ -95,9 +98,16 @@ static bool ifm_for(uintptr_t fs,uintptr_t&ifm){
 }
 struct PixelTransform {
  Shot shot;uint8_t*owned=nullptr;unsigned success_status=PC91_SAVED,failure_status=PC91_SAVE_FAILED;
+ Iq4GlowPixels142 glow{};
+ Iq4GrainPixels143 grain{};
  ~PixelTransform(){free_pixels(owned);}
  static int reject(PixelTransform&t,unsigned why){t.failure_status=why;return 0;}
  static int guard(){return 1;} // private synchronous pixels; source fenced by render97
+ static int finish(PixelTransform&t,Iq4TetherPixels97*out){
+  if(!t.glow.prepare(t.shot.policy.glow,out->data,out->width,out->height,guard,t.owned))return 0;
+  if(!t.grain.prepare(t.shot.policy.grain,t.glow.pixels,out->width,out->height,guard,t.glow.owned?t.glow.owned:t.owned))return 0;
+  out->data=t.grain.pixels;return 1;
+ }
  static int perspective(PixelTransform&t,const uint8_t*rgb,uint32_t w,uint32_t h,const uint8_t**out){
   *out=rgb;const auto&p=t.shot.perspective;
   if(!p.enabled)return 1;
@@ -135,10 +145,10 @@ struct PixelTransform {
    * perspective result (including its deliberate uncorrected/level cases).
    * Source RGB is already upright. Do not rotate it again using node angle. */
   if(t.shot.policy.crop==IQ4_JPEG_CROP_MODE_OFF_112){
-   if(!t.shot.policy.lut)return 1;
+   if(!t.shot.policy.lut)return finish(t,out);
    if(!t.owned){t.owned=(uint8_t*)allocate_pixels(source_bytes);if(!t.owned)return 0;}
    if(!iq4_lut_rgb_133(t.shot.policy.lut,pixels,t.owned,w,h,guard))return 0;
-   *out={t.owned,w,h,w*3,source_bytes};return 1;
+   *out={t.owned,w,h,w*3,source_bytes};return finish(t,out);
   }
   Iq4JpegCrop112 plan{};
   if(!iq4_jpeg_crop_plan_112(w,h,t.shot.policy.crop,&plan))return reject(t,PC91_SOURCE);
@@ -152,12 +162,13 @@ struct PixelTransform {
   free_pixels(t.owned);t.owned=cropped;
   t.failure_status=PC91_SAVE_FAILED;
   if(t.shot.policy.lut&&!iq4_lut_rgb_133(t.shot.policy.lut,cropped,cropped,actual.width,actual.height,guard))return 0;
-  *out={cropped,actual.width,actual.height,actual.width*3,actual.bytes};return 1;
+  *out={cropped,actual.width,actual.height,actual.width*3,actual.bytes};return finish(t,out);
  }
 };
 struct Worker {bool owns;Worker(){unsigned z=0;owns=__atomic_compare_exchange_n(&worker,&z,1u,false,__ATOMIC_ACQUIRE,__ATOMIC_RELAXED);}~Worker(){if(owns)__atomic_store_n(&worker,0u,__ATOMIC_RELEASE);}};
 struct Jpeg {Iq4TetherJpeg97 value{};~Jpeg(){iq4_tether_jpeg_free_97(&value);}};
 }
+#include "share146.inc"
 extern "C" uint32_t iq4_tether_status_97(){return __atomic_load_n(&status,__ATOMIC_ACQUIRE);}
 extern "C" int iq4_power_tether_observe_116(Iq4PowerTether116 *out){
  if(!out)return 0;
@@ -237,12 +248,13 @@ extern "C" int iq4_tether_store_97(uintptr_t device,uintptr_t node,uintptr_t fs,
   if(p->fs!=fs){p->fs=fs;p->raw_ack=p->jpeg_ack=0;}
   p->device=device;p->failed=0;shot=*p;leave();
   if(shot.jpeg_ack)return shot.policy.format!=2||shot.raw_ack;
-  Jpeg jpeg;PixelTransform transform{shot};uint32_t result=IQ4_TETHER_RENDER_BUSY97;
+  Jpeg jpeg;PixelTransform transform{shot};SharedRequest146 shared(shot);uint32_t result=IQ4_TETHER_RENDER_BUSY97;
   report(IQ4_TETHER_RENDERING97);
   // Native card JPEG/replay may temporarily own IFM render. Bounded wait is on
   // the IQP storage worker, never UI or RAW capture/manager locks.
   for(unsigned attempt=0;attempt<120;++attempt){
    if(!live(shot))return fail();
+   if(shared.take(&jpeg.value,&transform.success_status)){result=IQ4_TETHER_RENDER_OK97;break;}
    result=iq4_tether_jpeg_render_97(ifm,node,index,shot.policy.size,100,&jpeg.value,PixelTransform::run,&transform);
    if(result!=IQ4_TETHER_RENDER_BUSY97)break;call(0x710a38,500);
   }

@@ -69,11 +69,11 @@ static bool same(const struct stat&a,const struct stat&b){
 #endif
 }
 #include "store139.inc"
-struct Entry139 {char name[128];unsigned folder;struct stat identity;};
-struct Library139 {unsigned count=0,revision=0;Entry139 entries[IQ4_LUT_LIBRARY_MAX139];};
+struct Entry139 {char name[128];unsigned folder,card;struct stat identity;};
+struct Library139 {unsigned count=0,revision=0;Entry139 entries[IQ4_LUT_LIBRARY_MERGED139];};
 struct Request139 {unsigned kind=0,card=0,mode=0,strength=0;Entry139 entry{};bool check=false;};
 enum {Read139=1,Scan139=2,Settings139=3};
-static Library139 library[2];static Request139 request;static Cache139 cache;static bool cached;
+static Library139 library[3];static Request139 request;static Cache139 cache;static bool cached;
 static const char*card_root139(unsigned card){
 #ifdef IQ4_LUT_HOST133
  return iq4_lut_test_root_133(card);
@@ -82,6 +82,31 @@ static const char*card_root139(unsigned card){
 #endif
 }
 static bool valid_card139(unsigned c){return c==10||c==11;}
+static bool valid_library139(unsigned c){return !c||valid_card139(c);}
+static unsigned library_index139(unsigned c){return c?c-10:2;}
+static unsigned char fold150(unsigned char c){return c>='A'&&c<='Z'?c+('a'-'A'):c;}
+static int compare_name150(const char*a,const char*b){
+ while(*a&&fold150((unsigned char)*a)==fold150((unsigned char)*b)){++a;++b;}
+ return (int)fold150((unsigned char)*a)-(int)fold150((unsigned char)*b);
+}
+/* Called under the gate after scan results are published. No I/O here.
+ * Prefer XQD for equal filenames, independent of source-card sort order.
+ * Within one card prefer LUT/ over the legacy root file. */
+static void merge_library150(){
+ auto&out=library[2];out.count=0;if(!++out.revision)++out.revision;
+ for(unsigned c=2;c-->0;)for(unsigned i=0;i<library[c].count;++i){
+  Entry139 e=library[c].entries[i];e.card=c+10;
+  unsigned at=0;while(at<out.count&&compare_name150(out.entries[at].name,e.name)<0)++at;
+  if(at<out.count&&!compare_name150(out.entries[at].name,e.name)){
+   if(out.entries[at].card==e.card&&e.folder>out.entries[at].folder)out.entries[at]=e;
+   continue;
+  }
+  if(out.count>=IQ4_LUT_LIBRARY_MERGED139)continue;
+  for(unsigned j=out.count;j>at;--j)out.entries[j]=out.entries[j-1];
+  out.entries[at]=e;++out.count;
+ }
+}
+
 static bool live139(unsigned generation,unsigned card){return generation==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&iq4_stock_jpeg_gallery_card_guard_55(card)==1;}
 static bool enqueue139(const Request139&r){
  enter();if(__atomic_load_n(&pending,__ATOMIC_ACQUIRE)||__atomic_load_n(&working,__ATOMIC_ACQUIRE)){leave();return false;}request=r;__atomic_add_fetch(&epoch,1u,__ATOMIC_ACQ_REL);
@@ -152,23 +177,23 @@ extern "C" int iq4_lut_library_refresh_139(){Request139 r;r.kind=Scan139;return 
 extern "C" void iq4_lut_selected_name_139(char*out,size_t n){
  if(!out||!n)return;*out=0;enter();if(cached){size_t k=strlen(cache.name);if(k>=n)k=n-1;while(k&&((uint8_t)cache.name[k]&192)==128)--k;memcpy(out,cache.name,k);out[k]=0;}leave();
 }
-extern "C" unsigned iq4_lut_library_count_139(unsigned card){if(!valid_card139(card))return 0;enter();unsigned n=library[card-10].count;leave();return n;}
+extern "C" unsigned iq4_lut_library_count_139(unsigned card){if(!valid_library139(card))return 0;enter();unsigned n=library[library_index139(card)].count;leave();return n;}
 extern "C" uint64_t iq4_lut_library_item_139(unsigned card,unsigned index,char*out,size_t n){
- if(!out||!n)return 0;*out=0;if(!valid_card139(card))return 0;enter();bool ok=index<library[card-10].count;
- uint64_t token=0;if(ok){const auto&e=library[card-10].entries[index];size_t size=strlen(e.name);if(size>=n)size=n-1;while(size&&((uint8_t)e.name[size]&192)==128)--size;memcpy(out,e.name,size);out[size]=0;token=((uint64_t)library[card-10].revision<<8)|(index+1);}leave();return token;
+ if(!out||!n)return 0;*out=0;if(!valid_library139(card))return 0;enter();bool ok=index<library[library_index139(card)].count;
+ uint64_t token=0;if(ok){const auto&e=library[library_index139(card)].entries[index];size_t size=strlen(e.name);if(size>=n)size=n-1;while(size&&((uint8_t)e.name[size]&192)==128)--size;memcpy(out,e.name,size);out[size]=0;token=((uint64_t)library[library_index139(card)].revision<<8)|(index+1);}leave();return token;
 }
 extern "C" int iq4_lut_library_name_139(unsigned card,unsigned index,char*out,size_t n){return iq4_lut_library_item_139(card,index,out,n)!=0;}
 extern "C" int iq4_lut_library_selected_139(unsigned card,unsigned index){
- if(!valid_card139(card))return 0;enter();bool selected=cached&&cache.card==card&&index<library[card-10].count&&cache.folder==library[card-10].entries[index].folder&&!strcmp(cache.name,library[card-10].entries[index].name);leave();return selected;
+ if(!valid_library139(card))return 0;enter();bool selected=cached&&index<library[library_index139(card)].count&&cache.card==(card?card:library[2].entries[index].card)&&cache.folder==library[library_index139(card)].entries[index].folder&&!strcmp(cache.name,library[library_index139(card)].entries[index].name);leave();return selected;
 }
 extern "C" int iq4_lut_library_select_139(unsigned card,unsigned index){
- if(!valid_card139(card))return 0;Request139 r;enter();bool ok=index<library[card-10].count;
- if(ok){r.entry=library[card-10].entries[index];r.card=card;r.kind=Read139;r.check=true;}leave();return ok&&enqueue139(r);
+ if(!valid_library139(card))return 0;Request139 r;enter();bool ok=index<library[library_index139(card)].count;
+ if(ok){r.entry=library[library_index139(card)].entries[index];r.card=card?card:r.entry.card;r.kind=Read139;r.check=true;}leave();return ok&&enqueue139(r);
 }
 extern "C" int iq4_lut_library_select_item_139(unsigned card,uint64_t token){
- if(!valid_card139(card)||!(token&255))return 0;Request139 r;enter();unsigned index=(unsigned)((token&255)-1);
- bool ok=index<library[card-10].count&&(token>>8)==library[card-10].revision;
- if(ok){r.entry=library[card-10].entries[index];r.card=card;r.kind=Read139;r.check=true;}leave();return ok&&enqueue139(r);
+ if(!valid_library139(card)||!(token&255))return 0;Request139 r;enter();unsigned index=(unsigned)((token&255)-1);
+ bool ok=index<library[library_index139(card)].count&&(token>>8)==library[library_index139(card)].revision;
+ if(ok){r.entry=library[library_index139(card)].entries[index];r.card=card?card:r.entry.card;r.kind=Read139;r.check=true;}leave();return ok&&enqueue139(r);
 }
 extern "C" int iq4_lut_choose_mode_139(unsigned mode){
  if(mode>3)return 0;enter();bool exists=cached;leave();if(!exists)return !mode&&iq4_lut_set_mode_133(0);
@@ -190,10 +215,21 @@ extern "C" int iq4_lut_import_drain_133(){
  struct Finish{bool notify=false;~Finish(){enter();committing=0;__atomic_store_n(&working,0u,__ATOMIC_RELEASE);leave();if(notify)iq4_lut_ui_changed_140();}}finish;
  enter();if(!pending){leave();return 0;}Request139 r=request;unsigned generation=epoch;__atomic_store_n(&pending,0u,__ATOMIC_RELEASE);leave();finish.notify=true;
  if(r.kind==Scan139){
-  __atomic_store_n(&status,IQ4_LUT_SCANNING139,__ATOMIC_RELEASE);bool any=false;int unsafe=0;
-  for(unsigned card=10;card<=11&&!unsafe&&generation==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE);++card){auto*found=(Library139*)calloc(1,sizeof(Library139));if(!found){__atomic_store_n(&status,IQ4_LUT_MEMORY133,__ATOMIC_RELEASE);return 1;}int rc=scan_card139(card,generation,*found);if(rc<0)unsafe=1;
-   enter();if(epoch==generation){unsigned next=library[card-10].revision+1;if(rc==1){library[card-10]=*found;any=true;}else library[card-10].count=0;library[card-10].revision=next?next:1;}leave();free(found);}
-  enter();__atomic_store_n(&status,epoch!=generation?IQ4_LUT_CANCEL133:any?IQ4_LUT_READY133:IQ4_LUT_CARD133,__ATOMIC_RELEASE);leave();return unsafe?-1:1;
+  __atomic_store_n(&status,IQ4_LUT_SCANNING139,__ATOMIC_RELEASE);
+  auto*found=(Library139*)calloc(2,sizeof(Library139));
+  if(!found){__atomic_store_n(&status,IQ4_LUT_MEMORY133,__ATOMIC_RELEASE);return 1;}
+  bool any=false;int unsafe=0;
+  for(unsigned card=11;card>=10&&!unsafe&&generation==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE);--card){
+   int rc=scan_card139(card,generation,found[card-10]);
+   if(rc==1)any=true;else found[card-10].count=0;if(rc<0)unsafe=1;
+  }
+  enter();
+  if(epoch==generation){
+   for(unsigned c=0;c<2;++c){unsigned next=library[c].revision+1;library[c]=found[c];library[c].revision=next?next:1;}
+   merge_library150();
+  }
+  __atomic_store_n(&status,epoch!=generation?IQ4_LUT_CANCEL133:unsafe||!any?IQ4_LUT_CARD133:IQ4_LUT_READY133,__ATOMIC_RELEASE);
+  leave();free(found);return unsafe?-1:1;
  }
  if(r.kind==Settings139){
   Cache139 next;enter();next=cache;bool have=cached;leave();next.mode=r.mode;next.strength=r.strength;

@@ -34,24 +34,63 @@ static int path55(const char*p){
 static int same55(const struct stat*a,const struct stat*b){return S_ISREG(b->st_mode)&&a->st_dev==b->st_dev&&a->st_ino==b->st_ino&&a->st_size==b->st_size&&a->st_mtim.tv_sec==b->st_mtim.tv_sec&&a->st_mtim.tv_nsec==b->st_mtim.tv_nsec&&a->st_ctim.tv_sec==b->st_ctim.tv_sec&&a->st_ctim.tv_nsec==b->st_ctim.tv_nsec;}
 /* Compressed input only, bounded by the actual capture JPEG sink. The decoder
  * itself needs one reduced RGB scanline and no additional RGB image arena. */
-static int load55(const char*path,int(*guard)(void*),void*ctx,uint8_t**bytes,size_t*n){
+/* Metadata needs the marker stream through SOS and the actual tail EOI, not
+ * the entropy payload. Grow only as far as that header requires; unusually
+ * large APP metadata still has the same 100 MiB file bound as full decoding. */
+static int header55(long fd,size_t size,int(*guard)(void*),void*ctx,uint8_t**out,size_t*n){
+ uint8_t end[2],*buffer=NULL;size_t used=0,capacity=0,pos=2,need=2;int rc=0;
+ if(call55(SYS_lseek,fd,(long)(size-2),SEEK_SET,0)!=(long)(size-2))return 0;
+ for(size_t got=0;got<2;){if(guard(ctx)!=1)return -1;long r=call55(SYS_read,fd,(long)(end+got),(long)(2-got),0);if(r<=0||(size_t)r>2-got)return 0;got+=(size_t)r;}
+ if(end[0]!=0xff||end[1]!=0xd9||call55(SYS_lseek,fd,0,SEEK_SET,0)!=0)return 0;
+ for(;;){
+  if(need>size-2)break;
+  if(used<need){
+   size_t wanted=need-used;if(wanted<4096)wanted=4096;if(wanted>size-2-used)wanted=size-2-used;
+   if(used+wanted+2>capacity){size_t next=capacity?capacity*2:4098;if(next<used+wanted+2)next=used+wanted+2;if(next>size)next=size;uint8_t*p=realloc(buffer,next);if(!p)break;buffer=p;capacity=next;}
+   if(guard(ctx)!=1){rc=-1;break;}long got=call55(SYS_read,fd,(long)(buffer+used),(long)wanted,0);if(got<=0||(size_t)got>wanted)break;used+=(size_t)got;continue;
+  }
+  if(buffer[0]!=0xff||buffer[1]!=0xd8)break;
+  if(pos>=used){need=pos+1;continue;}
+  if(buffer[pos]!=0xff)break;
+  size_t marker=pos;while(marker<used&&buffer[marker]==0xff)++marker;
+  if(marker==used){pos=used-1;need=used+1;continue;}
+  uint8_t code=buffer[marker++];
+  if(code==0x01){pos=marker;need=pos+1;continue;}
+  if(code==0x00||code==0xd8||code==0xd9||(code>=0xd0&&code<=0xd7))break;
+  if(used-marker<2){need=marker+2;continue;}
+  size_t length=((size_t)buffer[marker]<<8)|buffer[marker+1];
+  if(length<2||length>size-2-marker)break;
+  if(used-marker<length){need=marker+length;continue;}
+  pos=marker+length;
+  if(code==0xda){buffer[pos]=0xff;buffer[pos+1]=0xd9;*out=buffer;*n=pos+2;return 1;}
+  need=pos+1;
+ }
+ free(buffer);return rc;
+}
+static int load55(const char*path,int(*guard)(void*),void*ctx,uint8_t**bytes,size_t*n,int header){
  *bytes=NULL;*n=0;if(!iq4_stock_jpeg_decoder_bound_55()||!path55(path)||!guard||guard(ctx)!=1)return 0;
  long fd=call55(SYS_openat,AT_FDCWD,(long)path,O_RDONLY|O_CLOEXEC|O_NOFOLLOW,0);if(fd<0||fd>INT_MAX)return 0;
  struct stat before={0},after={0};int result=0;uint8_t*buffer=NULL;
  if(call55(SYS_fstat,fd,(long)&before,0,0)||!S_ISREG(before.st_mode)||before.st_size<4||before.st_size>100*1024*1024)goto done;
- buffer=malloc((size_t)before.st_size);if(!buffer)goto done;
- size_t pos=0;while(pos<(size_t)before.st_size){if(guard(ctx)!=1){result=-1;goto done;}size_t chunk=(size_t)before.st_size-pos;if(chunk>65536)chunk=65536;long got=call55(SYS_read,fd,(long)(buffer+pos),(long)chunk,0);if(got<=0||(size_t)got>chunk)goto done;pos+=(size_t)got;}
+ size_t count=(size_t)before.st_size;
+ if(header){result=header55(fd,count,guard,ctx,&buffer,&count);if(result!=1)goto done;result=0;}
+ else{buffer=malloc(count);if(!buffer)goto done;
+  size_t pos=0;while(pos<count){if(guard(ctx)!=1){result=-1;goto done;}size_t chunk=count-pos;if(chunk>65536)chunk=65536;long got=call55(SYS_read,fd,(long)(buffer+pos),(long)chunk,0);if(got<=0||(size_t)got>chunk)goto done;pos+=(size_t)got;}}
  if(guard(ctx)!=1||call55(SYS_fstat,fd,(long)&after,0,0)||!same55(&before,&after))goto done;result=1;
 done:
  if(call55(SYS_close,fd,0,0,0)){quarantined_fd=(int)fd;__atomic_store_n(&quarantine,1,__ATOMIC_RELEASE);result=-2;}
- if(result==1){*bytes=buffer;*n=(size_t)before.st_size;}else free(buffer);return result;
+ if(result==1){*bytes=buffer;*n=count;}else free(buffer);return result;
 }
 int iq4_stock_jpeg_decode_file_55(const char*path,uint8_t*rgb,size_t cap,uint32_t stride,uint32_t mw,uint32_t mh,int(*guard)(void*),void*ctx,struct Iq4JpegDecodeResult55*r){
- if(!r)return 0;memset(r,0,sizeof *r);uint8_t*bytes=NULL;size_t n=0;int rc=load55(path,guard,ctx,&bytes,&n);if(rc!=1)return rc;rc=iq4_stock_jpeg_decode_rgb_55(bytes,n,rgb,cap,stride,mw,mh,guard,ctx,r);free(bytes);return rc;
+ if(!r)return 0;memset(r,0,sizeof *r);uint8_t*bytes=NULL;size_t n=0;int rc=load55(path,guard,ctx,&bytes,&n,0);if(rc!=1)return rc;rc=iq4_stock_jpeg_decode_rgb_55(bytes,n,rgb,cap,stride,mw,mh,guard,ctx,r);free(bytes);return rc;
 }
 int iq4_stock_jpeg_probe_file_55(const char*path,int(*guard)(void*),void*ctx,struct Iq4JpegDecodeResult55*r){
- if(!r)return 0;memset(r,0,sizeof *r);uint8_t*bytes=NULL;size_t n=0;int rc=load55(path,guard,ctx,&bytes,&n);if(rc!=1)return rc;rc=iq4_stock_jpeg_probe_bytes_55(bytes,n,r);if(guard(ctx)!=1){memset(r,0,sizeof *r);rc=-1;}free(bytes);return rc;
+ if(!r)return 0;memset(r,0,sizeof *r);uint8_t*bytes=NULL;size_t n=0;int rc=load55(path,guard,ctx,&bytes,&n,1);if(rc!=1)return rc;rc=iq4_stock_jpeg_probe_bytes_55(bytes,n,r);if(guard(ctx)!=1){memset(r,0,sizeof *r);rc=-1;}free(bytes);return rc;
 }
 int iq4_stock_jpeg_decode_crop_file_55(const char*path,uint32_t x,uint32_t y,uint32_t w,uint32_t h,uint8_t*rgb,size_t cap,uint32_t stride,uint32_t mw,uint32_t mh,int(*guard)(void*),void*ctx,struct Iq4JpegDecodeResult55*r){
- if(!r||!w||!h)return 0;memset(r,0,sizeof *r);uint8_t*bytes=NULL;size_t n=0;int rc=load55(path,guard,ctx,&bytes,&n);if(rc!=1)return rc;rc=iq4_stock_jpeg_decode_crop_rgb_55(bytes,n,x,y,w,h,rgb,cap,stride,mw,mh,guard,ctx,r);free(bytes);return rc;
+ if(!r||!w||!h)return 0;memset(r,0,sizeof *r);uint8_t*bytes=NULL;size_t n=0;int rc=load55(path,guard,ctx,&bytes,&n,0);if(rc!=1)return rc;rc=iq4_stock_jpeg_decode_crop_rgb_55(bytes,n,x,y,w,h,rgb,cap,stride,mw,mh,guard,ctx,r);free(bytes);return rc;
 }
+int iq4_jpeg_file_load_146(const char*path,int(*guard)(void*),void*ctx,struct Iq4JpegFile146*f){
+ if(!f||f->bytes||f->size)return 0;return load55(path,guard,ctx,&f->bytes,&f->size,0);
+}
+void iq4_jpeg_file_dispose_146(struct Iq4JpegFile146*f){if(f){free(f->bytes);memset(f,0,sizeof *f);}}

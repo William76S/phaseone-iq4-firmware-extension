@@ -33,10 +33,11 @@ void iq4_cube_free_133(Iq4Cube133*);
 int iq4_lut_install_133(Iq4Cube133*); /* transfers ownership on success only */
 /* Card library, persistent selection and startup restoration. File I/O is
  * confined to startup and the existing idle worker, never pixel callbacks. */
-enum { IQ4_LUT_LIBRARY_MAX139=32,IQ4_LUT_NAME_BYTES139=128 };
+enum { IQ4_LUT_LIBRARY_MAX139=32,IQ4_LUT_LIBRARY_MERGED139=64,IQ4_LUT_NAME_BYTES139=128 };
 void iq4_lut_startup_139(void);
 void iq4_lut_selected_name_139(char*,size_t);
 int iq4_lut_library_refresh_139(void);
+/* card=0 selects the merged, filename-deduplicated view (XQD wins). */
 unsigned iq4_lut_library_count_139(unsigned card);
 int iq4_lut_library_name_139(unsigned card,unsigned index,char*,size_t);
 uint64_t iq4_lut_library_item_139(unsigned card,unsigned index,char*,size_t);

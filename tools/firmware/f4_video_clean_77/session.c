@@ -17,6 +17,7 @@ struct Iq4F4Session02 {uint64_t magic;void*source;Iq4F4SelfRead02 read;void*read
  uint32_t ui_phase,ui_preparing,card_ready,error,hold,published,owners_released;
  uint64_t encoded;uint32_t worker_error,worker_published;Iq4F4DiagUnit04 diagnostic;
  uint64_t reserved_rate77[5];
+ uint32_t control_active;
 };
 static uint32_t load(uint32_t*p){return __atomic_load_n(p,__ATOMIC_ACQUIRE);}
 static void store(uint32_t*p,uint32_t v){__atomic_store_n(p,v,__ATOMIC_RELEASE);}
@@ -111,6 +112,13 @@ static void finish(Iq4F4Session02*s,int normal){
 static void*run(void*p){Iq4F4Session02*s=p;uint64_t last_post=0;
  for(;;){uint32_t mark=load(&s->wake),cmd=load(&s->command),state=load(&s->worker_state);
   if(load(&s->hold)){iq4_f4_thread_wait_02(&s->wake,mark);continue;}
+  /* A controller can be waiting for a new-size frame or still-photo readiness
+   * while this recording session is idle. Its UI-owned activity publication
+   * wakes us and retains the timer; only true quiescence may sleep forever. */
+  if(cmd==C_IDLE&&state==W_IDLE&&!load(&s->ui_preparing)&&!load(&s->control_active)){
+   if(!iq4_f4_thread_wait_idle_146(&s->wake,mark))hold(s);
+   continue;
+  }
   if(cmd==C_SHUTDOWN&&state==W_IDLE){store(&s->worker_state,W_RETURNED);return s;}
   if(cmd==C_PREPARE&&state==W_IDLE){diagnose(s,330,0,0);store(&s->worker_state,W_PREPARING);
    s->mux=0;int r=s->movie.prepare_on_worker(s->movie.context,s->measured.width,s->measured.height,&s->mux);
@@ -134,7 +142,7 @@ static void*run(void*p){Iq4F4Session02*s=p;uint64_t last_post=0;
    if(f==IQ4_F4_SRC_OK)finish(s,!load(&s->worker_error)&&s->worker.encoded>0);
   }else if(cmd==C_IDLE&&state==W_COMPLETE){memset(&s->worker,0,sizeof s->worker);store(&s->worker_state,W_IDLE);}
   uint64_t ns=iq4_f4_native_clock_02();if(!ns){hold(s);continue;}
-  if((iq4_f4_mode_enabled_62()||load(&s->ui_preparing)||load(&s->worker_state)==W_RECORDING||load(&s->worker_state)==W_STOPPING)&&ns-last_post>=200000000){last_post=ns;post(s);}
+  if((load(&s->control_active)||load(&s->ui_preparing)||load(&s->worker_state)==W_RECORDING||load(&s->worker_state)==W_STOPPING)&&ns-last_post>=200000000){last_post=ns;post(s);}
   iq4_f4_thread_wait_02(&s->wake,mark);
  }
 }
@@ -189,6 +197,11 @@ int iq4_f4_session_init_on_ui_02(void*p,size_t n,void*source,Iq4F4SelfRead02 rea
  if(!s->thread_id){diagnose(s,302,302,2);hold(s);return IQ4_F4_UI_UNKNOWN;}s->created=1;diagnose(s,303,0,0);return IQ4_F4_UI_COMPLETE;
 }
 Iq4F4MenuPorts03 iq4_f4_session_menu_ports_02(void*p){return(Iq4F4MenuPorts03){p,action,view};}
+int iq4_f4_session_control_active_on_ui_146(void*p,unsigned active){Iq4F4Session02*s=p;
+ if(active>1||!ui(s))return 0;
+ if(__atomic_exchange_n(&s->control_active,active,__ATOMIC_ACQ_REL)!=active)wake(s);
+ return 1;
+}
 int iq4_f4_session_request_shutdown_on_ui_02(void*p){Iq4F4Session02*s=p;if(!ui(s)||load(&s->hold)||!s->created||s->card_ready||load(&s->ui_preparing)||load(&s->worker_state)!=W_IDLE)return IQ4_F4_UI_REJECTED;
  if(iq4_f4_source_stop_on_ui_02(s->source)!=IQ4_F4_SRC_OK||iq4_f4_source_fence_02(s->source)!=IQ4_F4_SRC_OK)return IQ4_F4_UI_REJECTED;request(s,C_SHUTDOWN);return IQ4_F4_UI_PENDING;}
 int iq4_f4_session_join_returned_not_ui_02(void*p){Iq4F4Session02*s=p;if(!s||s->magic!=MAGIC||iq4_f4_source_is_ui_02(s->source)||load(&s->hold)||!s->created||s->joined||load(&s->worker_state)!=W_RETURNED)return IQ4_F4_UI_REJECTED;

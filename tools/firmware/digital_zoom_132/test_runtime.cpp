@@ -6,7 +6,7 @@
 #include <stdexcept>
 
 static std::vector<unsigned char> l(0x1500),m(0x200),q(0x300),a(0x300),e(0x4800);
-static uint64_t offset;
+static uint64_t offset,limit;
 static unsigned video,scale_calls,pan_calls,offset_calls,refresh_calls;
 static bool valid_pins=true,valid_thread=true,throw_pan=false;
 template<class T>static void put(std::vector<unsigned char>&v,size_t off,T x){memcpy(v.data()+off,&x,sizeof x);}
@@ -23,19 +23,21 @@ static uintptr_t config(uintptr_t p){assert(p==uintptr_t(a.data()));return uintp
 static Rect bounds(uintptr_t p){assert(p==uintptr_t(l.data()));return {0xb73b98,0,0,800,480};}
 static void destruct(Rect*p){assert(p->vt==0xb73b98);}
 static void scale(uintptr_t p,float v){assert(p==uintptr_t(l.data()));++scale_calls;put(l,0x190,v);}
-static void translate(uintptr_t p,uint64_t v){assert(p==uintptr_t(l.data())+0x110);++offset_calls;offset=v;}
+static uint64_t clipped(uint64_t p){int32_t x=(int32_t)p,y=(int32_t)(p>>32),mx=(int32_t)limit,my=(int32_t)(limit>>32);if(x< -mx)x= -mx;if(x>0)x=0;if(y< -my)y= -my;if(y>0)y=0;return pack(x,y);}
+static void translate(uintptr_t p,uint64_t v){assert(p==uintptr_t(l.data())+0x110);++offset_calls;offset=clipped(v);}
+static void bounds_limit(uintptr_t p,uint64_t v){assert(p==uintptr_t(l.data())+0x110);limit=v;put(l,0x120,v);offset=clipped(offset);}
 static void pan(uintptr_t p,uint64_t v){assert(p==uintptr_t(l.data()));++pan_calls;assert(v==offset);if(throw_pan){throw_pan=false;throw std::runtime_error("native test failure");}}
 static uint64_t translation(uintptr_t p){assert(p==uintptr_t(l.data())+0x110);return offset;}
 extern "C" uintptr_t iq4_zoom_test_target132(uintptr_t pc){
  switch(pc){case 0x710b0c:return uintptr_t(current);case 0x6b614c:return uintptr_t(config);
  case 0x4ab9d8:return uintptr_t(bounds);case 0x457ca4:return uintptr_t(destruct);
  case 0x520814:return uintptr_t(scale);case 0x4c4a10:return uintptr_t(translate);
- case 0x51e3d4:return uintptr_t(pan);case 0x4c4ab4:return uintptr_t(translation);default:assert(false);return 0;}
+ case 0x4c4b84:return uintptr_t(bounds_limit);case 0x51e3d4:return uintptr_t(pan);case 0x4c4ab4:return uintptr_t(translation);default:assert(false);return 0;}
 }
 static void init(){
  for(auto*v:{&l,&m,&q,&a,&e})memset(v->data(),0,v->size());
  selected=busy=fault=video=scale_calls=pan_calls=offset_calls=refresh_calls=0;
- valid_pins=valid_thread=true;throw_pan=false;offset=0;
+ valid_pins=valid_thread=true;throw_pan=false;offset=limit=0;
  put(l,0,uintptr_t(0xb9a9d8));put(l,0xb0,uintptr_t(m.data()));put(l,0x108,uintptr_t(a.data()));
  put(l,0x100,int32_t(0));put(l,0x104,uint8_t(1));put(l,0xd69,uint8_t(1));put(l,0x190,22.f);put(l,0x194,22.f);
  put(m,0,uintptr_t(0xb8f358));put(m,8,uintptr_t(q.data()));put(q,0,uintptr_t(0xb91f48));
@@ -49,9 +51,17 @@ int main(){
   assert(!(r.x&1)&&!(r.y&1)&&r.x*2+r.w==14204&&r.y*2+r.h==10652);
   assert(iq4_digital_zoom_set_on_ui_132(mode));assert(iq4_digital_zoom_active_132()==mode);
   float z;memcpy(&z,l.data()+0x190,4);assert(z==iq4_digital_zoom_fit_132(&r,800,480));
+  const int32_t fx=(int32_t)((float)14204/z),fy=(int32_t)((float)10652/z);
+  assert((int32_t)limit==(fx>800?fx-800:0)&&(int32_t)(limit>>32)==(fy>480?fy-480:0));
+  const float cx=(r.x+r.w*.5f)/z+(int32_t)offset+(fx<800?(800-fx)/2:0);
+  const float cy=(r.y+r.h*.5f)/z+(int32_t)(offset>>32)+(fy<480?(480-fy)/2:0);
+  assert(cx>399&&cx<401&&cy>239&&cy<241);
   assert(e==engine_before); // Extension never edits the native sensor/config object.
+  bounds_limit(uintptr_t(l.data())+0x110,0); // Stock fit/reset can clear limits later.
   iq4_digital_zoom_scale_132(l.data(),22);memcpy(&z,l.data()+0x190,4);assert(z<22);
   iq4_digital_zoom_initial_offset_132(l.data()+0x110,0);uint64_t centered=offset;
+  bounds_limit(uintptr_t(l.data())+0x110,0);assert(!offset);
+  iq4_digital_zoom_pan_132(l.data(),0);assert(offset==centered);
   iq4_digital_zoom_pan_132(l.data(),pack(900000,-900000));assert(offset==centered);
   iq4_digital_zoom_scale_132(l.data(),1);iq4_digital_zoom_pan_132(l.data(),pack(900000,-900000));
   assert((int32_t)offset==-r.x&&(int32_t)(offset>>32)==480-r.y-r.h);
@@ -60,7 +70,7 @@ int main(){
   iq4_digital_zoom_initial_offset_132(l.data()+0x110,0);assert(!offset);
   video=0;
  }
- assert(iq4_digital_zoom_set_on_ui_132(0)&&!offset&&same<float>(uintptr_t(l.data())+0x190,22.f));
+ assert(iq4_digital_zoom_set_on_ui_132(0)&&!offset&&!limit&&same<float>(uintptr_t(l.data())+0x190,22.f));
  const unsigned before=scale_calls;valid_thread=false;assert(!iq4_digital_zoom_set_on_ui_132(1)&&scale_calls==before);valid_thread=true;
  valid_pins=false;assert(!iq4_digital_zoom_set_on_ui_132(1)&&scale_calls==before);valid_pins=true;
  put(l,0x188,uintptr_t(0x1000));assert(!iq4_digital_zoom_set_on_ui_132(1));put(l,0x188,uintptr_t(0));
@@ -69,6 +79,9 @@ int main(){
  put(l,0x104,uint8_t(0));assert(iq4_digital_zoom_set_on_ui_132(3));put(l,0x104,uint8_t(1));
  iq4_digital_zoom_scale_132(l.data(),22);iq4_digital_zoom_initial_offset_132(l.data()+0x110,0);
  assert((int32_t)offset<0&&(int32_t)(offset>>32)<0);
+ const uint64_t prior_offset=offset,prior_limit=limit;float prior_scale=0;memcpy(&prior_scale,l.data()+0x190,4);
+ throw_pan=true;assert(!iq4_digital_zoom_set_on_ui_132(2));
+ assert(selected==3&&!fault&&offset==prior_offset&&limit==prior_limit&&same<float>(uintptr_t(l.data())+0x190,prior_scale));
  assert(!iq4_digital_zoom_set_on_ui_132(4)&&e==engine_before);
  puts("PASS digital zoom: physical formats, native fit/pan, Off independence, video bypass, ownership/refusal and rollback; host native ports only");
 }

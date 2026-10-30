@@ -14,6 +14,7 @@ static int guard(void*p){return p==(void*)0x1234&&!stop;}
 long iq4_gallery_syscall_55(long n,...){va_list ap;va_start(ap,n);long a=va_arg(ap,long),b=va_arg(ap,long),c=va_arg(ap,long);va_end(ap);if(n==SYS_openat){++opens;return open(fixture,(int)c);}
  if(n==SYS_fstat){int rc=fstat((int)a,(struct stat*)b);if(++stat_calls==2&&change)((struct stat*)b)->st_ino++;return rc;}
  if(n==SYS_read){++reads;return read((int)a,(void*)b,(size_t)c);}
+ if(n==SYS_lseek)return lseek((int)a,(off_t)b,(int)c);
  if(n==SYS_close){int rc=close((int)a);return fail_close?-1:rc;}abort();}
 int main(int argc,char**argv){assert(argc==2);fixture=argv[1];unsigned char*out=malloc(800*480*3);assert(out);struct Iq4JpegDecodeResult55 r;const char*x="/run/media/xqdcard/DCIM/100PHASE/CF123456.JPG",*sd="/run/media/sdcard/DCIM/100PHASE/CF123456.JPG";
  assert(iq4_stock_jpeg_probe_file_55(x,guard,(void*)0x1234,&r)==1&&r.source_width==7102&&r.source_height==5326&&r.rows==0);

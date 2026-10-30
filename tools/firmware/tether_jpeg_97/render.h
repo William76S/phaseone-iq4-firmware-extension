@@ -39,6 +39,8 @@ typedef int (*Iq4TetherTransform97)(void *ctx,const uint8_t *rgb,uint32_t width,
 uint32_t iq4_tether_jpeg_render_97(uintptr_t ifm,uintptr_t node,uint32_t index,
     uint32_t size_mode,uint32_t quality,struct Iq4TetherJpeg97 *out,
     Iq4TetherTransform97 transform,void *ctx);
+/* Optional owned copy with bounded metadata headroom; same allocator/free ABI. */
+int iq4_tether_jpeg_copy_146(const uint8_t*,uint32_t,uint32_t,uint32_t,struct Iq4TetherJpeg97*);
 void iq4_tether_jpeg_free_97(struct Iq4TetherJpeg97 *jpeg);
 #ifdef __cplusplus
 }

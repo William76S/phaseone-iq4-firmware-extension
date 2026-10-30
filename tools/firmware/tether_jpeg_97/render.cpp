@@ -72,6 +72,13 @@ struct Resources {
 extern "C" void iq4_tether_jpeg_free_97(Iq4TetherJpeg97 *out){
     if(!out)return;dispose(out->data);*out={};
 }
+extern "C" int iq4_tether_jpeg_copy_146(const uint8_t*data,uint32_t bytes,uint32_t w,uint32_t h,Iq4TetherJpeg97*out){
+ if(!out||out->data||!data||bytes<4||bytes>capacity||!w||!h||w>5660||h>5660||
+    (uint64_t)w*h>24026700u||data[0]!=0xff||data[1]!=0xd8||data[bytes-2]!=0xff||data[bytes-1]!=0xd9)return 0;
+ const uint32_t room=bytes>capacity-4096?capacity:bytes+4096;
+ uint8_t*p=(uint8_t*)allocate(room);if(!p)return 0;memcpy(p,data,bytes);
+ *out={p,bytes,w,h,room};return 1;
+}
 extern "C" uint32_t iq4_tether_jpeg_render_97(uintptr_t ifm,uintptr_t node,uint32_t index,
     uint32_t mode,uint32_t quality,Iq4TetherJpeg97 *out,Iq4TetherTransform97 transform,void *ctx){
     /* Do not overwrite an unconsumed successful transfer allocation. */

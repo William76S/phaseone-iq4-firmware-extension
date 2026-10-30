@@ -1,0 +1,207 @@
+{
+  "evidence_level": "host_ARM64_emulation_of_linked_User",
+  "User": {
+    "path": "build/repro7.05.19/linked/P1Linux_RatioMask_JPEG_7.05.19.bin",
+    "bytes": 15201640,
+    "sha256": "efe6838f83e5e969335195181b7f6454b0660ffbc86b32ccdcfd7d7a87374f2a"
+  },
+  "entry": "0x43d68b0",
+  "aliases": {
+    "free": 4239648,
+    "memcpy": 4236592,
+    "memset": 4235680,
+    "malloc": 4236768
+  },
+  "cases": [
+    {
+      "name": "off",
+      "width": 31,
+      "height": 17,
+      "stride": 98,
+      "result": 2,
+      "output_sha256": "fc2b37b4ee65ff5a44b57d6f8b5f569e94ead1f11421c37c6d98f8efc904a44f",
+      "allocation_bytes": [],
+      "all_released": true,
+      "host_target_bit_exact": true,
+      "source_unchanged": true
+    },
+    {
+      "name": "fine",
+      "width": 192,
+      "height": 128,
+      "stride": 581,
+      "result": 1,
+      "output_sha256": "e0e141671781514cc066e901c41b9680428bebae89db7aa32181e8a86bb231e0",
+      "allocation_bytes": [
+        2568
+      ],
+      "all_released": true,
+      "host_target_bit_exact": true,
+      "source_unchanged": true
+    },
+    {
+      "name": "coarse",
+      "width": 192,
+      "height": 128,
+      "stride": 581,
+      "result": 1,
+      "output_sha256": "f62922448638e8035ab12582f0d6529c99a71edc6175df17f1d75786f6843719",
+      "allocation_bytes": [
+        2056
+      ],
+      "all_released": true,
+      "host_target_bit_exact": true,
+      "source_unchanged": true
+    },
+    {
+      "name": "filament_partial_edges",
+      "width": 2050,
+      "height": 17,
+      "stride": 6155,
+      "result": 1,
+      "output_sha256": "926e0573f0c0d8122ea2b83cee3eef0ccd8535228f926cfd906aed1dea8b3165",
+      "allocation_bytes": [
+        27344
+      ],
+      "all_released": true,
+      "host_target_bit_exact": true,
+      "source_unchanged": true
+    },
+    {
+      "name": "portrait_odd_stride",
+      "width": 129,
+      "height": 193,
+      "stride": 392,
+      "result": 1,
+      "output_sha256": "d0e7e428e34a56f138e2a11be5498921c9ac5585aea4c79cb62271e74b92902c",
+      "allocation_bytes": [
+        1388
+      ],
+      "all_released": true,
+      "host_target_bit_exact": true,
+      "source_unchanged": true
+    },
+    {
+      "name": "allocation_failure",
+      "width": 32,
+      "height": 24,
+      "stride": 101,
+      "result": 3,
+      "output_sha256": "8bd043f9a689a97ad6fa4521c0c0eda2281e0a2bdd781a5e7b6714a5a13ee53d",
+      "allocation_bytes": [],
+      "all_released": true,
+      "host_target_bit_exact": true,
+      "source_unchanged": true
+    }
+  ],
+  "camera_accessed": false,
+  "target_hardware_timing": false,
+  "title_dispatch": [
+    {
+      "title": 0,
+      "private_handler": false,
+      "arguments_preserved": true
+    },
+    {
+      "title": 115,
+      "private_handler": false,
+      "arguments_preserved": true
+    },
+    {
+      "title": 116,
+      "private_handler": true,
+      "arguments_preserved": true
+    },
+    {
+      "title": 117,
+      "private_handler": false,
+      "arguments_preserved": true
+    },
+    {
+      "title": 1251,
+      "private_handler": false,
+      "arguments_preserved": true
+    },
+    {
+      "title": 1252,
+      "private_handler": true,
+      "arguments_preserved": true
+    },
+    {
+      "title": 1275,
+      "private_handler": true,
+      "arguments_preserved": true
+    },
+    {
+      "title": 1276,
+      "private_handler": true,
+      "arguments_preserved": true
+    },
+    {
+      "title": 1278,
+      "private_handler": true,
+      "arguments_preserved": true
+    },
+    {
+      "title": 1279,
+      "private_handler": true,
+      "arguments_preserved": true
+    },
+    {
+      "title": 1283,
+      "private_handler": true,
+      "arguments_preserved": true
+    },
+    {
+      "title": 1284,
+      "private_handler": true,
+      "arguments_preserved": true
+    },
+    {
+      "title": 1285,
+      "private_handler": true,
+      "arguments_preserved": true
+    },
+    {
+      "title": 1286,
+      "private_handler": true,
+      "arguments_preserved": true
+    },
+    {
+      "title": 1287,
+      "private_handler": false,
+      "arguments_preserved": true
+    }
+  ],
+  "original_hooks": [
+    {
+      "va": 9311760,
+      "old_hex": "d8010094",
+      "original_target": 9313648,
+      "target_symbol": "iq4_stock_jpeg_encode_write_01"
+    },
+    {
+      "va": 9313144,
+      "old_hex": "7e000094",
+      "original_target": 9313648,
+      "target_symbol": "iq4_stock_jpeg_encode_write_01"
+    },
+    {
+      "va": 7983872,
+      "old_hex": "7aa10494",
+      "original_target": 9197800,
+      "target_symbol": "iq4_new_raw_enqueue_thunk_55",
+      "branch_kind": "BL"
+    },
+    {
+      "va": 9299128,
+      "old_hex": "b8faff97",
+      "target_symbol": "iq4_tether_store_97",
+      "original_target": 9293720
+    }
+  ],
+  "limitations": [
+    "Heap/libc calls are host substitutes; this is not a camera boot or native memory-pressure test.",
+    "Native renderer, storage/UI and Capture One are not executed in this check."
+  ]
+}

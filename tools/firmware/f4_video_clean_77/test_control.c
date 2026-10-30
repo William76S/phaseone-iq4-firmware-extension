@@ -13,6 +13,12 @@ void iq4_dvfs_boost_117(void){}
 #endif
 static int lv=1,ui_thread=1,safe=1,starts,stops,posts,refreshes,fence_ok=1,released=1;
 static int start_unknown,cancel_sync;
+static unsigned control_active146,control_transitions146;
+int iq4_f4_session_control_active_on_ui_146(void*s,unsigned active){
+ assert(s&&ui_thread&&active<=1);
+ if(control_active146!=active){control_active146=active;++control_transitions146;}
+ return 1;
+}
 static unsigned native_high,request_calls,measured_high=1,request_result=IQ4_F4_SRC_OK;
 static int initialise_count,leases,holds,release_count;
 static Iq4F4UiView03 v={.phase=IQ4_F4_UI_IDLE,.destination_fs_id=11};
@@ -58,6 +64,7 @@ int iq4_f4_source_measure_on_ui_02(void*s,Iq4F4FrameMetadata02*m){assert(s&&ui_t
 int main(void){
  assert(!iq4_f4_mode_enabled_62()&&!iq4_f4_shutter_request_62(1));
  assert(iq4_f4_mode_toggle_on_ui_62()==1&&initialise_count==1&&starts==0&&!leases);
+ assert(control_active146==1&&control_transitions146==1);
 #ifdef IQ4_DVFS_TEST117
  assert(!performance_leases117&&performance_enters117==performance_leaves117);
 #endif
@@ -84,6 +91,7 @@ int main(void){
  safe=1;assert(iq4_f4_mode_toggle_on_ui_62()==1&&!iq4_f4_mode_enabled_62());
  assert(iq4_f4_mode_toggle_on_ui_62()==1&&initialise_count==1&&iq4_f4_mode_enabled_62());
  iq4_f4_lv_leaving_on_ui_62();lv=0;assert(!iq4_f4_mode_enabled_62()&&!iq4_f4_shutter_request_62(1));
+ assert(!control_active146);
  assert(!iq4_f4_mode_toggle_on_ui_62()&&!holds);
  /* Two queued edges may cross a synchronous cancel into idle. Stopping
   * remains allowed when photo readiness is false; a new start does not. */
@@ -106,8 +114,10 @@ int main(void){
  v.phase=IQ4_F4_UI_RECORDING;rq=request_calls;
  assert(iq4_f4_mode_toggle_on_ui_62()==1&&!iq4_f4_mode_enabled_62());
  assert(request_calls==rq&&resolution_stage==1); /* No native switch while drain/card live. */
+ assert(control_active146); /* Mode off still has an unfinished restore. */
  v.phase=IQ4_F4_UI_IDLE;v.card_request_held=0;released=1;
  iq4_f4_control_tick_on_ui_62();assert(request_calls==rq+1&&!native_high&&!resolution_stage&&!leases);
+ assert(!control_active146);
  /*77 two choices: no switch while Preparing/Recording/Finalizing/Hold or card retained. */
  v.phase=IQ4_F4_UI_IDLE;assert(iq4_f4_size_choice_on_ui_77()==1);
  assert(!iq4_f4_size_set_on_ui_77(2));assert(iq4_f4_size_set_on_ui_77(0));measured_high=0;

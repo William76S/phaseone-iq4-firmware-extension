@@ -42,8 +42,12 @@ uint64_t iq4_f4_native_clock_02(void){struct timespec t;clock_gettime(CLOCK_MONO
 int iq4_f4_thread_pins_02(Iq4F4SelfRead02 read,void*ctx){assert(read&&ctx==0);return 1;}
 int iq4_f4_thread_create_02(uint64_t*out,void*(*f)(void*),void*p,int*rc){++create_count;*rc=pthread_create(&owned,0,f,p);*out=(uintptr_t)owned;return 1;}
 int iq4_f4_thread_join_02(uint64_t id,void**v,int*rc){assert(!pthread_equal(pthread_self(),main_thread)&&id==(uintptr_t)owned);++join_count;*rc=pthread_join(owned,v);return 1;}
-void iq4_f4_thread_wake_02(uint32_t*p){__atomic_fetch_add(p,1,__ATOMIC_RELEASE);}
-void iq4_f4_thread_wait_02(uint32_t*p,uint32_t v){if(get(p)==v)pause_ms();}
+static pthread_mutex_t idle_mutex=PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t idle_cond=PTHREAD_COND_INITIALIZER;
+static uint32_t idle_waits,timed_waits;
+void iq4_f4_thread_wake_02(uint32_t*p){pthread_mutex_lock(&idle_mutex);__atomic_fetch_add(p,1,__ATOMIC_RELEASE);pthread_cond_broadcast(&idle_cond);pthread_mutex_unlock(&idle_mutex);}
+int iq4_f4_thread_wait_idle_146(uint32_t*p,uint32_t v){pthread_mutex_lock(&idle_mutex);__atomic_fetch_add(&idle_waits,1,__ATOMIC_RELEASE);while(get(p)==v)pthread_cond_wait(&idle_cond,&idle_mutex);pthread_mutex_unlock(&idle_mutex);return 1;}
+void iq4_f4_thread_wait_02(uint32_t*p,uint32_t v){__atomic_fetch_add(&timed_waits,1,__ATOMIC_RELEASE);if(get(p)==v)pause_ms();}
 int iq4_f4_worker_init_02(Iq4F4Worker02*w,void*p,struct Iq4Mkv*m,unsigned char*b,uint32_t n,int q,Iq4F4SelfRead02 r,void*c){assert(p==(void*)1&&m==&mux&&b==packet&&n==sizeof packet&&q==90&&r&&c==0);memset(w,0,sizeof*w);w->ready=1;return 0;}
 int iq4_f4_worker_pump_one_02(Iq4F4Worker02*w){assert(!pthread_equal(pthread_self(),main_thread));uint32_t n=get(&copies);if(!n)return 1;set(&copies,n-1);__atomic_fetch_add(&pumps,1,__ATOMIC_RELEASE);if(codec_error)return 3;++w->encoded;return 0;}
 static int acquire(void*p){assert(p==(void*)2&&pthread_equal(pthread_self(),main_thread));return acquire_failed?IQ4_F4_MOVIE_FAIL:acquire_pending?1:0;}
@@ -64,7 +68,12 @@ int main(int argc,char**argv){main_thread=pthread_self();int scenario=argc>1?ato
  Iq4F4MoviePorts02 movie={(void*)2,acquire,poll_card,prepare,finalize,release,cancel,set_destination,get_destination};
  assert(iq4_f4_session_init_on_ui_02(storage,iq4_f4_session_storage_bytes_02(),(void*)1,readself,0,packet,sizeof packet,90,&movie)==IQ4_F4_UI_COMPLETE);
  Iq4F4MenuPorts03 p=iq4_f4_session_menu_ports_02(storage);assert(create_count==1);
+ assert(!iq4_f4_session_control_active_on_ui_146(storage,2));
+ assert(iq4_f4_session_control_active_on_ui_146(storage,0));
  assert(p.control_on_ui(p.context,IQ4_F4_UI_STOP)==IQ4_F4_UI_REJECTED);
+ for(unsigned i=0;i<4000&&!get(&idle_waits);++i)pause_ms();assert(get(&idle_waits));
+ unsigned before_idle=get(&idle_waits),before_timed=get(&timed_waits);
+ for(unsigned i=0;i<25;++i)pause_ms();assert(before_idle==get(&idle_waits)&&before_timed==get(&timed_waits));
  if(scenario>=10&&scenario<=13){
   measure_rejected=scenario==10||scenario==13;acquire_failed=scenario==11;
   acquire_pending=poll_failed=scenario==12;stop_unknown=scenario==13;

@@ -21,6 +21,7 @@ extern "C" long iq4_gallery_syscall_55(long n,...){
  if(n==SYS_openat){assert(!strcmp((char*)b,"/run/media/xqdcard/DCIM/100PHASE/DE000002.JPG"));++actual_opens77;return open(real_fixture77,(int)c);}
  if(n==SYS_fstat)return fstat((int)a,(struct stat*)b);
  if(n==SYS_read){++actual_reads77;return read((int)a,(void*)b,(size_t)c);}
+ if(n==SYS_lseek)return lseek((int)a,(off_t)b,(int)c);
  if(n==SYS_close)return close((int)a);abort();
 }
 #endif
@@ -56,6 +57,14 @@ static int decode(const char*path,uint32_t w,uint32_t h,uint8_t*p,size_t cap,uin
  for(uint32_t y=0;y<oh;++y){if(cancel_after&&y==1)put<uint8_t>(context+0x788,1);if(guard(ctx)!=1)return 0;for(uint32_t x=0;x<ow;++x){p[(size_t)y*stride+x*3]=(uint8_t)x;p[(size_t)y*stride+x*3+1]=(uint8_t)y;p[(size_t)y*stride+x*3+2]=88;}}
  *out={4000,3000,ow,oh,oh,orientation};return 1;
 }
+static unsigned file_loads146,file_disposes146;
+extern "C" int iq4_jpeg_file_load_146(const char*p,int(*g)(void*),void*c,Iq4JpegFile146*f){
+ assert(lease&&!lock_depth&&!f->bytes&&!f->size);if(g(c)!=1)return 0;
+ f->size=strlen(p)+1;f->bytes=(uint8_t*)malloc(f->size);assert(f->bytes);memcpy(f->bytes,p,f->size);++file_loads146;return 1;
+}
+extern "C" void iq4_jpeg_file_dispose_146(Iq4JpegFile146*f){if(f->bytes){assert(lease);++file_disposes146;free(f->bytes);*f={};}}
+extern "C" int iq4_stock_jpeg_probe_bytes_55(const uint8_t*p,size_t n,Iq4JpegDecodeResult55*r){assert(p&&n&&lease);*r={4000,3000,0,0,0,orientation};return scenario=="badfile"?0:1;}
+extern "C" int iq4_stock_jpeg_decode_rgb_55(const uint8_t*p,size_t n,uint8_t*b,size_t cap,uint32_t st,uint32_t mw,uint32_t mh,int(*g)(void*),void*c,Iq4JpegDecodeResult55*r){assert(n&&file_loads146==file_disposes146+1);return decode((const char*)p,4000,3000,b,cap,st,mw,mh,g,c,r);}
 extern "C" int iq4_stock_jpeg_decode_file_55(const char*p,uint8_t*b,size_t cap,uint32_t st,uint32_t mw,uint32_t mh,int(*g)(void*),void*c,Iq4JpegDecodeResult55*r){return decode(p,4000,3000,b,cap,st,mw,mh,g,c,r);}
 extern "C" int iq4_stock_jpeg_decode_crop_file_55(const char*p,uint32_t x,uint32_t y,uint32_t w,uint32_t h,uint8_t*b,size_t cap,uint32_t st,uint32_t mw,uint32_t mh,int(*g)(void*),void*c,Iq4JpegDecodeResult55*r){assert(x==200&&y==2000&&w==1200&&h==900);return decode(p,w,h,b,cap,st,mw,mh,g,c,r);}
 #endif
@@ -123,6 +132,14 @@ int main(int argc,char**argv){
  if(scenario=="badfile"){assert(count==1&&!entries[0].state);goto done;}
  assert(count==2&&get<uint8_t>(records+0xe)==2&&!strcmp((char*)records,"IMG0001.IIQ"));assert(!strcmp((char*)(records+40),"DE000002.JPG")&&get<uint8_t>(records+40+0xe)==16&&get<uint16_t>(records+40+0x10)==0x20);
  put<uintptr_t>(records+40+0x20,nodes[1]);assert(!iq4_stock_jpeg_gallery_is_photo_55(cat,nodes[0])&&iq4_stock_jpeg_gallery_is_photo_55(cat,nodes[1]));
+ if(scenario=="recycled_jpeg"){
+  const uintptr_t old=nodes[1];nodes[1]=alloc(0x100);put<uint32_t>(nodes[1]+0xd8,1);
+  put<uintptr_t>(records+40+0x20,nodes[1]);put<uintptr_t>(nodes[1]+0xa0,preview[1]);put<uintptr_t>(preview[1]+0x10,nodes[1]);
+  assert(!iq4_stock_jpeg_gallery_is_photo_55(cat,old));
+  assert(iq4_stock_jpeg_gallery_metadata_55(cat,nodes[1],1)==1);
+  assert(get<uint8_t>(thumb[1]+8)&&get<uint8_t>(preview[1]+8)&&get<uint8_t>(nodes[1]+0x24));
+  assert(iq4_jpeg_preview_load_78(cat,nodes[1])!=UINT64_MAX-1u);goto done;
+ }
  if(scenario=="entropyfail"){assert(iq4_stock_jpeg_gallery_prepare_retire_55(cat,nodes[0],0,11)==0&&full_decodes==1&&get<uint8_t>(records+0xe)==2&&!strcmp((char*)records,"IMG0001.IIQ"));goto done;}
  if(scenario=="retire"||scenario=="ordinary_jpeg_only"){
   assert(iq4_stock_jpeg_gallery_prepare_retire_55(cat,nodes[0],0,11)==1&&full_decodes==1);assert(iq4_stock_jpeg_gallery_commit_retire_55(cat,nodes[0],0,11)==-1);assert(get<uint8_t>(records+0xe)==2);
@@ -160,6 +177,9 @@ int main(int argc,char**argv){
   assert(iq4_stock_jpeg_gallery_final_enqueue_55(context+8,r)==0x99&&get<uint8_t>(r)==1);Image55 im=get<Image55>(final_pool+0x20);assert(im.width==900&&im.height==1200&&im.stride==2700);
  }
 done:
+#ifndef IQ4_REAL_JPEG_REPLAY77
+ assert(file_loads146==file_disposes146);
+#endif
 #ifdef IQ4_REAL_JPEG_REPLAY77
  assert(actual_reads77&&actual_opens77>=2);printf("REAL JPEG file opens=%u reads=%u; original file.c/decode.c used\n",actual_opens77,actual_reads77);
 #endif

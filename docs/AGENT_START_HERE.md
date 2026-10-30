@@ -1,5 +1,21 @@
 # 新开发者与 agent 从这里开始
 
+当前本地7.6.4将颗粒/光晕移到LV Settings→胶片设定，并保存完整光晕参数。共享存储实现保留颗粒记录兼容。K长按的原厂PopupMenu构造器w3是宽度750，不是标题ID；不能再用错误host标题形参掩盖ABI。[实现与资源边界](../analysis/firmware/film_settings_151/README.md)。
+
+
+当前本地7.6.3合并LUT库并移除Off / Native遮罩选项，JPEG登记允许原厂缓存节点替换；先读[实现与验证](../analysis/firmware/library_replay_mask_150/README.md)。照片身份来自当前catalog/name/record/node及读文件期间的卡租约；不能重新要求节点地址永久不变，也不能跳过RAW、路径或卡身份验证。设备重启验收待完成。
+
+
+当前本地7.6.2修复数码变焦平移范围，并加入精确LV LUT缓存。先读[实现与验证](../analysis/firmware/lv_lut_zoom_149/README.md)：不要用仅存储期望偏移的替身冒充原厂clamp；LUT缓存准备只能在导入/设置/恢复路径，LCD绘制不分配。JPEG快照、模型引用、26MiB上限与OOM回退不可绕过。以下7.6.1约束继续有效。
+
+当前本地7.6.1修复录像控制推进及JPEG共享零mask准入。先读[修复依据](../analysis/firmware/review_fixes_148/README.md)。`control_active`是session的原子字段，controller仅在UI线程发布；不能再把录制空闲当成控制事务完成。共享只排除物理卡路由mask，不放宽照片/渲染身份。新增联合异步用例已进入正式runner。
+
+当前本地7.6.0优化JPEG读取／同步回放、等待中卡到IQP的编码副本交接、LUT SIMD、叠加坐标与空闲线程等待。先读[实现和资源边界](../analysis/firmware/system_performance_146/fix_7_6/README.md)及[版本说明](RELEASE7.6.0.md)。新头`share146.h`和实现`share146.inc`由现有router对象编译，没有新增原厂hook。当前身份以release.json为准；设备性能仍未验收。
+
+当前本地7.5.20减少无倒计时FA／Dual EXP绘制的无用对象图校验，仅改`delay_capture_98/tool_ui_107.cpp`。正向路径仍验证完整身份和最新票据，不改原厂等待、RAW或调频。[实现与验证](../analysis/firmware/frame_averaging_145/README.md)。以下是保留功能的开发入口。
+
+当前本地7.5.19加入JPEG胶片颗粒；先读[模块和范围](../tools/firmware/film_grain_143/README.md)及[审查](reviews/2026-10-23-film-grain.md)。7.5.18的光晕保留，二者都不接入LV；颗粒选择持久化，光晕仍为RAM设置。用`navigate.py --feature film-grain`定位接线。以下版本记录供追溯，当前身份以release.json为准。
+
 当前7.5.17修复LUT持久化与菜单异步刷新。`store139.inc`验证配置/色表配对，采用三缓存槽及准确文件隔离；`ui140.inc`复用原厂UI排队事件。新增`test_persistence140.cpp`与`test_ui140.cpp`。另将防闪烁的XF识别收紧为原厂类型0。[审查说明](reviews/2026-10-23-lut.md)。
 
 7.5.16 的 LUT 库和重启恢复在 `cube_lut_133`，新增 `store139.inc` 与原厂菜单可见性检查。先读[使用和范围](features/color-lut.md)。卡文件只读，选中色表缓存到独立 UBIFS 文件；范围／强度只写172字节配置。启动沿原扩展初始化恢复，导入和设置沿原空闲JPEG worker，图像算法不改。历史“RAM-only”说明已由本版取代。

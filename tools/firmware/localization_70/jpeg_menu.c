@@ -5,6 +5,8 @@
 #include "../native_runtime_01/self_read.h"
 #include "../stock_jpeg_half_status_menu_55/pins.h"
 #include "../jpeg_crop_112/settings.h"
+#include "../halation_142/glow.h"
+#include "../film_grain_143/grain.h"
 #include <string.h>
 extern uint32_t iq4_extensions_installation_stage_02(void);
 enum { SIZE_CHOICES=2 };
@@ -99,6 +101,9 @@ static int construct(void **out,size_t bytes,uintptr_t ctor,uintptr_t *table) {
     if(!iq4_f4_menu_new_03(bytes,out)||!*out||!iq4_f4_menu_ctor_03(ctor,*out))return 0;
     put(*out,0,(uintptr_t)&table[2]);return 1;
 }
+#include "../film_settings_151/menu.inc"
+#include "../halation_142/menu.inc"
+#include "../film_grain_143/menu.inc"
 
 /* Replace the child at the existing Storage Setup JPEG Size append. The
  * original PropertyEnum/DTO/event are retained unchanged, never passed enum2.

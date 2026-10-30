@@ -116,6 +116,13 @@ static unsigned resolution_stage,resolution_target,resolution_high_ready;
 static unsigned resolution_busy,resolution_error;
 static uint32_t selected_size77=1; /* high=1024 request; low=original640 */
 static uint32_t resolution_width,resolution_height;
+/* Only the UI reads the controller's transaction fields. Publish one atomic
+ * activity flag to the session, including an unfinished mode-off restore.
+ * The setter wakes only on transitions, never for every periodic tick. */
+static void publish_control_activity(void){
+ if(ready&&!iq4_f4_session_control_active_on_ui_146(session,
+    !failed&&(__atomic_load_n(&mode_enabled,__ATOMIC_ACQUIRE)||resolution_stage)))activity_hold();
+}
 static int ui_valid(void){
  uintptr_t q=0,m=(uintptr_t)iq4_f4_current_manager_on_ui_62(),owner=0;
  if(!m||!iq4_f4_current_lv_on_ui_62()||!iq4_f4_native_current_02(&q)||!q||
@@ -174,6 +181,7 @@ static void publish_admission(void){
   }
  }
  __atomic_store_n(&admitted,yes,__ATOMIC_RELEASE);
+ publish_control_activity();
 }
 int iq4_f4_mode_toggle_on_ui_62(void){
  if(resolution_busy||!ui_valid())return 0;
@@ -189,7 +197,7 @@ int iq4_f4_mode_toggle_on_ui_62(void){
   resolution_target=__atomic_load_n(&selected_size77,__ATOMIC_ACQUIRE);resolution_stage=1;resolution_high_ready=0;resolution_error=0;
   __atomic_store_n(&mode_enabled,1,__ATOMIC_RELEASE);publish_admission();
  }
- iq4_f4_ui_refresh_on_ui_62();return 1;
+ publish_control_activity();iq4_f4_ui_refresh_on_ui_62();return 1;
 }
 int iq4_f4_view_on_ui_62(Iq4F4UiView03*out){
  if(!out||!ui_valid()||!lazy_view(0,out))return 0;
@@ -244,6 +252,7 @@ void iq4_f4_lv_leaving_on_ui_62(void){
  if(ready&&iq4_f4_source_is_ui_02(source)){
   (void)lazy_action(0,IQ4_F4_UI_STOP);(void)iq4_f4_source_stop_on_ui_02(source);
  }
+ publish_control_activity();
 }
 
 

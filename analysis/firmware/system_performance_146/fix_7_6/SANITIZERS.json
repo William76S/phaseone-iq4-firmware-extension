@@ -1,0 +1,60 @@
+{
+  "level": "host ASan UBSan (project modules; vendor codec not instrumented)",
+  "camera_accessed": false,
+  "cases": [
+    {
+      "case": "melody_runtime",
+      "exit": 0,
+      "stdout": "melody core: finite score, lazy worker, cancellation, priority and lifetime cases passed\n",
+      "stderr": ""
+    },
+    {
+      "case": "jpeg_probe_stream146",
+      "exit": 0,
+      "stdout": "PASS JPEG file I/O: 12 MiB probe reads 4098 bytes; short reads, large APP, invalid markers/tail, cancellation, identity change, immutable replay ownership and close quarantine\n",
+      "stderr": ""
+    },
+    {
+      "case": "de_display_mapping146",
+      "exit": 0,
+      "stdout": "PASS 6 display groups: exact LCD byte order, fullframe+pan/zoom mapping, truncated written rows, clip/canary/source identity, mask priority, native owner/pin/provenance rejection\n",
+      "stderr": ""
+    },
+    {
+      "case": "jpeg_share_lifecycle146",
+      "exit": 0,
+      "stdout": "PASS JPEG sharing: exact immutable photo/policy/pose, no idle cache, OOM fallback, duplicate offer, late old generation, racing copy, single consume and failure cleanup\n",
+      "stderr": ""
+    },
+    {
+      "case": "codec-baseline",
+      "exit": 0,
+      "stdout": "{\"file_bytes\":15312533,\"metadata_bytes_read\":4098,\"probe_result\":1,\"source_orientation\":6,\"exact_decode_comparisons\":6}\n",
+      "stderr": ""
+    },
+    {
+      "case": "codec-large_app",
+      "exit": 0,
+      "stdout": "{\"file_bytes\":15574681,\"metadata_bytes_read\":266248,\"probe_result\":1,\"source_orientation\":6,\"exact_decode_comparisons\":6}\n",
+      "stderr": ""
+    },
+    {
+      "case": "codec-conflict_exif",
+      "exit": 0,
+      "stdout": "{\"file_bytes\":15312569,\"metadata_bytes_read\":4098,\"probe_result\":0,\"source_orientation\":0,\"exact_decode_comparisons\":0}\n",
+      "stderr": ""
+    },
+    {
+      "case": "codec-truncated_entropy",
+      "exit": 0,
+      "stdout": "{\"file_bytes\":7656266,\"metadata_bytes_read\":4098,\"probe_result\":1,\"source_orientation\":6,\"exact_decode_comparisons\":6}\n",
+      "stderr": ""
+    },
+    {
+      "case": "codec-malformed_app",
+      "exit": 0,
+      "stdout": "{\"file_bytes\":15312537,\"metadata_bytes_read\":4098,\"probe_result\":0,\"source_orientation\":0,\"exact_decode_comparisons\":0}\n",
+      "stderr": ""
+    }
+  ]
+}

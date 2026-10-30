@@ -30,6 +30,10 @@ size_t iq4_f4_session_storage_bytes_02(void);
 int iq4_f4_session_init_on_ui_02(void*,size_t,void*source,Iq4F4SelfRead02,void*,
  unsigned char*packet,uint32_t,int quality,const Iq4F4MoviePorts02*);
 Iq4F4MenuPorts03 iq4_f4_session_menu_ports_02(void*);
+/* The UI controller owns mode/resolution transactions. Keep its periodic
+ * control event alive until those transactions are quiescent; changing this
+ * flag wakes an idle worker. Repeating the same value does not wake it. */
+int iq4_f4_session_control_active_on_ui_146(void*,unsigned active);
 /* Process shutdown only after Idle/known cleanup. UI doesn't join. A later
  * non-UI reaper may join after worker returned; unknown can never shut down. */
 int iq4_f4_session_request_shutdown_on_ui_02(void*);

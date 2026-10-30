@@ -1,4 +1,6 @@
 #include "../cube_lut_133/lut.h"
+#include "../halation_142/glow.h"
+#include "../film_grain_143/grain.h"
 #include "../cube_lut_133/test_support.h"
 #include "../perspective_90/capture.h"
 /* Actual production runtime; native camera, codec, cards and pairing core are
@@ -8,6 +10,7 @@
 #include "../stock_storage_router_55/status.h"
 #include "../stock_storage_router_55/router.h"
 #include "../stock_new_raw_receipt_55/receipt.h"
+#include "../tether_jpeg_97/share146.h"
 #include "../double_exposure_74/core.h"
 #include "../double_exposure_gallery_77/gallery.h"
 #include "../stock_storage_router_55/gallery_lease.h"
@@ -54,9 +57,15 @@ static bool maintenance_cas100;
 static uint32_t extension_size,render_begin_calls,render_end_calls;
 static uint32_t crop_saved,crop_frozen,crop_allocations;
 static uint64_t lut_test_key133;
+static uint32_t glow_test_cfg142;
+static uint64_t grain_test_cfg143;
 static uint32_t mask_mode113,mask_reads113;
 static uint32_t crop_policy_reads113;
 static Iq4NewRawOps55 receipt_ops113;
+extern "C" void iq4_tether_jpeg_offer_146(uintptr_t n,const Iq4NewRawPolicy55*p,const Iq4NewRawSnapshot114*s,const uint8_t*b,uint32_t count,uint32_t w,uint32_t h,unsigned status){
+ assert(n==node&&p&&s&&b&&count>=4&&w&&h&&b[0]==255&&b[1]==216&&b[count-2]==255&&b[count-1]==217);
+ assert(status==PC91_SAVED||status==PC92_LEVEL_SAVED||status==PC104_UNCORRECTED_SAVED);
+}
 extern "C" unsigned iq4_f1_mode_get_01(){++mask_reads113;return mask_mode113;}
 static std::vector<uint8_t> crop_source_before;
 static uint64_t timing_now=10000,timing_ns[3];
@@ -65,7 +74,7 @@ static int timing4k_result;
 static bool is(const char*s){return !strcmp(scenario,s)||(!strcmp(scenario,"repeat_unknown")&&!strcmp(s,"derived_unknown"));}
 static bool startup_case117(){return !strncmp(scenario,"startup_",8);}
 static bool timing_case(){return !strncmp(scenario,"timing_4k_",10);}
-static bool crop_case(){return !strncmp(scenario,"crop_",5);}
+static bool crop_case(){return !strncmp(scenario,"crop_",5)||is("grain4k_effects");}
 static bool follow_case113(){return strstr(scenario,"follow")!=nullptr;}
 static bool crop_portrait(){return crop_case()&&strstr(scenario,"portrait");}
 static bool zoom_case120(){return !strncmp(scenario,"zoom_save_",10);}
@@ -73,7 +82,7 @@ static bool lease_case121(){return !strncmp(scenario,"lease_",6);}
 static bool mirror_case121(){return !strncmp(scenario,"lease_mirror_",13);}
 static bool native24_case(){if(review_w)return (review_w>review_h?review_w:review_h)==5660;return ((zoom_case120()||lease_case121())&&strstr(scenario,"24mp"))||!strncmp(scenario,"native24_",9)||!strncmp(scenario,"crop_24",7);}
 static bool source24_case(){return is("native24_source")||is("native24_source_only");}
-static bool pc_case(){return !strncmp(scenario,"pitch_",6)||is("crop_pitch");}
+static bool pc_case(){return !strncmp(scenario,"pitch_",6)||is("crop_pitch")||is("grain4k_effects");}
 static bool pc_native7_case(){return !strncmp(scenario,"pitch_native7_",14);}
 static bool pc_plain(){return is("pitch_outside")||is("pitch_outside_write_fail")||is("pitch_portrait90_outside_24mp")||is("pitch_portrait90_plan_range");}
 static bool pc_24_case(){return is("pitch_portrait90_24mp")||is("pitch_portrait90_outside_24mp");}
@@ -252,7 +261,7 @@ extern "C" int iq4_new_raw_settings_enter_55(){return !receipt_active;}
 extern "C" void iq4_new_raw_settings_leave_55(){}
 extern "C" int iq4_new_raw_backup_suppressed_55(uintptr_t,uint32_t){return 1;}
 extern "C" uint32_t iq4_new_raw_active_55(){return receipt_active;}
-extern "C" int iq4_new_raw_policy_55(uintptr_t n,uint32_t index,Iq4NewRawPolicy55*out){assert(n==node&&index==1);++crop_policy_reads113;if(is("crop_follow_missing"))return 0;if(is("crop_follow_busy")&&crop_policy_reads113==1)return -1;*out={format_saved.mode,extension_size==1?0u:extension_size,sd_mode,0,0,1,crop_frozen,0};out->lut=lut_test_key133;return !is("manual_all");}
+extern "C" int iq4_new_raw_policy_55(uintptr_t n,uint32_t index,Iq4NewRawPolicy55*out){assert(n==node&&index==1);++crop_policy_reads113;if(is("crop_follow_missing"))return 0;if(is("crop_follow_busy")&&crop_policy_reads113==1)return -1;*out={format_saved.mode,extension_size==1?0u:extension_size,sd_mode,0,0,1,crop_frozen,0,0,0};out->lut=lut_test_key133;out->glow=glow_test_cfg142;out->grain=grain_test_cfg143;return !is("manual_all");}
 extern "C" int iq4_new_raw_acquire_55(uintptr_t n,uint32_t index,const Iq4NewRawPolicy55*p,uint32_t raw,uint32_t jpeg,Iq4NewRawTicket55*t){assert(n==node&&index==1&&raw==catalog_flags&&p->format==format_saved.mode&&(jpeg&6)&&receipt_state!=2);if(is("unacquired")||is("unacquired_only"))return 0;t->serial=8+cycle;receipt_active=1;receipt_state=2;return 1;}
 extern "C" int iq4_new_raw_acquire_snapshot_114(uintptr_t n,uint32_t index,const Iq4NewRawPolicy55*p,uint32_t raw,uint32_t jpeg,Iq4NewRawTicket55*t,Iq4NewRawSnapshot114*out){
  ++acquire_calls114;*t={};*out={};
@@ -269,11 +278,11 @@ extern "C" int iq4_new_raw_retry_55(Iq4NewRawTicket55 t){
 }
 extern "C" int iq4_new_raw_publication_55(Iq4NewRawTicket55 t,uint32_t mask){assert(t.serial==8+cycle&&receipt_state==2);reported_mask=mask;return 1;}
 extern "C" int iq4_new_raw_end_55(Iq4NewRawTicket55 t,int ok){assert(t.serial==8+cycle&&cleanup_done&&receipt_state==2);ended_ok=(unsigned)ok;++receipt_retired;receipt_active=receipt_state=0;return ok&&format_saved.mode==1?IQ4_NEW_RAW_OK55:IQ4_NEW_RAW_KEPT55;}
-extern "C" int iq4_de_capture_begin_worker_74(const Iq4DeCapture74*c){++begin_calls;assert(c&&c->node==node&&c->index==1&&c->ticket==8+cycle&&c->format==format_saved.mode&&c->generation==1&&!strcmp(c->base,"IMG0001"));current_capture=*c;if(is("begin_throw"))throw std::runtime_error("begin fixture");return !is("inactive")&&!timing_case()&&!pc_case();}
+extern "C" int iq4_de_capture_begin_worker_74(const Iq4DeCapture74*c){++begin_calls;assert(c&&c->node==node&&c->index==1&&c->ticket==8+cycle&&c->format==format_saved.mode&&c->generation==1&&!strcmp(c->base,"IMG0001"));current_capture=*c;if(is("begin_throw"))throw std::runtime_error("begin fixture");return !is("inactive")&&!timing_case()&&(!pc_case()||is("grain4k_effects"));}
 extern "C" int iq4_de_capture_rgb_worker_74(const Iq4DeCapture74*c,const void*rgb,uint32_t w,uint32_t h,Iq4DeDerived74*out){++rgb_calls;assert(!memcmp(c,&current_capture,sizeof*c)&&!cleanup_done);
  if(crop_case()){assert(rgb==(const void*)ordinary_pixels()&&w==pixel_width()&&h==pixel_height());}
  else if(native24_case()){assert(w==5660&&h==4245&&rgb==rgb24&&rgb!=extra24);
-  const uint8_t *p=(const uint8_t*)rgb;assert(p[0]==7&&p[(size_t)w*h*3-1]==7);}
+  const uint8_t *p=(const uint8_t*)rgb;if(!glow_test_cfg142&&!grain_test_cfg143)assert(p[0]==7&&p[(size_t)w*h*3-1]==7);}
  else assert(rgb==source_rgb&&w==8&&h==6);
  if(is("rgb_throw"))throw std::runtime_error("RGB fixture");if(is("first_reference"))return 0;
  *out={(native24_case()||(crop_case()&&rgb24))?extra24:extra_rgb,(size_t)w*h*3,w,h,w*3,{0}};memcpy(out->base,"DE000001",9);
@@ -347,7 +356,18 @@ extern "C" uintptr_t iq4_stock_jpeg_test_call(uintptr_t pc,uintptr_t a,uintptr_t
  if(pc==0x525034){assert(a==group[1]+0xdc8||a==group[0]+0xdc8);return 1024*1024*1024;}
  if(pc==0x48f4f0){assert(a==catalog+0x100&&b==1);return map_entry;}
  if(pc==0x98d8a8){assert(a==encoder&&b&&e==100&&g==104857600);const bool extra=f!=task+0x1f8;
-  if(crop_case()){
+  if(grain_test_cfg143){
+   const uint8_t*original=extra?(extra24?extra24:extra_rgb):(const uint8_t*)ordinary_pixels();
+   std::vector<uint8_t> expected(original,original+(size_t)pixel_width()*pixel_height()*3);
+   if(pc_case()&&!extra){Pc90Plan plan{};assert(pc90_plan_oriented(pc_rotation(),capture_pitch(),105.f,53.4f,40.f,&plan));auto in=expected;assert(pc91_resample(in.data(),expected.data(),pixel_width(),pixel_height(),&plan,+[](){return 1;}));}
+   Iq4JpegCrop112 crop{};assert(iq4_jpeg_crop_plan_112(pixel_width(),pixel_height(),crop_frozen,&crop));
+   auto in=expected;expected.resize(crop.bytes);assert(iq4_jpeg_crop_rgb24_112(in.data(),in.size(),pixel_width(),pixel_height(),crop_frozen,expected.data(),expected.size(),&crop));
+   assert(c==crop.width&&d==crop.height);
+   if(lut_test_key133)for(auto&v:expected)v=255-v;
+   if(glow_test_cfg142)assert(iq4_glow_rgb_142(glow_test_cfg142,expected.data(),expected.size(),c*3,expected.data(),expected.size(),c*3,c,d,3,nullptr)==1);
+   assert(iq4_grain_rgb_143(grain_test_cfg143,expected.data(),expected.size(),c*3,expected.data(),expected.size(),c*3,c,d,nullptr)==1);
+   assert(!memcmp((const void*)b,expected.data(),expected.size()));
+  }else if(crop_case()){
    Iq4JpegCrop112 plan{};assert(iq4_jpeg_crop_plan_112(pixel_width(),pixel_height(),crop_frozen,&plan));
    assert(c==plan.width&&d==plan.height);
    const uint8_t*src=extra?(extra24?extra24:extra_rgb):(const uint8_t*)ordinary_pixels();
@@ -364,9 +384,15 @@ extern "C" uintptr_t iq4_stock_jpeg_test_call(uintptr_t pc,uintptr_t a,uintptr_t
    for(uint32_t y=0;y<plan.height;++y)
     assert(!memcmp(out+(size_t)y*plan.width*3,src+((size_t)(y+plan.y)*pixel_width()+plan.x)*3,(size_t)plan.width*3));
   }else assert(c==pixel_width()&&d==pixel_height());
-  if(lut_test_key133){const uint8_t*original=extra?(extra24?extra24:extra_rgb):(const uint8_t*)ordinary_pixels();const uint8_t*colored=(const uint8_t*)b;assert(colored!=original);for(size_t i=0;i<(size_t)c*d*3;++i)assert(colored[i]==255-original[i]);}
-  if(extra){if(!crop_case()&&!lut_test_key133)assert(b==(uintptr_t)(native24_case()?extra24:extra_rgb));++derived_encodes;timing_now+=700;if(is("derived_encode_fail"))return 0;if(is("derived_encode_throw"))throw std::runtime_error("extra codec fixture");}
-  else{if(!crop_case()&&!lut_test_key133){if(pc_case()&&!pc_zero()&&!pc_plain())assert(b!=ordinary_pixels());else assert(b==ordinary_pixels());}++ordinary_encodes;timing_now+=100;
+  if(glow_test_cfg142&&!grain_test_cfg143){
+   const uint8_t*original=extra?(extra24?extra24:extra_rgb):(const uint8_t*)ordinary_pixels();
+   const size_t bytes=(size_t)c*d*3;std::vector<uint8_t> expected(original,original+bytes);
+   assert(iq4_glow_rgb_142(glow_test_cfg142,original,bytes,c*3,expected.data(),bytes,c*3,c,d,3,nullptr)==1);
+   assert((const uint8_t*)b!=original&&!memcmp((const void*)b,expected.data(),bytes));
+  }
+  if(lut_test_key133&&!grain_test_cfg143){const uint8_t*original=extra?(extra24?extra24:extra_rgb):(const uint8_t*)ordinary_pixels();const uint8_t*colored=(const uint8_t*)b;assert(colored!=original);for(size_t i=0;i<(size_t)c*d*3;++i)assert(colored[i]==255-original[i]);}
+  if(extra){if(!crop_case()&&!lut_test_key133&&!glow_test_cfg142&&!grain_test_cfg143)assert(b==(uintptr_t)(native24_case()?extra24:extra_rgb));++derived_encodes;timing_now+=700;if(is("derived_encode_fail"))return 0;if(is("derived_encode_throw"))throw std::runtime_error("extra codec fixture");}
+  else{if(!crop_case()&&!lut_test_key133&&!glow_test_cfg142&&!grain_test_cfg143){if(pc_case()&&!pc_zero()&&!pc_plain())assert(b!=ordinary_pixels());else assert(b==ordinary_pixels());}++ordinary_encodes;timing_now+=100;
    if(is("timing_4k_encode_throw"))throw std::runtime_error("ordinary codec fixture");
    if(is("crop_encode_fail")||is("ordinary_encode_fail")||is("replay_after_rgb_fail7")||is("timing_4k_encode_fail")||is("native24_encode_fail")||is("pitch_encode_fail"))return 0;}
   unsigned char*p=(unsigned char*)f;memset(p,0,24);p[0]=255;p[1]=216;p[2]=extra?0x42:0x41;p[22]=255;p[23]=217;
@@ -432,13 +458,13 @@ static void setup(){
  task=alloc(0x64003f0);host_current117=task;ifm=alloc(0x1000);catalog=alloc(0x800);put(ifm,0xb7f960);put(ifm+0xfa8,catalog);put(catalog,0xb7ece0);put(catalog+0x328,ifm);node=alloc(0x100);strcpy((char*)(node+0x25),"IMG0001.IIQ");map_entry=alloc(40);put(map_entry+0x20,node);put(catalog+0x1b8,2,4);put(catalog+0x1b0,catalog+0x100);encoder=alloc(0x480);put(encoder,0xdce100);sp=alloc(0x2100);viewmodel=alloc(0x400);put(viewmodel,0xbbd068);put(sp+0x1af0,viewmodel);sequence_group=alloc(0x500);put(sequence_group,0xbd0a38);put(sequence_group+0x298,0x9f18e0);put(sp+0x1c88,sequence_group);array=alloc(24);put(sp+0x460,0x1234);put(sp+0x1b00,array);
  for(unsigned i=0;i<2;++i){group[i]=alloc(0x1400);put(group[i],0xbca228);put(group[i]+0x13f3,i?2:4,1);put(group[i]+0x468,0x9f18e0);put(group[i]+0x540,0x9f18e0);if(i==0)put(group[i]+0x1c8,0xbca8c8);power[i]=alloc(0x400);put(power[i],0xdb6628);put(power[i]+0x80,0xdbcf98);put(power[i]+0x68,i?0x9f3fe8:0x9f4000);fs[i]=alloc(0x218);put(fs[i],0xd91450);strcpy((char*)(fs[i]+0x15),i?"/run/media/xqdcard/":"/run/media/sdcard/");}put(array+8,group[1]);put(array+16,group[0]);put(catalog+0x7a0,fs[0]);put(catalog+0x7d0,fs[1]);
  put(viewmodel+0x1c8,group[0]+8);put(viewmodel+0x2b8,group[0]+0xe8);put(viewmodel+0x2c8,group[0]+0x1c8);
- if(is("sd_only")||is("replay_busy_sd_only")){present[0]=1;present[1]=0;catalog_flags=4;sd_mode=5;}
+ if(is("sd_only")||is("replay_busy_sd_only")||is("glow4k_sd")||is("grain4k_sd")||is("native24_grain_sd")){present[0]=1;present[1]=0;catalog_flags=4;sd_mode=5;}
  if(is("lease_pending_sd_only")){present[0]=1;present[1]=0;catalog_flags=4;sd_mode=5;}
- if(is("archive")||is("archive_derived_unknown")||is("replay_busy_archive")||is("timing_4k_archive")||is("native24_archive")){present[0]=present[1]=1;catalog_flags=6;sd_mode=4;}
+ if(is("archive")||is("glow4k_archive")||is("grain4k_archive")||is("archive_derived_unknown")||is("replay_busy_archive")||is("timing_4k_archive")||is("native24_archive")){present[0]=present[1]=1;catalog_flags=6;sd_mode=4;}
  if(mirror_case121()){present[0]=present[1]=1;catalog_flags=6;sd_mode=4;}
  if(lease_case121()&&!is("lease_pending_both"))format_saved.mode=1;
  if(is("retired_size_only")||is("jpeg_only")||is("replay_busy_only")||is("replay_retry_refused")||is("replay_identity_changed")||is("replay_cleanup_busy")||is("replay_native8")||is("timing_4k_only_write_fail"))format_saved.mode=1;
- if(is("maintenance_pending_only")||is("unacquired_only"))format_saved.mode=1;
+ if(is("maintenance_pending_only")||is("unacquired_only")||is("glow4k_only")||is("grain4k_only"))format_saved.mode=1;
  if(is("retired_size_only")||is("retired_size_both"))extension_size=1;
  if(zoom_case120()&&strstr(scenario,"only"))format_saved.mode=1;
  if(native24_case())extension_size=2;
@@ -492,6 +518,37 @@ static void setup(){
  else assert(iq4_stock_jpeg_bound_01());
 }
 int main(int argc,char**argv){assert(argc==2||argc==7);scenario=argv[1];if(argc==7){review_w=(uint32_t)strtoul(argv[2],0,10);review_h=(uint32_t)strtoul(argv[3],0,10);review_rotation=(int32_t)strtol(argv[4],0,10);review_crop=(uint32_t)strtoul(argv[5],0,10);review_pitch=strtof(argv[6],0);}setup();
+ if(!strncmp(scenario,"grain4k",7)||!strncmp(scenario,"native24_grain",14)){
+  grain_test_cfg143=(uint64_t(0x153113)<<32)|2;
+  Iq4LutLease133 lease;
+  if(is("grain4k_effects")){unsigned error=0;auto*m=iq4_cube_parse_133(lut_invert133,sizeof lut_invert133-1,&error);assert(m&&!error&&iq4_lut_install_133(m));lease.key=iq4_lut_capture_133();lut_test_key133=lease.key;glow_test_cfg142=0x55;}
+  const size_t bytes=(size_t)pixel_width()*pixel_height()*3;
+  auto*original=(uint8_t*)ordinary_pixels();auto*extra=extra24?extra24:extra_rgb;
+  for(size_t i=0;i<bytes;++i){original[i]=(uint8_t)(is("grain4k_effects")?i%40:32+i%180);extra[i]=(uint8_t)(is("grain4k_effects")?i%50:60+i%150);}
+  const std::vector<uint8_t>before(original,original+bytes),other(extra,extra+bytes);
+  assert(iq4_grain_set_143(0,3)); // Frozen Medium persists for the queued job.
+  assert(iq4_stock_jpeg_4k_01(task,1)==0);
+  const unsigned outputs=is("grain4k_archive")?2u:1u;
+  assert(ordinary_encodes==1&&derived_encodes==1&&ordinary_publishes==outputs&&derived_publishes==outputs);
+  assert(!memcmp(original,before.data(),bytes)&&!memcmp(extra,other.data(),bytes));
+  assert(cleanup_done&&requests==releases&&ended_ok&&!receipt_active);
+  printf("PASS %s: grain/combined effects at ordinary+composite encoder; immutable originals and frozen seed\n",scenario);
+  for(auto r:ranges)free((void*)r.a);return 0;
+ }
+ if(!strncmp(scenario,"glow4k",7)||is("native24_glow")){
+  glow_test_cfg142=0x55;
+  const size_t bytes=(size_t)pixel_width()*pixel_height()*3;
+  auto*original=(uint8_t*)ordinary_pixels();auto*extra=extra24?extra24:extra_rgb;
+  for(size_t i=0;i<bytes;++i){original[i]=(uint8_t)(200+i%56);extra[i]=(uint8_t)(210+i%46);}
+  const std::vector<uint8_t> before(original,original+bytes),extra_before(extra,extra+bytes);
+  iq4_glow_set_142(0,2); // Later menu is bloom, frozen job is still red.
+  assert(iq4_stock_jpeg_4k_01(task,1)==0);
+  assert(ordinary_encodes==1&&derived_encodes==1&&ordinary_publishes==(is("glow4k_archive")||is("grain4k_archive")?2u:1u)&&derived_publishes==ordinary_publishes);
+  assert(!memcmp(original,before.data(),bytes)&&!memcmp(extra,extra_before.data(),bytes));
+  assert(cleanup_done&&requests==releases&&ended_ok&&!receipt_active);
+  printf("PASS %s: frozen red glow reaches ordinary and composite encoder; private references unchanged\n",scenario);
+  for(auto r:ranges)free((void*)r.a);return 0;
+ }
  Iq4LutLease133 test_lut;
  if(!strncmp(scenario,"lut4k",5)||is("native24_lut")){unsigned error=0;auto*m=iq4_cube_parse_133(lut_invert133,sizeof lut_invert133-1,&error);assert(m&&!error&&iq4_lut_install_133(m));test_lut.key=iq4_lut_capture_133();lut_test_key133=test_lut.key;iq4_lut_set_mode_133(0);}
  if(is("lut4k_memory")||is("lut4k_key")){

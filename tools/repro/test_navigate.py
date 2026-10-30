@@ -28,7 +28,7 @@ class NavigationTests(unittest.TestCase):
                               cwd=self.root, capture_output=True, text=True)
 
     def test_list_and_feature_selectors(self):
-        expected = {"jpeg", "jpeg-crop", "ratio-mask", "digital-zoom", "color-lut", "antiflicker-status", "dual-exp", "overlay", "video", "output-policy",
+        expected = {"jpeg", "jpeg-crop", "ratio-mask", "digital-zoom", "color-lut", "halation", "film-grain", "antiflicker-status", "dual-exp", "overlay", "video", "output-policy",
                     "localization", "capacity", "manual-white-balance", "perspective-guide", "mechanical-standby", "delay-capture", "melody", "storage-maintenance", "power-policy", "build", "lut-host"}
         result = self.cli("--list", "--json")
         self.assertEqual(result.returncode, 0, result.stderr)

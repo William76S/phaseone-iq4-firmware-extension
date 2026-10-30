@@ -28,3 +28,5 @@ int iq4_lut_library_select_139(unsigned c,unsigned i){(void)c;(void)i;return 0;}
 int iq4_lut_library_select_item_139(unsigned c,uint64_t i){(void)c;return i>=257&&i<257+test_library_count139;}
 int iq4_lut_choose_mode_139(unsigned v){return iq4_lut_set_mode_133(v);}
 int iq4_lut_choose_strength_139(unsigned v){return iq4_lut_set_strength_133(v);}
+
+void *iq4_film_menu_root_151(void){return 0;} /* Group placement tested by native-menu suite. */

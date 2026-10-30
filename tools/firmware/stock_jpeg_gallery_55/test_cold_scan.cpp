@@ -74,6 +74,10 @@ extern "C" int iq4_stock_jpeg_probe_file_55(const char*path,int(*guard)(void*),v
  if(strstr(path,"BADFILE.JPG")||strstr(path,"BR0001.JPG"))return 0;
  *out={4000,3000,0,0,0,scenario55=="bad_orientation"?2u:6u};return 1;
 }
+extern "C" int iq4_jpeg_file_load_146(const char*,int(*)(void*),void*,Iq4JpegFile146*){abort();}
+extern "C" void iq4_jpeg_file_dispose_146(Iq4JpegFile146*){abort();}
+extern "C" int iq4_stock_jpeg_probe_bytes_55(const uint8_t*,size_t,Iq4JpegDecodeResult55*){abort();}
+extern "C" int iq4_stock_jpeg_decode_rgb_55(const uint8_t*,size_t,uint8_t*,size_t,uint32_t,uint32_t,uint32_t,int(*)(void*),void*,Iq4JpegDecodeResult55*){abort();}
 extern "C" int iq4_stock_jpeg_decode_file_55(const char*,uint8_t*,size_t,uint32_t,uint32_t,uint32_t,int(*)(void*),void*,Iq4JpegDecodeResult55*){abort();}
 extern "C" int iq4_stock_jpeg_decode_crop_file_55(const char*,uint32_t,uint32_t,uint32_t,uint32_t,uint8_t*,size_t,uint32_t,uint32_t,uint32_t,int(*)(void*),void*,Iq4JpegDecodeResult55*){abort();}
 /* Real, private temporary directories model the exact Linux-style native
@@ -202,6 +206,22 @@ static void own55(const char*name,uint32_t card){const uintptr_t p=record_named5
  unsigned matches=0;for(const auto&item:entries)if(item.state&&item.catalog==testcat55&&!strcmp(item.name,name))++matches;assert(matches==1);
 }
 int main(){unsigned cases=0;
+ // Cold registration survives native cache eviction with no directory event.
+ reset55("recycled_without_refresh");assert(iq4_stock_jpeg_gallery_bind_55(testcat55));drain55();
+ own55("IMG0002.JPG",11);
+ {const uintptr_t p=record_named55("IMG0002.JPG");const uintptr_t old=value55<uintptr_t>(p+0x20);
+  const unsigned index=value55<uint32_t>(old+0xd8),scans=enumerations55,reads=probes55;
+  const uintptr_t next=node55(index);put<uintptr_t>(p+0x20,next);
+  // Model a new native node for the same real catalog record; old is a token.
+  assert(!iq4_stock_jpeg_gallery_is_photo_55(testcat55,old));
+  assert(iq4_stock_jpeg_gallery_is_photo_55(testcat55,next));
+  assert(!iq4_stock_jpeg_gallery_cold_pending_55()&&enumerations55==scans&&probes55==reads);
+  own55("IMG0002.JPG",11);
+  put<uint8_t>(p+0xe,18);assert(!iq4_stock_jpeg_gallery_is_photo_55(testcat55,next));
+  put<uint8_t>(p+0xe,16);put<uint32_t>(next+0xd8,index+1);assert(!iq4_stock_jpeg_gallery_is_photo_55(testcat55,next));
+  put<uint32_t>(next+0xd8,index);assert(iq4_stock_jpeg_gallery_is_photo_55(testcat55,next));
+ }++cases;
+
  reset55("maintenance_reset");
  files55[1].clear();for(unsigned i=0;i<9;++i){char name[13];snprintf(name,sizeof name,"J%07u.JPG",i);files55[1].push_back({name});}
  assert(iq4_stock_jpeg_gallery_bind_55(testcat55)==1);

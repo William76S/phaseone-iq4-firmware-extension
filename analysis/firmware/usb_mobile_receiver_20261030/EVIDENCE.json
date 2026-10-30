@@ -1,0 +1,183 @@
+{
+  "schema": "iq4_usb_mobile_receiver_feasibility_v1",
+  "date": "2026-10-30",
+  "scope": "Self-developed phone app, direct USB, automatically receive extension-generated JPEGs; Wi-Fi excluded.",
+  "evidence_level": "original_binary_static_inspection_and_bounded_descriptor_assignment_interpretation",
+  "source": {
+    "file": "analysis/firmware/extracted/P1Linux_6.03.21.bin",
+    "sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb"
+  },
+  "constructor": {
+    "start": "0x8efb08",
+    "stop_before_first_call": "0x8efdec",
+    "sha256": "866d8dd3c59120eda42e5a6d8203853e21e05f3284bc081460645b25791686dd",
+    "statically_interpreted_instructions": 185
+  },
+  "descriptors": [
+    {
+      "speed": "full",
+      "constructor_object_offset": "0x8",
+      "descriptor_sha256": "55742043e746007abcb00cf23d07966791d32e51582b166ecf88f0386e8b9940",
+      "items": [
+        {
+          "kind": "interface",
+          "number": 0,
+          "alternate": 0,
+          "endpoints": 4,
+          "class": 255,
+          "subclass": 1,
+          "protocol": 1
+        },
+        {
+          "kind": "endpoint",
+          "address": "0x81",
+          "transfer_type": 2,
+          "max_packet_size": 0
+        },
+        {
+          "kind": "endpoint",
+          "address": "0x1",
+          "transfer_type": 2,
+          "max_packet_size": 0
+        },
+        {
+          "kind": "endpoint",
+          "address": "0x82",
+          "transfer_type": 2,
+          "max_packet_size": 0
+        },
+        {
+          "kind": "endpoint",
+          "address": "0x2",
+          "transfer_type": 2,
+          "max_packet_size": 0
+        }
+      ]
+    },
+    {
+      "speed": "high",
+      "constructor_object_offset": "0x2d",
+      "descriptor_sha256": "6d6187e66d73bcfd86a04f92351c9e8c7853128d59d27542069c37db8c660fb9",
+      "items": [
+        {
+          "kind": "interface",
+          "number": 0,
+          "alternate": 0,
+          "endpoints": 4,
+          "class": 255,
+          "subclass": 1,
+          "protocol": 1
+        },
+        {
+          "kind": "endpoint",
+          "address": "0x81",
+          "transfer_type": 2,
+          "max_packet_size": 512
+        },
+        {
+          "kind": "endpoint",
+          "address": "0x1",
+          "transfer_type": 2,
+          "max_packet_size": 512
+        },
+        {
+          "kind": "endpoint",
+          "address": "0x82",
+          "transfer_type": 2,
+          "max_packet_size": 512
+        },
+        {
+          "kind": "endpoint",
+          "address": "0x2",
+          "transfer_type": 2,
+          "max_packet_size": 512
+        }
+      ]
+    },
+    {
+      "speed": "super",
+      "constructor_object_offset": "0x52",
+      "descriptor_sha256": "d4016fc18faa5dbaccf514932d8197447aecba5cfd1ca41aaa2e9c02426655c1",
+      "items": [
+        {
+          "kind": "interface",
+          "number": 0,
+          "alternate": 0,
+          "endpoints": 4,
+          "class": 255,
+          "subclass": 1,
+          "protocol": 1
+        },
+        {
+          "kind": "endpoint",
+          "address": "0x81",
+          "transfer_type": 2,
+          "max_packet_size": 1024
+        },
+        {
+          "kind": "superspeed_companion",
+          "max_burst": 6
+        },
+        {
+          "kind": "endpoint",
+          "address": "0x1",
+          "transfer_type": 2,
+          "max_packet_size": 1024
+        },
+        {
+          "kind": "superspeed_companion",
+          "max_burst": 6
+        },
+        {
+          "kind": "endpoint",
+          "address": "0x82",
+          "transfer_type": 2,
+          "max_packet_size": 1024
+        },
+        {
+          "kind": "superspeed_companion",
+          "max_burst": 6
+        },
+        {
+          "kind": "endpoint",
+          "address": "0x2",
+          "transfer_type": 2,
+          "max_packet_size": 1024
+        },
+        {
+          "kind": "superspeed_companion",
+          "max_burst": 6
+        }
+      ]
+    }
+  ],
+  "assessment": {
+    "android": "Preferred first prototype: public USB Host API exposes interface claiming and bulk I/O after user permission. IQP session/channel/host-storage and transfer acknowledgments still need implementation and real-device validation.",
+    "iphone": "Existing IQP interface is vendor-specific, not standard PTP. ImageCaptureCore PTP pass-through does not establish access to it. A new functioning PTP gadget/transfer service is a possible separate firmware project, not a descriptor-only change or a proven implementation.",
+    "existing_jpeg_path": "tether_jpeg_97 routes fresh JPEGs through native IQP. Existing 7.0.28 observation covers one 4K IIQ+JPEG capture with Capture One; it does not validate Android or current production firmware.",
+    "sdk": "Public Phase One SDK lists Windows and Linux, not native Android/iOS support; Linux ARM64 alone does not prove Android binary compatibility.",
+    "latency": "End-to-end latency includes in-camera JPEG generation, USB transfer and phone persistence/display. No phone throughput or latency was measured."
+  },
+  "local_references": [
+    "tools/firmware/tether_jpeg_97/README.md",
+    "analysis/firmware/jpeg_host_transfer/IQ4_FRESH_TRANSFER.md",
+    "analysis/firmware/jpeg_host_transfer/IQP_FORMAT_SIGNAL_7_0_28.md",
+    "analysis/firmware/iphone_usb_141/README.md"
+  ],
+  "external_references": [
+    "https://developer.android.com/develop/connectivity/usb/host",
+    "https://developer.android.com/reference/android/hardware/usb/UsbDeviceConnection",
+    "https://developer.apple.com/documentation/imagecapturecore",
+    "https://developer.apple.com/documentation/imagecapturecore/iccameradevice/requestsendptpcommand(_:outdata:completion:)",
+    "https://developer.apple.com/documentation/driverkit",
+    "https://developer.apple.com/documentation/externalaccessory",
+    "https://www.usb.org/defined-class-codes",
+    "https://developer.phaseone.com/sdk/"
+  ],
+  "limitations": [
+    "No camera or phone was opened, connected, configured, or modified.",
+    "The static interpreter uses synthetic object/stack memory and stops before any function call. Unicorn JIT was unavailable in the restricted execution environment; no Unicorn result is claimed.",
+    "Endpoint addresses are pre-bind descriptors; an app must inspect actual enumerated interfaces and endpoints.",
+    "No USB enumeration, IQP handshake, firmware deployment, app build, JPEG transfer, disconnect recovery, or speed test occurred."
+  ]
+}

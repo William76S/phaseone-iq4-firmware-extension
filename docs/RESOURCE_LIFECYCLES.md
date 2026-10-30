@@ -58,6 +58,8 @@ JPEG 工作使用保存于收据的格式与策略，而不是拍摄后重新猜
 
 `iq4_new_raw_retry_55` 只把满足条件的 2 退回 1，保留同一 `serial`。这不是创建一张新照片，也不关闭 FD 或删除文件。
 
+7.6.1的卡到IQP结果复用只把共同照片token、node、时间/姿态和渲染策略作为成片身份。入队时jpeg_mask/raw_mask尚未解析，之后会随存储阶段改变；不得拿非零mask作为共享准入或把它当成发布成功。比较在本地副本忽略这两项，其余冻结字段保持精确；实际卡与IQP各自保留自己的确认和所有权。
+
 ### 2. JPEG 工作的持有范围
 
 `Job::start` 领取扩展 `active` 状态，记录真实 worker TID，并核对 node/index/base。它从当前卡存在状态、原厂 RAW flags、已捕获策略计算 `job_plan`，再通过 `prepare_route` 调整原厂 JPEG source/output 连接。
@@ -137,6 +139,8 @@ IIQ Only 仍可参考叠加，`normalize_output` 会强制关闭合成 JPEG，�
 录像模式与叠加互斥；核心观察到 Video 开启会禁用并取消自己的 pair。Ratio Mask 决定最终显示构图区域，参考叠加在该显示区域内绘制。显示顺序不得反过来改变原厂 RGB、普通 JPEG 或视频帧。
 
 ## 录像：UI 发请求，worker 编码，UI 归还卡请求
+
+7.6.1将“录制会话空闲”与“控制事务完成”分开。模式开启、等待新尺寸帧、恢复普通LV或等待拍摄准入仍需要200ms控制事件；原UI线程通过`iq4_f4_session_control_active_on_ui_146`发布原子需求，值改变才唤醒worker。只有模式关闭、无事务且会话空闲才能无限等待。不能仅因C_IDLE/W_IDLE就去掉定时推进，也不能只改等待条件而忘记唤醒已睡眠线程。
 
 当前生产代码为 [control.c](../tools/firmware/f4_video_clean_77/control.c)、[source.c](../tools/firmware/f4_video_clean_77/source.c)、[session.c](../tools/firmware/f4_video_clean_77/session.c)、[worker.c](../tools/firmware/f4_video_clean_77/worker.c) 和 [encoder.cpp](../tools/firmware/f4_video_clean_77/encoder.cpp)。
 

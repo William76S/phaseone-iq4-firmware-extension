@@ -18,8 +18,18 @@ struct Iq4NewRawPolicy55 {
   * never enter this snapshot or be reread by a render/retry worker.
   * Extension-owned snapshot only; never written to native RAW metadata. */
  uint32_t crop;
+ /* Glow uses the previous alignment padding; LUT offset32 stays fixed.
+  * Extension-only immutable settings; never native RAW metadata. */
+ uint32_t glow;
  uint64_t lut;
+ /* Extension-owned JPEG grain settings + seed, frozen once per photograph.
+  * Appended field: existing offsets stay unchanged; all users rebuild.
+  * No pointer ownership and no bytes are written into native RAW metadata. */
+ uint64_t grain;
 };
+#ifdef __cplusplus
+static_assert(offsetof(Iq4NewRawPolicy55,lut)==32 && offsetof(Iq4NewRawPolicy55,grain)==40 && sizeof(Iq4NewRawPolicy55)==48,"Extension snapshot ABI");
+#endif
 struct Iq4NewRawTicket55 { uint64_t serial; };
 /* Delivered together with a positively acquired receipt. Pixel rotation is
  * resolved only after the native catalog's ready handoff. No render worker

@@ -1,15 +1,16 @@
 #include "runtime.h"
 #include "score.h"
+#include "../f4_native_source_02/thread_calls.h"
 /* Worker-safe notifier: posts a native UI event when a page is subscribed,
  * otherwise no-op. It never follows a UI/control object from this worker. */
 extern "C" void iq4_melody_ui_post_refresh_99(void);
 namespace {
-/* No dynamic initialization, heap allocation, native object ABI or OS calls in
+/* No dynamic initialization, heap allocation or native object ABI in
  * this core. The binding supplies one lazy joinable thread and retains context
  * until shutdown has returned a successful join receipt. */
 static Iq4MelodyBackend99 backend;
 static uint32_t bound, closing, worker_state, worker_exited, control;
-static uint32_t next_epoch;
+static uint32_t next_epoch, wake_generation;
 /* Status, song and command epoch share one atomic word. Interruption therefore
  * cannot leave a newer request Playing after cancelling an older command, and
  * requires no control lock on capture/warning/shutdown event callbacks. */
@@ -30,10 +31,13 @@ static uint64_t read_command() {
 }
 static void write_state(uint64_t v) {
     __atomic_store_n(&state,v,__ATOMIC_RELEASE);
+    iq4_f4_thread_wake_02(&wake_generation);
 }
 static bool swap_state(uint64_t *expected,uint64_t desired) {
-    return __atomic_compare_exchange_n(&state,expected,desired,false,
+    const bool changed=__atomic_compare_exchange_n(&state,expected,desired,false,
                                        __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
+    if(changed)iq4_f4_thread_wake_02(&wake_generation);
+    return changed;
 }
 struct Lock {
     Lock() { while(__atomic_exchange_n(&control,1u,__ATOMIC_ACQUIRE)){} }
@@ -103,9 +107,19 @@ static void *worker(void *) {
     // scheduled. Its terminal status still needs one UI event.
     uint64_t last_notified=~(uint64_t)0;
     while(!read32(&closing)) {
+        const uint32_t mark=read32(&wake_generation);
         const uint64_t wanted=read_command();
         if(wanted)play(wanted);
-        else if(!backend.rest(backend.context,chunk_ms)) {
+        const uint64_t now=read_state();
+        if(now!=last_notified) {
+            last_notified=now;
+            if(!read32(&closing)&&(now&0xffu)!=IQ4_MELODY_PLAYING99)
+                iq4_melody_ui_post_refresh_99();
+        }
+        /* Notify the final state before sleeping. Start/stop/closing advance
+         * the same generation; a racing command cannot be lost at the wait. */
+        if(!read_command()&&!read32(&closing)&&
+           !iq4_f4_thread_wait_idle_146(&wake_generation,mark)) {
             {
                 Lock lock;
                 if(!read32(&closing)) {
@@ -116,12 +130,6 @@ static void *worker(void *) {
             }
             if(!read32(&closing))iq4_melody_ui_post_refresh_99();
             break;
-        }
-        const uint64_t now=read_state();
-        if(now!=last_notified) {
-            last_notified=now;
-            if(!read32(&closing)&&(now&0xffu)!=IQ4_MELODY_PLAYING99)
-                iq4_melody_ui_post_refresh_99();
         }
     }
     write32(&worker_exited,1);

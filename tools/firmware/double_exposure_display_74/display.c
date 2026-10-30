@@ -56,15 +56,27 @@ int iq4_de_display_apply_74(const F1Facts16 *f,const uint8_t *rgb,
      delta=a>b?a-b:b-a;tolerance=f->engine_w>f->engine_h?(uint32_t)f->engine_w:(uint32_t)f->engine_h;}
     if(delta>tolerance)return 0;
     if(!opacity)return 1;
-    lcd=(uint8_t*)f->surface_pixels;
+    /* The validated LCD is at most 800 pixels wide. Keep exact original
+     * integer rounding, but compute each horizontal mapping only once. */
+    uint32_t columns[800],rows[480];
+    if(map.written.w<1||map.written.w>800||map.written.h<1||map.written.h>480)return 0;
+    for(x=0;x<(uint32_t)map.written.w;++x) {
+        uint64_t sample_x=map.skip_x+(uint64_t)x*map.samples_w/(uint32_t)map.written.w;
+        uint64_t sensor_x=(uint64_t)(uint32_t)f->roi.x*(uint32_t)f->source_w+sample_x*(uint32_t)f->roi.w;
+        columns[x]=(uint32_t)(sensor_x*w/((uint64_t)(uint32_t)f->engine_w*(uint32_t)f->source_w));
+        if(columns[x]>=w)return 0;
+    }
     for(y=0;y<(uint32_t)map.written.h;++y) {
         uint64_t sample_y=map.skip_y+(uint64_t)y*map.samples_h/(uint32_t)map.written.h;
         uint64_t sensor_y=(uint64_t)(uint32_t)f->roi.y*(uint32_t)f->source_h+sample_y*(uint32_t)f->roi.h;
-        uint32_t py=(uint32_t)(sensor_y*h/((uint64_t)(uint32_t)f->engine_h*(uint32_t)f->source_h));
+        rows[y]=(uint32_t)(sensor_y*h/((uint64_t)(uint32_t)f->engine_h*(uint32_t)f->source_h));
+        if(rows[y]>=h)return 0;
+    }
+    lcd=(uint8_t*)f->surface_pixels;
+    for(y=0;y<(uint32_t)map.written.h;++y) {
+        uint32_t py=rows[y];
         for(x=0;x<(uint32_t)map.written.w;++x) {
-            uint64_t sample_x=map.skip_x+(uint64_t)x*map.samples_w/(uint32_t)map.written.w;
-            uint64_t sensor_x=(uint64_t)(uint32_t)f->roi.x*(uint32_t)f->source_w+sample_x*(uint32_t)f->roi.w;
-            uint32_t px=(uint32_t)(sensor_x*w/((uint64_t)(uint32_t)f->engine_w*(uint32_t)f->source_w));
+            uint32_t px=columns[x];
             const uint8_t *reference=rgb+(size_t)py*stride+(size_t)px*3u;
             uint8_t *destination=lcd+4u*((size_t)(map.written.y+(int32_t)y)*800u+
                                         (size_t)(map.written.x+(int32_t)x));

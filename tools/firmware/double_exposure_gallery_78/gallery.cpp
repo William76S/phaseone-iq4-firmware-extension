@@ -150,7 +150,11 @@ static int snapshot(uintptr_t cat,uintptr_t node,Guard55*g,Entry55*out){
  uint32_t index;uintptr_t p;char name[13];uint8_t flags;uint16_t attr;
  if(!stable(node+0xd8,&index)||!(p=record(cat,index,node))||!name13(p,name)||!jpeg_name(name)||
     !stable(p+0xe,&flags)||(flags&6)||!(flags&16)||!stable(p+0x10,&attr)||(attr&1))return 0;
- auto*e=find(cat,name,node);if(!e||e->state!=1)return 0;if(!e->node)e->node=node;*out=*e;out->node=node;
+ /* The native node pool can evict/reassign a node without a card refresh.
+  * Resolve the registered JPEG by exact catalog/name, then bind only the
+  * current record's node (already checked above). Never dereference the old
+  * token. Card/path and record/node are revalidated throughout actual I/O. */
+ auto*e=find(cat,name);if(!e||e->state!=1)return 0;e->node=node;*out=*e;
  *g={};g->cat=cat;g->node=node;g->rec=p;g->card=e->card;g->index=index;
  memcpy(g->name,name,13);memcpy(g->path,e->path,260);return 1;
 }
@@ -166,29 +170,36 @@ static int pool_image(uintptr_t descriptor,size_t capacity,Image55*out){
  /* Capacity is from the actual native pool/request, never JPEG dimensions. */
  return out->pixels<=UINTPTR_MAX-capacity;
 }
-static int decode_image(Guard55*,uintptr_t,size_t,uint32_t,uint32_t,const int32_t*,Iq4JpegDecodeResult55*,uint32_t=0);
-static int thumbnail(Guard55*g,uintptr_t node){
+static int decode_image(Guard55*,uintptr_t,size_t,uint32_t,uint32_t,const int32_t*,Iq4JpegDecodeResult55*,uint32_t=0,const Iq4JpegFile146* =nullptr);
+static int thumbnail(Guard55*g,uintptr_t node,const Iq4JpegFile146*file){
  alignas(8) uintptr_t handle[2]={};bool initialized=false;int good=0;
  try{call(0x48dce8,(uintptr_t)handle,node);initialized=true;
   uintptr_t pool=call(0x48dd9c,(uintptr_t)handle),vt;uint32_t capacity;
   if(pool&&stable(pool,&vt)&&vt==0xdb5500&&stable(pool+0x38,&capacity)&&capacity==160000){
-   Iq4JpegDecodeResult55 image={};good=decode_image(g,pool+0x20,capacity,180,180,nullptr,&image);
+   Iq4JpegDecodeResult55 image={};good=decode_image(g,pool+0x20,capacity,180,180,nullptr,&image,0,file);
    if(good){float scale=(float)image.source_width/image.width;memcpy((void*)(pool+0x48),&scale,4);put<uint8_t>(pool+8,1);}
   }
   call(0x48dd4c,(uintptr_t)handle);initialized=false;
  }catch(...){setHeld();if(initialized)try{call(0x48dd4c,(uintptr_t)handle);}catch(...){setHeld();}return 0;}
  return good;
 }
-static int preview_cache78(Guard55*,uintptr_t,uint32_t*);
+static int preview_cache78(Guard55*,uintptr_t,uint32_t*,const Iq4JpegFile146* =nullptr);
+struct ReplayFile146 {
+ Iq4JpegFile146 value{};
+ ~ReplayFile146(){iq4_jpeg_file_dispose_146(&value);}
+ ReplayFile146()=default;ReplayFile146(const ReplayFile146&)=delete;ReplayFile146&operator=(const ReplayFile146&)=delete;
+};
 extern "C" int iq4_stock_jpeg_gallery_metadata_55(uintptr_t cat,uintptr_t node,uint32_t load_preview){
  if(getHeld()||cat!=catalog55())return -2;
  try{Guard55 g;Entry55 e;{Lock55 lock(cat+0x1c0);if(!snapshot(cat,node,&g,&e))return -2;}
   Lease55 lease(e.card);if(!lease.good())return 0;
-  Iq4JpegDecodeResult55 meta={};int rc=iq4_stock_jpeg_probe_file_55(g.path,guard55,&g,&meta);
+  ReplayFile146 file;int rc=iq4_jpeg_file_load_146(g.path,guard55,&g,&file.value);
+  if(rc< -1)setHeld();if(rc!=1)return 0;
+  Iq4JpegDecodeResult55 meta={};rc=iq4_stock_jpeg_probe_bytes_55(file.value.bytes,file.value.size,&meta);
   uint32_t angle;
-  if(rc< -1)setHeld();if(rc!=1||!degrees(meta.source_orientation,&angle)||!guard55(&g)||!thumbnail(&g,node))return 0;
+  if(rc< -1)setHeld();if(rc!=1||!degrees(meta.source_orientation,&angle)||!guard55(&g)||!thumbnail(&g,node,&file.value))return 0;
   uint32_t preview_scale=1;
-  if(load_preview&&!preview_cache78(&g,node,&preview_scale))return 0;
+  if(load_preview&&!preview_cache78(&g,node,&preview_scale,&file.value))return 0;
   {Lock55 lock(cat+0x1c0);if(!guard_locked55(&g))return 0;
    memcpy((void*)(node+0x25),e.name,13);put<uint32_t>(node+0x38,meta.source_width);
    put<uint32_t>(node+0x3c,meta.source_height);put<uint32_t>(node+0x70,angle);
@@ -218,7 +229,7 @@ static int gray_image(Guard55*g,uintptr_t descriptor,uintptr_t rgb_descriptor,
  * returns immediately and never reaches the asynchronous preview enqueue.
  * This borrows that same original handle and decodes the actual card JPEG.
  * No shared catalog fallback pool and no guessed allocation are adopted. */
-static int preview_cache78(Guard55*g,uintptr_t node,uint32_t*integer_scale){
+static int preview_cache78(Guard55*g,uintptr_t node,uint32_t*integer_scale,const Iq4JpegFile146*file){
  alignas(8) uintptr_t handle[2]={};bool initialized=false;int good=0;
  try{call(0x48dab0,(uintptr_t)handle,node);initialized=true;
   uintptr_t pool=call(0x48db64,(uintptr_t)handle),vt,owner,bound;
@@ -231,7 +242,7 @@ static int preview_cache78(Guard55*g,uintptr_t node,uint32_t*integer_scale){
    /* Publish ready only after complete RGB and Gray output plus row/file guards. */
    put<uint8_t>(pool+8,0);put<float>(pool+0x68,0.0f);
    Iq4JpegDecodeResult55 image={};
-   if(decode_image(g,pool+0x20,capacity,maxw,maxh,nullptr,&image)&&
+   if(decode_image(g,pool+0x20,capacity,maxw,maxh,nullptr,&image,0,file)&&
       image.width&&image.height&&gray_image(g,pool+0x70,pool+0x20,image.width,image.height)&&guard55(g)){
     float sx=(float)image.source_width/image.width,sy=(float)image.source_height/image.height;
     const float scale=sx<sy?sx:sy;
@@ -309,12 +320,14 @@ static uintptr_t enqueue(uintptr_t queue,uintptr_t request,bool final){
 extern "C" uintptr_t iq4_stock_jpeg_gallery_preview_enqueue_55(uintptr_t queue,uintptr_t request){return enqueue(queue,request,false);}
 extern "C" uintptr_t iq4_stock_jpeg_gallery_final_enqueue_55(uintptr_t queue,uintptr_t request){return enqueue(queue,request,true);}
 static int decode_image(Guard55*g,uintptr_t descriptor,size_t capacity,
- uint32_t maxw,uint32_t maxh,const int32_t*crop,Iq4JpegDecodeResult55*out,uint32_t angle){
+ uint32_t maxw,uint32_t maxh,const int32_t*crop,Iq4JpegDecodeResult55*out,uint32_t angle,const Iq4JpegFile146*file){
  Image55 image;if(!pool_image(descriptor,capacity,&image)||!maxw||!maxh||maxw>3840||maxh>3840)return 0;
  if(angle!=0&&angle!=90&&angle!=180&&angle!=270)return 0;
  if(angle==90||angle==270){uint32_t swap=maxw;maxw=maxh;maxh=swap;}
  uint32_t stride=maxw*3;if((size_t)stride*maxh>capacity){maxh=(uint32_t)(capacity/stride);if(!maxh)return 0;}
- int rc=crop?iq4_stock_jpeg_decode_crop_file_55(g->path,crop[0],crop[1],crop[2],crop[3],
+ if(file&&crop)return 0;
+ int rc=file?iq4_stock_jpeg_decode_rgb_55(file->bytes,file->size,(uint8_t*)image.pixels,capacity,stride,maxw,maxh,guard55,g,out):
+  crop?iq4_stock_jpeg_decode_crop_file_55(g->path,crop[0],crop[1],crop[2],crop[3],
    (uint8_t*)image.pixels,capacity,stride,maxw,maxh,guard55,g,out):
    iq4_stock_jpeg_decode_file_55(g->path,(uint8_t*)image.pixels,capacity,stride,maxw,maxh,guard55,g,out);
  if(rc< -1)setHeld();if(rc!=1||!guard55(g))return 0;

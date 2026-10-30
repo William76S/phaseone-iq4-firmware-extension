@@ -1,7 +1,10 @@
+#include "../halation_142/glow.h"
 #include "router.h"
+#include "../film_grain_143/grain.h"
 #include "../cube_lut_133/lut.h"
 #include "../cube_lut_133/test_support.h"
 #include "render.h"
+#include "share146.h"
 #include "../power_diagnostics_116/activity.h"
 #include "../perspective_90/resample.h"
 #include <assert.h>
@@ -13,6 +16,7 @@
 #include <atomic>
 #include <mutex>
 alignas(16) static unsigned char node[0x100],raw[32],meta[0x80],payload[0x500],device[0x400],handler[0xa00],container[0x400],manager[0x100],group[0x1400],array[16],ifm[16];
+static unsigned share_test146,share_copies146;static bool share_oom146;
 static unsigned raw_calls,jpeg_calls,render_calls,free_calls,sleeps,render_mode,transform_calls;
 static uint32_t render_width=16,render_height=12,encoded_width,encoded_height;
 static uint8_t encoded_rgb[3*16*12];
@@ -28,7 +32,7 @@ static bool transformed_pixels;
 static bool ack=true,pinned=true,raw_ok=true,throw_render=false;static uint32_t render_result,stock_retry=2;
 static uintptr_t u(void*p){return (uintptr_t)p;}
 template<class T>void set(unsigned char*p,size_t o,T v){memcpy(p+o,&v,sizeof v);}
-static Iq4NewRawPolicy55 policy{1,0,0,0,0,1,0,0};static Iq4PcCapture91 pc{};
+static Iq4NewRawPolicy55 policy{1,0,0,0,0,1,0,0,0,0};static Iq4PcCapture91 pc{};
 static void admit(){iq4_tether_admit_97(u(node),u(raw),u(meta),u(payload),123,&policy,&pc,1700000000);}
 static void admit_shared(uint64_t id){iq4_tether_admit_114(u(node),u(raw),u(meta),u(payload),123,&policy,&pc,1700000000,id);}
 extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void*out,size_t n){memcpy(out,(void*)p,n);return 1;}
@@ -70,6 +74,21 @@ extern "C" uintptr_t tether97_router_call(uintptr_t f,uintptr_t a,uintptr_t b,ui
 extern "C" uint32_t iq4_tether_jpeg_render_97(uintptr_t a,uintptr_t b,uint32_t index,uint32_t mode,uint32_t quality,Iq4TetherJpeg97*out,Iq4TetherTransform97 transform,void*ctx){
  assert(a==u(ifm)&&b==u(node)&&index==7&&quality==100);++render_calls;render_mode=mode;
  if(throw_render)throw std::runtime_error("render");if(render_result)return render_result;
+ if(share_test146&&render_calls==1){
+  Iq4NewRawPolicy55 frozen=policy;Iq4NewRawSnapshot114 snap{pc,1700000000,last_begin_id};uintptr_t offered_node=u(node);
+  if(share_test146==2)++snap.status_id;if(share_test146==3)offered_node+=16;
+  if(share_test146==4)++frozen.grain;if(share_test146==5)++frozen.glow;
+  if(share_test146==6)++frozen.size;if(share_test146==7)++frozen.crop;
+  if(share_test146==8)++snap.capture_seconds;if(share_test146==9)snap.perspective.pitch+=1;
+  if(share_test146==10)++snap.perspective.rotation;if(share_test146==11)++frozen.lut;
+  assert(!frozen.jpeg_mask&&!frozen.raw_mask); // Real enqueue policy, before card receipt routes.
+  if(share_test146==13){frozen.jpeg_mask=2;frozen.raw_mask=2;}
+  if(share_test146==14){frozen.jpeg_mask=6;frozen.raw_mask=4;}
+  uint8_t encoded[]={255,216,255,217};
+  iq4_tether_jpeg_offer_146(offered_node,&frozen,&snap,encoded,4,16,12,PC91_SAVED);
+  memset(encoded,0,sizeof encoded); // Copy must outlive card buffer reuse.
+  return IQ4_TETHER_RENDER_BUSY97;
+ }
  unsigned char rgb[3*16*12],before[sizeof rgb];for(unsigned i=0;i<sizeof rgb;++i)rgb[i]=(unsigned char)i;
  memcpy(before,rgb,sizeof rgb);Iq4TetherPixels97 changed{};++transform_calls;
  int transformed=0;
@@ -85,15 +104,43 @@ extern "C" uint32_t iq4_tether_jpeg_render_97(uintptr_t a,uintptr_t b,uint32_t i
  out->data=(uint8_t*)malloc(100);out->capacity=100;out->bytes=4;out->width=encoded_width;out->height=encoded_height;
  memcpy(out->data,"\xff\xd8\xff\xd9",4);return 0;
 }
+extern "C" int iq4_tether_jpeg_copy_146(const uint8_t*in,uint32_t n,uint32_t w,uint32_t h,Iq4TetherJpeg97*out){
+ ++share_copies146;if(share_oom146)return 0;assert(!out->data&&n==4&&in[0]==255&&in[3]==217);
+ out->data=(uint8_t*)malloc(100);assert(out->data);memcpy(out->data,in,n);out->capacity=100;out->bytes=n;out->width=w;out->height=h;encoded_width=w;encoded_height=h;return 1;
+}
 extern "C" void iq4_tether_jpeg_free_97(Iq4TetherJpeg97*p){if(p->data){++free_calls;free(p->data);}*p={};}
 extern "C" uint32_t iq4_jpeg_metadata_add_97(uint8_t*,uint32_t n,uint32_t cap,uint32_t seconds,uint32_t w,uint32_t h){assert(n==4&&cap==100&&seconds==1700000000&&w==encoded_width&&h==encoded_height);return n;}
-extern "C" int iq4_tether_send_jpeg_97(uintptr_t fs,const char*name,const void*,uint32_t bytes){assert(fs==u(handler)+0x6c0&&strcmp(name,"P0000123.JPG")==0&&bytes==4);++jpeg_calls;return ack;}
+extern "C" int iq4_tether_send_jpeg_97(uintptr_t fs,const char*name,const void*data,uint32_t bytes){assert(fs==u(handler)+0x6c0&&strcmp(name,"P0000123.JPG")==0&&bytes==4);assert(data&&!memcmp(data,"\xff\xd8\xff\xd9",4));++jpeg_calls;return ack;}
 static int store(){return iq4_tether_store_97(u(device),u(node),u(handler)+0x6c0,0,0,0,"P%07u.IIQ");}
-static void reset(){assert(!pixels_live);pixel_allocations=pixel_frees=0;allocation_failure=allocation_throw=-1;encoded_width=encoded_height=0;memset(encoded_rgb,0,sizeof encoded_rgb);iq4_tether_invalidate_97(u(node));raw_calls=jpeg_calls=render_calls=free_calls=sleeps=transform_calls=0;policy={1,0,0,0,0,1,0,0};pc={};render_width=16;render_height=12;ack=pinned=raw_ok=true;throw_render=false;render_result=0;stock_retry=2;perspective_status=~0u;perspective_pitch=INT32_MIN;current_status_id=last_begin_id=last_report_id=0;status_begins=status_reports=0;transformed_pixels=false;set(payload,0xb8,123u);set(device,0x1d0,u(node));set(node,0x70,0u);}
+static void reset(){assert(!pixels_live);share_test146=share_copies146=0;share_oom146=false;pixel_allocations=pixel_frees=0;allocation_failure=allocation_throw=-1;encoded_width=encoded_height=0;memset(encoded_rgb,0,sizeof encoded_rgb);iq4_tether_invalidate_97(u(node));raw_calls=jpeg_calls=render_calls=free_calls=sleeps=transform_calls=0;policy={1,0,0,0,0,1,0,0,0,0};pc={};render_width=16;render_height=12;ack=pinned=raw_ok=true;throw_render=false;render_result=0;stock_retry=2;perspective_status=~0u;perspective_pitch=INT32_MIN;current_status_id=last_begin_id=last_report_id=0;status_begins=status_reports=0;transformed_pixels=false;set(payload,0xb8,123u);set(device,0x1d0,u(node));set(node,0x70,0u);}
 int main(){
  set(node,0x88,u(raw));set(node,0x90,u(meta));set(meta,0x40,u(payload));set(node,0xd8,7u);set(node,0x38,14204u);set(node,0x3c,10652u);set(node,0x70,0u);
  set(device,0,(uintptr_t)0xdbb8f0);set(device,0x1a8,u(group));set(handler,0,(uintptr_t)0xda37c0);set(handler,0x6c0,(uintptr_t)0xda3988);set(handler,0x710,u(container));set(container,0x328,u(ifm));
  set(manager,8,1u);set(manager,0x10,u(array));set(manager,0x48,u(node));set(array,0,u(group));
+ for(unsigned format:{1u,2u})for(unsigned kind=1;kind<=14;++kind){
+  reset();share_test146=kind;share_oom146=kind==12;policy.format=format;
+  assert(!policy.jpeg_mask&&!policy.raw_mask); // policy_snapshot113 admission contract.
+  const bool reused=kind==1||kind==13||kind==14;
+  const uint64_t id=iq4_pc_photo_admit_114();admit_shared(id);
+  assert(store()==1&&raw_calls==(format==2?1u:0u)&&jpeg_calls==1&&free_calls==1);
+  assert(render_calls==(reused?1u:2u)&&transform_calls==(reused?0u:1u));
+  assert(share_copies146==((reused||kind==12)?1u:0u));
+  Iq4NewRawSnapshot114 snap{pc,1700000000,id};const uint8_t data[]={255,216,255,217};unsigned copies=share_copies146;
+  iq4_tether_jpeg_offer_146(u(node),&policy,&snap,data,4,16,12,PC91_SAVED);
+  assert(share_copies146==copies); // No idle cache once request ends.
+ }
+ for(unsigned format:{1u,2u})for(unsigned effects:{0u,1u}){
+  reset();policy.format=format;policy.grain=(uint64_t(143)<<32)|2;policy.glow=effects?0x55:0;
+  const auto frozen=policy;admit();policy.grain=(uint64_t(144)<<32)|3;policy.glow=0x56;
+  unsigned char expected[sizeof encoded_rgb];for(unsigned i=0;i<sizeof expected;++i)expected[i]=(uint8_t)i;
+  if(effects)assert(iq4_glow_rgb_142(frozen.glow,expected,sizeof expected,48,expected,sizeof expected,48,16,12,3,nullptr)==1);
+  assert(iq4_grain_rgb_143(frozen.grain,expected,sizeof expected,48,expected,sizeof expected,48,16,12,nullptr)==1);
+  assert(store()==1&&jpeg_calls==1&&raw_calls==(format==2?1u:0u)&&!memcmp(expected,encoded_rgb,sizeof expected));
+ }
+ reset();policy.glow=0x55;admit();policy.glow=0x56;
+ {unsigned char expected[sizeof encoded_rgb];for(unsigned i=0;i<sizeof expected;++i)expected[i]=(unsigned char)i;
+  assert(iq4_glow_rgb_142(0x55,expected,sizeof expected,48,expected,sizeof expected,48,16,12,3,nullptr)==1);
+  assert(store()==1&&jpeg_calls==1&&transformed_pixels&&!memcmp(expected,encoded_rgb,sizeof expected));}
  reset();unsigned lut_error=0;auto*lut=iq4_cube_parse_133(lut_invert133,sizeof lut_invert133-1,&lut_error);assert(lut&&!lut_error&&iq4_lut_install_133(lut));
  policy.lut=iq4_lut_capture_133();admit();iq4_lut_release_133(policy.lut);
  lut=iq4_cube_parse_133(lut_identity133,sizeof lut_identity133-1,&lut_error);assert(lut&&iq4_lut_install_133(lut));iq4_lut_set_mode_133(0);
@@ -267,7 +314,7 @@ int main(){
  assert(current_status_id==newer&&perspective_pitch==120&&perspective_status==PC92_LEVEL_SAVED);
  reset();std::atomic<bool> stop{false};
  alignas(16) unsigned char other_node[0x100]{};
- std::thread producer([&]{const Iq4NewRawPolicy55 other{1,0,0,0,0,1,0,0};const Iq4PcCapture91 disabled{};
+ std::thread producer([&]{const Iq4NewRawPolicy55 other{1,0,0,0,0,1,0,0,0,0};const Iq4PcCapture91 disabled{};
   while(!stop.load()){
    iq4_tether_admit_97(u(other_node),u(raw),u(meta),u(payload),123,&other,&disabled,1700000000);
    iq4_tether_invalidate_97(u(other_node));

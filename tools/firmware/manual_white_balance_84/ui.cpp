@@ -67,11 +67,13 @@ extern "C" void ui84_host_fill(void*,const Rect*,const Rect*,const Color*);
 extern "C" void ui84_host_notify(void*);
 extern "C" void ui84_host_gesture(void*,void*);
 extern "C" void ui84_host_gesture_mask(void*,uint64_t);
-extern "C" void ui84_host_popup_ctor(void*,void*,uint32_t);
+extern "C" void ui84_host_popup_ctor(void*,void*,void*,uint32_t,bool);
 extern "C" void ui84_host_popup_set(void*,void*);
 static void stock_gesture(void*p,void*e){ui84_host_gesture(p,e);}
 static void stock_gesture_mask(void*p,uint64_t mask){ui84_host_gesture_mask(p,mask);}
-static void popup_ctor(void*p){ui84_host_popup_ctor(p,(void*)manager,IQ4_L10N_MANUAL_WB84);}
+/* Popup ctor w3 is its pixel width (stock WB: 0x4ee83c), not a title ID.
+ * The Manual WB title comes from the submenu passed to popup_set. */
+static void popup_ctor(void*p){ui84_host_popup_ctor(p,(void*)manager,nullptr,750u,false);}
 static void popup_set(void*p,void*root){ui84_host_popup_set(p,root);}
 static int read(uintptr_t p,void *out,size_t n) { return ui84_host_read(p,out,n); }
 static void stock_append(void *p,void *c) { ui84_host_append(p,c); }
@@ -98,7 +100,9 @@ static void notify(void *p) { ui84_host_notify(p); }
 #else
 static void stock_gesture(void*p,void*e){((void(*)(void*,void*))0x4ac590)(p,e);}
 static void stock_gesture_mask(void*p,uint64_t mask){((void(*)(void*,uint64_t))0x4ac700)(p,mask);}
-static void popup_ctor(void*p){((void(*)(void*,void*,void*,uint32_t,bool))0x4fad38)(p,(void*)manager,nullptr,IQ4_L10N_MANUAL_WB84,true);}
+/* Popup ctor w3 is its pixel width (stock WB: 0x4ee83c), not a title ID.
+ * The Manual WB title comes from the submenu passed to popup_set. */
+static void popup_ctor(void*p){((void(*)(void*,void*,void*,uint32_t,bool))0x4fad38)(p,(void*)manager,nullptr,750u,false);}
 static void popup_set(void*p,void*root){((void(*)(void*,void*))0x4fb364)(p,root);}
 static int read(uintptr_t p,void *out,size_t n) { return iq4_native_self_read_01(0,p,out,n); }
 static void stock_append(void *p,void *c) { ((void(*)(void*,void*))0x4e58b8)(p,c); }

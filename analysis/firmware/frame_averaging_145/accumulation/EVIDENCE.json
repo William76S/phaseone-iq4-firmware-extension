@@ -1,0 +1,121 @@
+{
+  "status": "static candidate audit; no production changes",
+  "original_sha256": "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb",
+  "success_log_sites": [
+    {
+      "call": "0x79b360",
+      "format_va": "0xd74178",
+      "format": "Do Frame Averaging Capture: frames=%d, mode=%d, capturemode=%d"
+    },
+    {
+      "call": "0x79b428",
+      "format_va": "0xd741b8",
+      "format": "Estimated Size: %d    @ %u"
+    },
+    {
+      "call": "0x79b694",
+      "format_va": "0xd741d8",
+      "format": "Change Extra_Samples: %d"
+    },
+    {
+      "call": "0x79b888",
+      "format_va": "0xd74228",
+      "format": "Frame Average SliceTime: %d   (integration=%d, slices: %d) estimated time: %u"
+    },
+    {
+      "call": "0x79bb38",
+      "format_va": "0xd74318",
+      "format": "FrameAverage Capture Time: %u"
+    },
+    {
+      "call": "0x79bc38",
+      "format_va": "0xd74338",
+      "format": "Capture Slice:  frames: %d  overflow: %d"
+    },
+    {
+      "call": "0x79bc54",
+      "format_va": "0xd74368",
+      "format": "Divisor: %f"
+    },
+    {
+      "call": "0x79bc8c",
+      "format_va": "0xd740e0",
+      "format": "Exposure Integration Time (line): %llu us"
+    },
+    {
+      "call": "0x79bcfc",
+      "format_va": "0xd743a8",
+      "format": "CompressSize: %d   PreviewSize: %d"
+    },
+    {
+      "call": "0x79bd38",
+      "format_va": "0xd743d0",
+      "format": "CompressOffset: %x  PreviewOffset: %x"
+    },
+    {
+      "call": "0x79bfc8",
+      "format_va": "0xd74160",
+      "format": "*** Reset Black"
+    },
+    {
+      "call": "0x79c0f0",
+      "format_va": "0xd74298",
+      "format": "Changed Divider to : %d  %d"
+    },
+    {
+      "call": "0x79c254",
+      "format_va": "0xd740b8",
+      "format": "Black Integration Time: %llu us"
+    }
+  ],
+  "preserved_invalid_mode_log": {
+    "call": "0x79b704",
+    "format": "Invalid or non supported Frame Averaging modes"
+  },
+  "candidate_saving": "13 static success-log call sites; dynamic path count varies; time not measured",
+  "no_fixed_sleep_reduction": true,
+  "windows": [
+    {
+      "name": "logger_varargs",
+      "start": "0x74649c",
+      "end": "0x74654c",
+      "sha256": "e9f57c53c43d90d1e0b71a882f084259c56d19ca9942fef677a398cd66ce56fd"
+    },
+    {
+      "name": "logger_ring_and_formatter",
+      "start": "0x746d08",
+      "end": "0x7470b4",
+      "sha256": "a52e3f51462899e29443c70505d1a030bae99620856e78b34a9ef0f7df4fa4ee"
+    },
+    {
+      "name": "predicate_before_condition_wait",
+      "start": "0x713a18",
+      "end": "0x713bb0",
+      "sha256": "d4637e2f6d441c8c822de1f5124d09ac6b2a0c913de01288f321f478ab216121"
+    },
+    {
+      "name": "capture_loop",
+      "start": "0x79b9f0",
+      "end": "0x79bb1c",
+      "sha256": "94102c23889b74c42d8b4e6b22b481a3ab10f8831e527abee1d65e487256ed49"
+    },
+    {
+      "name": "result_and_diagnostic_reads",
+      "start": "0x79bb9c",
+      "end": "0x79bda0",
+      "sha256": "e9c2fa00e09cb484e0f3dffd5f445c0b88162176e123094dbe733a813cec56a8"
+    },
+    {
+      "name": "histogram_guard",
+      "start": "0x79bcd0",
+      "end": "0x79bce8",
+      "sha256": "458b64c29adf53f6700ed2d041e7ae65400bcf3da97c48ef9b5adf2c37499117"
+    },
+    {
+      "name": "histogram_integrity",
+      "start": "0x782c38",
+      "end": "0x782d74",
+      "sha256": "6997709bd5933894e25c2864e3946c7305ab91ab3b0cffba042e2bf349ebb469"
+    }
+  ]
+}

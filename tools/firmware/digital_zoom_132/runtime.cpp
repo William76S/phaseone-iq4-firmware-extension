@@ -32,7 +32,10 @@ static bool pins(){
  static unsigned checked;
  if(checked)return checked==1;
  unsigned char data[32];
- for(const auto&p:ZoomPins132)if(p.bytes>sizeof data||!read(p.va,data,p.bytes)||memcmp(data,p.data,p.bytes)){checked=2;return false;}
+ for(const auto&p:ZoomPins132)for(size_t off=0;off<p.bytes;off+=sizeof data){
+  const size_t n=p.bytes-off<sizeof data?p.bytes-off:sizeof data;
+  if(!read(p.va+off,data,n)||memcmp(data,p.data+off,n)){checked=2;return false;}
+ }
  checked=1;return true;
 #endif
 }
@@ -67,6 +70,24 @@ static uint64_t limited_pan(const View&v,uint64_t p,float scale){
 static void scale_original(uintptr_t lv,float s){native<void(*)(uintptr_t,float)>(0x520814)(lv,s);}
 static void offset_original(uintptr_t offset,uint64_t p){native<void(*)(uintptr_t,uint64_t)>(0x4c4a10)(offset,p);}
 static void pan_original(uintptr_t lv,uint64_t p){native<void(*)(uintptr_t,uint64_t)>(0x51e3d4)(lv,p);}
+static void limits_original(uintptr_t lv,uint64_t limit){
+ /* Stock 51f098/51f8a8 update this range BEFORE setting a new offset.
+  * Stock 4c4ce8 clamps every offset into [-limit,0]; stale Native range 0
+  * silently discards the negative translation needed to center a crop. */
+ native<void(*)(uintptr_t,uint64_t)>(0x4c4b84)(lv+0x110,limit);
+ if(!same<uint64_t>(lv+0x120,limit))throw 150;
+}
+static void sync_limits(const View&v,float scale){
+ if(!__builtin_isfinite(scale)||scale<0.25f||scale>100)throw 150;
+ int32_t x=(int32_t)((float)v.width/scale)-v.bounds.w;
+ int32_t y=(int32_t)((float)v.height/scale)-v.bounds.h;
+ if(x<0)x=0;if(y<0)y=0;limits_original(v.lv,pack(x,y));
+}
+static void set_offset(const View&v,uint64_t p,float scale){
+ sync_limits(v,scale);offset_original(v.lv+0x110,p);
+ if(native<uint64_t(*)(uintptr_t)>(0x4c4ab4)(v.lv+0x110)!=p)throw 150;
+}
+
 }
 
 extern "C" unsigned iq4_digital_zoom_mode_132(){return __atomic_load_n(&selected,__ATOMIC_ACQUIRE);}
@@ -83,8 +104,10 @@ extern "C" void iq4_digital_zoom_scale_132(void*p,float requested){
  const uintptr_t lv=(uintptr_t)p;const float actual=iq4_digital_zoom_limit_scale_132(p,requested);
  scale_original(lv,actual);
  if(iq4_digital_zoom_active_132())try{
-  View v;if(view(lv,iq4_digital_zoom_active_132(),&v)&&requested>=v.fit)
-   offset_original(lv+0x110,limited_pan(v,0,actual));
+  View v;if(view(lv,iq4_digital_zoom_active_132(),&v)){
+   sync_limits(v,actual);
+   if(requested>=v.fit)set_offset(v,limited_pan(v,0,actual),actual);
+  }
  }catch(...){}
 }
 extern "C" void iq4_digital_zoom_pan_132(void*p,uint64_t requested){
@@ -93,7 +116,11 @@ extern "C" void iq4_digital_zoom_pan_132(void*p,uint64_t requested){
   View v;float scale=0;
   if(view(lv,iq4_digital_zoom_active_132(),&v)&&read(lv+0x190,&scale,4)){
    actual=limited_pan(v,requested,scale);
-   if(actual!=requested)offset_original(lv+0x110,actual);
+   sync_limits(v,scale);
+   /* Preserve an already-correct native animation target during pan. Only
+    * fit/mode changes intentionally stop animation via set_offset. */
+   if(native<uint64_t(*)(uintptr_t)>(0x4c4ab4)(lv+0x110)!=actual)
+    offset_original(lv+0x110,actual);
   }
  }catch(...){}
  pan_original(lv,actual);
@@ -102,7 +129,7 @@ extern "C" void iq4_digital_zoom_initial_offset_132(void*p,uint64_t requested){
  const uintptr_t object=(uintptr_t)p;uint64_t actual=requested;
  if(object>=0x110&&iq4_digital_zoom_active_132())try{
   View v;const uintptr_t lv=object-0x110;
-  if(view(lv,iq4_digital_zoom_active_132(),&v))actual=limited_pan(v,requested,v.fit);
+  if(view(lv,iq4_digital_zoom_active_132(),&v)){sync_limits(v,v.fit);actual=limited_pan(v,requested,v.fit);}
  }catch(...){}
  offset_original(object,actual);
 }
@@ -114,9 +141,9 @@ extern "C" int iq4_digital_zoom_set_on_ui_132(unsigned mode){
  if(!lv||(read(lv+0x104,&running,1)&&!running)){
   __atomic_store_n(&fault,0u,__ATOMIC_RELEASE);__atomic_store_n(&selected,mode,__ATOMIC_RELEASE);return 1;
  }
- View v;float old_scale=0,normal=0;uint64_t old_offset=0;bool changed=false;
+ View v;float old_scale=0,normal=0;uint64_t old_offset=0,old_limits=0;bool changed=false;
  try{
-  if(running!=1||!same<uint8_t>(lv+0xd69,1)||!same<uint8_t>(lv+0x1c0,0)||
+  if(!read(lv+0x120,&old_limits,8)||running!=1||!same<uint8_t>(lv+0xd69,1)||!same<uint8_t>(lv+0x1c0,0)||
      !same<uintptr_t>(lv+0x188,0)||!view(lv,mode,&v)||!read(lv+0x190,&old_scale,4)||
      !read(lv+0x194,&normal,4)||!__builtin_isfinite(normal)||normal<0.25f||normal>100)return 0;
   old_offset=native<uint64_t(*)(uintptr_t)>(0x4c4ab4)(lv+0x110);
@@ -125,14 +152,15 @@ extern "C" int iq4_digital_zoom_set_on_ui_132(unsigned mode){
   const float wanted=mode?v.fit:normal;
   scale_original(lv,wanted);
   const uint64_t offset=mode?limited_pan(v,0,wanted):0;
-  offset_original(lv+0x110,offset);pan_original(lv,offset);
+  if(mode)set_offset(v,offset,wanted);else{limits_original(lv,0);offset_original(lv+0x110,0);}
+  pan_original(lv,offset);
   if(!same<float>(lv+0x190,wanted))throw 132;
   iq4_f4_ui_refresh_on_ui_62();return 1;
  }catch(...){
   if(!changed)return 0;
   __atomic_store_n(&selected,old,__ATOMIC_RELEASE);
   try{if(view(lv,old,&v)){
-   scale_original(lv,old_scale);offset_original(lv+0x110,old_offset);pan_original(lv,old_offset);
+   scale_original(lv,old_scale);limits_original(lv,old_limits);offset_original(lv+0x110,old_offset);pan_original(lv,old_offset);
    if(same<float>(lv+0x190,old_scale))return 0;
   }}catch(...){}
   __atomic_store_n(&fault,1u,__ATOMIC_RELEASE);return 0;

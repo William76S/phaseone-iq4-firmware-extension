@@ -1,94 +1,120 @@
+<p align="center">
+  <img src="docs/assets/readme/overview.png" width="1200" alt="IQ4 · JPEG · Color · Live View" />
+</p>
+
 # Phase One IQ4 功能扩展
 
-本项目为 Phase One IQ4 数码后背增加外接机械快门待命模式、手动白平衡、构图遮罩、JPEG 保存与按比例裁切、原厂 Dual EXP 曝光差调节、两张叠加和机内录像，复用后背原厂菜单、Live View 与存储服务。
+为 Phase One IQ4 增加机内 JPEG、色彩 LUT、胶片效果、构图工具和录像等功能。
 
-**当前测试版本：7.6.5 · 固件构建于2026-11-04，GitHub发布于2026-11-22**，P1Linux/IQ **7.06.5**、System **9.06.5**。修复连续JPEG保存中短暂锁竞争导致后续任务永久停止的问题，由原JPEG线程重试收尾，不重复编码、发布或清理RAW。保留7.6.4的胶片设定、光晕持久化与K长按修复。[本版说明](docs/RELEASE7.6.5.md) · [下载固件](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.5/IQ4_7.6.5.fwp)。87组387次主机回归及两次完整构建通过；实机验收待完成。
+当前版本 **7.6.5**，机内版本为 **IQ 7.06.5 / System 9.06.5**。
 
-**7.5 尚待实机确认。** 原厂RAW、Black Ref、保存和热保护流程保留；实际频率转换、节电、温度及全部功能兼容性需要设备验证。状态不明不降频，检测到外部策略变化时让出；恢复失败明确停止策略，不能当作已恢复性能。没有强制休眠或取消照片处理。
+[下载固件](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.5/IQ4_7.6.5.fwp) · [完整包与许可](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.5/IQ4_7.6.5_bundle.zip) · [更新日志](docs/CHANGELOG.md) · [English](docs/README.en.md)
 
-[7.6.5测试固件](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.5/IQ4_7.6.5.fwp) · [固件与许可完整包](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.5/IQ4_7.6.5_bundle.zip) · [GitHub Release](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.6.5) · [English overview](docs/README.en.md) · [7.6.5说明](docs/RELEASE7.6.5.md) · [安装与恢复](deploy/iq4_7.6.5/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [LUT使用](docs/features/color-lut.md)
+## 防闪烁状态
 
-新开发者或 agent 从[接入指南](docs/AGENT_START_HERE.md)开始，用 `python3 tools/repro/navigate.py --feature jpeg`（裁切用 `--feature jpeg-crop`） 查实际源码、连接点与测试。仓库包含自行编写的扩展源码；**原厂应用只有经过版本检查的二进制输入，没有原厂完整源码**。匹配基线是 XFSystem8.02.0 中的 P1Linux6.03.21。安装包仅替换 Linux User 应用，不替换内核、FPGA或XF/XT机身固件；7.x是本项目版本。
+![50Hz / 60Hz 显示示意](docs/assets/readme/antiflicker.png)
 
-## 功能与使用
+蓝色表示 XF 机械快门，黄色表示电子快门；频率显示在 SD 图标后，只显示当前选定的 50Hz 或 60Hz。上图为显示示意。
 
-**原厂 8.03.3 兼容性：** 已离线比较实际包；IQ4 的 18 个非 User 组件及 XF 固件与本项目基线字节相同，User 和 XShutter Code 有变化。现有扩展会覆盖新版 User，不能当成“保留 8.03.3 后再添加功能”。该混合组合未实机验证；构建仍须使用指定 8.02.0 原件。[对比证据及移植范围](analysis/firmware/baseline_803_95/README.md)
+## 功能
 
-| 功能 | 操作与范围 |
-| --- | --- |
-| Delay Capture／延迟拍摄（测试） | 原LV属性与相机／技术相机入口改为同页数值编辑：关／1–30秒，短按1秒、长按重复，Apply才应用。拍摄主界面短按／长按都打开编辑器，不清零或切换开关。1–30秒原厂倒计时等待中再次短按快门请求取消；Dual快门／FA可见开始按钮及进度区域显示同一真实计时，FA首帧未提交时原Stop／Abort联动取消，到期已提交或已有帧保持原厂处理。退出不自动写入；不改XShutter独立延迟。[操作与降级](docs/features/delay-capture.md) |
-| Standby Mode／待命模式（测试） | Camera → Standby Mode，选择 Original／原版或 Always On／总是待命；重启回到 Original。同步诊断子页和调试读数已移除，LV暂停状态仍显示。仅准入非 XF、电子快门关闭的普通外接机械快门同步；成功拍摄及原厂清理完成后自动准备下一次。进入LV暂时暂停并保留选择，退出LV并完成清理后自动恢复。只要仍选择Always On，就拦截普通LV拍照快门，并阻止进入原厂Dual EXP／帧平均，提示先切回Original；录像开始／停止仍由录像控制器接管。有效Always On隐藏快门前景图标／秒数，包括普通／长曝光；Black Ref／真正延迟及LV暂停原生显示。切回 Original 停止待命及自动再准备，已触发照片继续原厂读出和所需 Black Ref。读出、黑参考或再次准备期间的触发不保证接收。[范围与接口](tools/firmware/low_latency_preparation_96/README.md) |
-| 透视校正（测试） | LV左侧建筑图标短按开关、长按设置焦距；普通新拍4K/24MP JPEG按本张原厂拍摄准备阶段记录的俯仰自动拉正，不校正滚转。150MP横拍／竖拍／倒置、零移轴；超出可校正范围保存未校正JPEG并显示状态，原RAW及DE合成图不改。设置仅本次开机有效。[范围与接口](tools/firmware/perspective_90/README.md) |
-| 防闪烁频率状态 | SD图标右侧显示当前快门对应的50Hz／60Hz；XF机械快门蓝色，电子快门黄色，关闭或未知时隐藏。只读状态，无需额外开关。 |
-| Manual／手动白平衡 | LV左侧原有WB入口或IQ Settings→White Balance→Manual／手动。Temperature／色温2500–10000 K、步进10／50／100 K；Tint／色调−30至+30、步进0.1／0.5／1。先编辑草稿，再按Apply／应用。主界面／图形预设页长按K可快捷进入；恢复默认将草稿设为5000 K／0，步进保持。原Custom3选项显示为手动，当前WB图标在该模式显示K。仅支持具有有效原厂转换表的彩色传感器。 |
-| 吸管数值读取 | 白平衡设置→选择时：当前值获取；显示上一次取样的近似色温、色调和来源。自动保存关闭也可读取；换预设或Manual不改该记录，重启清空。 |
-| Ratio Mask／比例遮罩 | LV右侧图标短按开关、蓝点表示开启；长按选比例、透明度与数码变焦；比例列表不再包含关闭／原生。XPan65:24、16:9、3:2、1:1、横向5:4、横向7:6、21:9、17:6；辅助线适配遮罩，设置保存，支持放大。仅改变显示。 |
-| JPEG | 存储设置→JPEG尺寸选4K或2400万像素；质量100。XQD可选仅IIQ／仅JPEG／IIQ+JPEG，SD主存储、归档、溢出策略联动。同名RAW/JPEG配对删除，独立JPEG与合成图加入回放。 |
-| Film Grain／胶片颗粒（测试） | 实时取景设置→胶片设定→胶片颗粒；关闭／弱／中／强、细／粗，正常重启保留。4K/24MP卡／联机及最终两张合成JPEG；参数和种子随照片冻结。R+J配对回放保持RAW，JPEG Only显示效果，RAW/LV/视频不改。[用法](tools/firmware/film_grain_143/README.md) |
-| JPEG Glow／JPEG光晕（测试） | 实时取景设置→胶片设定→JPEG光晕；关闭、胶片红晕、彩色柔光，强度／范围／高光起点独立。4K/24MP普通卡、联机及最终两张合成JPEG，RAW/LV/视频不改；参数随照片冻结。设置正常重启恢复。[算法与成本](tools/firmware/halation_142/README.md) |
-| Color LUT／色彩LUT（测试） | 实时取景设置→色彩LUT→LUT库，统一选择XQD/SD卡LUT文件夹中的CUBE，重名优先XQD；每卡最多32个，合并最多64项。选中色表在机内缓存，范围与强度随重启恢复；可选LV、JPEG或同时应用。已保存JPEG保持颜色；R+J组合仍可能显示RAW预览。[用法](docs/features/color-lut.md) |
-| Digital Zoom／数码变焦（取景测试） | 比例遮罩→数码变焦。原生、43.8×32.9、36×24、23.5×15.6 mm画幅居中适配LV；与遮罩开关独立。仅取景，未裁切RAW/JPEG，重启恢复原生。 |
-| JPEG Crop／JPEG裁切（测试） | 存储设置→JPEG尺寸→JPEG裁切：关闭、XPan65:24、16:9、3:2、1:1、5:4、7:6、21:9、17:6。另有“跟随比例遮罩”；首次仍默认关闭，旧固定比例可独立使用。跟随时使用当前已开启的遮罩比例，关闭遮罩则保存完整JPEG。按输出图的横竖方向居中裁切，不放大。4K／24MP 是裁切前的渲染尺寸；开启透视校正时先拉正再裁切，RAW 完整保留。 |
-| JPEG 联机（测试） | 普通新拍照片按 IIQ Only／JPEG Only／IIQ+JPEG 走原厂 IQP 通道；4K／24MP，支持不依赖存储卡的渲染。7.0.28空命名模板下一次4K IIQ+JPEG自动入库和显示通过；原非空模板仍有后缀问题，其他组合待测。[接口与边界](tools/firmware/tether_jpeg_97/README.md) |
-| Dual EXP | 原厂Dual Exposure页面的加减控制曝光差，最大+5EV，保留原厂两帧采集与融合；初始帧保留原厂范围，长帧不再套扩展的1秒上限。仅JPEG输出时提示改用IIQ/IIQ+JPEG，无卡联机同样适用。Sensor+拒绝进入，需先选择全尺寸IIQ。 |
-| 帧平均外部快门（测试） | 在原厂帧平均页设好参数后，C1 CMD+K／后背12pin按键线请求改接原厂序列；内部逐帧触发不重启序列。最终仍生成一张合成IIQ。关闭工具后普通主界面保持普通拍摄；本版实机待确认。 |
-| 两张叠加 | 第一张作为LV参考，第二张结束一轮；可按JPEG尺寸保存4K或24MP合成JPEG；两张参考与混合保持全幅，最终合成按第二张的裁切设置输出。每张普通照片使用自己的设置快照，原片按存储格式保留，遮罩优先。IIQ Only可参考叠加，合成保存强制关闭。 |
-| 录像 | LV右侧图标开启录像模式，快门开始/停止、录制显示红框。默认XQD，H.264/MP4、764p或480p，无音轨；帧率取决于实际吞吐。 |
-| 旋律试播（测试） | 主菜单→系统设置→旋律试播。三首短单音旋律、停止与状态；退出或原厂警告中断，开机不创建播放器线程。不是音乐文件播放器，实际声音待听测。 |
-| 动态调频（测试） | 系统设置→动态调频，开／关跨正常重启保留，首次默认关闭。每次启动重新核对实际频率及允许档位；空闲慢降，工作前恢复性能。没有独立调试采样线程，启用时由策略线程每秒读取一次CPU负载。原厂拍摄、Dual EXP、帧平均、Black Ref、LV和图像工作沿用性能保护。 |
-| 中文与容量 | 新增菜单、状态、标题跟随相机语言；剩余张数考虑卡路由、保存格式及4K/24MP分别记录的JPEG大小。 |
+<table>
+<tr>
+<td width="50%" valign="top">
 
-JPEG裁切默认关闭，不会自动改成跟随。需要联动时，到JPEG裁切菜单选择一次“跟随比例遮罩”；取当前生效的开关和比例，不取透明度或关闭前记住的比例。即使遮罩保存失败，当前开机已生效的选择仍会用于本张照片，不能因此推断它下次开机仍保留。旧固定比例仍与遮罩独立。**IIQ+JPEG 的同名照片在机内回放仍可能使用 RAW 节点并显示完整画面；实际 JPG 文件已经按设置裁切。** JPEG Only 的独立 JPEG 节点使用裁切后的尺寸。合成图按第二张拍摄时的裁切设置保存，因此两张之间改变设置时，三份 JPEG 不保证相同比例。[完整规则](docs/features/jpeg-crop.md)
+<h3>JPEG 输出</h3>
+<p><strong>机内 JPEG</strong><br/>
+在存储设置中选择 4K 或 2400 万像素，JPEG 质量为 100。XQD 可选仅 IIQ、仅 JPEG 或 IIQ+JPEG，SD 按主存储、归档或溢出策略保存。</p>
+<p><strong>JPEG 回放与删除</strong><br/>
+支持独立 JPEG 和合成图回放，以及同名 RAW/JPEG 配对删除。IIQ+JPEG 的配对回放使用 RAW 预览，查看 JPEG 效果可使用 JPEG Only。</p>
+<p><strong>JPEG 裁切</strong><br/>
+选择固定比例或“跟随比例遮罩”，按照片方向居中裁切。RAW 保留完整画面。</p>
 
-打开原厂白平衡设置页后，进入与WB模式选择控件并列的Manual／手动子页。模式列表中的Manual只选择原Custom3槽，不会自动打开数值页；在子页编辑并点“应用”会同时选择手动模式。
+</td>
+<td width="50%" valign="top">
 
-7.0.13设备照片证实手动白平衡父页已出现，但数值页空白。原因是文本使用了原厂不支持的字体ID0，且数值框架本身不创建触屏箭头。7.0.14显式选择有效字体并加入原厂箭头控件；实际机内显示、操作和白平衡输出仍待本版验收。
+<h3>色彩与胶片</h3>
+<p><strong>色彩 LUT</strong><br/>
+将 CUBE 文件放入 SD/XQD 卡的 <code>LUT</code> 文件夹，在“实时取景设置 → 色彩 LUT”选择。可应用于 LV、JPEG 或两者，选择与强度重启后保留。</p>
+<p><strong>胶片颗粒</strong><br/>
+在“实时取景设置 → 胶片设定 → 胶片颗粒”选择强度和粗细。应用于 JPEG，设置重启后保留。</p>
+<p><strong>JPEG 光晕</strong><br/>
+在“实时取景设置 → 胶片设定 → JPEG 光晕”选择胶片红晕或彩色柔光，调整强度、范围和高光起点。应用于 JPEG，设置重启后保留。</p>
 
-吸管“选择时：自动保存为”只保留自定义1、2；若旧目标为手动，需选一次自定义1或2才恢复预设自动保存，期间不会覆盖Manual。
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
 
-两个手动白平衡入口共用一份草稿和原厂后端；加减和长按只编辑草稿，按Apply／应用才向原厂SettingsHandlers队列提交一次设置请求。等待Applying...／正在应用结束；当前WB与Custom3在队列中完成设置并通过RAM读回后才显示Applied／已应用，这不证明存储确认或重启保存。写入前必须成功保留不可覆盖的私有Custom3原值快照；备份、转换或后端验证失败时不显示已应用。色调刻度按原厂内部偏移换算，不承诺与Capture One或其他品牌同值等效。源码沿原厂设置链路把结果用于LV、后续JPEG及新拍RAW的白平衡记录，RAW像素、Black Ref和校准流程保持；这些下游效果和重启保存仍需实机确认。[使用与验收范围](docs/features/manual-white-balance.md)
+<h3>取景与白平衡</h3>
+<p><strong>手动白平衡</strong><br/>
+在白平衡设置中进入“手动”，调整 2500–10000 K 色温和 −30 至 +30 色调，点“应用”生效。主界面长按 K 可快捷进入，也可恢复为 5000 K、色调 0。</p>
+<p><strong>吸管读数</strong><br/>
+白平衡设置可查看上一次吸管取样的近似色温、色调和来源。</p>
+<p><strong>比例遮罩</strong><br/>
+LV 右侧图标短按开关、长按设置比例与透明度，设置自动保存。支持 XPan 65:24、16:9、3:2、1:1、5:4、7:6、21:9 和 17:6。</p>
+<p><strong>数码变焦取景</strong><br/>
+在比例遮罩菜单中选择原生、44×33、135 或 APS-C 画幅。只改变 LV 取景，重启恢复原生画幅。</p>
+<p><strong>透视校正</strong><br/>
+LV 左侧建筑图标短按开关、长按设置焦距。用于 150MP、零移轴时新拍 JPEG 的俯仰校正。</p>
 
-JPEG Only仍经过正常RAW成像流程；全部必需JPEG成功关闭并发布后，才清理准确属于这次普通拍摄的临时RAW。失败保留RAW，Black Ref与校准文件不进入删除或叠加路径。拍后立即回放的已知原厂4K渲染忙情形由后台重试，大尺寸任意错误不盲目重试。
+</td>
+<td width="50%" valign="top">
 
-**Capture One 16.7.7.19 已知问题：** 7.0.28 在 Capture One 16.7.7.19 的一次 **4K、IIQ+JPEG、空命名模板**实测已自动保存、入库并显示 IIQ 和 JPG，JPEG为3840×2880。此前使用 `Name and Camera Counter` 时，主机将有效JPEG强制命名为`.iiq`导致入库失败；这个非空模板问题仍存在。 [定位证据](analysis/firmware/jpeg_host_transfer/CAPTURE_ONE_EXTENSION_OVERRIDE.md)
+<h3>拍摄控制</h3>
+<p><strong>延迟拍摄</strong><br/>
+设置关闭或 1–30 秒延迟，点“应用”生效。倒计时中再次按快门可取消。</p>
+<p><strong>外接快门待命</strong><br/>
+在“Camera → Standby Mode”选择“Always On”，用于技术相机的外接机械快门连续触发。进入 LV 暂停，退出 LV 后恢复，重启回到 Original。</p>
+<p><strong>Dual EXP</strong><br/>
+在原厂双曝光页面调节曝光差，最高 +5 EV。使用全尺寸 IIQ 或 IIQ+JPEG。</p>
+<p><strong>帧平均外部触发</strong><br/>
+在原厂帧平均页面，通过 Capture One 拍摄命令或后背 12-pin 快门线启动序列，输出一张合成 IIQ。</p>
+<p><strong>两张叠加</strong><br/>
+第一张作为 LV 构图参考，第二张完成叠加。选择 JPEG 输出后，可保存 4K 或 24MP 合成图，裁切比例跟随第二张设置。</p>
 
-已通过一次实拍的临时主机兼容设置：在 Capture One 当前会话的 Next Capture Naming 中清空 Format，Sample 显示 `EmptyName`。新照片实际生成 `EmptyName.IIQ` 和 `EmptyName.JPG`，两张缩略图自动入库，JPG可显示；用户反馈未报错。代价是基础命名变为 `EmptyName`。恢复原命名可选 `Name and Camera Counter`，但该设置下JPEG后缀覆盖问题仍未修复。未更换或重建固件；连续拍摄、JPEG Only、24MP、无卡及断线恢复尚未验收。
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
 
-联机传输与卡保存共用本张拍摄快照：入队冻结格式、尺寸、已解析的JPEG裁切比例、俯仰与透视配置，目录节点准备完成后只冻结一次方向；IIQ Only 保持原厂传输，JPEG Only 失败不改发 IIQ，IIQ+JPEG 分别确认两个文件。没有有效设置快照时暂停该照片的联机传输，不擅自改用 RAW。卡保存仍独立遵循原有发布与临时 RAW 清理条件。联机确认只证明原厂传输队列接收，不证明 Capture One 已解码、写入磁盘或显示；无卡未传出的照片可能只有 RAM 副本。
+<h3>联机与录像</h3>
+<p><strong>JPEG 联机</strong><br/>
+提供普通新拍 4K/24MP JPEG 的 USB 联机输出。Capture One 使用空命名模板，以保留 JPEG 文件后缀。</p>
+<p><strong>录像</strong><br/>
+点击 LV 录像图标进入录像模式，用快门开始或停止。默认保存到 XQD，格式为无音轨 H.264/MP4，可选 764p 或 480p。</p>
 
-本次桌面读卡器导入检查中，选中 JPEG 文件类型后，19 张真实 JPG 均可识别；旧样本缺少 Exif 拍摄日期，不能据此称为格式不支持。7.0.28 为普通新拍卡存及联机 JPG 增加拍摄日期、实际尺寸和方向，日期取自拍摄记录而非导出时间；旧文件不改写。独立 DE 合成图的联机发送、通过相机 USB 枚举历史单独 JPG 尚未接入，读卡器导入是另一条路径。
+</td>
+<td width="50%" valign="top">
 
-重启回放补扫现在向原厂文件枚举接口传入当前 DCIM 照片目录，不再添加该接口不接受的`/*.*`。文件扩展名筛选仍由扩展完成，卡忙或目录未就绪继续重试；不会扫描全部历史目录。扫描还核对真实搜索句柄与有效目录字符串，失败继续重试。模式提示重排原厂对话框的既有控件，英文三行、中文两行，隐藏无意义的#000页脚，确认和关闭行为保持。实际相机重启、慢卡、换卡与提示显示需要安装本版确认。
+<h3>系统功能</h3>
+<p><strong>动态调频</strong><br/>
+在系统设置中开启，空闲时降低 CPU 频率、工作前恢复性能。开关选择重启后保留。</p>
+<p><strong>旋律试播</strong><br/>
+系统设置提供三首单音旋律的播放和停止控制。</p>
+<p><strong>中文与容量估算</strong><br/>
+新增菜单跟随系统语言，剩余张数结合输出格式和 JPEG 尺寸估算。</p>
 
-## 两种JPEG路径
+</td>
+</tr>
+</table>
 
-| 菜单 | 处理路径 | 151MP输入的裁切前渲染尺寸 |
-| --- | --- | --- |
-| 4K | 卡保存保留原厂JPEG渲染与保存，新增只读耗时观测 | 原厂长边3840 |
-| 24MP／2400万像素 | 单次完整RAW ROI，原厂≤0.5小倍率处理 | 5660×4245 |
+## 安装
 
-联机 4K／24MP 使用独立请求持有同一张完整 RAW 缓存，并与卡渲染串行取得原厂图像接口；不要求先生成卡上的 IIQ。独立编码器不占用卡 JPEG 任务的编码实例，卡和联机同时保存可能产生两次渲染，尚无实机速度数据。
+将 `.fwp` 文件放到 SD 或 XQD 卡根目录，通过相机原厂固件更新菜单安装。完成后核对 **IQ 7.06.5 / System 9.06.5**。
 
-24MP实际请求倍率约0.39848；源图长边需至少11320像素，因此约7102长边的Sensor+不进入本分支。输入仍限新拍普通照片中可准确持有的RAW/mono缓存，历史IIQ文件重新加载未接通。失败保留RAW，不用小图冒充24MP成功。DE合成跟随4K/24MP选择，直接使用两张同尺寸、全幅RGB，不放大4K；最终合成编码前再按第二张的裁切设置处理。一轮两张之间不要切JPEG尺寸。尺寸不匹配时不输出合成图，普通照片按原策略保存。
+扩展基于 **XFSystem 8.02.0 / P1Linux 6.03.21**，仅替换 IQ4 的 User 应用。安装到 8.03.3 系统时，其 User 应用同样会被本扩展版本替换。
 
-7.0.10的24MP优化限于已完成原厂处理后的像素搬运：有界NEON打包每个四字节像素的1/2/3号字节，mono按行复制；无旋转结果在完整消费者结束后交换独立像素描述符，省去最终RGB复制。旋转图仍采用有界方向转换。RAW解码、校准、Black Ref、原厂成像算法及JPEG质量100保持原实现，实际提速需要同条件实机测量。
+## 本版更新
 
-旧v1配置中经完整校验的8K值只读加载为4K；加载时不改写原记录。以后成功保存4K或24MP时才按原子写入和备份流程更新配置。8K退出当前菜单、普通保存和容量策略，历史源码目录与冻结证据保留。
+7.6.5 修复连续拍摄时 JPEG 保存因短暂锁竞争而停止的问题，保留已完成结果并继续收尾。详情见[版本说明](docs/RELEASE7.6.5.md)。
 
-JPEG耗时调试页已从当前菜单移除。下面保留历史设备测量及其适用范围，不能将旧读数当作当前版本的速度。
+## 开发
 
-7.0.9交付后用户报告24MP可运行：总计9781ms、渲染6467ms、解码934ms、缓存216ms、RAW处理3843ms、拼接1058ms、编码2091ms、写卡156ms。读数按当时菜单顺序映射；设备精确身份、原图和连续保存未独立核验。这是[7.0.9反馈](docs/verification_7.0.9/DEVICE_TIMING_USER_REPORT.json)，不是当前版本速度或验收结果。历史8K反馈继续保留在[7.0.8记录](docs/verification_7.0.8/DEVICE_TIMING_USER_REPORT.json)。
+构建需要 Python 3.12+ 和合法取得的原厂 8.02.0 安装包，步骤见[构建指南](BUILD.md)。代码结构与接入方式见[开发入口](docs/AGENT_START_HERE.md)。
 
-## 构建与验收
+## 许可
 
-本版源检查、完整构建与复现结果以[7.6.4验证目录](docs/verification_7.6.4/README.md)的实际记录为准；尚未完成的步骤不视为通过。User/FWP大小和最终哈希以[release.json](tools/repro/release.json)及对应收据为准。手动白平衡检查分别覆盖转换、Custom3后端、私有快照和两个原厂UI入口，保留冷扫描真实目录负对照、中英文提示及既有功能回归。主机替身没有执行原厂RAW像素算法或相机白平衡处理，不能证明相机图像、速度、Black Ref或重启持久化。macOS同一源码根两次输出也不代表Linux或独立克隆复现。
+第三方许可随完整包提供，详见[组件说明](deploy/iq4_7.6.5/THIRD_PARTY_NOTICES.md)与[光晕模块许可](deploy/iq4_7.6.5/HALATION_NOTICE.md)；项目自有源码未单独授予开源许可。
 
-7.1实测有首次触发进入十秒流程、闲置后再次需要两次触发的问题。7.1.1修正普通IIQ16 Extended和Sensor+被误拒；后续用户确认首次单次触发可拍，但静置会退出Always On。7.1.2新增诊断将退出定位为普通计划首项6被误拒，7.1.3补齐该精确计划，之后用户报告Always On已工作，但等待计时与Original有问题。7.1.4修正退出清理和等待显示，但7.1.8实测仍出现累加秒数；7.1.9扩大到原厂CaptureExposing持续的自有主体阶段，静态快门图标保留，实机显示待确认。**本版完整设备验证仍待完成**。没有证据证明是固定一分钟的强制休眠。
-
-待命模式仍需验收LV进出自动恢复、持续等待、再次准备间隔、切回 Original、原厂 Black Ref、正常关机及温度／耗电。Delay Capture显示、实际延迟与重启保存仍待确认；7.0.28的一次联机结果不代替当前版本回归。后续验证空命名模板下连续IIQ+JPEG，再验收4K JPEG Only、24MP、无卡及断线重连；分别检查协议状态、电脑目录文件和实际可打开的图像。两个白平衡入口与K图标、中英文数值控件、Apply后的LV变化、4K/24MP JPEG、新拍IIQ的拍摄白平衡读回、自动／预设／手动互切及重启保存仍待确认。还需检查 JPEG Only与合成JPEG重启回放、中英文模式提示、24MP画质与方向、连续保存、同条件耗时、4K计时匹配、JPEG Only成功/失败保RAW、双卡及Black Ref。全尺寸JPEG、独立DE合成图联机发送、历史单独JPG的相机USB枚举、1080p60内录、硬件编码和视频回放未完成；XF所有实体快门未验收，XQD慢Ready原因未查实。[已知边界](docs/KNOWN_ISSUES.md)
-
-## 继续开发与许可
-
-合法取得匹配原厂包后，按[BUILD.md](BUILD.md)执行 `tools/repro/bootstrap.py` 和 `tools/repro/build.py`。当前身份以[release.json](tools/repro/release.json)为准；新功能按[接线范例](docs/ADDING_A_FEATURE.md)、[资源生命周期](docs/RESOURCE_LIFECYCLES.md)与[发布流程](docs/RELEASE_WORKFLOW.md)接入。历史失败保留在[研究记录](docs/RESEARCH_HISTORY.md)，不能把旧实验当作现成能力。
-
-原厂固件、库、SDK、设备备份、私人照片与安全记录不随源码分发。保留OpenH264、libjpeg-turbo及Independent JPEG Group许可原文。项目自有源码目前未另授开源许可证；公开可读不等于授予再分发许可。This software is based in part on the work of the Independent JPEG Group.
+This software is based in part on the work of the Independent JPEG Group.

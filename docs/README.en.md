@@ -1,92 +1,120 @@
+<p align="center">
+  <img src="assets/readme/overview.png" width="1200" alt="IQ4 · JPEG · Color · Live View" />
+</p>
+
 # Phase One IQ4 firmware extensions
 
-Current prerelease **7.6.5 (firmware built 2026-11-04; published 2026-11-22)** fixes permanent JPEG worker Hold caused by transient receipt-lock contention. The serial worker retains completed-photo state and retries finalization without repeating JPEG encoding/publication or RAW deletion. It includes the earlier Film Settings menu, persistent glow settings and K long-press fixes. 87 host groups/387 invocations and two complete source builds passed; physical-camera acceptance is pending. [Release notes](RELEASE7.6.5.md).
+Adds in-camera JPEG output, color LUTs, film effects, composition tools and video recording to the Phase One IQ4.
 
-[Download firmware](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.5/IQ4_7.6.5.fwp) · [Firmware and license bundle](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.5/IQ4_7.6.5_bundle.zip) · [GitHub Release](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.6.5) · [Complete changelog](CHANGELOG.md).
+Current version: **7.6.5**. Camera version: **IQ 7.06.5 / System 9.06.5**.
 
-7.5.4 fixes four code-review findings: mirror-card timeout ownership, successful queued JPEG completion, 17:6 grid layout, and the one-second TechCam delay boundary. Device validation is pending.
+[Download firmware](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.5/IQ4_7.6.5.fwp) · [Bundle and licenses](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.5/IQ4_7.6.5_bundle.zip) · [Changelog](CHANGELOG.md) · [中文](../README.md)
 
-Source-built extensions add external mechanical shutter standby, manual white balance, composition masks, JPEG card storage and aspect-ratio cropping, native Dual EXP adjustment, two-shot overlay/compositing and internal H.264/MP4 recording. This repository does not contain the proprietary camera source. Extensions link into the exact User binary from XFSystem 8.02.0 / P1Linux 6.03.21; the package replaces User only.
+## Antiflicker status
 
-**Device validation is pending.** Source and host checks do not establish power savings, thermal improvement or compatibility with every capture mode. The policy does not change voltage, governor, policy limits, RAW pixels, Black Ref data or native save/suspend admission. Detected external policy changes stop control. A failed restore can leave a reduced rate; a stopped policy is not proof of restored performance. [Release notes](RELEASE7.5.17.md) · [Test firmware](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.4/IQ4_7.6.4.fwp) · [Implementation](../tools/firmware/power_policy_117/README.md).
+![50Hz / 60Hz display examples](assets/readme/antiflicker.png)
+
+Blue identifies the XF mechanical shutter and yellow the electronic shutter; the label after SD shows the selected 50Hz or 60Hz setting. Illustrated examples above.
 
 ## Features
 
-- Color LUT library: put up to32 `.cube` files per card in its root `LUT/` folder. Select through Live View Settings → Color LUT → LUT Library. Both cards share one list (up to64 unique files); equal filenames prefer XQD. The legacy root `LUT.cube` is also listed. The selected model is cached internally; Off/LV/JPEG/Both and strength survive normal restart without the card. Later selections preserve scope/strength. No RAW grading; grouped IIQ+JPEG may still replay RAW. Camera acceptance remains pending.
+<table>
+<tr>
+<td width="50%" valign="top">
 
-**Factory 8.03.3 compatibility:** Offline comparison found all 18 non-User IQ4 components and the entire XF package byte-identical to the 8.02.0 baseline. User and XShutter Code changed. Installing the existing extension replaces the newer User; it does not preserve its changes. This mixed configuration has not been camera-tested. Builds still require the exact 8.02.0 input; a 6.04.4 User port needs new interface/address verification. [Evidence and scope](../analysis/firmware/baseline_803_95/README.md)
+<h3>JPEG output</h3>
+<p><strong>In-camera JPEG</strong><br/>
+Select 4K or 24MP in Storage Setup, with JPEG quality 100. XQD offers IIQ Only, JPEG Only or IIQ+JPEG; SD follows its primary, archive or overflow policy.</p>
+<p><strong>JPEG playback and deletion</strong><br/>
+Supports standalone JPEG and composite playback, plus paired RAW/JPEG deletion. Paired IIQ+JPEG playback uses the RAW preview; use JPEG Only to view the JPEG effects.</p>
+<p><strong>JPEG Crop</strong><br/>
+Select a fixed ratio or Follow Ratio Mask for a centered crop in the photo’s orientation. RAW retains the full frame.</p>
 
-- Delay Capture test: both original LV-properties and Camera/TechCam entries use a same-page numeric editor, Off / 1–30 seconds. Tap changes one second, hold repeats, Apply commits, and leaving without Apply does not. Both short and long capture-screen shortcut presses open the same editor without clearing or toggling the saved delay. During an owned 1–30-second native TechCam countdown, a second short press of the same shutter requests cancellation; it cannot undo an already committed exposure. Native Dual EXP uses its shutter display and Frame Averaging its visible Start button or progress label for the real remaining countdown. First-frame pre-commit FA Stop/Abort requests the same cancellation ticket and immediately notifies native Abort; XI cleans the native timer afterward. Already-committed capture and existing-frame Stop retain stock behavior. The separate XShutter delay is unchanged. [Operation and downgrade guide](features/delay-capture.md).
-- Standby Mode test: Camera → Standby Mode → Original / Always On. Original is the default at every boot. Sync Diagnostics and its readouts are removed; the Paused in LV status remains. An admitted external mechanical setup waits for a real sync and prepares again after a successful native capture and cleanup. Entering LV pauses standby while retaining the selection; leaving LV restores preparation after cleanup. While Always On remains selected, ordinary LV photo-shutter input is blocked and opening native Dual EXP or Frame Averaging asks the user to select Original first. Video start/stop remains with the existing recording controller. Selecting Original cancels the owned pending wait and stops re-arming; an already-triggered photograph retains native readout and required Black Ref. Triggers during readout, Black Ref or re-arming are not guaranteed to be accepted. [Scope and interfaces](../tools/firmware/low_latency_preparation_96/README.md)
-- Dynamic Frequency: the persistent On / Off setting loads independently of opening the menu, inserting a card or taking a first photo. One policy worker samples CPU and I/O-wait increments about once a second while enabled. Already-busy work at the original frequency skips repeated full CPUFreq metadata scans; lowering or restoring frequency still checks the complete policy. Native capture, long exposure, Dual EXP, Frame Averaging and Black Ref, together with extension image work, hold performance leases until their consumers finish. No independent diagnostic sampler remains. Idle USB-tether behavior is not yet device-validated.
-- Perspective Correction test: left LV building icon, tap to enable, hold to set focal length including 105 mm. Corrects new 4K/24MP ordinary JPEGs after capture; LV remains an unwarped guide. The correction and last-JPEG pitch use that photo's frozen native capture-preparation metadata, not a later live angle. This is not a separately timestamped measurement at the exact exposure instant. Same-aspect cropping reduces field of view. RAM-only settings reset at boot. Out-of-range valid pitch saves the ordinary JPEG with an explicit uncorrected status; unknown identity/source, memory and saving failures retain RAW. [Capture-angle audit](../analysis/firmware/perspective_capture_119/README.md).
+</td>
+<td width="50%" valign="top">
 
-- Manual WB: existing left-side LV WB entry or IQ Settings → White Balance → Manual. Temperature 2500–10000 K in selectable 10 / 50 / 100 K steps; Tint −30 to +30 in selectable steps of 0.1 / 0.5 / 1. Edit a draft, then press Apply. The original Custom3 selection is labelled Manual, and its current-WB icon shows K. Requires a color sensor with a valid native conversion table.
-- Ratio Mask: LV toolbar toggle and blue enabled dot; long press for ratio/opacity; no Off / Native selection row. Includes landscape 17:6. Saved settings, zoom and adapted guides; display only.
-- JPEG: 4K / 24MP, quality 100; XQD IIQ Only / JPEG Only / IIQ+JPEG and native SD primary/archive/overflow coupling. Paired deletion and standalone JPEG replay registration.
-- JPEG Crop test: Storage Setup → JPEG Size → JPEG Crop offers Off, XPan 65:24, 16:9, 3:2, 1:1, 5:4, 7:6, 21:9, 17:6 and Follow Ratio Mask. Off remains the default; the eight fixed ratios still work independently. It center-crops in the output image’s landscape or portrait orientation without upscaling; 4K / 24MP describes the render size before cropping. Perspective correction runs first, crop second, with full RAW retained.
-- JPEG tether test: fresh cached RAW renders 4K/24MP without requiring a card. Storage Setup → JPEG Size → Tether Transfer is read-only; native ACK proves queue receipt, not application save. In7.0.28, the empty-template workaround passed one 4K IIQ+JPEG capture; its naming cost and remaining limitations are described below.
-- Dual EXP: up to +5EV through the original two-capture/fusion path. Base shutter/readout bounds remain; the gain frame no longer has the extension’s incorrect one-second cap. Effective JPEG Only requests an IIQ-containing output, including cardless tethering.
-- Two-shot overlay: first shot becomes a reference, second ends a pair; optional **4K / 24MP** composite JPEG matching JPEG Size. Both references and their blend remain full-frame; the final composite uses the second shot’s frozen crop selection. Ordinary photos use their own snapshots and output format. RAW Only forces composite saving off.
-- Video: LV toolbar arms video, shutter starts/stops, red recording border. XQD default, H.264/MP4, 764p/480p, no audio or camera movie playback.
-- Chinese/English menus, titles, status and remaining-photo estimates with separate 4K/24MP observations.
+<h3>Color and film</h3>
+<p><strong>Color LUT</strong><br/>
+Place CUBE files in the SD/XQD card’s <code>LUT</code> folder and select one under Live View Settings → Color LUT. Apply to LV, JPEG or both; selection and strength persist across restart.</p>
+<p><strong>Film Grain</strong><br/>
+Choose strength and size under Live View Settings → Film Settings → Film Grain. Applies to JPEG, with settings retained across restart.</p>
+<p><strong>JPEG Glow</strong><br/>
+Choose film-red halation or colored bloom under Live View Settings → Film Settings → JPEG Glow, then adjust strength, radius and highlight threshold. Applies to JPEG, with settings retained across restart.</p>
 
-JPEG Crop does not automatically switch to Follow. Select Follow Ratio Mask once to link it to the active mask mode: enabled uses its current ratio; disabled saves the full JPEG. Opacity and the remembered ratio from before disabling do not participate. Even after a mask-persistence failure, its currently active selection is used for this boot; that does not prove it will survive restart. Fixed crop choices remain independent. **An IIQ+JPEG pair may still replay through the full-frame RAW catalog node even though its actual JPG is cropped.** A JPEG Only standalone node uses the cropped dimensions. Changing crop between the two overlay shots can produce differently cropped individual JPEGs; the composite follows the second shot. [Full rules](features/jpeg-crop.md).
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
 
-Always On requires Electronic Shutter and Live View off, ordinary sensor operation, and no Frame Averaging, Dual EXP or conflicting capture tool. Waiting checks cancellation in 100 ms intervals before returning to native cleanup; this is not a 100 ms completion guarantee for exposure, Black Ref or shutdown. Thermal handling retains its immediate native path. LV exit/resume, sustained operation and shutdown still need device tests. This is not simultaneous LV acquisition and mechanical-sync capture.
+<h3>Framing and white balance</h3>
+<p><strong>Manual white balance</strong><br/>
+Open Manual in the white-balance settings, adjust 2500–10000 K and tint −30 to +30, then select Apply. Hold K on the main screen for quick access, or restore 5000 K and tint 0.</p>
+<p><strong>Picker readout</strong><br/>
+The white-balance settings show the previous picker sample’s approximate temperature, tint and source.</p>
+<p><strong>Ratio Mask</strong><br/>
+Tap the right-side LV icon to toggle, or hold it to select ratio and opacity; settings are saved. Ratios include XPan 65:24, 16:9, 3:2, 1:1, 5:4, 7:6, 21:9 and 17:6.</p>
+<p><strong>Digital-format framing</strong><br/>
+Select native, 44×33, 135 or APS-C framing in the Ratio Mask menu. Changes LV framing only and returns to native after restart.</p>
+<p><strong>Perspective correction</strong><br/>
+Tap the building icon on the left of LV to toggle, or hold it to set focal length. Corrects pitch in newly captured JPEGs from a 150MP setup with zero lens shift.</p>
 
-## Capture One naming compatibility
+</td>
+<td width="50%" valign="top">
 
-The 7.0.28 IIQ+JPEG device test produced a valid **3840×2880 JPEG, 1,744,167 bytes**, alongside normal RAW. The receiver retained `.JPG` and extension property `0x012F00BE=JPG`, but Capture One 16.7.7.19's Phase One provider naming override changed the final suffix to `.iiq`, causing automatic catalog insertion to fail. The original was preserved; a separate `.JPG` copy displayed correctly in Capture One. [Host diagnosis](../analysis/firmware/jpeg_host_transfer/CAPTURE_ONE_EXTENSION_OVERRIDE.md) and [protocol boundary](../analysis/firmware/jpeg_host_transfer/IQP_FORMAT_SIGNAL_7_0_28.md).
+<h3>Capture controls</h3>
+<p><strong>Delay Capture</strong><br/>
+Set Off or a delay of 1–30 seconds, then select Apply. Press the shutter again during the countdown to cancel.</p>
+<p><strong>External-shutter standby</strong><br/>
+Choose Camera → Standby Mode → Always On for repeated technical-camera external mechanical-shutter triggering. Pauses in LV, resumes after leaving LV and returns to Original after restart.</p>
+<p><strong>Dual EXP</strong><br/>
+Adjust the exposure difference on the native Dual Exposure page, up to +5 EV. Use full-resolution IIQ or IIQ+JPEG.</p>
+<p><strong>External Frame Averaging trigger</strong><br/>
+From the native Frame Averaging page, start a sequence with Capture One’s capture command or the back’s 12-pin release cable to produce one composite IIQ.</p>
+<p><strong>Two-shot overlay</strong><br/>
+Use the first shot as an LV composition reference and complete the overlay with the second. With JPEG output selected, save a 4K or 24MP composite using the second shot’s crop setting.</p>
 
-The **temporary host configuration has now passed one real 4K IIQ+JPEG capture**: clear Format in the current session's Next Capture Naming panel, where Sample becomes `EmptyName`. The new `EmptyName.IIQ` and `EmptyName.JPG` saved with correct extensions and automatically appeared in the collection; selecting the JPEG displayed it. The user reported no error. The RAW was 119,652,878 bytes and the 3840×2880 JPEG 1,736,923 bytes. Base names become `EmptyName`; selecting `Name and Camera Counter` restores the previous naming, including its still-unfixed JPEG extension override. No firmware change or rebuild was made.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
 
-Card and ordinary tether JPEGs share each capture’s frozen format, size, resolved crop ratio and perspective policy. Perspective correction precedes cropping, and the encoded dimensions and metadata follow the resulting image. Native transfer acknowledgement remains separate from Capture One saving the file.
+<h3>Tethering and video</h3>
+<p><strong>Tethered JPEG</strong><br/>
+Provides USB output for ordinary newly captured 4K/24MP JPEGs. Use an empty Capture One naming template to retain JPEG filename extensions.</p>
+<p><strong>Video</strong><br/>
+Select the LV video icon, then use the shutter to start or stop. Records silent H.264/MP4 at 764p or 480p, with XQD as the default destination.</p>
 
-Repeated captures, JPEG Only, 24MP tether, cardless output, reconnection and failure/shutdown handling still need device tests. Standalone DE-composite transfer and historical standalone-JPEG enumeration through camera USB are not implemented. The earlier card-reader UI check showing 19 JPEG files is a separate import path.
+</td>
+<td width="50%" valign="top">
 
-## Cold replay and mode messages
+<h3>System features</h3>
+<p><strong>Dynamic CPU frequency</strong><br/>
+Enable in System Settings to lower CPU frequency when idle and restore performance before work. The selection persists across restart.</p>
+<p><strong>Melody playback</strong><br/>
+System Settings provides play and stop controls for three monophonic melodies.</p>
+<p><strong>Localization and capacity</strong><br/>
+Added menus follow the camera language, and remaining-shot estimates account for output format and JPEG size.</p>
 
-The factory enumeration interface requires a directory: it checks and opens that path before reading entries. The extension previously appended `/*.*`, which prevented the cold scan from starting; the host mock incorrectly accepted it. The scanner now passes the current DCIM photo directory and filters JPEG entries itself. It also requires a live native search handle, since a failed open may return a nonzero status, and compares only the valid directory string and terminating NUL. [A real-directory regression with the old source](../analysis/firmware/jpeg_cold_scan_83/README.md) fails deterministically; the corrected source passes 34 scenarios. Busy-card retries, batches and registration after native rescans remain. It does not scan every historical directory. JPEG Only and DE composite replay after restart still need current-version camera confirmation.
+</td>
+</tr>
+</table>
 
-JPEG Only still rejects native Dual EXP and Frame Averaging. The native 800×480 dialog reserved a left icon column and bottom-anchored text; hiding the icon did not reflow that layout or wrap the text. Existing panels and the 128×128 confirmation target are now repositioned, English uses three explicit lines and Chinese two, and the meaningless #000 footer is hidden. No child is attached twice; native projection, confirmation, closing and the mode restriction remain.
+## Installation
 
-## Manual white balance
+Copy the `.fwp` file to the root of an SD or XQD card and install through the camera’s native firmware update menu. Confirm **IQ 7.06.5 / System 9.06.5** afterward.
 
-Open the original WB settings page and use its added Manual submenu, beside the existing WB mode selector. Manual in the mode list selects the former Custom3 slot; it does not open the numeric page. Apply in the submenu also selects Manual mode.
+Based on **XFSystem 8.02.0 / P1Linux 6.03.21**, the package replaces only the IQ4 User application. Installing on an 8.03.3 system also replaces that system’s User application with this extension build.
 
-User photographs from7.0.12 showed the Manual label only, without the numeric page or K grid icon. Runtime validation rejected an existing registered extension branch, and the backend read the enum label at the wrong offset. The new checks model the final linked instruction and complete native DTO layout; a separate hook covers the WB grid cell. The revised UI still requires device confirmation.
+## This release
 
-The LV and IQ Settings entries share one draft and native backend, while each retains its own native menu objects. Arrow presses and holds only edit the draft. Each Apply activation submits one request to the original SettingsHandlers queue and shows Applying... while the native queue transaction runs. Applied means that the active WB and Custom3 values have both completed their typed setters and passed RAM readback; it does not acknowledge storage or prove restart persistence.
+7.6.5 fixes JPEG saving stopping after transient lock contention during capture bursts, retaining completed results while finalization continues. See the [release notes](RELEASE7.6.5.md).
 
-Every write requires an immutable private snapshot of the original Custom3 slot, active WB and selected mode. Backup, conversion or backend validation failures do not show Applied. The native conversion uses the sensor-specific factory tables and typed Custom3 properties, and source tracing connects it to LV, subsequent JPEG processing and as-shot WB metadata in new RAW captures. RAW pixels, Black Ref and calibration follow their original paths. Existing JPEGs and historical RAW files are not rewritten. The tint scale maps to the native internal displacement and is not promised to match Capture One or another camera's numeric scale. Achromatic, unknown or unusable tables show Unavailable; native WB controls remain. See the [usage and acceptance guide](features/manual-white-balance.md).
+## Development
 
-## 24MP processing and optimization
+Building requires Python 3.12+ and a legally obtained stock 8.02.0 package; see the [build guide](../BUILD.md). Start with the [developer guide](AGENT_START_HERE.md) for code structure and feature integration.
 
-Storage Setup → JPEG Size → 24MP uses one whole-frame native ≤0.5 processing request. For a 150MP input, the render is 5660×4245 before optional JPEG Crop; cropping reduces the dimensions rather than enlarging the result. The float32 scale is approximately 0.39848. Source long edge must be ≥11320; 150MP Sensor+ does not qualify. Fresh ordinary captures require accurately retained RAW/mono caches; historical IIQ file loading remains unsupported. Exact geometry, native OOM checks, independent buffers and the complete consumer fence remain required.
+## Licenses
 
-Native completion rewrites its ROI extent to 14204×10653, differing from input 14204×10652. Submission and completion are checked separately. Failed or malformed results cannot bypass the consumer fence. Capacity preflight is conservative, not a measured memory peak.
+Third-party licenses are included in the bundle; see the [component notices](../deploy/iq4_7.6.5/THIRD_PARTY_NOTICES.md) and [halation license notice](../deploy/iq4_7.6.5/HALATION_NOTICE.md); project-owned source has no separate open-source license grant.
 
-The 7.0.10 optimizations apply to 24MP only: bounded NEON packing copies bytes 1/2/3 from each four-byte pixel, mono copies valid rows, and a nonrotated result exchanges independent pixel descriptors after the full consumer fence to avoid a final RGB copy. Rotated images keep bounded orientation conversion. Factory 4K packing, RAW decoding, calibration, Black Ref, native processing and JPEG quality remain unchanged.
-
-JPEG Only retires the exact ordinary RAW only after every required JPEG closes and publishes. Failure, Black Ref, calibration and unknown identity are excluded. DE composites follow 4K/24MP selection, blending same-sized full-frame RGB into an independent first-image copy. The final composite is cropped using the second shot’s frozen selection before JPEG encoding. Device image quality, dynamic range, Black Ref and speed need current-version tests.
-
-A fully validated legacy v1 configuration value 1 loads as 4K without rewriting the record. A later successful save of 4K or 24MP uses the existing atomic save and backup procedure. 8K is retired from the current menu, ordinary production routing and capacity accounting; historical source and frozen evidence remain available.
-
-## Timing and historical feedback
-
-The JPEG Timing debug page has been removed from the current menu. The following measurements are historical and do not establish current performance.
-
-After the 7.0.9 delivery, the user reported a working 24MP shot with 9781ms total, 6467ms render, 934ms decode, 216ms cache, 3843ms processing, 1058ms assembly, 2091ms encoding and 156ms write. These values were mapped in the old page order; installed identity, original image and repeated saving were not independently checked. [The 7.0.9 feedback](verification_7.0.9/DEVICE_TIMING_USER_REPORT.json) is not a current-version result. The historical [7.0.8 8K readout](verification_7.0.8/DEVICE_TIMING_USER_REPORT.json) uses a different output size and is not a same-size speed comparison.
-
-## Verification and development
-
-The [7.5.17 verification directory](verification_7.5.17/README.md) holds the release's source-build, host-test, sanitizer, startup-constructor and per-photo perspective records. Use those completed receipts for test counts and results; pending checks are not successful checks. User/FWP sizes and final hashes come from [release.json](../tools/repro/release.json) and its receipts. Manual WB checks cover conversion, the Custom3 backend, private snapshot and both UI entries; earlier cold-directory negative controls, bilingual warnings and existing-feature regressions remain. Host fixtures do not execute the proprietary RAW pixel algorithm or camera WB processing. macOS builds from one source root do not establish Linux, independent-clone or device acceptance.
-
-The 7.1 report showed missed first captures and repeated warm-up after idle. Version 7.1.1 corrected ordinary sensor-mode admission; later feedback reported successful single-trigger capture but automatic return to Original while idle. The 7.1.2 retained diagnostic identified a rejected ordinary native plan (`2/2/6`); 7.1.3 admits the exact second class/plan/stage combination. **Current-version cold first-shot, sustained standby and single-trigger capture after idle remain unverified.** The 7.1.12 formatter filters still failed the user's device display check. The retained 7.1.13 implementation restores both formatter calls to stock and uses one effective-mode native foreground gate. It also hides ordinary/long-exposure shutter overlays in Always On; Black Ref, actual Delay, Original and LV suspension retain native display. The retained 7.1.10 change preserves the selection across a verified LV pause and resumes only after full cleanup. [Earlier standby test and evidence](RELEASE_7.1.20.md).
-
-Standby checks still include sustained waiting, the re-arm interval, return to Original, native Black Ref, shutdown, temperature and battery use. Both Delay Capture entries, arrows, Apply/cancel, actual delay and restart persistence also remain to be tested. The single 7.0.28 tether result does not replace current-version regression. Further acceptance must validate repeated captures with the empty template, then JPEG Only, 24MP and cardless transfer. Existing checks include both WB entries, the K icon, bilingual numeric controls, Apply feedback, LV color, 4K/24MP JPEGs, new IIQ as-shot WB readback, auto/preset/manual switching and restart persistence. JPEG Only and DE replay after restart, complete bilingual warnings, actual dimensions/content, all orientations, repeated 24MP saves and timings, fresh 4K timing identity, JPEG Only success/failure RAW retention, dual-card failures, Black Ref and shutdown also remain to be checked. A legally obtained matching stock package is required for `tools/repro/bootstrap.py` and `tools/repro/build.py`.
-
-Full-size JPEG, standalone DE-composite tether, historical standalone-JPEG camera-USB enumeration, 1080p60 internal recording, dedicated hardware encoding, video replay and complete XF physical-shutter validation remain unavailable or unverified. One ordinary 4K IIQ+JPEG capture passed automatic import/display with the empty template; the original template remains blocked as described above. Working-menu rollback does not establish recovery when User cannot boot. Stock binaries, SDK, device backups, private photos and security records are excluded from public source.
-
-Third-party license texts remain intact. Project-owned source has no separate open-source license grant. This software is based in part on the work of the Independent JPEG Group.
+This software is based in part on the work of the Independent JPEG Group.

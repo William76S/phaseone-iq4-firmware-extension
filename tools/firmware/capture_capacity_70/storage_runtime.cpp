@@ -757,13 +757,18 @@ extern "C" void iq4_stock_jpeg_ctor_01(uintptr_t task,uintptr_t sd,uintptr_t ifm
   }
  }catch(...){/* Binding never owns a request. Stock constructor remains usable. */__atomic_store_n(&bound,0,__ATOMIC_RELEASE);}
 }
+/* active==4 retains one finished render's context while receipt metadata is
+ * contended. The existing serial worker drains it before admitting any new
+ * job; no RGB re-encode, card re-publish or duplicate RAW deletion occurs. */
+static bool retirement_pending154;
+static int retirement_result154;
 class Job {bool installed,returned,deferred;public:
  Job():installed(false),returned(false),deferred(false){}
  bool retry()const{return deferred;}
  bool start(uintptr_t task,int index,uintptr_t original_pc){
   if(task!=binding.task||!iq4_stock_jpeg_bound_01())return false;
   uint32_t zero=0;if(!__atomic_compare_exchange_n(&active,&zero,1,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){
-   deferred=zero==3;return false;
+   deferred=zero==3||zero==4;return false;
   }
   __atomic_store_n(&last_failure,UINT64_C(0),__ATOMIC_RELEASE);job_node=0;
   job_thread=iq4_native_current_tid_01();if(!job_thread){__atomic_store_n(&active,0,__ATOMIC_RELEASE);return false;}installed=true;
@@ -806,20 +811,48 @@ class Job {bool installed,returned,deferred;public:
   return true;
  }
  void finish(){returned=true;}
- ~Job(){if(installed){if(!returned)__atomic_store_n(&held,1,__ATOMIC_RELEASE);derived_finish74(0);job_thread=0;__atomic_store_n(&active,0,__ATOMIC_RELEASE);}}
+ ~Job(){if(installed){if(!returned)__atomic_store_n(&held,1,__ATOMIC_RELEASE);if(!retirement_pending154)derived_finish74(0);job_thread=0;__atomic_store_n(&active,retirement_pending154?4u:0u,__ATOMIC_RELEASE);}}
 };
 static int retire_raw_ticket(int result,int allow_delete){
  if(!raw_ticket.serial)return result;
  const uint32_t mask=((jpeg_published_mask&1)?4u:0u)|((jpeg_published_mask&2)?2u:0u);
  const int published=iq4_new_raw_publication_55(raw_ticket,mask);
+ if(published==IQ4_NEW_RAW_BUSY154)return IQ4_NEW_RAW_BUSY154;
  const bool cleanup=leases_clear();
  const int ended=iq4_new_raw_end_55(raw_ticket,allow_delete&&result==0&&published==1&&cleanup&&
                   (job_policy.format!=1||iq4_stock_jpeg_only_gallery_bound_55()));
- /* Zero means no retirement was proven (e.g. the receipt lock is busy).
+ if(ended==IQ4_NEW_RAW_BUSY154)return IQ4_NEW_RAW_BUSY154;
+ /* Zero means the exact receipt is missing or invalid.
   * Keep the ticket and stop further jobs instead of losing its owners. */
  if(ended<=0){__atomic_store_n(&held,1,__ATOMIC_RELEASE);return 5;}
  raw_ticket={};if(job_policy.format==1&&ended!=IQ4_NEW_RAW_OK55)return 5;
  return result;
+}
+static int finish_result154(int r){
+ r=retire_raw_ticket(r,1);if(r==IQ4_NEW_RAW_BUSY154)return r;if(r>=2){if(held)failure(IQ4_JPEG_FAILURE_HOLD55,0);
+   else if(!failed_pending_retire())failure(IQ4_JPEG_FAILURE_PENDING55,0);
+   /* Stock keeps 7 after encode_write rejects pixels, even after it releases
+    * its card clients. RGB has already been consumed: this is not the
+    * pre-render busy case above. Once exact pending retirement is proven,
+    * return terminal failure rather than telling the dispatcher to retry it.
+    * Uncertain ownership/pending is never converted into a fake completion. */
+   else if(r==7&&job_rgb_seen)r=5;}
+  if(r!=0)pc_job_report114(PC91_SAVE_FAILED);
+  derived_finish74(r==0&&!held&&!raw_ticket.serial&&leases_clear());
+ return r;
+}
+static void drain_retirement154(uintptr_t task){
+ if(task!=binding.task||__atomic_load_n(&active,__ATOMIC_ACQUIRE)!=4||held)return;
+ uintptr_t current=0;const uint64_t here=iq4_native_current_tid_01();
+ if(!here||!iq4_f4_native_current_02(&current)||current!=task||!retirement_pending154)return;
+ uint32_t state=4;if(!__atomic_compare_exchange_n(&active,&state,1u,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
+ job_thread=here;
+#if !defined(IQ4_STOCK_JPEG_TEST) || defined(IQ4_DVFS_TEST117)
+ Iq4DvfsWork117 performance;
+#endif
+ try{if(finish_result154(retirement_result154)!=IQ4_NEW_RAW_BUSY154)retirement_pending154=false;}
+ catch(...){__atomic_store_n(&held,1u,__ATOMIC_RELEASE);retirement_pending154=false;derived_finish74(0);}
+ job_thread=0;__atomic_store_n(&active,retirement_pending154?4u:0u,__ATOMIC_RELEASE);
 }
 static int job(uintptr_t pc,uintptr_t task,int index){
 #if !defined(IQ4_STOCK_JPEG_TEST) || defined(IQ4_DVFS_TEST117)
@@ -830,7 +863,8 @@ static int job(uintptr_t pc,uintptr_t task,int index){
  /* The stock dispatcher explicitly retries 7 and retains pending256 (the
   * pinned 8e0fbc/8e0fc0 branch and 600ms timer). This path acquires no node,
   * card, RGB or receipt, so it must never use terminal-failure retirement. */
- if(__atomic_load_n(&active,__ATOMIC_ACQUIRE)==3)return 7;
+ const unsigned actor154=__atomic_load_n(&active,__ATOMIC_ACQUIRE);
+ if(actor154==3||actor154==4)return 7;
  if(!__atomic_load_n(&bound,__ATOMIC_ACQUIRE))return (int)call(pc,task,(uintptr_t)index);
  Job scope;if(!scope.start(task,index,pc)){
   if(scope.retry()){scope.finish();return 7;}
@@ -872,16 +906,9 @@ static int job(uintptr_t pc,uintptr_t task,int index){
     raw_ticket={};derived74={};scope.finish();return 7;
    }
   }
-  r=retire_raw_ticket(r,1);if(r>=2){if(held)failure(IQ4_JPEG_FAILURE_HOLD55,0);
-   else if(!failed_pending_retire())failure(IQ4_JPEG_FAILURE_PENDING55,0);
-   /* Stock keeps 7 after encode_write rejects pixels, even after it releases
-    * its card clients. RGB has already been consumed: this is not the
-    * pre-render busy case above. Once exact pending retirement is proven,
-    * return terminal failure rather than telling the dispatcher to retry it.
-    * Uncertain ownership/pending is never converted into a fake completion. */
-   else if(r==7&&job_rgb_seen)r=5;}
-  if(r!=0)pc_job_report114(PC91_SAVE_FAILED);
-  derived_finish74(r==0&&!held&&!raw_ticket.serial&&leases_clear());scope.finish();return r;}
+  const int finished=finish_result154(r);
+  if(finished==IQ4_NEW_RAW_BUSY154){retirement_pending154=true;retirement_result154=r;}
+  scope.finish();return finished==IQ4_NEW_RAW_BUSY154?r:finished;}
  catch(...){try{if(rendering24){(void)iq4_jpeg8k_end_80(8);failure(IQ4_JPEG_FAILURE_8K_RENDER55,0);}
   if(timing4k){iq4_jpeg_timing_81_end(8);timing4k=false;}
   (void)retire_raw_ticket(5,0);}catch(...){__atomic_store_n(&held,1,__ATOMIC_RELEASE);}
@@ -1191,6 +1218,7 @@ extern "C" uintptr_t iq4_de_replay_wait_77(uintptr_t task,uint32_t timeout){
    uint64_t no_worker=0;
    const uint64_t here=iq4_native_current_tid_01();
    if(here)(void)__atomic_compare_exchange_n(&gallery_worker100,&no_worker,here,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
+   drain_retirement154(task);
    iq4_new_raw_sd_pending_118(binding.ifm);
    maintenance_rescan100();
   }else{

@@ -49,6 +49,8 @@ static Iq4Storage55Settings format_saved={2,65,1};static Iq4DeCapture74 current_
 static uint8_t source_rgb[8*6*3],extra_rgb[8*6*3];
 static uint8_t *rgb24,*extra24;
 static const char*scenario;static unsigned cycle=1;
+static unsigned publication_busy154,end_busy154,tail_busy154,retirement_io154;
+static bool retire_case154(){return strstr(scenario,"retire154")!=nullptr;}
 static uint32_t review_w,review_h,review_crop;static int32_t review_rotation;static float review_pitch;
 static unsigned acquire_calls114,pc_legacy_reads114;
 static unsigned format_allowed_calls,raw_dialog_active,capture_busy;
@@ -276,9 +278,14 @@ extern "C" int iq4_new_raw_retry_55(Iq4NewRawTicket55 t){
  if(is("replay_retry_refused"))return 0;
  ++receipt_retries;receipt_state=1;return 1;
 }
-extern "C" int iq4_new_raw_publication_55(Iq4NewRawTicket55 t,uint32_t mask){assert(t.serial==8+cycle&&receipt_state==2);reported_mask=mask;return 1;}
-extern "C" int iq4_new_raw_end_55(Iq4NewRawTicket55 t,int ok){assert(t.serial==8+cycle&&cleanup_done&&receipt_state==2);ended_ok=(unsigned)ok;++receipt_retired;receipt_active=receipt_state=0;return ok&&format_saved.mode==1?IQ4_NEW_RAW_OK55:IQ4_NEW_RAW_KEPT55;}
-extern "C" int iq4_de_capture_begin_worker_74(const Iq4DeCapture74*c){++begin_calls;assert(c&&c->node==node&&c->index==1&&c->ticket==8+cycle&&c->format==format_saved.mode&&c->generation==1&&!strcmp(c->base,"IMG0001"));current_capture=*c;if(is("begin_throw"))throw std::runtime_error("begin fixture");return !is("inactive")&&!timing_case()&&(!pc_case()||is("grain4k_effects"));}
+extern "C" int iq4_new_raw_publication_55(Iq4NewRawTicket55 t,uint32_t mask){assert(t.serial==8+cycle&&(receipt_state==2||receipt_state==3));if(publication_busy154){--publication_busy154;return IQ4_NEW_RAW_BUSY154;}if(receipt_state==3)return 0;reported_mask=mask;return 1;}
+extern "C" int iq4_new_raw_end_55(Iq4NewRawTicket55 t,int ok){assert(t.serial==8+cycle&&cleanup_done&&(receipt_state==2||receipt_state==3));
+ if(end_busy154){--end_busy154;return IQ4_NEW_RAW_BUSY154;}
+ if(retire_case154()&&strstr(scenario,"unknown"))return IQ4_NEW_RAW_UNKNOWN55;
+ if(receipt_state==2){ended_ok=(unsigned)ok;++retirement_io154;}
+ if(tail_busy154){--tail_busy154;receipt_state=3;return IQ4_NEW_RAW_BUSY154;}
+ ++receipt_retired;receipt_active=receipt_state=0;return ended_ok&&format_saved.mode==1?IQ4_NEW_RAW_OK55:IQ4_NEW_RAW_KEPT55;}
+extern "C" int iq4_de_capture_begin_worker_74(const Iq4DeCapture74*c){++begin_calls;assert(c&&c->node==node&&c->index==1&&c->ticket==8+cycle&&c->format==format_saved.mode&&c->generation==1&&!strcmp(c->base,"IMG0001"));current_capture=*c;if(is("begin_throw"))throw std::runtime_error("begin fixture");return !retire_case154()&&!is("inactive")&&!timing_case()&&(!pc_case()||is("grain4k_effects"));}
 extern "C" int iq4_de_capture_rgb_worker_74(const Iq4DeCapture74*c,const void*rgb,uint32_t w,uint32_t h,Iq4DeDerived74*out){++rgb_calls;assert(!memcmp(c,&current_capture,sizeof*c)&&!cleanup_done);
  if(crop_case()){assert(rgb==(const void*)ordinary_pixels()&&w==pixel_width()&&h==pixel_height());}
  else if(native24_case()){assert(w==5660&&h==4245&&rgb==rgb24&&rgb!=extra24);
@@ -468,7 +475,7 @@ static void setup(){
  if(is("retired_size_only")||is("retired_size_both"))extension_size=1;
  if(zoom_case120()&&strstr(scenario,"only"))format_saved.mode=1;
  if(native24_case())extension_size=2;
- if(is("native24_only")||is("native24_only_write_fail")||is("native24_source_only"))format_saved.mode=1;
+ if(is("native24_retire154_only")||is("native24_only")||is("native24_only_write_fail")||is("native24_source_only"))format_saved.mode=1;
  if(native24_case()&&!source24_case()&&!is("native24_thumbnail")&&!is("native24_size_set")){
   rgb24=(uint8_t*)alloc((size_t)5660*4245*3);memset(rgb24,7,(size_t)5660*4245*3);
   extra24=(uint8_t*)alloc((size_t)5660*4245*3);
@@ -518,6 +525,37 @@ static void setup(){
  else assert(iq4_stock_jpeg_bound_01());
 }
 int main(int argc,char**argv){assert(argc==2||argc==7);scenario=argv[1];if(argc==7){review_w=(uint32_t)strtoul(argv[2],0,10);review_h=(uint32_t)strtoul(argv[3],0,10);review_rotation=(int32_t)strtol(argv[4],0,10);review_crop=(uint32_t)strtoul(argv[5],0,10);review_pitch=strtof(argv[6],0);}setup();
+ if(retire_case154()){
+  unsigned error=0;auto*m=iq4_cube_parse_133(lut_invert133,sizeof lut_invert133-1,&error);assert(m&&!error&&iq4_lut_install_133(m));
+  Iq4LutLease133 lease;lease.key=iq4_lut_capture_133();lut_test_key133=lease.key;glow_test_cfg142=0x55;grain_test_cfg143=(UINT64_C(0x153113)<<32)|2;
+  for(unsigned n=0;n<8;++n){
+   cycle=n+1;cleanup_done=0;reported_mask=0;ended_ok=0;
+   publication_busy154=n%3==0?3:0;end_busy154=n%3==1?3:0;tail_busy154=n%3==2?3:0;
+   if(strstr(scenario,"unknown")){publication_busy154=0;end_busy154=3;tail_busy154=0;}
+   const unsigned encoded=ordinary_encodes,written=ordinary_publishes,retired=receipt_retired,io=retirement_io154;
+   pending=1;assert(iq4_stock_jpeg_4k_01(task,1)==0);
+   assert(iq4_stock_jpeg_bound_01()&&receipt_active&&receipt_retired==retired);
+   assert(ordinary_encodes==encoded+1&&ordinary_publishes==written+1&&!derived_encodes);
+   if(!n){host_current117=ifm;assert(iq4_de_replay_wait_77(task,0)==0x12345678&&receipt_active);host_current117=task;}
+   for(unsigned retry=0;retry<2;++retry){
+    assert(iq4_stock_jpeg_4k_01(task,1)==7); // A later pending job cannot overwrite the old context.
+    assert(iq4_de_replay_wait_77(task,0)==0x12345678&&receipt_active);
+    assert(iq4_stock_jpeg_bound_01()&&ordinary_encodes==encoded+1&&ordinary_publishes==written+1);
+   }
+   assert(iq4_de_replay_wait_77(task,0)==0x12345678);
+   if(strstr(scenario,"unknown")){
+    assert(!iq4_stock_jpeg_bound_01()&&receipt_active&&receipt_retired==retired);
+    assert(iq4_stock_jpeg_4k_01(task,1)==3&&ordinary_publishes==written+1);
+    puts("PASS retirement154: true unknown cleanup still holds, never fabricated completion or extra writes");
+    for(auto r:ranges)free((void*)r.a);return 0;
+   }
+   assert(!receipt_active&&receipt_retired==retired+1&&retirement_io154==io+1&&ended_ok);
+   assert(iq4_stock_jpeg_bound_01()&&requests==releases);
+  }
+  assert(ordinary_encodes==8&&ordinary_publishes==8&&!derived_publishes);
+  puts("PASS retirement154: eight sequential saves with LUT/glow/grain, contention before publication/end and after cleanup; one encode/publication/retirement per capture, no permanent Hold");
+  for(auto r:ranges)free((void*)r.a);return 0;
+ }
  if(!strncmp(scenario,"grain4k",7)||!strncmp(scenario,"native24_grain",14)){
   grain_test_cfg143=(uint64_t(0x153113)<<32)|2;
   Iq4LutLease133 lease;

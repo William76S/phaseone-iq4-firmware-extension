@@ -2,15 +2,15 @@
   "schema": "iq4_current_capabilities_v1",
   "release": {
     "schema": "iq4_clean_source_release_v1",
-    "project_version": "7.6.4",
-    "revision": "film-settings-glow-persistence-wb-popup",
-    "app_version": "7.06.4",
-    "system_version": "9.06.4",
-    "date": "2026-10-26",
-    "User_bytes": 15241864,
-    "User_sha256": "70e499cce38e16e537171ff6309eba0c51cc902643341a5dd41f63aa04e7b6d2",
-    "FWP_bytes": 15242932,
-    "FWP_sha256": "4843b2eeb1b27c2678fbbec6b8a3187680e42cb5fe0065c441961b30758a4ec1",
+    "project_version": "7.6.5",
+    "revision": "jpeg-receipt-contention",
+    "app_version": "7.06.5",
+    "system_version": "9.06.5",
+    "date": "2026-11-04",
+    "User_bytes": 15242528,
+    "User_sha256": "c7f0b242ba8a652837e38b7a0e8afb66fb674b26e823c2c950fe4817f242df8d",
+    "FWP_bytes": 15243596,
+    "FWP_sha256": "5580dd6289048e0048a94a744315a84f50b5473305f1849be92db0e6b4e450d7",
     "compiled_objects": 210,
     "hardware_acceptance": false
   },
@@ -20,10 +20,10 @@
     "source_directories": 1,
     "independent_generated_output_directories": 2,
     "exact_FWP_reproduced": true,
-    "record": "docs/verification_7.6.4/SOURCE_BUILD.json",
+    "record": "docs/verification_7.6.5/SOURCE_BUILD.json",
     "ordinary_git_clone_current_revision_verified": false,
     "historical_7_0_source_build": "docs/verification_7.0/SOURCE_BUILD.json",
-    "validation_status": "7.6.4 two matching complete source builds, 87 groups/383 host invocations, 61 tool checks, native popup ABI negative control and targeted sanitizers; device acceptance pending",
+    "validation_status": "7.6.5 two identical source builds,87 groups/387 invocations and61 tools; host ASan runtime initialization blocked before main; device confirmation pending",
     "historical_7_0_4_source_build": "docs/verification_7.0.4/SOURCE_BUILD.json",
     "hooks": 179,
     "historical_7_0_5_source_build": "docs/verification_7.0.5/SOURCE_BUILD.json",
@@ -1408,6 +1408,14 @@
       ],
       "camera_accessed": false,
       "hardware_acceptance": false
+    },
+    "JPEG_receipt_finalization_7_6_5": {
+      "implementation": "linked",
+      "temporary_contention": "distinct BUSY; serial worker retains context and retries finalization only",
+      "duplicate_encode_or_delete": false,
+      "unknown_failure": "preserve RAW/Hold",
+      "record": "analysis/firmware/jpeg_retirement_154/README.md",
+      "hardware_acceptance": false
     }
   },
   "unimplemented": [
@@ -1469,12 +1477,12 @@
     "camera_control": false
   },
   "current_validation": {
-    "release": "7.6.4",
+    "release": "7.6.5",
     "level": "static_and_host",
-    "record": "docs/verification_7.6.4/FINAL_VERIFICATION.json",
     "groups": 87,
-    "invocations": 383,
+    "invocations": 387,
     "tool_tests": 61,
+    "record": "docs/verification_7.6.5/FINAL_VERIFICATION.json",
     "camera_accessed": false,
     "hardware_acceptance": false
   },
@@ -2532,6 +2540,16 @@
     "record": "docs/verification_7.6.3/FINAL_VERIFICATION.json",
     "groups": 85,
     "invocations": 363,
+    "tool_tests": 61,
+    "camera_accessed": false,
+    "hardware_acceptance": false
+  },
+  "previous_validation_7_6_4": {
+    "release": "7.6.4",
+    "level": "static_and_host",
+    "record": "docs/verification_7.6.4/FINAL_VERIFICATION.json",
+    "groups": 87,
+    "invocations": 383,
     "tool_tests": 61,
     "camera_accessed": false,
     "hardware_acceptance": false

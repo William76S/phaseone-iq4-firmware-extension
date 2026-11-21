@@ -563,7 +563,7 @@ extern "C" void iq4_new_raw_backup_enqueue_55(void*ifm,uint32_t index){uint64_t 
  iq4_new_raw_original_backup_enqueue_55(ifm,index);
 }
 extern "C" int iq4_new_raw_backup_suppressed_55(uintptr_t node,uint32_t index){if(!enter())return 0;int ok=0;for(const auto&e:entries)if(e.state&&e.epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&e.id.node==node&&e.index==index&&e.policy.format==1&&e.policy.sd_mode==4&&e.expected==Xqd&&e.backup_suppressed){ok=1;break;}leave();return ok;}
-extern "C" int iq4_new_raw_publication_55(Iq4NewRawTicket55 t,uint32_t mask){if(!enter())return 0;int r=0;auto*e=bySerial(t.serial);if(e&&e->state==2&&!(mask&~e->policy.jpeg_mask)){e->published|=mask;r=1;}leave();return r;}
+extern "C" int iq4_new_raw_publication_55(Iq4NewRawTicket55 t,uint32_t mask){if(!enter())return IQ4_NEW_RAW_BUSY154;int r=0;auto*e=bySerial(t.serial);if(e&&e->state==2&&!(mask&~e->policy.jpeg_mask)){e->published|=mask;r=1;}leave();return r;}
 extern "C" int iq4_new_raw_retry_55(Iq4NewRawTicket55 t){
  if(!t.serial||!enter())return 0;Entry copy{};Identity current{};uint32_t index=UINT32_MAX;
  auto*e=bySerial(t.serial);
@@ -588,14 +588,14 @@ extern "C" int iq4_new_raw_retry_55(Iq4NewRawTicket55 t){
   __atomic_store_n(&route_done110[e-entries].format,e->policy.format,__ATOMIC_RELEASE);}
  leave();return unchanged?1:0;
 }
-extern "C" int iq4_new_raw_end_55(Iq4NewRawTicket55 t,int jobOk){if(!enter())return 0;Entry copy{};auto*e=bySerial(t.serial);if(!e||(e->state!=2&&e->state!=3&&e->state!=5)){leave();return 0;}if(__atomic_load_n(&e->retire_ready,__ATOMIC_ACQUIRE)){int r=e->retire_result;releaseEntry(*e);leave();return r;}if(e->retire_started){leave();return 0;}copy=*e;e->state=3;e->retire_started=1;leave();int result=2;
+extern "C" int iq4_new_raw_end_55(Iq4NewRawTicket55 t,int jobOk){if(!enter())return IQ4_NEW_RAW_BUSY154;Entry copy{};auto*e=bySerial(t.serial);if(!e||(e->state!=2&&e->state!=3&&e->state!=5)){leave();return 0;}if(__atomic_load_n(&e->retire_ready,__ATOMIC_ACQUIRE)){int r=e->retire_result;releaseEntry(*e);leave();return r;}if(e->retire_started){leave();return 0;}copy=*e;e->state=3;e->retire_started=1;leave();int result=2;
  char base[64]{};for(const auto&f:copy.files)if(f.base[0]){std::strcpy(base,f.base);break;}char*dot=std::strrchr(base,'.');if(dot)*dot=0;
  try{if(copy.policy.format==1&&copy.state==2&&copy.epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&jobOk==1&&copy.published==copy.policy.jpeg_mask&&ops.catalog(ops.context,copy.id.node,copy.index,base,copy.policy.raw_mask,1)==1){result=1;for(auto&f:copy.files)if(copy.policy.raw_mask&f.card){int r=cleanupFile(f,copy.serial);if(r!=1){result=r;break;}if(ops.removed(ops.context,copy.id.node,copy.index,f.card)!=1){result=-1;break;}}}}
  catch(...){result=-1;}
  // State3/5 retains this entry until this one synchronous I/O section ends.
  // A repeated end can only retire descriptors; it never repeats removal.
  e->retire_result=result;__atomic_store_n(&e->retire_ready,1,__ATOMIC_RELEASE);
- if(!enter())return -1; // No finite descriptor retirement: callers must HOLD.
+ if(!enter())return IQ4_NEW_RAW_BUSY154; // Exact result is latched; retry only descriptor retirement.
  e=bySerial(t.serial);if(!e||(e->state!=3&&e->state!=5)){leave();return -1;}
  releaseEntry(*e);leave();return result;
 }

@@ -646,10 +646,16 @@ int main(){grain_snapshot_tests143();glow_snapshot_tests142();lut_snapshot_tests
  init();capture(2);assert(store(2));t=acquire(2);iq4_new_raw_node_event_55(node.data());assert(!iq4_new_raw_publication_55(t,2)&&iq4_new_raw_end_55(t,1)==2);cleanup();
  init();capture(2);assert(store(2));Iq4NewRawTicket55 no{};Iq4NewRawPolicy55 other=requested;other.generation++;assert(!iq4_new_raw_acquire_55(uintptr_t(node.data()),3,&other,2,2,&no)&&!no.serial);cleanup();
  init();capture(2);currentPath=rootDir+"/xqd/CAPTURE.IIQ";f=open(currentPath.c_str(),O_WRONLY|O_CREAT|O_EXCL,0600);assert(f>=0&&write(f,"oldraw",6)==6&&!close(f));assert(!store(2));f=open(currentPath.c_str(),O_RDONLY);assert(read(f,foreign,6)==6&&!std::memcmp(foreign,"oldraw",6)&&!close(f));assert(!iq4_new_raw_active_55());cleanup();
- init();capture(2);assert(store(2));t=acquire(2);assert(iq4_new_raw_publication_55(t,2));lockAfterCatalog=1;unsigned oldRemoves=removes;assert(iq4_new_raw_end_55(t,1)==-1&&iq4_new_raw_active_55()==1&&removes==oldRemoves+1);leave();assert(iq4_new_raw_end_55(t,1)==1&&!iq4_new_raw_active_55()&&removes==oldRemoves+1);cleanup();
+ init();capture(2);assert(store(2));t=acquire(2);assert(iq4_new_raw_publication_55(t,2));lockAfterCatalog=1;unsigned oldRemoves=removes;assert(iq4_new_raw_end_55(t,1)==IQ4_NEW_RAW_BUSY154&&iq4_new_raw_active_55()==1&&removes==oldRemoves+1);leave();assert(iq4_new_raw_end_55(t,1)==1&&!iq4_new_raw_active_55()&&removes==oldRemoves+1);cleanup();
  init();capture(2);closeFailure=1;assert(store(2));assert(!iq4_new_raw_active_55());cleanup();
  init();capture(2);failAfterClose=1;assert(!store(2)&&!iq4_new_raw_active_55());cleanup();
  for(unsigned flag=0;flag<5;++flag){init();if(flag==0)put(cm,0x2708,uint8_t(1));if(flag==1)put(production,0x1a0,uint8_t(1));if(flag==2)put(production,0x1488,uint32_t(1));if(flag==3)put(cm,0xc08,uint8_t(1));if(flag==4){put(cm,0x26fc,uint32_t(6));put(payload,0x484,uint32_t(6));}unsigned before=enqueues;capture(2);assert(enqueues==before+1&&!iq4_new_raw_active_55()&&!de_submits&&de_invalidations==1);cleanup();}
+ // A concurrent capture can own the receipt mutex at each finalization boundary.
+ init();requested.format=2;capture(2);assert(store(2));t=acquire(2);assert(enter());
+ assert(iq4_new_raw_publication_55(t,2)==IQ4_NEW_RAW_BUSY154);
+ assert(iq4_new_raw_end_55(t,1)==IQ4_NEW_RAW_BUSY154);leave();
+ assert(iq4_new_raw_active_55()==1&&iq4_new_raw_publication_55(t,2)==1);
+ assert(iq4_new_raw_end_55(t,1)==IQ4_NEW_RAW_KEPT55&&!iq4_new_raw_active_55());cleanup();
  init();requested.format=2;capture(2);assert(iq4_new_raw_active_55()==1);assert(store(2));Iq4NewRawPolicy55 captured{};assert(iq4_new_raw_policy_55(uintptr_t(node.data()),3,&captured)==1&&captured.format==2);t=acquire(2);assert(iq4_new_raw_publication_55(t,2)&&iq4_new_raw_end_55(t,1)==2&&!access(currentPath.c_str(),F_OK)&&!iq4_new_raw_active_55());cleanup();
  init();capture(2);assert(store(2));unsigned beforeBackup=backupEnqueues;iq4_new_raw_backup_enqueue_55((void*)0xabc000,3);assert(backupEnqueues==beforeBackup&&iq4_new_raw_backup_suppressed_55(uintptr_t(node.data()),3)==1);t=acquire(2,6);assert(iq4_new_raw_publication_55(t,6)&&iq4_new_raw_end_55(t,1)==1);cleanup();
  init();capture(2);assert(store(2));backupBusy=1;beforeBackup=backupEnqueues;iq4_new_raw_backup_enqueue_55((void*)0xabc000,3);assert(backupEnqueues==beforeBackup+1&&!iq4_new_raw_backup_suppressed_55(uintptr_t(node.data()),3));cleanup();

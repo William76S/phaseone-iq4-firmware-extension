@@ -2,11 +2,11 @@
 
 本项目为 Phase One IQ4 数码后背增加外接机械快门待命模式、手动白平衡、构图遮罩、JPEG 保存与按比例裁切、原厂 Dual EXP 曝光差调节、两张叠加和机内录像，复用后背原厂菜单、Live View 与存储服务。
 
-**当前测试版本：7.6.4 · 固件构建于2026-10-26**，P1Linux/IQ **7.06.4**、System **9.06.4**。LV Settings新增胶片设定，统一颗粒与光晕菜单，光晕设置可重启恢复，并修正两处K长按弹窗参数。[本版说明](docs/RELEASE7.6.4.md) · [下载固件](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.4/IQ4_7.6.4.fwp)。87组383次主机回归及两次完整构建通过；实机触屏/重启仍待验收。
+**当前测试版本：7.6.5 · 固件构建于2026-11-04，GitHub发布于2026-11-22**，P1Linux/IQ **7.06.5**、System **9.06.5**。修复连续JPEG保存中短暂锁竞争导致后续任务永久停止的问题，由原JPEG线程重试收尾，不重复编码、发布或清理RAW。保留7.6.4的胶片设定、光晕持久化与K长按修复。[本版说明](docs/RELEASE7.6.5.md) · [下载固件](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.5/IQ4_7.6.5.fwp)。87组387次主机回归及两次完整构建通过；实机验收待完成。
 
 **7.5 尚待实机确认。** 原厂RAW、Black Ref、保存和热保护流程保留；实际频率转换、节电、温度及全部功能兼容性需要设备验证。状态不明不降频，检测到外部策略变化时让出；恢复失败明确停止策略，不能当作已恢复性能。没有强制休眠或取消照片处理。
 
-[7.6.4测试固件](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.4/IQ4_7.6.4.fwp) · [GitHub Release](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.6.4) · [English overview](docs/README.en.md) · [7.6.4说明](docs/RELEASE7.6.4.md) · [安装与恢复](deploy/iq4_7.6.4/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [LUT使用](docs/features/color-lut.md)
+[7.6.5测试固件](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.5/IQ4_7.6.5.fwp) · [固件与许可完整包](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.5/IQ4_7.6.5_bundle.zip) · [GitHub Release](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.6.5) · [English overview](docs/README.en.md) · [7.6.5说明](docs/RELEASE7.6.5.md) · [安装与恢复](deploy/iq4_7.6.5/README.md) · [当前状态](STATUS.md) · [更新日志](docs/CHANGELOG.md) · [构建](BUILD.md) · [LUT使用](docs/features/color-lut.md)
 
 新开发者或 agent 从[接入指南](docs/AGENT_START_HERE.md)开始，用 `python3 tools/repro/navigate.py --feature jpeg`（裁切用 `--feature jpeg-crop`） 查实际源码、连接点与测试。仓库包含自行编写的扩展源码；**原厂应用只有经过版本检查的二进制输入，没有原厂完整源码**。匹配基线是 XFSystem8.02.0 中的 P1Linux6.03.21。安装包仅替换 Linux User 应用，不替换内核、FPGA或XF/XT机身固件；7.x是本项目版本。
 

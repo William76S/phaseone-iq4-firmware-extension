@@ -1,8 +1,8 @@
 # Phase One IQ4 firmware extensions
 
-Current prerelease **7.6.4 (firmware built 2026-10-26)** groups Film Grain and JPEG Glow under LV Settings → Film Settings, persists all glow choices, and corrects the width argument used by both K long-press popups. 87 host groups/383 invocations and two complete source builds passed; physical-camera acceptance is pending. [Release notes](RELEASE7.6.4.md).
+Current prerelease **7.6.5 (firmware built 2026-11-04; published 2026-11-22)** fixes permanent JPEG worker Hold caused by transient receipt-lock contention. The serial worker retains completed-photo state and retries finalization without repeating JPEG encoding/publication or RAW deletion. It includes the earlier Film Settings menu, persistent glow settings and K long-press fixes. 87 host groups/387 invocations and two complete source builds passed; physical-camera acceptance is pending. [Release notes](RELEASE7.6.5.md).
 
-Published on 2026-10-30. [Download firmware](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.4/IQ4_7.6.4.fwp) · [Release and license bundle](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.6.4). Earlier 7.5.17 LUT persistence fixes are included.
+[Download firmware](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.5/IQ4_7.6.5.fwp) · [Firmware and license bundle](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.5/IQ4_7.6.5_bundle.zip) · [GitHub Release](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.6.5) · [Complete changelog](CHANGELOG.md).
 
 7.5.4 fixes four code-review findings: mirror-card timeout ownership, successful queued JPEG completion, 17:6 grid layout, and the one-second TechCam delay boundary. Device validation is pending.
 

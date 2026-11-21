@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-04",
+  "user_report": {
+    "storage": "XQD only",
+    "format": "IIQ+JPEG",
+    "size": "24MP",
+    "lut": true,
+    "glow": true,
+    "grain": true,
+    "two_shot_overlay": false,
+    "symptom": "some JPEGs not saved after multiple captures; shutdown Saving x of x"
+  },
+  "confirmed_code_defect": "receipt lock contention permanently sets worker Hold",
+  "device_root_cause_confirmed": false,
+  "camera_accessed": false,
+  "changed_objects": [
+    16,
+    23
+  ],
+  "unchanged_objects": 208,
+  "sources": [
+    {
+      "path": "tools/firmware/capture_capacity_70/storage_runtime.cpp",
+      "sha256": "33e945eacf2be60b01867b260bd3c95c467f3564c78da794734d000c335f94d0"
+    },
+    {
+      "path": "tools/firmware/jpeg_only_retire_75/receipt.cpp",
+      "sha256": "5a6d157d3d16a982c25a2c5070e379dd23aa153a1f6f703155cb92bb5cd53ccb"
+    },
+    {
+      "path": "tools/firmware/stock_new_raw_receipt_55/receipt.h",
+      "sha256": "02467bf99d6caa7708c959a687678d55309bf0fa7e767a6023c48649742a25b5"
+    }
+  ]
+}

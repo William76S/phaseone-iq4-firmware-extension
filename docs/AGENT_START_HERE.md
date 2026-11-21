@@ -1,5 +1,7 @@
 # 新开发者与 agent 从这里开始
 
+当前本地7.6.5将收据锁竞争与真实资源未知错误分开。active=4保留已完成JPEG的上下文，原worker等待入口验证线程后继续收尾；不要把BUSY转换为Hold、重做JPEG或直接清pending。[实现](../analysis/firmware/jpeg_retirement_154/README.md)。
+
 当前本地7.6.4将颗粒/光晕移到LV Settings→胶片设定，并保存完整光晕参数。共享存储实现保留颗粒记录兼容。K长按的原厂PopupMenu构造器w3是宽度750，不是标题ID；不能再用错误host标题形参掩盖ABI。[实现与资源边界](../analysis/firmware/film_settings_151/README.md)。
 
 

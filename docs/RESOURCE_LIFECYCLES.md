@@ -99,6 +99,10 @@ JPEG 工作使用保存于收据的格式与策略，而不是拍摄后重新猜
 
 成功回退收据后保留原厂 `pending256` 待办，由原厂已有 dispatcher／定时器重新发现。没有新增线程或忙等。返回8、已经看见RGB、部分发布、身份改变、释放不明确均不进入此重试。调用链证据见 [重试说明](../tools/firmware/jpeg_replay_retry_79/README.md) 和 [27条原指令验证](verification_7.0.2/NATIVE_JPEG_RETRY.json)。
 
+### 7.6.5：已完成JPEG的延期收尾
+
+收据publication/end的`IQ4_NEW_RAW_BUSY154=-2`只表示争锁，需要保留原ticket并在串行JPEG线程重试。0或-1仍是无效/未知状态。worker active=4保留原照片上下文，此时新任务返回原厂可重试7；等待入口在确认current task后恢复上下文，只做剩余收尾。已做过的文件处理使用retire_ready/result，不再次删除RAW。不通过重做JPEG或清全局pending来“解锁”。
+
 ### 5. 删除 RAW 是最后一步
 
 `retire_raw_ticket` 将 JPEG 发布 mask 交给收据，并要求原厂 JPEG 租用已经清理。`iq4_new_raw_end_55` 仅在 JPEG Only、工作成功、全部必需 JPEG 已发布、原厂目录身份仍成立时进入 `cleanupFile`。

@@ -40,7 +40,7 @@ struct Iq4NewRawSnapshot114 {
  uint64_t status_id;
 };
 enum { IQ4_NEW_RAW_REJECT55=0, IQ4_NEW_RAW_OK55=1,
- IQ4_NEW_RAW_KEPT55=2, IQ4_NEW_RAW_UNKNOWN55=-1 };
+ IQ4_NEW_RAW_KEPT55=2, IQ4_NEW_RAW_UNKNOWN55=-1, IQ4_NEW_RAW_BUSY154=-2 };
 struct Iq4NewRawOps55 {
  void *context;
  int (*read)(void*,uintptr_t,void*,size_t);
@@ -73,6 +73,8 @@ int iq4_new_raw_acquire_snapshot_114(uintptr_t catalog_node,uint32_t index,
  const struct Iq4NewRawPolicy55*,uint32_t raw_flags,uint32_t jpeg_mask,
  struct Iq4NewRawTicket55*,struct Iq4NewRawSnapshot114*);
 int iq4_new_raw_backup_suppressed_55(uintptr_t catalog_node,uint32_t index);
+/* Publication/end return BUSY154 on mutex contention. Keep the exact ticket
+ * and retry on the serial JPEG worker; never re-render an already saved JPEG. */
 int iq4_new_raw_publication_55(struct Iq4NewRawTicket55,uint32_t fsynced_mask);
 /* Return an unpublished acquired receipt to its admitted state after the
  * original renderer's temporary busy result. Caller must first release its

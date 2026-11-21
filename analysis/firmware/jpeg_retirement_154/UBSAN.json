@@ -1,0 +1,45 @@
+[
+  {
+    "test": "jpeg_worker_replay",
+    "args": [
+      "retire154_4k"
+    ],
+    "exit": 0,
+    "stdout": "PASS retirement154: eight sequential saves with LUT/glow/grain, contention before publication/end and after cleanup; one encode/publication/retirement per capture, no permanent Hold\n",
+    "stderr": ""
+  },
+  {
+    "test": "jpeg_worker_replay",
+    "args": [
+      "native24_retire154_both"
+    ],
+    "exit": 0,
+    "stdout": "PASS retirement154: eight sequential saves with LUT/glow/grain, contention before publication/end and after cleanup; one encode/publication/retirement per capture, no permanent Hold\n",
+    "stderr": ""
+  },
+  {
+    "test": "jpeg_worker_replay",
+    "args": [
+      "native24_retire154_only"
+    ],
+    "exit": 0,
+    "stdout": "PASS retirement154: eight sequential saves with LUT/glow/grain, contention before publication/end and after cleanup; one encode/publication/retirement per capture, no permanent Hold\n",
+    "stderr": ""
+  },
+  {
+    "test": "jpeg_worker_replay",
+    "args": [
+      "retire154_unknown"
+    ],
+    "exit": 0,
+    "stdout": "PASS retirement154: true unknown cleanup still holds, never fabricated completion or extra writes\n",
+    "stderr": ""
+  },
+  {
+    "test": "jpeg_receipt_retry",
+    "args": [],
+    "exit": 0,
+    "stdout": "PASS grain receipt: captured seed/settings shared with tether; later menu and mismatched seed excluded\nPASS glow snapshot: card/tether share captured word despite later mode change\nPASS capture LUT: same card/tether snapshot, survives replacement, released on exact receipt retirement\nPASS completion130: contended route and write callbacks, two cards, complete publication, failed writes, node reuse and deferred FD cleanup\nPASS snapshot114: one PC/time/status admission, atomic ready handoff, initial/final lock retry, frozen rotation and native RAW/BlackRef exclusions\nPASS perspective receipt: late native catalog orientation, recycled nodes, frozen retry pose and failed-source RAW preservation\nPASS 245 focused groups; actual host inode/files, native objects/ABI/pixel/JPEG data are fixtures; camera not accessed\n",
+    "stderr": ""
+  }
+]

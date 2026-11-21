@@ -28,7 +28,7 @@ static unsigned queueResult=1,standbyReceipts=0;static uint32_t standbyNumber=0;
 static bool queueReturned=false,queueRecycles=false,standbyThrows=false;
 static bool expectReceiptLockBusy=false;
 static unsigned sdScheduled118=0,sdNotified119=0,sdWakeEvents119=0;
-static bool notifyThrows119=false;
+static bool notifyThrows119=false,notifyLocksOnThrow155=false;
 extern "C" void iq4_new_raw_original_jpeg_pending_118(uintptr_t p,uint32_t index){
  assert(p==uintptr_t(ifm110.data())&&index==3&&(nativeflags&6)==4);++sdScheduled118;
 }
@@ -36,7 +36,7 @@ extern "C" void iq4_new_raw_original_jpeg_notify_119(uintptr_t p,uint32_t index)
  assert(p==uintptr_t(ifm110.data())+0x778&&index==3);
  assert(enter());leave(); // Notification must permit reentrant observers.
  assert(sdScheduled118>sdNotified119); // Mark before wake, as in stock.
- if(notifyThrows119)throw 119;
+ if(notifyThrows119){if(notifyLocksOnThrow155)assert(enter());throw 119;}
  ++sdNotified119;++sdWakeEvents119;
 }
 static unsigned routeReturns110=1,routeCalls110=0,queryCalls110=0;static bool routeThrows110=false;
@@ -452,6 +452,51 @@ static void snapshot_tests114(){
  }
  puts("PASS snapshot114: one PC/time/status admission, atomic ready handoff, initial/final lock retry, frozen rotation and native RAW/BlackRef exclusions");
 }
+static void retry_contention_tests155(){
+ for(unsigned card:{2u,4u})for(unsigned format:{1u,2u})for(unsigned size:{0u,2u})for(unsigned phase:{0u,1u}){
+  init();requested.format=format;requested.size=size;requested.sd_mode=card==4?5:0;
+  capture(card);assert(store(card));auto t=acquire(card,card);
+  const uint64_t serial=t.serial;const unsigned removed_before=removes;
+  struct stat before{},after{};assert(!stat(currentPath.c_str(),&before));
+  if(phase==0)assert(enter());else catalogHoldsReceiptLock=true;
+  assert(iq4_new_raw_retry_55(t)==IQ4_NEW_RAW_BUSY154);leave();
+  assert(iq4_new_raw_active_55()==1&&bySerial(serial)->state==2&&removes==removed_before);
+  assert(!stat(currentPath.c_str(),&after)&&after.st_ino==before.st_ino&&after.st_size==before.st_size);
+  assert(iq4_new_raw_retry_55(t)==1);t=acquire(card,card);assert(t.serial==serial);
+  assert(iq4_new_raw_publication_55(t,card)==1);
+  assert(iq4_new_raw_end_55(t,1)==(format==1?IQ4_NEW_RAW_OK55:IQ4_NEW_RAW_KEPT55));
+  assert(!iq4_new_raw_active_55()&&removes==removed_before+(format==1?1u:0u));cleanup();
+ }
+ puts("PASS retry155: both receipt-lock boundaries retain exact unpublished SD/XQD ticket for retry, 4K/24MP Both/Only");
+}
+static void sd_notify_contention_tests155(){
+ for(unsigned format:{1u,2u})for(unsigned size:{0u,2u}){
+  init();requested.format=format;requested.size=size;requested.sd_mode=5;
+  capture(4);assert(store(4));const uint64_t serial=entries[0].serial;
+  const unsigned wake_before=sdWakeEvents119;
+  notifyThrows119=notifyLocksOnThrow155=true;
+  iq4_new_raw_sd_pending_118(uintptr_t(ifm110.data()));
+  assert(!enter()&&entries[0].sd_scheduled&&entries[0].serial==serial);leave();
+  notifyThrows119=notifyLocksOnThrow155=false;
+  assert(!access(currentPath.c_str(),F_OK)&&sdWakeEvents119==wake_before);
+  iq4_new_raw_sd_pending_118(uintptr_t(ifm110.data()));
+  assert(sdWakeEvents119==wake_before+1&&entries[0].sd_scheduled&&entries[0].serial==serial);
+  iq4_new_raw_sd_pending_118(uintptr_t(ifm110.data()));assert(sdWakeEvents119==wake_before+1);
+  auto t=acquire(4,4);assert(iq4_new_raw_publication_55(t,4)==1);
+  assert(iq4_new_raw_end_55(t,1)==(format==1?IQ4_NEW_RAW_OK55:IQ4_NEW_RAW_KEPT55));
+  assert(!iq4_new_raw_active_55());cleanup();
+ }
+ // A late failed callback must not un-schedule the newer photo in its slot.
+ init();requested.format=2;requested.sd_mode=5;capture(4);assert(store(4));
+ const uint64_t old=entries[0].serial;iq4_new_raw_node_event_55(node.data());
+ put(cm,0x2330,uint32_t(77));put(payload,0xb8,uint32_t(77));de_submits=de_policies=0;
+ capture(4);assert(store(4));iq4_new_raw_sd_pending_118(uintptr_t(ifm110.data()));
+ assert(entries[0].serial!=old&&entries[0].sd_scheduled);
+ const unsigned wake_before=sdWakeEvents119;
+ defer_sd_notify_retry155(0,old);iq4_new_raw_sd_pending_118(uintptr_t(ifm110.data()));
+ assert(entries[0].sd_scheduled&&sdWakeEvents119==wake_before);cleanup();
+ puts("PASS sd_notify155: failed wake plus receipt contention retries after unlock; recycled slot ignores stale failure");
+}
 static void sd_pending_tests118(){
  // Publication of the SD RAW must schedule the same JPEG task for both
  // sizes/formats. Before publication, contention, a wrong catalog or a
@@ -596,7 +641,10 @@ static void glow_snapshot_tests142(){
  iq4_glow_set_142(0,0);cleanup();
  puts("PASS glow snapshot: card/tether share captured word despite later mode change");
 }
-int main(){grain_snapshot_tests143();glow_snapshot_tests142();lut_snapshot_tests133();completion_tests130();sd_pending_tests118();snapshot_tests114();crop_policy_tests112();cardless_settings_tests110();capture_date_tests();standby_receipt_tests();standby_contention_tests();perspective_tests();
+int main(int argc,char**argv){
+ if(argc==2){if(!std::strcmp(argv[1],"retry_contention155")){retry_contention_tests155();return 0;}
+  if(!std::strcmp(argv[1],"sd_notify_contention155")){sd_notify_contention_tests155();return 0;}return 2;}
+ retry_contention_tests155();sd_notify_contention_tests155();grain_snapshot_tests143();glow_snapshot_tests142();lut_snapshot_tests133();completion_tests130();sd_pending_tests118();snapshot_tests114();crop_policy_tests112();cardless_settings_tests110();capture_date_tests();standby_receipt_tests();standby_contention_tests();perspective_tests();
  // The card retirement mutex may be held by its worker when an ordinary
  // capture is queued. It must not suppress the independent tether policy.
  for(unsigned fmt:{1u,2u}){
@@ -688,7 +736,7 @@ int main(){grain_snapshot_tests143();glow_snapshot_tests142();lut_snapshot_tests
   if(conflict==3)nativeflags=0;
   if(conflict==4)iq4_new_raw_node_event_55(node.data());
   if(conflict==5)assert(enter());
-  assert(!iq4_new_raw_retry_55(t)&&removes==before&&!access(currentPath.c_str(),F_OK));
+  assert(iq4_new_raw_retry_55(t)==(conflict==5?IQ4_NEW_RAW_BUSY154:0)&&removes==before&&!access(currentPath.c_str(),F_OK));
   if(conflict==5)leave();assert(iq4_new_raw_end_55(t,0)==IQ4_NEW_RAW_KEPT55&&removes==before);cleanup();
  }
  // Native 24MP changes only the frozen render choice. JPEG-only still needs

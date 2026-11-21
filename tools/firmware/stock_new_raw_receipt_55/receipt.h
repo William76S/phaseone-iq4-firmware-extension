@@ -79,7 +79,9 @@ int iq4_new_raw_publication_55(struct Iq4NewRawTicket55,uint32_t fsynced_mask);
 /* Return an unpublished acquired receipt to its admitted state after the
  * original renderer's temporary busy result. Caller must first release its
  * native consumers. Exact live capture/catalog identity is checked again;
- * no descriptor, RAW file or pending bit is retired by this operation. */
+ * no descriptor, RAW file or pending bit is retired by this operation.
+ * Returns 1 on success, 0 on a definite rejection, or BUSY154 when the
+ * receipt mutex is held. BUSY154 retains the exact state2 ticket for retry. */
 int iq4_new_raw_retry_55(struct Iq4NewRawTicket55);
 /* Call after original JPEG cleanup AND native tokens/consumers have ended.
  * Failure/unknown preserves RAW. Return OK means every owned source inode was

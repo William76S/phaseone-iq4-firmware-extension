@@ -757,10 +757,11 @@ extern "C" void iq4_stock_jpeg_ctor_01(uintptr_t task,uintptr_t sd,uintptr_t ifm
   }
  }catch(...){/* Binding never owns a request. Stock constructor remains usable. */__atomic_store_n(&bound,0,__ATOMIC_RELEASE);}
 }
-/* active==4 retains one finished render's context while receipt metadata is
- * contended. The existing serial worker drains it before admitting any new
- * job; no RGB re-encode, card re-publish or duplicate RAW deletion occurs. */
-static bool retirement_pending154;
+/* active==4 retains one exact receipt operation while its metadata lock is
+ * contended. Unrendered tickets return to the native pending queue; finished
+ * renders only finalize. The serial worker must not confuse these actions. */
+enum DeferredReceipt154 { NoDeferred154, FinalizeDeferred154, RetryUnrendered155 };
+static DeferredReceipt154 deferred_receipt154;
 static int retirement_result154;
 class Job {bool installed,returned,deferred;public:
  Job():installed(false),returned(false),deferred(false){}
@@ -811,7 +812,7 @@ class Job {bool installed,returned,deferred;public:
   return true;
  }
  void finish(){returned=true;}
- ~Job(){if(installed){if(!returned)__atomic_store_n(&held,1,__ATOMIC_RELEASE);if(!retirement_pending154)derived_finish74(0);job_thread=0;__atomic_store_n(&active,retirement_pending154?4u:0u,__ATOMIC_RELEASE);}}
+ ~Job(){if(installed){if(!returned)__atomic_store_n(&held,1,__ATOMIC_RELEASE);if(!deferred_receipt154)derived_finish74(0);job_thread=0;__atomic_store_n(&active,deferred_receipt154?4u:0u,__ATOMIC_RELEASE);}}
 };
 static int retire_raw_ticket(int result,int allow_delete){
  if(!raw_ticket.serial)return result;
@@ -844,15 +845,31 @@ static int finish_result154(int r){
 static void drain_retirement154(uintptr_t task){
  if(task!=binding.task||__atomic_load_n(&active,__ATOMIC_ACQUIRE)!=4||held)return;
  uintptr_t current=0;const uint64_t here=iq4_native_current_tid_01();
- if(!here||!iq4_f4_native_current_02(&current)||current!=task||!retirement_pending154)return;
+ if(!here||!iq4_f4_native_current_02(&current)||current!=task||!deferred_receipt154)return;
  uint32_t state=4;if(!__atomic_compare_exchange_n(&active,&state,1u,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
  job_thread=here;
 #if !defined(IQ4_STOCK_JPEG_TEST) || defined(IQ4_DVFS_TEST117)
  Iq4DvfsWork117 performance;
 #endif
- try{if(finish_result154(retirement_result154)!=IQ4_NEW_RAW_BUSY154)retirement_pending154=false;}
- catch(...){__atomic_store_n(&held,1u,__ATOMIC_RELEASE);retirement_pending154=false;derived_finish74(0);}
- job_thread=0;__atomic_store_n(&active,retirement_pending154?4u:0u,__ATOMIC_RELEASE);
+ try{
+  if(deferred_receipt154==RetryUnrendered155){
+   int retried=0;uintptr_t actual;char base[33]={};
+   if(!job_rgb_seen&&!derived74.observed&&!derived74.active&&!jpeg_published_mask&&
+      raw_ticket.serial&&leases_clear()&&catalog_photo((int)job_index,&actual,base)&&
+      actual==job_node&&!strcmp(base,derived74.capture.base))
+    retried=iq4_new_raw_retry_55(raw_ticket);
+   if(retried==1){raw_ticket={};derived74={};deferred_receipt154=NoDeferred154;}
+   else if(retried!=IQ4_NEW_RAW_BUSY154){
+    // A definite rejection still follows the existing RAW-preserving failure
+    // path; a temporary metadata lock must never enter this finalization.
+    deferred_receipt154=FinalizeDeferred154;retirement_result154=7;
+   }
+  }
+  if(deferred_receipt154==FinalizeDeferred154&&
+     finish_result154(retirement_result154)!=IQ4_NEW_RAW_BUSY154)deferred_receipt154=NoDeferred154;
+ }
+ catch(...){__atomic_store_n(&held,1u,__ATOMIC_RELEASE);deferred_receipt154=NoDeferred154;derived_finish74(0);}
+ job_thread=0;__atomic_store_n(&active,deferred_receipt154?4u:0u,__ATOMIC_RELEASE);
 }
 static int job(uintptr_t pc,uintptr_t task,int index){
 #if !defined(IQ4_STOCK_JPEG_TEST) || defined(IQ4_DVFS_TEST117)
@@ -902,12 +919,14 @@ static int job(uintptr_t pc,uintptr_t task,int index){
      !jpeg_published_mask&&raw_ticket.serial&&retry_clients_clear120()){
    uintptr_t actual;char base[33]={};
    if(catalog_photo(index,&actual,base)&&actual==job_node&&
-      !strcmp(base,derived74.capture.base)&&iq4_new_raw_retry_55(raw_ticket)==1){
-    raw_ticket={};derived74={};scope.finish();return 7;
+      !strcmp(base,derived74.capture.base)){
+    const int retried=iq4_new_raw_retry_55(raw_ticket);
+    if(retried==1){raw_ticket={};derived74={};scope.finish();return 7;}
+    if(retried==IQ4_NEW_RAW_BUSY154){deferred_receipt154=RetryUnrendered155;scope.finish();return 7;}
    }
   }
   const int finished=finish_result154(r);
-  if(finished==IQ4_NEW_RAW_BUSY154){retirement_pending154=true;retirement_result154=r;}
+  if(finished==IQ4_NEW_RAW_BUSY154){deferred_receipt154=FinalizeDeferred154;retirement_result154=r;}
   scope.finish();return finished==IQ4_NEW_RAW_BUSY154?r:finished;}
  catch(...){try{if(rendering24){(void)iq4_jpeg8k_end_80(8);failure(IQ4_JPEG_FAILURE_8K_RENDER55,0);}
   if(timing4k){iq4_jpeg_timing_81_end(8);timing4k=false;}

@@ -72,6 +72,17 @@ constexpr uint64_t RouteSerialMask130=(UINT64_C(1)<<60)-1;
 constexpr uint64_t RouteCardMask130=UINT64_C(3)<<60;
 struct RouteDone110 {uint64_t token=0,epoch=0;uint32_t format=0;Identity id{};};
 static RouteDone110 route_done110[Count]{};
+/* A failed native SD notification must remain retryable even when another
+ * receipt owner holds the mutex. Only serials cross this lock-free mailbox;
+ * a late failure cannot reset scheduling on a recycled receipt slot. */
+static uint64_t sd_notify_retry155[Count]{};
+static uint32_t sd_notify_retry_pending155=0;
+static void defer_sd_notify_retry155(unsigned slot,uint64_t serial){
+ uint64_t old=__atomic_load_n(&sd_notify_retry155[slot],__ATOMIC_ACQUIRE);
+ while(old<serial&&!__atomic_compare_exchange_n(&sd_notify_retry155[slot],&old,serial,
+       false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){}
+ __atomic_store_n(&sd_notify_retry_pending155,1u,__ATOMIC_RELEASE);
+}
 /* A writer reserves its own mailbox before native I/O. Only state 2 transfers
  * a closed file to the receipt owner; invalidation never closes a producer's
  * descriptor. There are at most two native writers plus two files per receipt.
@@ -192,7 +203,15 @@ static void drain_route_done110(){
   }
  }
 }
-static void purge(){uint64_t current=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE);for(auto&e:entries)if(e.state&&e.epoch!=current){if(e.state==1)releaseEntry(e);else e.state=5;}drain_files130();drain_route_done110();}
+static void drain_sd_notify_retry155(){
+ if(!__atomic_exchange_n(&sd_notify_retry_pending155,0u,__ATOMIC_ACQ_REL))return;
+ for(unsigned i=0;i<Count;++i){
+  const uint64_t serial=__atomic_exchange_n(&sd_notify_retry155[i],0, __ATOMIC_ACQ_REL);
+  auto&e=entries[i];
+  if(serial&&e.state==1&&e.serial==serial)e.sd_scheduled=0;
+ }
+}
+static void purge(){uint64_t current=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE);for(auto&e:entries)if(e.state&&e.epoch!=current){if(e.state==1)releaseEntry(e);else e.state=5;}drain_files130();drain_route_done110();drain_sd_notify_retry155();}
 static Entry* bySerial(uint64_t n){for(auto&e:entries)if(e.state&&e.serial==n)return &e;return nullptr;}
 static void invalidate(uintptr_t node){if(!enter()){__atomic_add_fetch(&epoch,1,__ATOMIC_RELEASE);return;}for(auto&e:entries)if(e.state&&e.id.node==node){if(e.state==1)releaseEntry(e);else e.state=5;}leave();}
 static bool pins(){unsigned char b[512];for(const auto&p:NewRawPins55)if(p.bytes>sizeof b||!read(p.va,b,p.bytes)||std::memcmp(b,p.data,p.bytes))return false;
@@ -404,9 +423,8 @@ extern "C" void iq4_new_raw_sd_pending_118(uintptr_t ifm){
    catch(...){
     // Retain RAW/pending. If publication failed, allow the same identity to
     // retry; never clear another consumer's state or forge completion.
-    if(enter()){auto*retry=bySerial(copy.serial);
-     if(retry&&retry->state==1&&retry->epoch==copy.epoch&&same(retry->id,copy.id))retry->sd_scheduled=0;
-     leave();}
+    defer_sd_notify_retry155(i,copy.serial);
+    if(enter())leave();
    }
   }catch(...){/* No owner or pending flag is discarded; retry next worker tick. */}
  }
@@ -565,7 +583,8 @@ extern "C" void iq4_new_raw_backup_enqueue_55(void*ifm,uint32_t index){uint64_t 
 extern "C" int iq4_new_raw_backup_suppressed_55(uintptr_t node,uint32_t index){if(!enter())return 0;int ok=0;for(const auto&e:entries)if(e.state&&e.epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&e.id.node==node&&e.index==index&&e.policy.format==1&&e.policy.sd_mode==4&&e.expected==Xqd&&e.backup_suppressed){ok=1;break;}leave();return ok;}
 extern "C" int iq4_new_raw_publication_55(Iq4NewRawTicket55 t,uint32_t mask){if(!enter())return IQ4_NEW_RAW_BUSY154;int r=0;auto*e=bySerial(t.serial);if(e&&e->state==2&&!(mask&~e->policy.jpeg_mask)){e->published|=mask;r=1;}leave();return r;}
 extern "C" int iq4_new_raw_retry_55(Iq4NewRawTicket55 t){
- if(!t.serial||!enter())return 0;Entry copy{};Identity current{};uint32_t index=UINT32_MAX;
+ if(!t.serial)return 0;if(!enter())return IQ4_NEW_RAW_BUSY154;
+ Entry copy{};Identity current{};uint32_t index=UINT32_MAX;
  auto*e=bySerial(t.serial);
  const bool ready=e&&e->state==2&&!e->published&&!e->retire_started&&e->sealed&&
   e->epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&
@@ -577,7 +596,8 @@ extern "C" int iq4_new_raw_retry_55(Iq4NewRawTicket55 t){
  else if(!read(copy.id.node+0x25,base,17)||!std::memchr(base,0,17))return 0;
  char*dot=std::strrchr(base,'.');if(dot)*dot=0;
  int matched=0;try{if(base[0])matched=ops.catalog(ops.context,copy.id.node,copy.index,base,copy.expected,0);}catch(...){return 0;}
- if(matched!=1||!enter())return 0;e=bySerial(t.serial);current={};index=UINT32_MAX;
+ if(matched!=1)return 0;if(!enter())return IQ4_NEW_RAW_BUSY154;
+ e=bySerial(t.serial);current={};index=UINT32_MAX;
  const bool unchanged=e&&e->state==2&&!e->published&&!e->retire_started&&e->sealed&&
   e->epoch==copy.epoch&&e->epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&
   e->expected==copy.expected&&same(e->id,copy.id)&&

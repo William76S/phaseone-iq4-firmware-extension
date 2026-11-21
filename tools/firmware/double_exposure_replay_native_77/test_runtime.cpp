@@ -51,6 +51,8 @@ static uint8_t *rgb24,*extra24;
 static const char*scenario;static unsigned cycle=1;
 static unsigned publication_busy154,end_busy154,tail_busy154,retirement_io154;
 static bool retire_case154(){return strstr(scenario,"retire154")!=nullptr;}
+static unsigned retry_busy155,retry_attempts155;
+static bool retry_case155(){return !strncmp(scenario,"replay_retry_busy_",18);}
 static uint32_t review_w,review_h,review_crop;static int32_t review_rotation;static float review_pitch;
 static unsigned acquire_calls114,pc_legacy_reads114;
 static unsigned format_allowed_calls,raw_dialog_active,capture_busy;
@@ -275,6 +277,11 @@ extern "C" int iq4_new_raw_acquire_snapshot_114(uintptr_t n,uint32_t index,const
 
 extern "C" int iq4_new_raw_retry_55(Iq4NewRawTicket55 t){
  assert(t.serial==8+cycle&&receipt_active&&cleanup_done&&!reported_mask&&!ordinary_encodes&&!begin_calls&&!end_calls);
+ if(retry_case155()){
+  ++retry_attempts155;
+  if(retry_busy155){--retry_busy155;return IQ4_NEW_RAW_BUSY154;}
+  if(is("replay_retry_busy_rejected"))return 0;
+ }
  if(is("replay_retry_refused"))return 0;
  ++receipt_retries;receipt_state=1;return 1;
 }
@@ -427,7 +434,7 @@ extern "C" uintptr_t iq4_stock_jpeg_test_call(uintptr_t pc,uintptr_t a,uintptr_t
   /* Actual stock 4979d0 returns NULL while Replay owns IFM+fb8; the 4K
    * owner returns7 before encode. It does not release clients retained from
    * an earlier job; exercise those real native residuals as well. */
-  if(!strncmp(scenario,"replay_busy_",12)&&
+  if((!strncmp(scenario,"replay_busy_",12)||retry_case155())&&
      !iq4_stock_jpeg_test_call(0x4979d0,ifm,0,0,0,0,0,0)){
    if(!is("replay_busy_retained"))for(unsigned i=0;i<2;++i)put(power[i]+0x17c,0,4);
    cleanup_done=1;return 7;
@@ -453,7 +460,7 @@ extern "C" uintptr_t iq4_stock_jpeg_test_call(uintptr_t pc,uintptr_t a,uintptr_t
   }
   cleanup_done=1;
   if(is("pitch_native7_cleanup_busy"))put(power[out]+0x17c,1u<<(out?1u:0u),4);
-  if(!strncmp(scenario,"replay_busy_",12)){assert(get(ifm+0xfb8,4)==2);put(ifm+0xfb8,0,4);}
+  if(!strncmp(scenario,"replay_busy_",12)||retry_case155()){assert(get(ifm+0xfb8,4)==2);put(ifm+0xfb8,0,4);}
   if(is("replay_after_rgb7")||is("replay_after_rgb_fail7")||pc_native7_case())return 7;
   return result?0:5;
  }
@@ -466,11 +473,13 @@ static void setup(){
  for(unsigned i=0;i<2;++i){group[i]=alloc(0x1400);put(group[i],0xbca228);put(group[i]+0x13f3,i?2:4,1);put(group[i]+0x468,0x9f18e0);put(group[i]+0x540,0x9f18e0);if(i==0)put(group[i]+0x1c8,0xbca8c8);power[i]=alloc(0x400);put(power[i],0xdb6628);put(power[i]+0x80,0xdbcf98);put(power[i]+0x68,i?0x9f3fe8:0x9f4000);fs[i]=alloc(0x218);put(fs[i],0xd91450);strcpy((char*)(fs[i]+0x15),i?"/run/media/xqdcard/":"/run/media/sdcard/");}put(array+8,group[1]);put(array+16,group[0]);put(catalog+0x7a0,fs[0]);put(catalog+0x7d0,fs[1]);
  put(viewmodel+0x1c8,group[0]+8);put(viewmodel+0x2b8,group[0]+0xe8);put(viewmodel+0x2c8,group[0]+0x1c8);
  if(is("sd_only")||is("replay_busy_sd_only")||is("glow4k_sd")||is("grain4k_sd")||is("native24_grain_sd")){present[0]=1;present[1]=0;catalog_flags=4;sd_mode=5;}
+ if(retry_case155()&&strstr(scenario,"_sd_")){present[0]=1;present[1]=0;catalog_flags=4;sd_mode=5;}
  if(is("lease_pending_sd_only")){present[0]=1;present[1]=0;catalog_flags=4;sd_mode=5;}
  if(is("archive")||is("glow4k_archive")||is("grain4k_archive")||is("archive_derived_unknown")||is("replay_busy_archive")||is("timing_4k_archive")||is("native24_archive")){present[0]=present[1]=1;catalog_flags=6;sd_mode=4;}
  if(mirror_case121()){present[0]=present[1]=1;catalog_flags=6;sd_mode=4;}
  if(lease_case121()&&!is("lease_pending_both"))format_saved.mode=1;
  if(is("retired_size_only")||is("jpeg_only")||is("replay_busy_only")||is("replay_retry_refused")||is("replay_identity_changed")||is("replay_cleanup_busy")||is("replay_native8")||is("timing_4k_only_write_fail"))format_saved.mode=1;
+ if(retry_case155()&&(strstr(scenario,"_only")||is("replay_retry_busy_rejected")))format_saved.mode=1;
  if(is("maintenance_pending_only")||is("unacquired_only")||is("glow4k_only")||is("grain4k_only"))format_saved.mode=1;
  if(is("retired_size_only")||is("retired_size_both"))extension_size=1;
  if(zoom_case120()&&strstr(scenario,"only"))format_saved.mode=1;
@@ -525,6 +534,39 @@ static void setup(){
  else assert(iq4_stock_jpeg_bound_01());
 }
 int main(int argc,char**argv){assert(argc==2||argc==7);scenario=argv[1];if(argc==7){review_w=(uint32_t)strtoul(argv[2],0,10);review_h=(uint32_t)strtoul(argv[3],0,10);review_rotation=(int32_t)strtol(argv[4],0,10);review_crop=(uint32_t)strtoul(argv[5],0,10);review_pitch=strtof(argv[6],0);}setup();
+ if(retry_case155()){
+  pending=1;retry_busy155=3;put(ifm+0xfb8,1,4);
+  assert(iq4_stock_jpeg_4k_01(task,1)==7);
+  assert(pending==1&&!pending_clears&&receipt_active&&receipt_state==2&&retry_attempts155==1);
+  assert(!ordinary_encodes&&!ordinary_publishes&&!receipt_retired&&iq4_stock_jpeg_bound_01());
+  host_current117=ifm;assert(iq4_de_replay_wait_77(task,0)==0x12345678);
+  assert(retry_attempts155==1&&receipt_state==2);host_current117=task;
+  for(unsigned i=0;i<2;++i){
+   // A different native request cannot replace the deferred receipt's identity.
+   assert(iq4_stock_jpeg_4k_01(task,2)==7&&native_attempts==1);
+   assert(iq4_de_replay_wait_77(task,0)==0x12345678);
+   assert(retry_attempts155==i+2&&pending==1&&!pending_clears&&receipt_state==2);
+   assert(!ordinary_encodes&&!ordinary_publishes&&!receipt_retired);
+  }
+  if(is("replay_retry_busy_rejected"))end_busy154=2;
+  assert(iq4_de_replay_wait_77(task,0)==0x12345678&&retry_attempts155==4);
+  if(is("replay_retry_busy_rejected")){
+   // Definite refusal transitions to failure finalization, which can itself
+   // need retry. It must never begin a render or authorize RAW deletion.
+   for(unsigned i=0;i<2;++i)assert(iq4_de_replay_wait_77(task,0)==0x12345678);
+   assert(!receipt_active&&receipt_retired==1&&!ended_ok&&!pending);
+   assert(pending_clears==1&&!ordinary_encodes&&!ordinary_publishes&&retry_attempts155==4);
+  }else{
+   assert(receipt_state==1&&receipt_active&&receipt_retries==1&&pending==1&&!pending_clears);
+   put(ifm+0xfb8,0,4);cleanup_done=0;
+   assert(iq4_stock_jpeg_4k_01(task,1)==0);
+   assert(native_attempts==2&&ordinary_encodes==1&&ordinary_publishes==1);
+   assert(receipt_retired==1&&!receipt_active&&ended_ok&&!pending_clears);
+  }
+  assert(iq4_stock_jpeg_bound_01()&&requests==releases);
+  printf("PASS retry155 %s: transient lock retains unrendered receipt; exact requeue or RAW-preserving rejection\n",scenario);
+  for(auto r:ranges)free((void*)r.a);return 0;
+ }
  if(retire_case154()){
   unsigned error=0;auto*m=iq4_cube_parse_133(lut_invert133,sizeof lut_invert133-1,&error);assert(m&&!error&&iq4_lut_install_133(m));
   Iq4LutLease133 lease;lease.key=iq4_lut_capture_133();lut_test_key133=lease.key;glow_test_cfg142=0x55;grain_test_cfg143=(UINT64_C(0x153113)<<32)|2;

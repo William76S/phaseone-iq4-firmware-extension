@@ -62,6 +62,17 @@ constexpr unsigned Count=32;constexpr uint32_t Xqd=2,Sd=4,Cards=6;
 struct Identity {uintptr_t pool,node,raw,meta,payload;uint32_t number,black;};
 struct File {int held=-1,dir=-1;uint32_t card=0,closed=0;uint64_t dev=0,ino=0,size=0;int64_t mtime=0,mtime_ns=0;char path[256]{},base[64]{};};
 struct Entry {uint64_t serial=0,epoch=0,status_id=0;uint32_t state=0,index=UINT32_MAX,published=0,expected=0,sealed=0,backup_suppressed=0,retire_ready=0,retire_started=0,capture_seconds=0,sd_scheduled=0;int32_t retire_result=0;Identity id{};Iq4NewRawPolicy55 policy{};Iq4PcCapture91 perspective{};File files[2]{};};
+/* Reserve the eventual Entry slot before native enqueue, without the receipt
+ * mutex. The producer owns Preparing; the receipt mutex owns Pending/Live.
+ * Route identities are published before Pending, so even callbacks inside
+ * native enqueue can retain route bits and closed-file ownership immediately. */
+enum AdmissionPhase156 : uint32_t { Free156, Preparing156, Pending156, Live156 };
+struct Admission156 {
+ uint32_t phase=Free156;uint64_t cancelled=0,serial=0,epoch=0,status_id=0;
+ Identity id{};Iq4NewRawPolicy55 policy{};Iq4PcCapture91 perspective{};uint32_t capture_seconds=0;
+};
+static Admission156 admissions156[Count]{};
+static uint64_t invalidation_generation156=0;
 struct Scope {uint64_t owner=0,serial=0;uintptr_t storage=0,node=0,fs=0;uint32_t card=0,bad=0,close_count=0,completion=UINT32_MAX;File file{};};
 /* Each receipt owns one completion latch. Unlike a separate notification
  * queue this cannot overflow when the receipt lock is busy. The unique serial
@@ -148,8 +159,8 @@ static Identity route_identity110(const RouteDone110&slot){
   __atomic_load_n(&slot.id.number,__ATOMIC_RELAXED),
   __atomic_load_n(&slot.id.black,__ATOMIC_RELAXED)};
 }
-static void publish_route_identity110(const Entry&e){
- auto&slot=route_done110[&e-entries];
+static void publish_route_identity110(unsigned index,const Admission156&e){
+ auto&slot=route_done110[index];
  __atomic_store_n(&slot.token,0,__ATOMIC_RELEASE);
  __atomic_store_n(&slot.id.pool,e.id.pool,__ATOMIC_RELAXED);
  __atomic_store_n(&slot.id.node,e.id.node,__ATOMIC_RELAXED);
@@ -163,10 +174,68 @@ static void publish_route_identity110(const Entry&e){
  __atomic_store_n(&slot.token,e.serial,__ATOMIC_RELEASE);
 }
 static void releaseEntry(Entry&e){
+ const unsigned index=unsigned(&e-entries);
  __atomic_store_n(&route_done110[&e-entries].token,0,__ATOMIC_RELEASE);
  for(auto&f:e.files)releaseFile(f);
  iq4_lut_release_133(e.policy.lut);
  if(e.state)__atomic_sub_fetch(&active,1,__ATOMIC_RELEASE);e={};
+ __atomic_store_n(&admissions156[index].phase,Free156,__ATOMIC_SEQ_CST);
+}
+static void cancel_admission156(unsigned index,uint64_t serial){
+ auto&cancelled=admissions156[index].cancelled;
+ uint64_t old=__atomic_load_n(&cancelled,__ATOMIC_ACQUIRE);
+ while(old<serial&&!__atomic_compare_exchange_n(&cancelled,&old,serial,false,
+       __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){}
+}
+static bool preparing_admission156(){
+ for(const auto&a:admissions156)if(__atomic_load_n(&a.phase,__ATOMIC_SEQ_CST)==Preparing156)return true;
+ return false;
+}
+static uint64_t stage_admission156(const Identity&id,const Iq4NewRawPolicy55&p,
+ const Iq4NewRawSnapshot114&snapshot,uint64_t generation,uint64_t invalidation,unsigned&index){
+ if(!policyValid(p)||generation!=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)||
+    invalidation!=__atomic_load_n(&invalidation_generation156,__ATOMIC_SEQ_CST))return 0;
+ for(index=0;index<Count;++index){uint32_t free=Free156;
+  auto&a=admissions156[index];
+  if(!__atomic_compare_exchange_n(&a.phase,&free,Preparing156,false,__ATOMIC_SEQ_CST,__ATOMIC_SEQ_CST))continue;
+  bool retained=false;uint64_t serial=0;
+  __atomic_add_fetch(&active,1u,__ATOMIC_RELEASE);
+  try{
+   retained=iq4_lut_retain_133(p.lut)!=0;
+   if(retained){uint64_t old=__atomic_load_n(&nextSerial,__ATOMIC_RELAXED);
+    while(old<RouteSerialMask130){
+     if(__atomic_compare_exchange_n(&nextSerial,&old,old+1,false,__ATOMIC_RELAXED,__ATOMIC_RELAXED)){serial=old+1;break;}
+    }
+   }
+  }catch(...){serial=0;}
+  if(!serial){if(retained)iq4_lut_release_133(p.lut);__atomic_sub_fetch(&active,1u,__ATOMIC_RELEASE);
+   __atomic_store_n(&a.phase,Free156,__ATOMIC_SEQ_CST);return 0;}
+  a.serial=serial;a.epoch=generation;a.id=id;a.policy=p;a.perspective=snapshot.perspective;
+  a.capture_seconds=snapshot.capture_seconds;a.status_id=snapshot.status_id;
+  publish_route_identity110(index,a);
+  __atomic_store_n(&a.phase,Pending156,__ATOMIC_SEQ_CST);
+  // An invalidation during preparation must not be missed merely because
+  // the new slot was not yet visible to the invalidation handler.
+  if(invalidation!=__atomic_load_n(&invalidation_generation156,__ATOMIC_SEQ_CST))cancel_admission156(index,serial);
+  return serial;
+ }
+ return 0;
+}
+static void drain_admissions156(){
+ for(unsigned i=0;i<Count;++i){auto&a=admissions156[i];
+  if(__atomic_load_n(&a.phase,__ATOMIC_SEQ_CST)!=Pending156)continue;
+  auto&e=entries[i];e={};e.serial=a.serial;e.epoch=a.epoch;e.state=1;e.id=a.id;
+  e.policy=a.policy;e.perspective=a.perspective;e.capture_seconds=a.capture_seconds;e.status_id=a.status_id;
+  __atomic_store_n(&a.phase,Live156,__ATOMIC_SEQ_CST);
+  if(e.epoch!=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)||
+     __atomic_load_n(&a.cancelled,__ATOMIC_ACQUIRE)==e.serial){releaseEntry(e);continue;}
+  // A newer admission of the same native node supersedes only unclaimed
+  // older receipts. Active consumers retain ownership but cannot delete RAW.
+  for(auto&other:entries)if(&other!=&e&&other.state&&other.id.node==e.id.node){
+   if(other.serial>e.serial){releaseEntry(e);break;}
+   if(other.state==1)releaseEntry(other);else other.state=5;
+  }
+ }
 }
 static void drain_files130(){
  for(auto&mail:file_completions130){
@@ -211,9 +280,17 @@ static void drain_sd_notify_retry155(){
   if(serial&&e.state==1&&e.serial==serial)e.sd_scheduled=0;
  }
 }
-static void purge(){uint64_t current=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE);for(auto&e:entries)if(e.state&&e.epoch!=current){if(e.state==1)releaseEntry(e);else e.state=5;}drain_files130();drain_route_done110();drain_sd_notify_retry155();}
+static void purge(){drain_admissions156();uint64_t current=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE);for(auto&e:entries)if(e.state&&(e.epoch!=current||__atomic_load_n(&admissions156[&e-entries].cancelled,__ATOMIC_ACQUIRE)==e.serial)){if(e.state==1)releaseEntry(e);else e.state=5;}drain_files130();drain_route_done110();drain_sd_notify_retry155();}
 static Entry* bySerial(uint64_t n){for(auto&e:entries)if(e.state&&e.serial==n)return &e;return nullptr;}
-static void invalidate(uintptr_t node){if(!enter()){__atomic_add_fetch(&epoch,1,__ATOMIC_RELEASE);return;}for(auto&e:entries)if(e.state&&e.id.node==node){if(e.state==1)releaseEntry(e);else e.state=5;}leave();}
+static void invalidate(uintptr_t node){
+ __atomic_add_fetch(&invalidation_generation156,1u,__ATOMIC_SEQ_CST);
+ if(!enter()){__atomic_add_fetch(&epoch,1,__ATOMIC_RELEASE);return;}
+ for(auto&e:entries)if(e.state&&e.id.node==node){if(e.state==1)releaseEntry(e);else e.state=5;}
+ for(unsigned i=0;i<Count;++i){auto&a=admissions156[i];
+  if(__atomic_load_n(&a.phase,__ATOMIC_SEQ_CST)==Pending156&&a.id.node==node)cancel_admission156(i,a.serial);
+ }
+ leave();
+}
 static bool pins(){unsigned char b[512];for(const auto&p:NewRawPins55)if(p.bytes>sizeof b||!read(p.va,b,p.bytes)||std::memcmp(b,p.data,p.bytes))return false;
  for(const auto&p:SdWakePins119)for(size_t off=0;off<p.bytes;off+=128){size_t n=p.bytes-off;if(n>128)n=128;if(!read(p.va+off,b,n)||std::memcmp(b,p.data+off,n))return false;}
  for(const auto&p:CardlessCompletionPins110)if(p.bytes>sizeof b||!read(p.va,b,p.bytes)||std::memcmp(b,p.data,p.bytes))return false;
@@ -300,16 +377,19 @@ static int cleanupFile(File&f,uint64_t serial){struct stat held{},at{},dir{};if(
  if(call(SYS_fsync,f.dir))return -1;return 1;}
 }
 extern "C" int iq4_new_raw_bind_55(const Iq4NewRawOps55*p){if(!p||!p->read||!p->policy||!p->catalog||!p->removed||!p->xqd_fs||!p->sd_fs||!p->backup_quiet||!enter())return 0;
- if(__atomic_load_n(&active,__ATOMIC_ACQUIRE)||__atomic_load_n(&file_owners130,__ATOMIC_ACQUIRE)){leave();return 0;}ops=*p;bool good=pins();__atomic_store_n(&bound,good,__ATOMIC_RELEASE);leave();return good;}
-extern "C" int iq4_new_raw_settings_enter_55(){if(!__atomic_load_n(&bound,__ATOMIC_ACQUIRE)||!enter())return 0;if(__atomic_load_n(&active,__ATOMIC_ACQUIRE)||__atomic_load_n(&file_owners130,__ATOMIC_ACQUIRE)){leave();return 0;}return 1;}
+ if(__atomic_load_n(&active,__ATOMIC_ACQUIRE)||preparing_admission156()||__atomic_load_n(&file_owners130,__ATOMIC_ACQUIRE)){leave();return 0;}ops=*p;bool good=pins();__atomic_store_n(&bound,good,__ATOMIC_RELEASE);leave();return good;}
+extern "C" int iq4_new_raw_settings_enter_55(){if(!__atomic_load_n(&bound,__ATOMIC_ACQUIRE)||!enter())return 0;if(__atomic_load_n(&active,__ATOMIC_ACQUIRE)||preparing_admission156()||__atomic_load_n(&file_owners130,__ATOMIC_ACQUIRE)){leave();return 0;}return 1;}
 extern "C" void iq4_new_raw_settings_leave_55(){leave();}
-extern "C" uint32_t iq4_new_raw_active_55(){const uint32_t count=__atomic_load_n(&active,__ATOMIC_ACQUIRE);return count?count:__atomic_load_n(&file_owners130,__ATOMIC_ACQUIRE)?1u:0u;}
+extern "C" uint32_t iq4_new_raw_active_55(){const uint32_t count=__atomic_load_n(&active,__ATOMIC_ACQUIRE);return count?count:(preparing_admission156()||__atomic_load_n(&file_owners130,__ATOMIC_ACQUIRE))?1u:0u;}
 extern "C" int iq4_de_capture_read_74(uintptr_t address,void*out,size_t bytes){
  if(!out||address<4096||!bytes||bytes>256||address>UINTPTR_MAX-bytes||
     !__atomic_load_n(&bound,__ATOMIC_ACQUIRE))return 0;
  try{return read(address,out,bytes)?1:0;}catch(...){return 0;}
 }
 extern "C" void iq4_new_raw_enqueue_55(void*pool,void*node,void*cm){uint64_t created=0;
+ unsigned admission_slot=Count;
+ const uint64_t admitted_epoch=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE);
+ const uint64_t admitted_invalidation=__atomic_load_n(&invalidation_generation156,__ATOMIC_SEQ_CST);
  bool de_admitted=false;uint32_t de_number=0;unsigned de_jpeg_expected=0;
  Identity admitted_id{};Iq4NewRawPolicy55 admitted_policy{};bool ordinary=false,policy_ready=false;
  Iq4NewRawSnapshot114 admitted_snapshot{};
@@ -339,16 +419,16 @@ extern "C" void iq4_new_raw_enqueue_55(void*pool,void*node,void*cm){uint64_t cre
  }catch(...){}
  if(__atomic_load_n(&bound,__ATOMIC_ACQUIRE)&&enter()){
   try{for(auto&e:entries)if(e.state&&e.id.node==uintptr_t(node)){if(e.state==1)releaseEntry(e);else e.state=5;}
-   const Identity id=admitted_id;const Iq4NewRawPolicy55 p=admitted_policy;
-   if(ordinary){de_admitted=true;de_number=id.number;}
-   if(policy_ready){
-    if(policyValid(p)&&nextSerial<RouteSerialMask130)for(auto&e:entries)if(!e.state){if(!iq4_lut_retain_133(p.lut))break;e.serial=++nextSerial;e.epoch=__atomic_load_n(&epoch,__ATOMIC_ACQUIRE);e.state=1;e.id=id;e.policy=p;e.perspective=admitted_snapshot.perspective;e.capture_seconds=admitted_snapshot.capture_seconds;e.status_id=admitted_snapshot.status_id;created=e.serial;publish_route_identity110(e);__atomic_add_fetch(&active,1,__ATOMIC_RELEASE);break;}
-   }
-   /* The ordinary receipt freezes the 4K/24MP selection. The 24MP mode supplies
-    * a separate 4K RGB input to the composite; the RAW source is untouched. */
-   if(created&&(p.size==0||p.size==2))de_jpeg_expected=1;
   }catch(...){/* Extension admission failure must not suppress native capture. */}
   leave();
+ }
+ if(policy_ready&&__atomic_load_n(&bound,__ATOMIC_ACQUIRE))
+  created=stage_admission156(admitted_id,admitted_policy,admitted_snapshot,
+                            admitted_epoch,admitted_invalidation,admission_slot);
+ if(created&&enter())leave();
+ if(ordinary&&admitted_epoch==__atomic_load_n(&epoch,__ATOMIC_ACQUIRE)&&
+    admitted_invalidation==__atomic_load_n(&invalidation_generation156,__ATOMIC_SEQ_CST)){
+  de_admitted=true;de_number=admitted_id.number;de_jpeg_expected=created?1u:0u;
  }
  /* No JPEG mode change: the independent observer admits ordinary RAW-only
   * captures too. Publish before enqueue because its consumer may run before
@@ -360,8 +440,12 @@ extern "C" void iq4_new_raw_enqueue_55(void*pool,void*node,void*cm){uint64_t cre
  try{queued=iq4_new_raw_original_enqueue_55(pool,node);}catch(...){
   try{iq4_tether_invalidate_97(uintptr_t(node));}catch(...){}
   try{iq4_de_capture_invalidated_native_74(uintptr_t(node));}catch(...){}
-  if(created&&enter()){if(auto*e=bySerial(created))releaseEntry(*e);leave();}else if(created)__atomic_add_fetch(&epoch,1,__ATOMIC_RELEASE);throw;}
- if(queued!=1)try{iq4_tether_invalidate_97(uintptr_t(node));}catch(...){}
+  if(created){cancel_admission156(admission_slot,created);if(enter())leave();}throw;}
+ if(queued!=1){
+  try{iq4_tether_invalidate_97(uintptr_t(node));}catch(...){}
+  try{iq4_de_capture_invalidated_native_74(uintptr_t(node));}catch(...){}
+  if(created){cancel_admission156(admission_slot,created);if(enter())leave();}
+ }
  /* A successful native handoff, not file/JPEG completion. This independent
   * observer must not depend on the card receipt try-lock. The consumer may
   * already have recycled the node: use only identity frozen before enqueue. */

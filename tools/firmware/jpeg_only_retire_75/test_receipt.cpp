@@ -27,6 +27,8 @@ static unsigned de_submits=0,de_invalidations=0,de_at_enqueue=0;static uint32_t 
 static unsigned queueResult=1,standbyReceipts=0;static uint32_t standbyNumber=0;
 static bool queueReturned=false,queueRecycles=false,standbyThrows=false;
 static bool expectReceiptLockBusy=false;
+static void (*enqueueHook156)()=nullptr;
+static bool invalidateDuringPolicy156=false;
 static unsigned sdScheduled118=0,sdNotified119=0,sdWakeEvents119=0;
 static bool notifyThrows119=false,notifyLocksOnThrow155=false;
 extern "C" void iq4_new_raw_original_jpeg_pending_118(uintptr_t p,uint32_t index){
@@ -66,7 +68,7 @@ extern "C" void iq4_de_capture_submit_native_74(uintptr_t n,uint32_t number){ass
 extern "C" void iq4_de_capture_invalidated_native_74(uintptr_t n){assert(n==uintptr_t(node.data()));de_invalidations++;}
 extern "C" void iq4_de_capture_policy_native_74(uintptr_t n,uint32_t number,unsigned expected){
  assert(n==uintptr_t(node.data())&&number==de_number&&de_submits==1&&expected<=1);
- assert(enter());leave(); /* The native receipt lock is already released. */
+ if(expectReceiptLockBusy)assert(!enter());else{assert(enter());leave();}
  ++de_policies;de_expected=expected;if(policyCallbackThrows)throw 75;
 }
 extern "C" void iq4_standby_raw_queued_96(uintptr_t owner,uint32_t number){
@@ -91,7 +93,7 @@ static Iq4NewRawPolicy55 requested{1,0,4,0,0,1,0,0,0,0};static std::string rootD
  return matched;
 }
 static int removed(void*,uintptr_t p,uint32_t i,uint32_t mask){assert(p==uintptr_t(node.data())&&i==3);nativeflags&=~mask;removes++;return 1;}
-static int policy(void*,Iq4NewRawPolicy55*p){++policyCalls;if(policyThrows)throw 1;*p=requested;return policyReturn;}
+static int policy(void*,Iq4NewRawPolicy55*p){++policyCalls;if(policyThrows)throw 1;*p=requested;if(invalidateDuringPolicy156)iq4_new_raw_node_event_55(node.data());return policyReturn;}
 static int backupQuiet(void*,uintptr_t ifm,uintptr_t p,uint32_t i){return ifm==0xabc000&&p==uintptr_t(node.data())&&i==3&&nativeflags==2&&!backupBusy;}
 static int memory(void*,uintptr_t p,void*out,size_t n){if(denyNodeRotation&&p==uintptr_t(node.data())+0x70)return 0;for(const auto&q:Iq4JpegCapturePins97)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:Pc91CapturePins)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:Pc104ReadyPins)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:CardlessCompletionPins110)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:SdWakePins119)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(const auto&q:NewRawPins55)if(p>=q.va&&p+n<=q.va+q.bytes){std::memcpy(out,q.data+(p-q.va),n);return 1;}for(auto*v:{&cm,&pool,&node,&meta,&payload,&production,&raw,&ifm110,&catalog110,&xqd,&sd,&fsx,&fss})if(p>=uintptr_t(v->data())&&p+n<=uintptr_t(v->data())+v->size()){std::memcpy(out,(void*)p,n);return 1;}if(p>=uintptr_t(fakeFile)&&p+n<=uintptr_t(fakeFile)+sizeof fakeFile){std::memcpy(out,(void*)p,n);return 1;}return 0;}
 template<class T>static void put(std::vector<unsigned char>&v,size_t off,T n){std::memcpy(v.data()+off,&n,sizeof n);}
@@ -106,7 +108,8 @@ extern "C" long iq4_new_raw_syscall_55(long n,...){va_list ap;va_start(ap,n);lon
 extern "C" int*iq4_new_raw_errno_55(){return &errno;}
 extern "C" int iq4_new_raw_original_open_55(const char*p,int flags,unsigned mode){return open(p,flags,mode);}
 extern "C" unsigned iq4_new_raw_original_enqueue_55(void*,void*){
- enqueues++;de_at_enqueue=de_submits;policyAtEnqueue=de_policies;if(queueThrows)throw 74;
+ enqueues++;de_at_enqueue=de_submits;policyAtEnqueue=de_policies;
+ if(enqueueHook156)enqueueHook156();if(queueThrows)throw 74;
  if(queueRecycles){put(cm,0x2330,uint32_t(88));put(payload,0xb8,uint32_t(88));put(node,0x90,uintptr_t(0));}
  queueReturned=true;return queueResult;
 }
@@ -126,7 +129,7 @@ static bool create(const char*path,bool isXqd){nativeFd=iq4_new_raw_open_55(path
  if(isXqd){assert(!close(nativeFd));nativeFd=iq4_new_raw_open_55(path,O_RDWR|O_CLOEXEC,0);if(nativeFd<0)return false;assert(pwrite(nativeFd,"IIQfull",7,0)==7);std::memset(fakeFile,0,sizeof fakeFile);std::memcpy(fakeFile+8,&currentFs,8);std::memcpy(fakeFile+16,&nativeFd,4);fakeFile[20]=1;iq4_new_raw_xqd_dtor_55(fakeFile);nativeFd=-1;}else iq4_new_raw_sd_close_55(nullptr);return !failAfterClose;}
 extern "C" bool iq4_new_raw_original_xqd_store_55(void*,void*,const char*p){currentFs=fsx.data();return create(p,true);}
 extern "C" bool iq4_new_raw_original_sd_store_55(void*,void*,void*,void*,void*,void*,const char*p){currentFs=fss.data();return create(p,false);}
-static void init(){assert(!iq4_new_raw_active_55());pc_config=0;pc_config_reads=status_admissions=0;tetherStatus=0;tetherSeconds=0;flipAfterTether=false;catalogUpdatesRotation=catalogRecyclesPhoto=denyNodeRotation=false;catalogHoldsReceiptLock=catalogThrowsAfterLock=false;catalogRotation=0;de_submits=de_invalidations=de_at_enqueue=0;de_policies=de_expected=policyCalls=policyAtEnqueue=0;policyReturn=1;policyCallbackThrows=false;queueThrows=false;queueResult=1;standbyReceipts=standbyNumber=0;queueReturned=queueRecycles=standbyThrows=false;for(auto*v:{&cm,&pool,&node,&meta,&payload,&production,&raw,&ifm110,&catalog110,&xqd,&sd,&fsx,&fss})std::fill(v->begin(),v->end(),0);requested={1,0,4,0,0,1,0,0,0,0};nativeflags=6;failAfterClose=closeFailure=leaseBusy=identityMismatch=raceRename=denyRename=backupBusy=policyThrows=lockAfterCatalog=0;
+static void init(){assert(!iq4_new_raw_active_55());enqueueHook156=nullptr;pc_config=0;pc_config_reads=status_admissions=0;tetherStatus=0;tetherSeconds=0;flipAfterTether=false;catalogUpdatesRotation=catalogRecyclesPhoto=denyNodeRotation=false;catalogHoldsReceiptLock=catalogThrowsAfterLock=false;catalogRotation=0;de_submits=de_invalidations=de_at_enqueue=0;de_policies=de_expected=policyCalls=policyAtEnqueue=0;policyReturn=1;policyCallbackThrows=false;queueThrows=false;queueResult=1;standbyReceipts=standbyNumber=0;queueReturned=queueRecycles=standbyThrows=false;for(auto*v:{&cm,&pool,&node,&meta,&payload,&production,&raw,&ifm110,&catalog110,&xqd,&sd,&fsx,&fss})std::fill(v->begin(),v->end(),0);requested={1,0,4,0,0,1,0,0,0,0};nativeflags=6;failAfterClose=closeFailure=leaseBusy=identityMismatch=raceRename=denyRename=backupBusy=policyThrows=lockAfterCatalog=0;
  put(pool,0,uint64_t(0xdb4980));put(pool,0x320,uintptr_t(ifm110.data()));
  put(ifm110,0,uintptr_t(0xb7f960));put(ifm110,0xfa8,uintptr_t(catalog110.data()));
  put(catalog110,0,uintptr_t(0xb7ece0));put(catalog110,0x328,uintptr_t(ifm110.data()));put(catalog110,0x1b8,uint32_t(4));put(cm,0x2090,uintptr_t(pool.data()));put(cm,0x2098,uintptr_t(node.data()));put(cm,0x80f8,uintptr_t(production.data()));put(cm,0x2330,uint32_t(0));put(node,0x88,uintptr_t(raw.data()));put(node,0x90,uintptr_t(meta.data()));put(node,0xd8,uint32_t(3));put(meta,0x40,uintptr_t(payload.data()));put(payload,0xb8,uint32_t(0));put(xqd,0,uint64_t(0xdbc280));put(xqd,0x2c0,uintptr_t(fsx.data()));put(sd,0,uint64_t(0xdbc6b8));put(sd,0x2c0,uintptr_t(fss.data()));put(fsx,0,uint64_t(0xd91450));put(fss,0,uint64_t(0xd91450));Iq4NewRawOps55 a{nullptr,memory,policy,catalog,removed,uintptr_t(fsx.data()),uintptr_t(fss.data()),backupQuiet};assert(iq4_new_raw_bind_55(&a));char t[]="/tmp/IQ4-owned55-XXXXXX";assert(mkdtemp(t));rootDir=t;assert(!mkdir((rootDir+"/xqd").c_str(),0700)&&!mkdir((rootDir+"/sd").c_str(),0700));}
@@ -240,7 +243,7 @@ static void standby_receipt_tests(){
  // JPEG admission semantics. Unexpected nonboolean results also fail closed.
  for(unsigned result:{0u,2u,257u}){
   init();queueResult=result;before=enqueues;capture(2);
-  assert(enqueues==before+1&&de_at_enqueue==1&&policyAtEnqueue==1&&!standbyReceipts&&iq4_new_raw_active_55()==1);cleanup();
+  assert(enqueues==before+1&&de_at_enqueue==1&&policyAtEnqueue==1&&!standbyReceipts&&!iq4_new_raw_active_55());cleanup();
  }
  init();queueThrows=true;bool thrown=false;try{capture(2);}catch(int e){thrown=e==74;}
  assert(thrown&&!queueReturned&&!standbyReceipts&&de_invalidations==1&&!iq4_new_raw_active_55());cleanup();
@@ -280,8 +283,10 @@ static void standby_contention_tests(){
   assert(enqueues==before+1&&threw==(outcome==3)&&queueReturned==(outcome!=3));
   assert(standbyReceipts==(outcome==0?1u:0u));
   if(outcome==0)assert(standbyNumber==42); // Native consumer already recycled it.
-  assert(!de_submits&&!de_policies&&!de_at_enqueue&&!policyAtEnqueue);
-  assert(de_invalidations==(outcome==3?2u:1u)&&!iq4_new_raw_active_55());cleanup();
+  assert(de_submits==(outcome==4?0u:1u)&&de_at_enqueue==de_submits);
+  assert(de_policies==de_submits&&policyAtEnqueue==de_policies);
+  assert(enter());leave(); // Reconcile a rejected pending admission after unlock.
+  assert(de_invalidations==(outcome==0?0u:1u)&&!iq4_new_raw_active_55());cleanup();
  }
 }
 static void capture_date_tests(){
@@ -551,6 +556,165 @@ public:
  }
  ~ReceiptOwner130(){done.store(true);worker.join();}
 };
+static void admission_contention_tests156(){
+ // Route and file completions can arrive before native enqueue returns,
+ // while either this thread or a real competing worker owns the mutex.
+ for(unsigned mask:{2u,4u,6u})for(unsigned format:{1u,2u})for(unsigned size:{0u,2u})
+ for(bool early:{false,true})for(bool sameThread:{false,true}){
+  init();requested.format=format;requested.size=size;requested.sd_mode=mask==6?2:0;
+  const unsigned before=enqueues,wakes=sdWakeEvents119,deleted=removes;
+  expectReceiptLockBusy=true;
+  auto run=[&]{
+   if(early)enqueueHook156=[] {
+    assert(!queueReturned);
+    iq4_new_raw_refs_55(pool.data(),node.data(),uint8_t(nativeflags));
+    for(unsigned card:{2u,4u})if(nativeflags&card)assert(store(card));
+   };
+   capture(mask);
+   if(!early)for(unsigned card:{2u,4u})if(mask&card)assert(store(card));
+   assert(!enter()&&iq4_new_raw_active_55()==1&&enqueues==before+1);
+   assert(!iq4_new_raw_settings_enter_55());
+   Iq4NewRawPolicy55 unavailable{};
+   assert(iq4_new_raw_policy_55(uintptr_t(node.data()),3,&unavailable)==-1);
+  };
+  if(sameThread){assert(enter());run();leave();}else{ReceiptOwner130 held;run();}
+  expectReceiptLockBusy=false;enqueueHook156=nullptr;
+  Iq4NewRawPolicy55 frozen{};
+  assert(iq4_new_raw_policy_55(uintptr_t(node.data()),3,&frozen)==1);
+  assert(frozen.format==format&&frozen.size==size);
+  iq4_new_raw_sd_pending_118(uintptr_t(ifm110.data()));
+  assert(sdWakeEvents119==wakes+(mask==4?1u:0u));
+  auto t=acquire(mask,mask);assert(iq4_new_raw_publication_55(t,mask)==1);
+  assert(iq4_new_raw_end_55(t,1)==(format==1?IQ4_NEW_RAW_OK55:IQ4_NEW_RAW_KEPT55));
+  assert(removes==deleted+(format==1?(mask==6?2u:1u):0u));
+  for(unsigned card:{2u,4u})if(mask&card){
+   const std::string path=rootDir+(card==2?"/xqd/":"/sd/")+"CAPTURE.IIQ";
+   assert((access(path.c_str(),F_OK)==0)==(format==2));
+  }
+  assert(!iq4_new_raw_active_55()&&iq4_new_raw_settings_enter_55());iq4_new_raw_settings_leave_55();cleanup();
+ }
+ // Rejected/throwing native handoffs can have already produced files. Their
+ // pending owner is cancelled by serial, never by reusing a node address.
+ for(unsigned result:{0u,2u,257u,1u})for(bool invalidatePending:{false,true}){
+  init();requested.sd_mode=0;queueResult=result;queueThrows=result==1;
+  expectReceiptLockBusy=true;unsigned deleted=removes;bool threw=false;
+  enqueueHook156=[] {
+   iq4_new_raw_refs_55(pool.data(),node.data(),4);assert(store(4));
+  };
+  {ReceiptOwner130 held;
+   try{capture(4);}catch(int e){assert(e==74);threw=true;}
+   assert(threw==(result==1));
+   if(invalidatePending)iq4_new_raw_node_event_55(node.data());
+  }
+  expectReceiptLockBusy=false;enqueueHook156=nullptr;
+  iq4_new_raw_sd_pending_118(uintptr_t(ifm110.data()));
+  assert(!iq4_new_raw_active_55()&&removes==deleted&&!access(currentPath.c_str(),F_OK));cleanup();
+ }
+ // Exact file ownership and frozen LUT survive the contended handoff and
+ // later menu changes. The final incomplete publication keeps its RAW.
+ init();requested.sd_mode=0;unsigned error=0;
+ auto*m=iq4_cube_parse_133(lut_invert133,sizeof lut_invert133-1,&error);
+ assert(m&&!error&&iq4_lut_install_133(m));
+ pc_config=(105u<<1)|1;put(cm,0x2294,12.f);put(payload,0x1c,12.f);
+ put(cm,0x2350,uint32_t(951827696));put(payload,0xd8,uint32_t(951827696));
+ const unsigned deleted=removes;expectReceiptLockBusy=true;
+ {ReceiptOwner130 held;
+  capture(4);assert(store(4));
+  m=iq4_cube_parse_133(lut_identity133,sizeof lut_identity133-1,&error);assert(m&&iq4_lut_install_133(m));
+  pc_config=0;put(cm,0x2294,-30.f);put(cm,0x2350,uint32_t(951899999));
+ }
+ expectReceiptLockBusy=false;Iq4NewRawPolicy55 frozen{};
+ assert(iq4_new_raw_policy_55(uintptr_t(node.data()),3,&frozen)==1&&frozen.lut==tetherPolicy.lut);
+ uint8_t in[3]={3,85,197},out[3];assert(iq4_lut_rgb_133(frozen.lut,in,out,1,1,nullptr)&&out[0]==252);
+ requested=frozen;Iq4NewRawTicket55 t{};Iq4NewRawSnapshot114 snapshot{};
+ assert(iq4_new_raw_acquire_snapshot_114(uintptr_t(node.data()),3,&requested,4,4,&t,&snapshot)==1);
+ assert(snapshot.capture_seconds==951827696&&snapshot.perspective.pitch==12.f&&snapshot.status_id==tetherStatus);
+ assert(iq4_new_raw_end_55(t,1)==IQ4_NEW_RAW_KEPT55&&removes==deleted&&!access(currentPath.c_str(),F_OK));
+ assert(!iq4_lut_retain_133(frozen.lut));iq4_lut_set_mode_133(0);cleanup();
+ // Cancellation must release the pending slot's retained LUT even if no
+ // Entry existed when native enqueue threw.
+ init();requested.sd_mode=0;queueThrows=true;
+ m=iq4_cube_parse_133(lut_invert133,sizeof lut_invert133-1,&error);assert(m&&iq4_lut_install_133(m));
+ expectReceiptLockBusy=true;uint64_t cancelledKey=0;
+ {ReceiptOwner130 held;
+  bool threw=false;try{capture(4);}catch(int e){assert(e==74);threw=true;}assert(threw);
+  cancelledKey=tetherPolicy.lut;assert(cancelledKey);
+  m=iq4_cube_parse_133(lut_identity133,sizeof lut_identity133-1,&error);assert(m&&iq4_lut_install_133(m));
+  assert(iq4_lut_retain_133(cancelledKey));iq4_lut_release_133(cancelledKey);
+ }
+ expectReceiptLockBusy=false;assert(enter());leave();
+ assert(!iq4_new_raw_active_55()&&!iq4_lut_retain_133(cancelledKey));iq4_lut_set_mode_133(0);cleanup();
+ puts("PASS admission156: frozen admission survives same/other-thread contention, early route/file callbacks and cancellation; incomplete publication retains RAW");
+}
+static void admission_lifecycle_tests156(){
+ // Competing producers reserve different bounded slots. The 33rd admission
+ // must leave existing records untouched and still call native RAW enqueue.
+ init();requested.format=2;Identity id{};assert(inspect(uintptr_t(pool.data()),uintptr_t(node.data()),id));
+ Iq4NewRawSnapshot114 snap{};uint64_t serials[Count]{};unsigned slots[Count]{};
+ const uint64_t generation=epoch,barrier=invalidation_generation156;
+ assert(enter());std::atomic<bool> start{false};std::vector<std::thread> producers;
+ for(unsigned thread=0;thread<8;++thread)producers.emplace_back([&,thread]{
+  while(!start.load())std::this_thread::yield();
+  for(unsigned k=0;k<4;++k){unsigned n=thread*4+k;Identity item=id;item.node+=8u*(n+1);item.number=n+1;
+   serials[n]=stage_admission156(item,requested,snap,generation,barrier,slots[n]);assert(serials[n]);
+  }
+ });
+ start.store(true);for(auto&t:producers)t.join();
+ assert(iq4_new_raw_active_55()==Count);
+ for(unsigned i=0;i<Count;++i)for(unsigned j=i+1;j<Count;++j)assert(serials[i]!=serials[j]&&slots[i]!=slots[j]);
+ expectReceiptLockBusy=true;unsigned native_before=enqueues;capture(4);expectReceiptLockBusy=false;
+ assert(enqueues==native_before+1&&!de_expected&&iq4_new_raw_active_55()==Count);leave();
+ assert(enter());
+ for(unsigned i=0;i<Count;++i){const auto&e=entries[slots[i]];assert(e.state==1&&e.serial==serials[i]&&e.id.number==i+1);}
+ leave();cleanup();
+ // Slot order is not admission order: a newer serial in an earlier freed
+ // slot must win over an older pending admission of the same native node.
+ init();requested.format=2;assert(inspect(uintptr_t(pool.data()),uintptr_t(node.data()),id));
+ assert(enter());Identity filler=id;filler.node+=8;unsigned fill=Count,older=Count,newer=Count;
+ assert(stage_admission156(filler,requested,snap,epoch,invalidation_generation156,fill));
+ drain_admissions156();assert(entries[fill].state==1);
+ const uint64_t olderSerial=stage_admission156(id,requested,snap,epoch,invalidation_generation156,older);
+ assert(olderSerial);releaseEntry(entries[fill]);
+ const uint64_t newerSerial=stage_admission156(id,requested,snap,epoch,invalidation_generation156,newer);
+ assert(newerSerial>olderSerial&&newer<older);leave();
+ assert(enter());assert(entries[newer].serial==newerSerial&&!entries[older].state&&iq4_new_raw_active_55()==1);leave();cleanup();
+ // Invalidation while pending releases owned metadata and file tracking,
+ // not the original RAW. Neither a stale completion nor cancellation can
+ // mutate the newer capture that later occupies this slot.
+ init();requested.sd_mode=0;expectReceiptLockBusy=true;uint64_t old=0;int heldFd=-1;
+ {ReceiptOwner130 holder;
+  capture(4);old=admissions156[0].serial;
+  assert(beginScope(scopes[1],uintptr_t(sd.data()),uintptr_t(node.data()),Sd,uintptr_t(fss.data())));
+  currentPath=rootDir+"/sd/CAPTURE.IIQ";
+  assert(iq4_new_raw_original_sd_store_55(sd.data(),node.data(),fss.data(),nullptr,nullptr,nullptr,currentPath.c_str()));
+  heldFd=scopes[1].file.held;assert(heldFd>=0);
+  iq4_new_raw_node_event_55(node.data());
+ }
+ expectReceiptLockBusy=false;assert(enter());leave();
+ assert(iq4_new_raw_active_55()&&fcntl(heldFd,F_GETFD)>=0);
+ requested.format=2;put(cm,0x2330,uint32_t(77));put(payload,0xb8,uint32_t(77));de_submits=de_policies=0;
+ capture(4);const uint64_t fresh=entries[0].serial;assert(fresh>old);
+ finishScope(scopes[1],true);cancel_admission156(0,old);
+ assert(enter());assert(entries[0].serial==fresh&&entries[0].state==1&&entries[0].files[1].held<0);leave();
+ assert(fcntl(heldFd,F_GETFD)<0&&errno==EBADF&&!access(currentPath.c_str(),F_OK));cleanup();
+ // Native rejection after a consumer acquired the ticket may invalidate it,
+ // but must not close that consumer's owned descriptors underneath it.
+ init();requested.sd_mode=0;queueThrows=true;static Iq4NewRawTicket55 owned{};
+ enqueueHook156=[] {iq4_new_raw_refs_55(pool.data(),node.data(),4);assert(store(4));owned=acquire(4,4);};
+ bool threw=false;try{capture(4);}catch(int e){assert(e==74);threw=true;}
+ enqueueHook156=nullptr;assert(threw&&owned.serial&&iq4_new_raw_active_55()==1);
+ assert(bySerial(owned.serial)->state==5&&bySerial(owned.serial)->files[1].held>=0);
+ unsigned deleted=removes;assert(iq4_new_raw_end_55(owned,1)==IQ4_NEW_RAW_KEPT55&&removes==deleted&&!access(currentPath.c_str(),F_OK));cleanup();
+ // A stale pre-enqueue epoch/barrier cannot reserve or publish a new slot.
+ init();unsigned slot=Count;assert(inspect(uintptr_t(pool.data()),uintptr_t(node.data()),id));
+ assert(!stage_admission156(id,requested,snap,epoch-1,invalidation_generation156,slot));
+ assert(!stage_admission156(id,requested,snap,epoch,invalidation_generation156-1,slot));
+ assert(!iq4_new_raw_active_55());cleanup();
+ init();invalidateDuringPolicy156=true;unsigned native_before_invalid=enqueues;
+ capture(4);invalidateDuringPolicy156=false;
+ assert(enqueues==native_before_invalid+1&&!iq4_new_raw_active_55()&&!de_submits&&!de_policies);cleanup();
+ puts("PASS admission156 lifecycle: bounded concurrent reservation, overflow, pending invalidation, stale completion/cancel and owned-ticket rejection");
+}
 static void completion_tests130(){
  // A one-shot route callback must survive a real competing receipt owner.
  // Cover both formats and all card combinations, then perform real file
@@ -642,16 +806,18 @@ static void glow_snapshot_tests142(){
  puts("PASS glow snapshot: card/tether share captured word despite later mode change");
 }
 int main(int argc,char**argv){
- if(argc==2){if(!std::strcmp(argv[1],"retry_contention155")){retry_contention_tests155();return 0;}
+ if(argc==2){if(!std::strcmp(argv[1],"admission_contention156")){admission_contention_tests156();return 0;}
+  if(!std::strcmp(argv[1],"admission_lifecycle156")){admission_lifecycle_tests156();return 0;}
+  if(!std::strcmp(argv[1],"retry_contention155")){retry_contention_tests155();return 0;}
   if(!std::strcmp(argv[1],"sd_notify_contention155")){sd_notify_contention_tests155();return 0;}return 2;}
- retry_contention_tests155();sd_notify_contention_tests155();grain_snapshot_tests143();glow_snapshot_tests142();lut_snapshot_tests133();completion_tests130();sd_pending_tests118();snapshot_tests114();crop_policy_tests112();cardless_settings_tests110();capture_date_tests();standby_receipt_tests();standby_contention_tests();perspective_tests();
+ admission_contention_tests156();admission_lifecycle_tests156();retry_contention_tests155();sd_notify_contention_tests155();grain_snapshot_tests143();glow_snapshot_tests142();lut_snapshot_tests133();completion_tests130();sd_pending_tests118();snapshot_tests114();crop_policy_tests112();cardless_settings_tests110();capture_date_tests();standby_receipt_tests();standby_contention_tests();perspective_tests();
  // The card retirement mutex may be held by its worker when an ordinary
  // capture is queued. It must not suppress the independent tether policy.
  for(unsigned fmt:{1u,2u}){
   init();requested.format=fmt;const unsigned sent=tether_admits,before=enqueues;
   expectReceiptLockBusy=true;assert(enter());capture(2);leave();expectReceiptLockBusy=false;
   assert(tether_admits==sent+1&&enqueues==before+1&&policyCalls==1);
-  assert(standbyReceipts==1&&!iq4_new_raw_active_55()&&!de_submits);cleanup();
+  assert(standbyReceipts==1&&iq4_new_raw_active_55()==1&&de_submits==1);cleanup();
  }
 
  // Positively ordinary photographs with unavailable/throwing policy remain
@@ -673,7 +839,7 @@ int main(int argc,char**argv){
  init();requested.size=0;requested.generation=0;capture(2);assert(de_policies==1&&!de_expected&&policyCalls==1&&!iq4_new_raw_active_55());cleanup();
  init();requested.size=0;uint64_t serialBefore=nextSerial;nextSerial=UINT64_MAX;capture(2);
  assert(de_policies==1&&!de_expected&&policyCalls==1&&!iq4_new_raw_active_55());nextSerial=serialBefore;cleanup();
- init();requested.size=0;for(auto&e:entries){e.state=2;e.epoch=epoch;e.serial=++nextSerial;e.id.node=uintptr_t(node.data())+8;__atomic_add_fetch(&active,1,__ATOMIC_RELEASE);}
+ init();requested.size=0;for(auto&e:entries){e.state=2;e.epoch=epoch;e.serial=++nextSerial;e.id.node=uintptr_t(node.data())+8;__atomic_add_fetch(&active,1,__ATOMIC_RELEASE);__atomic_store_n(&admissions156[&e-entries].phase,Live156,__ATOMIC_SEQ_CST);}
  capture(2);assert(de_policies==1&&!de_expected&&policyCalls==1&&iq4_new_raw_active_55()==Count);cleanup();
  init();requested.size=0;policyCallbackThrows=true;unsigned enqueueBefore=enqueues;capture(2);
  assert(enqueues==enqueueBefore+1&&policyAtEnqueue==1&&de_expected==1&&policyCalls==1&&iq4_new_raw_active_55()==1);cleanup();

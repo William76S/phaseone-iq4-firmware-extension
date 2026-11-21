@@ -6,9 +6,9 @@
 
 Adds in-camera JPEG output, color LUTs, film effects, composition tools and video recording to the Phase One IQ4.
 
-Current version: **7.6.6**. Camera version: **IQ 7.06.6 / System 9.06.6**.
+Current version: **7.6.7**. Camera version: **IQ 7.06.7 / System 9.06.7**.
 
-[Download firmware](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.6/IQ4_7.6.6.fwp) · [Bundle and licenses](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.6/IQ4_7.6.6_bundle.zip) · [Changelog](CHANGELOG.md) · [中文](README.md)
+[Download firmware](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.7/IQ4_7.6.7.fwp) · [Bundle and licenses](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.7/IQ4_7.6.7_bundle.zip) · [Changelog](CHANGELOG.md) · [中文](README.md)
 
 ## Antiflicker status
 
@@ -32,15 +32,15 @@ Blue identifies the XF mechanical shutter and yellow the electronic shutter; the
 
 ## Installation
 
-Copy the `.fwp` file to the root of an SD or XQD card and install through the camera’s native firmware update menu. Confirm **IQ 7.06.6 / System 9.06.6** afterward.
+Copy the `.fwp` file to the root of an SD or XQD card and install through the camera’s native firmware update menu. Confirm **IQ 7.06.7 / System 9.06.7** afterward.
 
 Based on **XFSystem 8.02.0 / P1Linux 6.03.21**, the package replaces only the IQ4 User application. Installing on an 8.03.3 system also replaces that system’s User application with this extension build.
 
 ## This release
 
-7.6.6 preserves JPEG render retries during receipt-lock contention and retries failed SD-only wake notifications.
+7.6.7 fixes initial capture-admission contention that could save RAW without scheduling its JPEG. The fix covers SD-only, XQD-only and dual-card captures while preserving each photo’s capture-time output settings and effects.
 
-This is a prerelease; camera validation is pending. A separate known issue remains: initial receipt-admission contention can save RAW without scheduling its JPEG. See the [release notes](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.6.6).
+The JPEG retry and SD wake fixes from 7.6.6 are retained. This prerelease has passed host regression tests; camera and physical SD-card validation remain pending. See the [release notes](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.6.7).
 
 ## Source
 

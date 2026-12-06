@@ -6,6 +6,8 @@
 
 Adds in-camera JPEG output, color LUTs, film effects, composition tools and video recording to the Phase One IQ4.
 
+Do your own research, this repo is just for study use.
+
 Current version: **7.6.7**. Camera version: **IQ 7.06.7 / System 9.06.7**.
 
 [Download firmware](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.7/IQ4_7.6.7.fwp) · [Bundle and licenses](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.7/IQ4_7.6.7_bundle.zip) · [Changelog](CHANGELOG.md) · [中文](README.md)

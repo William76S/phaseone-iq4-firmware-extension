@@ -6,6 +6,8 @@
 
 为 Phase One IQ4 增加机内 JPEG、色彩 LUT、胶片效果、构图工具和录像等功能。
 
+刷机有风险, 固件仅供学习参考, 请自行研究、判断。
+
 当前版本 **7.6.7**，机内版本为 **IQ 7.06.7 / System 9.06.7**。
 
 [下载固件](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.7/IQ4_7.6.7.fwp) · [完整包与许可](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.7/IQ4_7.6.7_bundle.zip) · [更新日志](CHANGELOG.md) · [English](README.en.md)

@@ -48,6 +48,7 @@
 
 ## 许可
 
-第三方许可随完整包提供，详见[组件说明](licenses/THIRD_PARTY_NOTICES.md)与[光晕模块许可](licenses/HALATION_NOTICE.md)；项目自有源码未单独授予开源许可。
+第三方许可随完整包提供，详见[组件说明](licenses/THIRD_PARTY_NOTICES.md)与[光晕模块许可](licenses/HALATION_NOTICE.md)
+。
 
 This software is based in part on the work of the Independent JPEG Group.

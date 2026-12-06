@@ -48,6 +48,6 @@ Extension sources are in [src](src/), and build and development tools are in [to
 
 ## Licenses
 
-Third-party licenses are included in the bundle; see the [component notices](licenses/THIRD_PARTY_NOTICES.md) and [halation license notice](licenses/HALATION_NOTICE.md); project-owned source has no separate open-source license grant.
+Third-party licenses are included in the bundle; see the [component notices](licenses/THIRD_PARTY_NOTICES.md) and [halation license notice](licenses/HALATION_NOTICE.md).
 
 This software is based in part on the work of the Independent JPEG Group.

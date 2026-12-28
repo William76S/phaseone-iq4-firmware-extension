@@ -55,8 +55,8 @@ struct Field {
  // Normalized interpolation weights already include variance correction.
  // |top*ya+bot*yb| < 68 million, so signed 32-bit arithmetic is sufficient.
  int sample(uint32_t x,unsigned ya,unsigned yb)const{
-  const uint32_t p=positions[x],i=p&65535,fx=(p>>16)&255;
-  const int xa=GrainWeights143[fx][0],xb=GrainWeights143[fx][1];
+  const uint32_t p=positions[x],i=p&16383u;
+  const int xa=(p>>14)&511u,xb=p>>23;
   const int top=int(a[i])*xa+int(a[i+1])*xb;
   const int bot=int(b[i])*xa+int(b[i+1])*xb;
   return rounded(top*int(ya)+bot*int(yb),65536);
@@ -84,7 +84,10 @@ extern "C" int iq4_grain_rgb_143(uint64_t cfg,const uint8_t*src,size_t sn,size_t
   f.seed=uint32_t(cfg>>32)^(k?0xa511e9b3u:0x63d83595u);
   f.a=(int16_t*)cursor;cursor+=f.columns*2;f.b=(int16_t*)cursor;cursor+=f.columns*2;
   for(uint32_t x=0;x<w;++x){const uint32_t pos=(uint64_t(x)*65536)/f.cell,frac=pos&255;
-   f.positions[x]=(pos>>8)|(frac<<16);}
+   // Cell >= 256, so i <= x <= 5659 fits in 14 bits. The two
+   // normalized weights include 256 and each need nine bits.
+   f.positions[x]=(pos>>8)|(uint32_t(GrainWeights143[frac][0])<<14)|
+                  (uint32_t(GrainWeights143[frac][1])<<23);}
  }
  const uint16_t*amplitudes=GrainAmplitude143[(cfg&3)-1];
  for(uint32_t y=0;y<h;++y){

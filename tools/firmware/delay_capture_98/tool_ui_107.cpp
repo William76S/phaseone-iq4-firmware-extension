@@ -29,7 +29,14 @@ static bool read(uintptr_t p,void *out,size_t n){
 template<class T>static bool get(uintptr_t p,T *value){return read(p,value,sizeof *value);}
 template<class T>static bool equal(uintptr_t p,T wanted){T value{};return get(p,&value)&&value==wanted;}
 static bool word(uintptr_t p,uintptr_t wanted){return equal<uintptr_t>(p,wanted);}
-static bool boolean(uintptr_t p,uintptr_t name){return pointer(p)&&word(p,0x9f18e0)&&word(p+8,0x9f1988)&&word(p+0x10,name);}
+// Read adjacent identity fields together. Each block is still checked twice.
+static bool pair_matches(uintptr_t p,uintptr_t a,uintptr_t b){
+ uintptr_t v[2];return read(p,v,sizeof v)&&v[0]==a&&v[1]==b;
+}
+static bool triple_matches(uintptr_t p,uintptr_t a,uintptr_t b,uintptr_t c){
+ uintptr_t v[3];return read(p,v,sizeof v)&&v[0]==a&&v[1]==b&&v[2]==c;
+}
+static bool boolean(uintptr_t p,uintptr_t name){return pointer(p)&&triple_matches(p,0x9f18e0,0x9f1988,name);}
 static bool pins(){
 #ifdef IQ4_DELAY_TOOLS_HOST107
  return delay_tools107_host_pins()==1;
@@ -52,17 +59,16 @@ static bool identity(const Tool &t,bool current){
  if(!t.kind||!pins()||!pointer(t.control)||!pointer(t.child)||!pointer(t.manager)||
   !pointer(t.dialog)||!pointer(t.root)||!pointer(t.thread)||
   native<uintptr_t(*)()>(0x710b0c)()!=t.thread||
-  !word(t.manager,0xb8f358)||!word(t.manager+8,t.thread)||
+  !pair_matches(t.manager,0xb8f358,t.thread)||
   !word(t.control+0x88,t.thread)||!word(t.dialog,t.kind==1?0xba1d98:0xba2608)||
   !word(t.dialog+0xb0,t.manager)||!word(t.control,0xbadbb0)||
   !word(t.control+0x80,0xbadd10)||!word(t.control+0x98,t.child)||
-  !word(t.child,0xba6ef8)||!word(t.child+8,t.control)||
+  !pair_matches(t.child,0xba6ef8,t.control)||
   native<uintptr_t(*)(uintptr_t)>(0x4e1a2c)(t.manager)!=t.root||
   (current&&native<bool(*)(uintptr_t)>(0x4e159c)(t.dialog)!=true))return false;
  uintptr_t xf=0;
  if(!get(t.root+0x40,&xf)||!word(xf,0xbd5758)||t.remote!=xf+0xe0||
-  !boolean(t.remote,0xbd4d58)||!pointer(t.ttc)||!word(t.ttc,0x9f1c50)||
-  !word(t.ttc+8,0x9f1cf8)||!word(t.ttc+0x10,0xbb1638))return false;
+  !boolean(t.remote,0xbd4d58)||!pointer(t.ttc)||!triple_matches(t.ttc,0x9f1c50,0x9f1cf8,0xbb1638))return false;
  if(t.kind==1){
   return word(t.root+0x238,t.group)&&word(t.group,0xbf8660)&&
    word(t.dialog+0x400,t.control)&&word(t.control+0x270,t.group+0x290)&&

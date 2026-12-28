@@ -120,17 +120,37 @@ void existing_chain(unsigned char *q,unsigned which,unsigned count,bool cycle){
     put(q,0x80,first);put(q,0x88,last);
     if(cycle){put((unsigned char*)last,8,first);put((unsigned char*)first,16,last);}
 }
+static bool preempt_ui157;
+void drain(unsigned i);
 void event_notify(void *event){
     unsigned i=event==events[0]?0:1;assert(event==events[i]);++pending[i];
+    if(i==1&&preempt_ui157){
+        preempt_ui157=false;const auto worker=owner;owner=(uintptr_t)queue;
+        assert(iq4_manual_wb_status_84()==IQ4_MANUAL_WB_PENDING84);
+        assert(iq4_manual_wb_apply_84(7000,-10)==IQ4_MANUAL_WB_BUSY_BACKEND84);
+        drain(1);assert(!refreshes);owner=worker;
+    }
     if((i==0&&notify_throws)||(i==1&&completion_throws))throw std::runtime_error("uncertain queued delivery");
 }
 void lock(uintptr_t p){assert(p==0xf553c0);}
 int unlock(uintptr_t p){assert(p==0xf553c0);return 0;}
+static bool propagating157;
 void run_stock(){
     // Stock callbacks are delayed on the SettingsHandlers owner. Both read
     // the final property values when dispatched, not captured RGB payloads.
     if(stock_mode_pending){stock_mode_pending=0;uint32_t m=mode();if(m>=5&&m<=7)put(raw,0x1a8,get<Rgb>(raw,0x1d8+size_t(m-5)*0xf0+0xc0));}
-    if(stock_rgb_pending){stock_rgb_pending=0;if(mode()>=5&&mode()<=7)put(raw,0x1d8+size_t(mode()-5)*0xf0+0xc0,active());}
+    if(stock_rgb_pending){
+        stock_rgb_pending=0;
+        const auto target=iq4_manual_wb_active_mode_157((uintptr_t)raw+8,0x503768);
+        assert(target==mode());
+        if(target==7)put(raw,0x478,active());
+        else if(target==5||target==6){
+            propagating157=true;
+            const auto value=active();
+            iq4_manual_wb_slot_157((uintptr_t)ui+0x3e8+size_t(mode()-5)*0xe0,{value.r,value.g,value.b});
+            propagating157=false;
+        }
+    }
 }
 void drain(unsigned i){
     assert(pending[i]);pending[i]=0;uintptr_t previous=owner;
@@ -145,9 +165,11 @@ uint32_t native_mode_get(uintptr_t p){
     assert(p==(uintptr_t)raw+8);
     uint32_t m=mode();return unstable_mode?m+((mode_calls++)&1):m;
 }
+static uint32_t preset157,at_step157;
 void native_mode_set(uintptr_t p,uint32_t m){
     assert(p==(uintptr_t)raw+8);assert(m<=8);++setters;mark('M');put(raw,0xc8,m);
     stock_mode_pending=1;
+    if(at_step157==1&&m==7){at_step157=0;native_mode_set(p,preset157);}
 }
 Rgb native_rgb_get(uintptr_t p){
     if(throw_get)throw std::runtime_error("synthetic getter exception");
@@ -158,6 +180,13 @@ Rgb native_rgb_get(uintptr_t p){
     return v;
 }
 void native_rgb_set(uintptr_t p,Rgb v){
+    if(propagating157){
+        assert(mode()>=5&&mode()<=7&&p==(uintptr_t)ui+0x3e8+size_t(mode()-5)*0xe0);
+        put(raw,0x1d8+size_t(mode()-5)*0xf0+0xc0,v);return;
+    }
+    if((at_step157==2&&p==(uintptr_t)ui+0x308)||(at_step157==3&&p==(uintptr_t)ui+0x5a8)){
+        at_step157=0;native_mode_set((uintptr_t)raw+8,preset157);
+    }
     assert(p==(uintptr_t)ui+0x308||p==(uintptr_t)ui+0x5a8);++setters;
     if(p==(uintptr_t)ui+0x5a8){mark('C');if(throw_rollback)throw std::runtime_error("restore failed");if(no_slot_event&&setters<=3)return;put(raw,0x478,v);return;}
     mark('A');put(raw,0x1a8,v);
@@ -198,7 +227,11 @@ int apply(int k=6500,int t=50){
 }
 }
 
+static unsigned deny_replay_rgb157,deny_lv_property157,deny_helper157;
 extern "C" int iq4_native_self_read_01(void *,uintptr_t address,void *out,size_t n){
+    if(deny_helper157&&address==(uintptr_t)processor+0x158&&n==8&&!--deny_helper157)return 0;
+    if(deny_lv_property157&&address==(uintptr_t)raw+0x4a8&&n==sizeof(uintptr_t)&&!--deny_lv_property157)return 0;
+    if(deny_replay_rgb157&&address==(uintptr_t)processor+0x94&&n==sizeof(Iq4ManualWbRgb84)&&!--deny_replay_rgb157)return 0;
     if(fail_read)return 0;
     if(address==0xf553d0&&n==4){uint32_t kind=1;memcpy(out,&kind,n);return 1;}
     if(address==0xf553a8&&n==8){uintptr_t engine=0xf56000;memcpy(out,&engine,n);return 1;}
@@ -292,10 +325,35 @@ static void picker_tests(){
     // Replay uses its held result, not the camera's current WB or selected C3.
     put(processor,8,(uintptr_t)helper);put(processor,0x90,uint8_t(1));put(processor,0x94,sample);
     put(raw,0x580,(uintptr_t)processor);memcpy(before,raw,sizeof raw);
+    for(unsigned skip:{1u,2u}){
+        deny_replay_rgb157=skip;value={111,222};origin=99;
+        assert(iq4_manual_wb_pick_replay_88((uintptr_t)raw+0x578)==(uintptr_t)processor&&!deny_replay_rgb157);
+        assert(iq4_manual_wb_last_pick_88(&value,&origin)==IQ4_MANUAL_WB_NATIVE_BACKEND84);
+        assert(origin==99&&value.kelvin==111&&readout_calls==reads);
+    }
     assert(iq4_manual_wb_pick_replay_88((uintptr_t)raw+0x578)==(uintptr_t)processor);
-    assert(replay_pick_reads==1&&readout_calls==reads+1&&!memcmp(&captured,&sample,sizeof sample));
+    assert(replay_pick_reads==3&&readout_calls==reads+1&&!memcmp(&captured,&sample,sizeof sample));
     assert(iq4_manual_wb_last_pick_88(&value,&origin)==1&&origin==2&&!memcmp(raw,before,sizeof raw));
+    for(bool replay:{false,true})for(unsigned drop:{1u,2u}){
+        deny_helper157=drop;value={111,222};origin=99;
+        if(replay)assert(iq4_manual_wb_pick_replay_88((uintptr_t)raw+0x578)==(uintptr_t)processor);
+        else (void)iq4_manual_wb_pick_lv_88((uintptr_t)raw+0x4a8);
+        assert(!deny_helper157&&readout_calls==reads+1);
+        assert(iq4_manual_wb_last_pick_88(&value,&origin)==IQ4_MANUAL_WB_CONVERSION_BACKEND84);
+        assert(value.kelvin==111&&value.tint_tenths==222&&origin==99);
+        (void)iq4_manual_wb_pick_lv_88((uintptr_t)raw+0x4a8);++reads;
+        assert(iq4_manual_wb_last_pick_88(&value,&origin)==1&&origin==1);
+    }
     put(processor,0x90,uint8_t(0));iq4_manual_wb_pick_replay_88((uintptr_t)raw+0x578);assert(readout_calls==reads+1);
+    for(unsigned skip:{1u,2u}){
+        deny_lv_property157=skip;value={111,222};origin=99;
+        const auto result=iq4_manual_wb_pick_lv_88((uintptr_t)raw+0x4a8);
+        assert(!deny_lv_property157&&!memcmp(&result,&sample,sizeof sample));
+        assert(iq4_manual_wb_last_pick_88(&value,&origin)==IQ4_MANUAL_WB_NATIVE_BACKEND84);
+        assert(origin==99&&value.kelvin==111&&value.tint_tenths==222);
+        iq4_manual_wb_pick_lv_88((uintptr_t)raw+0x4a8);
+        assert(iq4_manual_wb_last_pick_88(&value,&origin)==1&&origin==1);
+    }
     readout_status=-1;iq4_manual_wb_pick_lv_88((uintptr_t)raw+0x4a8);
     value={111,222};origin=99;assert(iq4_manual_wb_last_pick_88(&value,&origin)<0&&value.kelvin==111&&origin==99);
     readout_status=1;owner=(uintptr_t)otherqueue;reads=readout_calls;
@@ -330,7 +388,8 @@ int main(){
     assert(!setters&&!backups);
     for(int result:{0,-1,-2,-3}){fixture();forward_status=result;assert(apply()==IQ4_MANUAL_WB_CONVERSION_BACKEND84&&!setters&&!backups);}
     for(int result:{0,-1,-2,-3}){fixture();inverse_status=result;k=123;t=456;
-        assert(iq4_manual_wb_get_84(&k,&t)==IQ4_MANUAL_WB_CONVERSION_BACKEND84&&k==123&&t==456&&!setters);}
+        const int expected=result==-1||result==-3?IQ4_MANUAL_WB_CONVERSION_BACKEND84:IQ4_MANUAL_WB_NATIVE_BACKEND84;
+        assert(iq4_manual_wb_get_84(&k,&t)==expected&&k==123&&t==456&&!setters);}
     for(int bad:{1,2,3}){fixture();invalid_forward=bad;assert(apply()==IQ4_MANUAL_WB_VALUE_BACKEND84&&!setters&&!backups);}
     fixture();put(raw,0x478,Rgb{NAN,1,1});assert(apply()==IQ4_MANUAL_WB_NATIVE_BACKEND84&&!setters&&!backups);
     fixture();put(raw,0x478,Rgb{9,1,1});assert(apply()==1&&saved.custom3[0]==9); // Original private value is preserved, not policy-clamped.
@@ -374,19 +433,67 @@ int main(){
         assert(equal(get<Rgb>(raw,m==5?0x298:0x388),private_slot));
         fixture();put(raw,0xc8,m);assert(apply()==IQ4_MANUAL_WB_NATIVE_BACKEND84&&!setters&&!backups);
     }
+    // A more recent stock preset takes precedence at every write boundary.
+    for(uint32_t preset:{2u,5u,6u})for(unsigned boundary=0;boundary<=4;++boundary){
+        fixture();const auto previous_active=active(),previous_c3=c3();
+        const auto c1=get<Rgb>(raw,0x298),c2=get<Rgb>(raw,0x388);
+        preset157=preset;at_step157=boundary==4?3:boundary;
+        if(boundary==4)throw_current_once=1; // C3 restore during rollback
+        assert(iq4_manual_wb_apply_84(6500,50)==2);
+        if(!boundary)native_mode_set((uintptr_t)raw+8,preset);
+        drain(0);drain(1);
+        assert(iq4_manual_wb_status_84()==IQ4_MANUAL_WB_NATIVE_BACKEND84);
+        assert(!at_step157&&mode()==preset&&equal(c3(),previous_c3));
+        assert(equal(get<Rgb>(raw,0x298),c1)&&equal(get<Rgb>(raw,0x388),c2));
+        assert(equal(active(),preset==5?c1:preset==6?c2:previous_active));
+        if(!boundary)assert(!backups&&setters==1);
+    }
+    // Original listeners may be delivered on opposite sides of a new preset.
+    // A subsequent unrelated RGB edit, including the identical RGB, must pass.
+    for(unsigned selected:{2u,5u,6u,7u})for(unsigned later:{5u,6u}){
+        fixture();const auto c1=get<Rgb>(raw,0x298),c2=get<Rgb>(raw,0x388);
+        assert(iq4_manual_wb_apply_84(6500,50)==2);
+        owner=(uintptr_t)handlerqueue;pending[0]=0;
+        ((void(*)(Observer*,void*))observers[0]->vt[2])(observers[0],events[0]);
+        const Rgb manual=active();
+        assert(stock_mode_pending&&stock_rgb_pending&&mode()==7);
+        stock_rgb_pending=0;run_stock();
+        native_mode_set((uintptr_t)raw+8,selected);
+        stock_mode_pending=0;stock_rgb_pending=1;run_stock();
+        assert(equal(c1,get<Rgb>(raw,0x298))&&equal(c2,get<Rgb>(raw,0x388)));
+        stock_mode_pending=1;run_stock();
+        native_mode_set((uintptr_t)raw+8,later);run_stock();
+        native_rgb_set((uintptr_t)ui+0x308,manual);run_stock();
+        assert(equal(get<Rgb>(raw,later==5?0x298:0x388),manual));
+        owner=(uintptr_t)queue;drain(1);
+    }
     fixture();throw_current_once=1;throw_rollback=1;
     assert(apply()==IQ4_MANUAL_WB_UNKNOWN_BACKEND84);unsigned previous=setters;
     tick+=1000000000ull;no_slot_event=throw_rollback=0;
     assert(apply()==IQ4_MANUAL_WB_UNKNOWN_BACKEND84&&setters==previous);
     fixture();reenter=1;assert(apply()==1&&reentrant_result==IQ4_MANUAL_WB_BUSY_BACKEND84);
     fixture();assert(iq4_manual_wb_apply_84(6500,5)==2&&!setters&&!backups&&pending[0]);
+    fail_read=1;assert(iq4_manual_wb_status_84()==IQ4_MANUAL_WB_POLL_UNAVAILABLE157);
+    fail_read=0;assert(iq4_manual_wb_status_84()==IQ4_MANUAL_WB_PENDING84);
     assert(iq4_manual_wb_apply_84(6500,5)==IQ4_MANUAL_WB_BUSY_BACKEND84&&!setters);
     drain(0);assert(iq4_manual_wb_status_84()==1&&pending[1]&&refreshes==0);drain(1);assert(refreshes==1);
+    fail_read=1;assert(iq4_manual_wb_status_84()==IQ4_MANUAL_WB_POLL_UNAVAILABLE157);
+    fail_read=0;assert(iq4_manual_wb_status_84()==1&&setters==3);
     fixture();notify_throws=1;assert(iq4_manual_wb_apply_84(6500,5)==IQ4_MANUAL_WB_UNKNOWN_BACKEND84&&!setters);
     notify_throws=0;drain(0);assert(iq4_manual_wb_status_84()==IQ4_MANUAL_WB_UNKNOWN_BACKEND84&&!setters);
     assert(apply()==IQ4_MANUAL_WB_UNKNOWN_BACKEND84&&!setters);
     fixture();completion_throws=1;assert(apply()==IQ4_MANUAL_WB_UNKNOWN_BACKEND84&&setters==3);
     assert(apply()==IQ4_MANUAL_WB_UNKNOWN_BACKEND84&&setters==3);
+    for(unsigned uncertain:{0u,1u}){
+        fixture();preempt_ui157=true;completion_throws=uncertain;
+        assert(iq4_manual_wb_apply_84(6500,5)==IQ4_MANUAL_WB_PENDING84);
+        drain(0);assert(!preempt_ui157&&pending[1]&&!pending[0]&&setters==3);
+        assert(iq4_manual_wb_status_84()==(uncertain?IQ4_MANUAL_WB_UNKNOWN_BACKEND84:1));
+        drain(1);assert(refreshes==1&&!pending[1]&&setters==3);
+        tick+=500000000ull;
+        if(uncertain)assert(apply()==IQ4_MANUAL_WB_UNKNOWN_BACKEND84&&setters==3);
+        else assert(apply(7000,-10)==1&&setters==6);
+    }
     fixture();wrong_worker=1;assert(apply()==IQ4_MANUAL_WB_THREAD_BACKEND84&&!setters&&!backups);
     // Each bridge may be the 4096th legitimate native subscription. A further
     // node and a nonterminating chain both refuse admission before WB setters.

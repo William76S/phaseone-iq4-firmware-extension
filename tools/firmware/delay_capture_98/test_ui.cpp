@@ -198,6 +198,18 @@ static void *make_shortcut(void *leaf) {
     return dialog;
 }
 static void shortcut_tests() {
+    for(unsigned seconds:{0u,9u,30u})for(bool warm:{false,true}){
+        reset();auto *page=make_shortcut(make_leaf(0,seconds));
+        if(warm){iq4_delay_shortcut_show_105(page);assert(last_shown==editor.dialog);close_page();}
+        const unsigned shown=shows;const size_t extent=blocks[0].n;
+        blocks[0].n=0x1c8;
+        iq4_delay_shortcut_show_105(page);
+        assert(shows==shown&&!applies);
+        blocks[0].n=extent;
+        iq4_delay_shortcut_show_105(page);
+        assert(last_shown==editor.dialog&&editor.draft==seconds&&!applies);
+        close_page();
+    }
     reset();void *lv=make_leaf(0,0),*camera=make_leaf(1,9),*shortcut=make_shortcut(lv);
     assert(!slot<void*(*)(void*)>(lv,0x40)(lv));
     show(shortcut); // Previous direct shortcut shows this childless enum page.
@@ -232,6 +244,16 @@ static void shortcut_tests() {
     iq4_delay_shortcut_show_105(shortcut);assert(last_shown==shortcut); // New ABI windows fail closed too.
 }
 static void shortpress_tests() {
+    for(unsigned seconds:{0u,8u}){
+        reset();make_leaf(0,seconds);make_leaf(1,seconds);
+        auto *dto=(void*)leaves[0].dto;
+        assert(!queue&&blocks[0].p==(uintptr_t)q);
+        const auto extent=blocks[0].n;blocks[0].n=0x1c8;
+        assert(iq4_delay_shortpress_107(dto)==1&&!shows&&!applies);
+        assert(at<uint32_t>((void*)leaves[0].raw,0xc0)==seconds);
+        blocks[0].n=extent;
+        assert(iq4_delay_shortpress_107(dto)==1&&shows==1&&editor.draft==seconds&&!applies);
+    }
     for(uint32_t seconds: {0U,1U,8U,30U}) {
         reset();void *lv=make_leaf(0,seconds),*camera=make_leaf(1,seconds);
         void *dto=(void*)leaves[0].dto;
@@ -240,6 +262,10 @@ static void shortpress_tests() {
         assert(at<uint32_t>((void*)leaves[0].raw,0xc0)==seconds);
         unsigned count=shows;assert(iq4_delay_shortpress_107(dto)==1&&shows==count);
         touch(true);close_page(); // Discard the unapplied draft.
+        const size_t extent=blocks[0].n;
+        assert(blocks[0].p==(uintptr_t)q&&extent>0x1c8);blocks[0].n=0x1c8;
+        assert(iq4_delay_shortpress_107(dto)==1&&shows==count&&!applies);
+        blocks[0].n=extent;
         assert(iq4_delay_shortpress_107(dto)==1&&editor.draft==seconds&&applies==0);
         close_page();assert(iq4_delay_shortpress_107((void*)leaves[1].dto)==1);
         assert(editor.leaf==&leaves[1]&&editor.draft==seconds&&applies==0);
@@ -290,6 +316,17 @@ int main() {
     throw_apply=false;tap();assert(applies==5&&text_of(editor.button_label)=="Applied");
     thread_ok=false;touch(true);tap();assert(applies==5&&editor.draft==9);thread_ok=true;
     mem(m,0xc8,(uintptr_t)make(8));touch(true);tap();assert(applies==5);mem(m,0xc8,0);
+    // Native mode cleared the setting and re-enabled it while the dialog
+    // was open. With or without menu repaint, a retap cannot restore 9 s.
+    u32((void*)leaves[1].raw,0xc0,0);tap();
+    assert(applies==5&&!editor.draft&&text_of(editor.label)=="Off");
+    u32((void*)leaves[1].raw,0xc0,9);assert(menu_text(camera)=="9 s"&&editor.draft==9);
+    u32((void*)leaves[1].raw,0xc0,0);assert(menu_text(camera)=="Off");
+    assert(text_of(editor.label)=="Off"&&text_of(editor.button_label)=="Apply");tap();assert(applies==5);
+    u32((void*)leaves[1].raw,0xc0,2);touch(true);assert(editor.draft==3);
+    u32((void*)leaves[1].raw,0xc0,5);assert(menu_text(camera)=="5 s"&&editor.draft==3);
+    native_disabled=true;u32((void*)leaves[1].raw,0xc0,0);tap();
+    assert(applies==5&&!editor.draft&&text_of(editor.button_label)=="Unavailable");native_disabled=false;
     close_page();chinese=true;u32((void*)leaves[0].raw,0xc0,0);open(lv);
     assert(text_of(editor.label)=="关闭"&&text_of(editor.button_label)=="应用");
     slot<void(*)(void*)>(lv,0x80)(lv);tap();assert(dtors==1&&applies==5&&!editor.valid);

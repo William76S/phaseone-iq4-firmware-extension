@@ -28,6 +28,47 @@ def check_context(context):
         if row(ROOT / item['path']) != item:
             raise ValueError('Build configuration changed during build: ' + item['path'])
 
+def compiler_path(root, configured):
+    """Resolve bootstrap's project-local Zig after moving the checkout."""
+    path = Path(configured)
+    location = Path('build/dependencies/zig-local/zig')
+    if path.is_absolute() and path.parts[-len(location.parts):] == location.parts:
+        path = location  # Legacy local.json used the absolute bootstrap path.
+    compiler = (root / path).resolve()
+    if not compiler.is_relative_to(root) or not compiler.is_file():
+        raise ValueError('Local Zig installation missing. Run tools/repro/bootstrap.py again')
+    return compiler
+
+
+def package_version(value):
+    major, minor, patch = map(int, value.split('.'))
+    return f'{major}.{minor:02d}.{patch}'
+
+
+def output_paths(root, version, app, development):
+    # A minor version >= 10 can have the same spelling in both modes.
+    # Keep the two independent sets of evidence even in that case.
+    label = version + ('-release' if not development and version == app else '')
+    return root / ('build/repro' + label), root / ('deploy/rebuilt' + label)
+
+
+def snapshot_project(root, destination, members):
+    """Copy each verified project input once for all concurrent compilers."""
+    for item in members:
+        name = item['path']
+        if not name.startswith(('src/', 'tools/')):
+            continue
+        if '..' in Path(name).parts:
+            raise ValueError('Invalid project dependency: ' + name)
+        data = (root / name).read_bytes()
+        if (len(data), hashlib.sha256(data).hexdigest()) != (item['bytes'], item['sha256']):
+            raise ValueError('Input changed before compilation: ' + name)
+        path = destination / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        path.chmod(0o444)
+
+
 def main():
     published_bytes = (ROOT / 'tools/repro/release.json').read_bytes()
     published = json.loads(published_bytes)
@@ -50,6 +91,9 @@ def main():
         if major > 255 or minor > 255 or patch > 65535:
             ap.error('--' + name + ' exceeds the original U8/U8/U16 fields')
     if a.development:
+        # Match the actual version strings embedded by the package writer.
+        a.app_version = package_version(a.app_version)
+        a.system_version = package_version(a.system_version)
         if tuple(map(int, a.app_version.split('.'))) <= tuple(map(int, current_app.split('.'))):
             ap.error('Development builds need an app version newer than ' + current_app)
         if tuple(map(int, a.system_version.split('.'))) <= tuple(map(int, current_system.split('.'))):
@@ -65,13 +109,12 @@ def main():
     # Read the contract before compiling; never combine objects with a later edit.
     spec = json.loads((ROOT / 'tools/repro/production_spec.json').read_text())
     version = published.get('project_version', '7.0') if not a.development else a.app_version
-    out = ROOT / ('build/repro' + version)
+    out, package = output_paths(ROOT, version, a.app_version, a.development)
     linked = out / 'linked'
-    package = ROOT / ('deploy/rebuilt' + version)
     if out.exists() or package.exists():
         ap.error('Build/output directory exists; remove that generated directory before rebuilding')
     config = json.loads((ROOT / 'build/dependencies/local.json').read_text())
-    zig = Path(config['zig']).resolve()
+    zig = compiler_path(ROOT, config['zig'])
     h264 = ROOT / config['openh264']
     recipes = json.loads((ROOT / 'tools/repro/recipes.json').read_text())
     if subprocess.check_output([zig, 'version'], text=True).strip() != recipes['toolchain']['version']:
@@ -80,10 +123,10 @@ def main():
     write(out / 'BUILD_CONTEXT.json', context)
     (out / 'deps').mkdir()
     env = dict(os.environ, ZIG_GLOBAL_CACHE_DIR=str(ROOT / 'build/zig-cache'))
-    def expand(text, obj=None):
+    def expand(text, obj=None, project_root=ROOT):
         # Toolchain headers follow the provided complete Zig installation.
         text = text.replace('${ROOT}/build/toolchains/zig-aarch64-macos-0.15.2', str(zig.parent))
-        for name, value in [('ROOT', ROOT), ('ZIG', zig), ('OPENH264', h264), ('OBJECT', obj or ''), ('OUT', out)]:
+        for name, value in [('ROOT', project_root), ('ZIG', zig), ('OPENH264', h264), ('OBJECT', obj or ''), ('OUT', out)]:
             text = text.replace('${' + name + '}', str(value))
         if '${' in text:
             raise ValueError('Unexpanded recipe variable')
@@ -132,7 +175,8 @@ def main():
             for item in r.get('sources', []):
                 if not a.development or not item['path'].startswith('${ROOT}/'):
                     check(item)
-            run([expand(v, target) for v in r['argv']])
+            source_root = snapshot if r['kind'] == 'project_compile' else ROOT
+            run([expand(v, target, source_root) for v in r['argv']])
         actual = row(target)
         reference = r.get('clean_object', r['original_object'])
         same = all(actual[k] == reference[k] for k in ('bytes','sha256'))
@@ -140,8 +184,16 @@ def main():
             raise ValueError('Recompiled object differs: ' + actual['path'])
         return dict(id=r['id'], kind=r['kind'], object=actual, matches_release_reference=same)
     from source_closure import collect_project_closure, check_downloaded_dependencies
-    # Detect source edits during a development compile before linking any object.
-    before = collect_project_closure(recipes, root=ROOT, zig=zig, expand=expand, output=out/'source_before', jobs=a.jobs, env=env) if a.development else None
+    # Never compile a transient edit that disappears before the final read.
+    before = collect_project_closure(recipes, root=ROOT, zig=zig, expand=expand,
+                                     output=out/'source_before', jobs=a.jobs, env=env)
+    if not a.development:
+        expected = {r['path'].removeprefix('${ROOT}/') for r in recipes['project_source_header_closure']}
+        observed = {r['path'] for r in before['members'] if r['path'].startswith(('src/', 'tools/'))}
+        if expected != observed:
+            raise ValueError('Target project input set differs from the frozen release')
+    snapshot = out / 'project-inputs'
+    snapshot_project(ROOT, snapshot, before['members'])
     results = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=a.jobs) as pool:
         futures = [pool.submit(compile_one, r) for r in recipes['objects']]
@@ -159,7 +211,7 @@ def main():
     from source_closure import collect_project_closure, check_downloaded_dependencies
     vendor_check = check_downloaded_dependencies(recipes, expand=expand)
     closure = collect_project_closure(recipes, root=ROOT, zig=zig, expand=expand, output=out/'source_closure', jobs=a.jobs, env=env)
-    if before is not None and before['members'] != closure['members']:
+    if before['members'] != closure['members'] or before['project_inputs'] != closure['project_inputs']:
         raise ValueError('Source/header closure changed during compilation; discard generated outputs and rebuild without concurrent edits')
     if not a.development:
         for item in recipes['project_source_header_closure'] + recipes['original_pin_header_closure']:
@@ -206,6 +258,9 @@ def main():
     # The intermediate FWR is contained verbatim in the FWP.
     (package / 'IQ4-user-only.fwr').unlink()
     check_context(context)
+    for item in closure['members']:
+        if row(ROOT / item['path']) != item:
+            raise ValueError('Source changed before build completion: ' + item['path'])
     result = dict(schema='iq4_clean_source_build_v1', app_version=a.app_version, system_version=a.system_version, date=a.date, compiled_objects=len(results), every_object_recompiled=True, objects_match_release=all(r['matches_release_reference'] for r in results), User=b['User'], FWP=row(fwp), exact_release_reproduced=not a.development, camera_accessed=False, hardware_acceptance=False)
     write(package / 'REPRODUCIBILITY.json', result)
     print(json.dumps(result, indent=2))

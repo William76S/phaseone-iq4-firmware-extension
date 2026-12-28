@@ -1,4 +1,5 @@
 #include "capacity.h"
+#include "../double_exposure_74/core.h"
 #include "../stock_storage_router_55/plan.h"
 #include <limits.h>
 
@@ -11,7 +12,8 @@ static uint64_t count_card(const struct Iq4CapacityInput70 *s, unsigned card,
     if (raw_stage) reserve += s->raw_maximum * ((uint64_t)s->pending[card] + 1);
     /* During the second DE shot an additional JPEG is published atomically.
      * Keep one full composite budget in addition to the pair average. */
-    if (jpeg && s->de_save) reserve += s->jpeg_budget;
+    if (jpeg) reserve += s->jpeg_budget *
+        (s->pending_composites > s->de_save ? s->pending_composites : s->de_save);
     return free > reserve ? (free - reserve) / per : 0;
 }
 
@@ -37,7 +39,7 @@ static uint64_t route(const struct Iq4CapacityInput70 *s, uint32_t raw_flags) {
 
 int iq4_capacity_estimate_70(const struct Iq4CapacityInput70 *s, uint32_t *out) {
     if (!s || !out || !s->format || s->format > 2 || s->sd_mode > 5 ||
-        !s->presence || s->presence > 3 || s->de_save > 1 || !s->raw_typical ||
+        !s->presence || s->presence > 3 || s->de_save > 1 || s->pending_composites > IQ4_DE_MAX_PAIRS157 || !s->raw_typical ||
         s->raw_typical > UINT32_MAX || s->raw_maximum < s->raw_typical ||
         s->raw_maximum > UINT32_MAX || !s->jpeg_budget ||
         s->jpeg_budget > IQ4_CAPACITY_JPEG_BYTES_70 ||
@@ -50,7 +52,8 @@ int iq4_capacity_estimate_70(const struct Iq4CapacityInput70 *s, uint32_t *out) 
     else if (s->presence == 3 && s->sd_mode == 1) {
         /* Two sequential stores: XQD first; SD only after native overflow.
          * Shared route is invoked with each real future RAW source separately. */
-        count = route(s, 2) + route(s, 4);
+        const uint64_t first=route(s,2), second=route(s,4);
+        count = first > UINT64_MAX-second ? UINT64_MAX : first+second;
     } else {
         uint32_t raw = s->presence == 3 && s->sd_mode == 3 ? 6 : 2;
         count = route(s, raw);

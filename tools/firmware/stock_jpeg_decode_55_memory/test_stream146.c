@@ -3,6 +3,7 @@
  * parser is a port here; actual libjpeg compatibility is tested separately. */
 #include "decode.h"
 #include <assert.h>
+#include <errno.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,6 +15,7 @@
 static char fixture[]="/tmp/iq4-probe146-XXXXXX";
 static size_t read_bytes,read_calls,header_size,short_read;
 static unsigned opens,stats,guards,cancel_at;
+static unsigned interrupted157;
 static int changed,close_failure,seek_failure,parser_calls;
 static const char *path="/run/media/xqdcard/DCIM/100PHASE/CF123456.JPG";
 static int guard(void*c){assert(c==(void*)1);return ++guards!=cancel_at;}
@@ -22,7 +24,9 @@ long iq4_gallery_syscall_55(long op,...){
  if(op==SYS_openat){++opens;return open(fixture,(int)c);}
  if(op==SYS_fstat){int rc=fstat((int)a,(struct stat*)b);if(++stats==2&&changed)((struct stat*)b)->st_ino++;return rc;}
  if(op==SYS_lseek)return seek_failure?-1:lseek((int)a,(off_t)b,(int)c);
- if(op==SYS_read){++read_calls;size_t n=(size_t)c;if(short_read&&n>short_read)n=short_read;ssize_t r=read((int)a,(void*)b,n);if(r>0)read_bytes+=(size_t)r;return r;}
+ if(op==SYS_read){++read_calls;
+  if(interrupted157){--interrupted157;errno=EINTR;return -1;}
+  size_t n=(size_t)c;if(short_read&&n>short_read)n=short_read;ssize_t r=read((int)a,(void*)b,n);if(r>0)read_bytes+=(size_t)r;return r;}
  if(op==SYS_close){int rc=close((int)a);return close_failure?-1:rc;}abort();
 }
 int iq4_stock_jpeg_probe_bytes_55(const uint8_t*p,size_t n,struct Iq4JpegDecodeResult55*r){
@@ -40,6 +44,12 @@ int main(void){
  struct Iq4JpegDecodeResult55 r={0};
  assert(iq4_stock_jpeg_probe_file_55(path,guard,(void*)1,&r)==1&&r.source_orientation==6&&r.rows==0);
  assert(read_bytes==4098&&read_calls==2&&stats==2);size_t measured=read_bytes;
+ reset();interrupted157=1;
+ assert(iq4_stock_jpeg_probe_file_55(path,guard,(void*)1,&r)==1&&read_calls==3&&read_bytes==4098);
+ reset();interrupted157=9;
+ assert(!iq4_stock_jpeg_probe_file_55(path,guard,(void*)1,&r)&&read_calls==9&&!read_bytes);
+ reset();interrupted157=1;cancel_at=3;
+ assert(iq4_stock_jpeg_probe_file_55(path,guard,(void*)1,&r)==-1&&read_calls==1&&!read_bytes);
  reset();short_read=1;assert(iq4_stock_jpeg_probe_file_55(path,guard,(void*)1,&r)==1&&read_bytes==header_size+2);
  reset();changed=1;assert(iq4_stock_jpeg_probe_file_55(path,guard,(void*)1,&r)==0&&!r.source_width);
  reset();cancel_at=3;assert(iq4_stock_jpeg_probe_file_55(path,guard,(void*)1,&r)==-1&&!r.source_width);

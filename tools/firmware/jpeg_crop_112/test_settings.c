@@ -142,13 +142,16 @@ int main(void){
 
     /* Rename succeeded but parent fsync failed: report uncertainty, preserve a
      * valid current record, then require identical retry to complete fsync. */
-    begin();fault(FSYNC,2,EIO,0);assert(save(2)==IQ4_JPEG_CROP_SETTINGS_IO112);
+    begin();fault(FSYNC,2,EIO,0);assert(save(2)==IQ4_JPEG_CROP_SETTINGS_UNCERTAIN157);
     fault(0,0,0,0);load(IQ4_JPEG_CROP_SETTINGS_OK112,2);
     fault(FSYNC,1,EIO,0);assert(save(2)==IQ4_JPEG_CROP_SETTINGS_IO112);
     fault(0,0,0,0);assert(save(2)==IQ4_JPEG_CROP_SETTINGS_OK112);assert(!exists(bak));finish();
 
     begin();assert(save(2)==IQ4_JPEG_CROP_SETTINGS_OK112);
     fault(READ,1,EINTR,0);load(IQ4_JPEG_CROP_SETTINGS_OK112,2);
+    fault(READ,2,EINTR,0);load(IQ4_JPEG_CROP_SETTINGS_OK112,2);assert(fault_seen==3);
+    fault(READ,2,EINTR,1);load(IQ4_JPEG_CROP_SETTINGS_IO112,0);assert(fault_seen==65);
+    fault(READ,2,EIO,0);load(IQ4_JPEG_CROP_SETTINGS_IO112,0);assert(fault_seen==2);
     fault(READ,1,EINTR,1);load(IQ4_JPEG_CROP_SETTINGS_IO112,0);assert(fault_seen==64);
     fault(CLOSE,1,EIO,0);load(IQ4_JPEG_CROP_SETTINGS_IO112,0);assert(fault_seen==2);finish();
     begin();fault(WRITE,1,EINTR,0);assert(save(2)==IQ4_JPEG_CROP_SETTINGS_OK112);fault(0,0,0,0);load(IQ4_JPEG_CROP_SETTINGS_OK112,2);finish();

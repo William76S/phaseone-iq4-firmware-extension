@@ -47,6 +47,7 @@ int iq4_f4_source_stop_on_ui_02(void*s){assert(s&&ui_thread);return fence_ok?IQ4
 int iq4_f4_source_fence_02(void*s){assert(s);return fence_ok?IQ4_F4_SRC_OK:IQ4_F4_SRC_PENDING;}
 int iq4_f4_source_post_control_02(void*s){assert(s);++posts;return IQ4_F4_SRC_PENDING;}
 int iq4_f4_session_released_on_ui_62(void*s){assert(s);return released;}
+int iq4_f4_session_error_idle_157(void*s){assert(s);return released&&v.phase==IQ4_F4_UI_ERROR;}
 int iq4_f4_source_diagnostics_04(void*s,Iq4F4DiagUnit04*d){(void)s;memset(d,0,sizeof*d);return 1;}
 int iq4_f4_session_diagnostics_04(void*s,Iq4F4DiagUnit04*d){(void)s;memset(d,0,sizeof*d);return 1;}
 static int action(void*c,uint32_t a){assert(c&&ui_thread);if(a==IQ4_F4_UI_START){++starts;if(start_unknown){v.phase=IQ4_F4_UI_HOLD;return IQ4_F4_UI_UNKNOWN;}v.phase=IQ4_F4_UI_PREPARING;v.card_request_held=1;released=0;return IQ4_F4_UI_PENDING;}if(a==IQ4_F4_UI_STOP){++stops;if(cancel_sync&&v.phase==IQ4_F4_UI_PREPARING){v.phase=IQ4_F4_UI_IDLE;v.card_request_held=0;released=1;return IQ4_F4_UI_COMPLETE;}if(v.phase==IQ4_F4_UI_RECORDING||v.phase==IQ4_F4_UI_PREPARING)v.phase=IQ4_F4_UI_FINALIZING;return IQ4_F4_UI_PENDING;}if(a==IQ4_F4_UI_CARD_NEXT){v.destination_fs_id=v.destination_fs_id==10?11:10;return IQ4_F4_UI_COMPLETE;}assert(0);return 0;}
@@ -69,6 +70,13 @@ int main(void){
  assert(!performance_leases117&&performance_enters117==performance_leaves117);
 #endif
  assert(iq4_f4_mode_enabled_62()&&!iq4_f4_recording_active_on_ui_62());
+ Iq4F4UiView03 recovered157;
+ v.phase=IQ4_F4_UI_UNAVAILABLE;
+ assert(iq4_f4_view_on_ui_62(&recovered157)&&recovered157.phase==IQ4_F4_UI_IDLE);
+ assert(v.phase==IQ4_F4_UI_UNAVAILABLE); /* Presentation only. */
+ safe=0;publish_admission();
+ assert(iq4_f4_view_on_ui_62(&recovered157)&&recovered157.phase==IQ4_F4_UI_UNAVAILABLE);
+ safe=1;publish_admission();v.phase=IQ4_F4_UI_IDLE;
  assert(iq4_f4_shutter_request_62(1)==1&&starts==0&&posts==1);
  iq4_f4_control_tick_on_ui_62();assert(starts==1&&leases&&v.phase==IQ4_F4_UI_PREPARING&&!iq4_f4_recording_active_on_ui_62());
 #ifdef IQ4_DVFS_TEST117
@@ -82,6 +90,10 @@ int main(void){
 #endif
  v.phase=IQ4_F4_UI_ERROR;v.error=4;v.card_request_held=0;released=1;
  iq4_f4_control_tick_on_ui_62();assert(!leases&&release_count==1); /* finite clean error releases project activity */
+ released=0;assert(iq4_f4_set_card_next_on_ui_62()==IQ4_F4_UI_REJECTED&&!iq4_f4_size_set_on_ui_77(0));
+ released=1;assert(iq4_f4_set_card_next_on_ui_62()==IQ4_F4_UI_COMPLETE&&v.destination_fs_id==10);
+ assert(iq4_f4_set_card_next_on_ui_62()==IQ4_F4_UI_COMPLETE&&v.destination_fs_id==11);
+ assert(iq4_f4_size_set_on_ui_77(iq4_f4_size_choice_on_ui_77()));
 #ifdef IQ4_DVFS_TEST117
  assert(!performance_leases117&&performance_enters117==performance_leaves117);
 #endif

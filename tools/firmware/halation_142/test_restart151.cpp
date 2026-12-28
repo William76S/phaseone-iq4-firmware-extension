@@ -11,9 +11,10 @@
 #include <sys/wait.h>
 extern "C" {const char *iq4_grain_store_test_143_root=nullptr;int iq4_grain_store_test_143_ubifs=1;}
 static unsigned writes,reads,fail_write,fail_read;
+static bool check_off157;
 extern "C" int iq4_grain_store_test_143_fault(unsigned op){
  if(op==4){++reads;if(fail_read){fail_read=0;return EIO;}}
- if(op==5){++writes;if(fail_write){fail_write=0;return EIO;}}
+ if(op==5){++writes;if(check_off157)assert(!iq4_glow_capture_142());if(fail_write){fail_write=0;return EIO;}}
  return 0;
 }
 static void restart(const char*self,const char*root,unsigned expected){
@@ -28,6 +29,9 @@ int main(int argc,char**argv){
  assert(argc==1);char folder[]="/tmp/iq4-glow-restart-XXXXXX";assert(mkdtemp(folder));iq4_grain_store_test_143_root=folder;
  // Persist an existing complete setting before lazy startup restoration.
  assert(iq4_glow_store_save_151(0x55)==0);fail_read=1;iq4_glow_restore_151();assert(iq4_glow_settings_142()==0x50);
+ check_off157=true;fail_write=1;
+ assert(!iq4_glow_set_142(0,0)&&!iq4_glow_capture_142()&&iq4_glow_settings_142()==0x50);
+ check_off157=false;
  iq4_glow_restore_151();assert(iq4_glow_settings_142()==0x55);
  assert(iq4_glow_set_142(0,2)&&iq4_glow_set_142(1,2)&&iq4_glow_set_142(2,0)&&iq4_glow_set_142(3,2));
  assert(iq4_glow_settings_142()==0x8a);const uint32_t frozen=iq4_glow_capture_142();restart(argv[0],folder,0x8a);

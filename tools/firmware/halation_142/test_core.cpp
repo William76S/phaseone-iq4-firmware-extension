@@ -16,7 +16,39 @@ static constexpr uint32_t red=0x55,bloom=0x56;
 static int run(std::vector<unsigned char>&a,uint32_t w,uint32_t h,uint32_t cfg=red,unsigned v=3){
  return iq4_glow_rgb_142(cfg,a.data(),a.size(),w*3,a.data(),a.size(),w*3,w,h,v,guard);
 }
+static void rotation157(unsigned w,unsigned h,unsigned cfg){
+ std::vector<uint8_t>a(size_t(w)*h*3,11),b(a.size());
+ for(unsigned y=0;y<h;++y)for(unsigned x=0;x<w;++x){
+  const size_t i=3*(size_t(y)*w+x),j=3*(size_t(w-1-x)*h+y);
+  if(x+1==w||y==1||((x*131u+y*31u)%401u)==0){
+   a[i]=255;a[i+1]=uint8_t(y);a[i+2]=uint8_t(x);
+  }
+  memcpy(b.data()+j,a.data()+i,3);
+ }
+ assert(run(a,w,h,cfg)==1&&run(b,h,w,cfg)==1);
+ for(unsigned y=0;y<h;++y)for(unsigned x=0;x<w;++x)for(unsigned c=0;c<3;++c){
+  const int diff=int(a[3*(size_t(y)*w+x)+c])-int(b[3*(size_t(w-1-x)*h+y)+c]);
+  assert(diff>=-2&&diff<=2);
+ }
+}
 int main(){
+ // A color-only filament at an otherwise blank band boundary must
+ // survive sparse processing, even on an odd source row.
+ for(unsigned width:{2051u,4099u,5660u,4245u})for(unsigned channel:{1u,2u}){
+  const unsigned height=width>4100?131:130;
+  for(unsigned x=1151;x<=1153;++x){
+   std::vector<uint8_t> pixels(width*height*3,0);
+   for(unsigned y=1;y<height;y+=2)pixels[3*(y*width+x)+channel]=255;
+   const auto original=pixels;
+   assert(run(pixels,width,height,0x52)==1&&pixels!=original);
+   for(size_t i=0;i<pixels.size();++i)
+    assert(i%3==channel?pixels[i]>=original[i]:pixels[i]==0);
+  }
+ }
+ for(unsigned cfg:{red,bloom}){
+  rotation157(1025,63,cfg);rotation157(2049,1031,cfg);
+  rotation157(3840,2880,cfg);rotation157(5660,4245,cfg);
+ }
  {unsigned char marker=17;allocations=0;assert(iq4_glow_rgb_142(0,nullptr,0,0,&marker,1,0,0,0,2,nullptr)==2&&marker==17&&!allocations);}
  for(unsigned w:{1u,2u,63u,65u,1025u}){unsigned h=53;size_t stride=w*3+7;
   std::vector<unsigned char>a(stride*h,0xa5),out(a.size(),0x6b);

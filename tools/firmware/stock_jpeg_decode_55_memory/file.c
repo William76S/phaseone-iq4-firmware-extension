@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <limits.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
@@ -20,6 +21,21 @@ int iq4_stock_jpeg_decoder_bound_55(void){
 #endif
 }
 static long call55(long n,long a,long b,long c,long d){return iq4_gallery_syscall_55(n,a,b,c,d,0L,0L);}
+/* A signal can interrupt a valid header or entropy read. Preserve partial
+ * progress and recheck the lease before each retry. Never retry close. */
+static long read157(long fd,uint8_t*out,size_t count,int(*guard)(void*),void*ctx){
+ for(unsigned attempt=0;;++attempt){
+  if(guard(ctx)!=1)return -2; /* cancellation, distinct from syscall -1 */
+  long n=call55(SYS_read,fd,(long)out,(long)count,0);
+  if(n>=0||attempt>=8)return n;
+#ifdef IQ4_DECODER_HOST_TEST55
+  if(errno!=EINTR)return n;
+#else
+  extern int *iq4_f3_original_errno_location_03(void);
+  if(*iq4_f3_original_errno_location_03()!=EINTR)return n;
+#endif
+ }
+}
 static int path55(const char*p){
  if(!p)return 0;size_t n=strnlen(p,260);if(n<35||n==260)return 0;
  const char*tail=NULL;if(!strncmp(p,"/run/media/xqdcard/DCIM/",24))tail=p+24;else if(!strncmp(p,"/run/media/sdcard/DCIM/",23))tail=p+23;else return 0;
@@ -40,14 +56,22 @@ static int same55(const struct stat*a,const struct stat*b){return S_ISREG(b->st_
 static int header55(long fd,size_t size,int(*guard)(void*),void*ctx,uint8_t**out,size_t*n){
  uint8_t end[2],*buffer=NULL;size_t used=0,capacity=0,pos=2,need=2;int rc=0;
  if(call55(SYS_lseek,fd,(long)(size-2),SEEK_SET,0)!=(long)(size-2))return 0;
- for(size_t got=0;got<2;){if(guard(ctx)!=1)return -1;long r=call55(SYS_read,fd,(long)(end+got),(long)(2-got),0);if(r<=0||(size_t)r>2-got)return 0;got+=(size_t)r;}
+ for(size_t got=0;got<2;){
+  long r=read157(fd,end+got,2-got,guard,ctx);
+  if(r==-2)return -1;
+  if(r<=0||(size_t)r>2-got)return 0;
+  got+=(size_t)r;
+ }
  if(end[0]!=0xff||end[1]!=0xd9||call55(SYS_lseek,fd,0,SEEK_SET,0)!=0)return 0;
  for(;;){
   if(need>size-2)break;
   if(used<need){
    size_t wanted=need-used;if(wanted<4096)wanted=4096;if(wanted>size-2-used)wanted=size-2-used;
    if(used+wanted+2>capacity){size_t next=capacity?capacity*2:4098;if(next<used+wanted+2)next=used+wanted+2;if(next>size)next=size;uint8_t*p=realloc(buffer,next);if(!p)break;buffer=p;capacity=next;}
-   if(guard(ctx)!=1){rc=-1;break;}long got=call55(SYS_read,fd,(long)(buffer+used),(long)wanted,0);if(got<=0||(size_t)got>wanted)break;used+=(size_t)got;continue;
+   long got=read157(fd,buffer+used,wanted,guard,ctx);
+   if(got==-2){rc=-1;break;}
+   if(got<=0||(size_t)got>wanted)break;
+   used+=(size_t)got;continue;
   }
   if(buffer[0]!=0xff||buffer[1]!=0xd8)break;
   if(pos>=used){need=pos+1;continue;}
@@ -75,8 +99,17 @@ static int load55(const char*path,int(*guard)(void*),void*ctx,uint8_t**bytes,siz
  size_t count=(size_t)before.st_size;
  if(header){result=header55(fd,count,guard,ctx,&buffer,&count);if(result!=1)goto done;result=0;}
  else{buffer=malloc(count);if(!buffer)goto done;
-  size_t pos=0;while(pos<count){if(guard(ctx)!=1){result=-1;goto done;}size_t chunk=count-pos;if(chunk>65536)chunk=65536;long got=call55(SYS_read,fd,(long)(buffer+pos),(long)chunk,0);if(got<=0||(size_t)got>chunk)goto done;pos+=(size_t)got;}}
- if(guard(ctx)!=1||call55(SYS_fstat,fd,(long)&after,0,0)||!same55(&before,&after))goto done;result=1;
+  size_t pos=0;
+  while(pos<count){
+   size_t chunk=count-pos;if(chunk>65536)chunk=65536;
+   long got=read157(fd,buffer+pos,chunk,guard,ctx);
+   if(got==-2){result=-1;goto done;}
+   if(got<=0||(size_t)got>chunk)goto done;
+   pos+=(size_t)got;
+  }
+ }
+ if(guard(ctx)!=1){result=-1;goto done;}
+ if(call55(SYS_fstat,fd,(long)&after,0,0)||!same55(&before,&after))goto done;result=1;
 done:
  if(call55(SYS_close,fd,0,0,0)){quarantined_fd=(int)fd;__atomic_store_n(&quarantine,1,__ATOMIC_RELEASE);result=-2;}
  if(result==1){*bytes=buffer;*n=count;}else free(buffer);return result;

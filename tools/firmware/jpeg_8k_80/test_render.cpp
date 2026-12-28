@@ -151,7 +151,12 @@ static void reset(){
 static uintptr_t borrow(uintptr_t){++delegate_borrow;if(ifm_busy)return 0;++refs;static RGB stock;return (uintptr_t)&stock;}
 static uintptr_t release_ifm(uintptr_t){assert(refs);--refs;return 0;}
 static uintptr_t retain_node(uintptr_t p){assert(p==(uintptr_t)node);++node_refs;return 0;}
-static uintptr_t release_node(uintptr_t p){assert(p==(uintptr_t)node&&node_refs>1);--node_refs;return 0;}
+static bool release_error157;
+static uintptr_t release_node(uintptr_t p){
+    assert(p==(uintptr_t)node&&node_refs>1);--node_refs;
+    if(release_error157)throw 157;
+    return 0;
+}
 static uintptr_t node_slot(uintptr_t p,size_t offset){assert(p==(uintptr_t)node);uintptr_t slot;memcpy(&slot,(void*)(p+offset),sizeof slot);return slot;}
 static uintptr_t retain_raw(uintptr_t p){const uintptr_t slot=node_slot(p,0x88);if(slot)++raw_refs;return slot;}
 static uintptr_t release_raw(uintptr_t p){assert(p==(uintptr_t)node&&raw_refs>1);--raw_refs;return 0;}
@@ -899,7 +904,7 @@ int main(){
 #endif
     assert(consumer_caches==0&&consumer_files==0&&producer_loaders==1&&producer_unlocks==1&&producer_closes==1);
     assert(raw_refs==2&&mono_refs==2&&node_refs==2&&allocs-frees==2);
-    assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==10);
+    assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==7);
 #ifdef IQ4_DVFS_TEST117
     assert(performance_leases117==1); // Refused contender releases only its temporary lease.
 #endif
@@ -919,7 +924,7 @@ int main(){
     stored_output=iq4_jpeg8k_borrow_80(ifm);assert(stored_output);
     iq4_jpeg8k_dispatch_80(ifm+0xb58,42);release_ifm(ifm);
     assert(iq4_jpeg8k_end_80(7)==11&&!publishes&&raw_refs==2&&mono_refs==2&&node_refs==2);
-    assert(allocs-frees==2&&iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==10);
+    assert(allocs-frees==2&&iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==7);
     consume_now();assert(!publishes&&allocs==frees&&raw_refs==1&&mono_refs==1&&node_refs==1);
     reset();timeout_mode=true;assert(iq4_jpeg8k_begin_mode_80(0x70000000,ifm,42,(uintptr_t)node,2)==0);
     stored_output=iq4_jpeg8k_borrow_80(ifm);iq4_jpeg8k_dispatch_80(ifm+0xb58,42);
@@ -1070,5 +1075,10 @@ int main(){
     assert(iq4_jpeg8k_normalize_pins_80(0x8e1940,&original,4));original^=1;
     assert(!iq4_jpeg8k_normalize_pins_80(0x8e1940,&original,4));
     assert(!iq4_jpeg8k_normalize_pins_80(0x8e1941,&original,3));
+    // Last scenario: unknown cleanup deliberately keeps this renderer
+    // unavailable. A successful render alone cannot confirm the job.
+    reset();release_error157=true;
+    assert(run_small()==10);
+    assert(iq4_jpeg8k_timing_80(&timings)&&!timings.active&&timings.result==10);
     puts("jpeg render: native24 whole-frame/rotations/nonintegral ROI/fence, exact cache leases/reader budgets/owned pack hooks/padded regions/OOM/invalid view/timeout, native4K read-only timings and foreign passthrough PASS");
 }

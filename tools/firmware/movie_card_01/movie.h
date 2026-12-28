@@ -30,6 +30,8 @@ enum Iq4MkvStatus f4_movie_packet_01(struct F4Movie01*,const uint8_t*,uint32_t,
  * callback fence; the same persistent worker may finalize serially. A stopped
  * worker must instead have an actual successful join. Never pretend a serial
  * task fence is an OS-thread join. */
+/* Readback retains a 64 KiB window across packet scans. The hash and
+ * packet scratch buffers must be independent for the entire call. */
 enum F3IoState f4_movie_finish_01(struct F4Movie01*,uint8_t*hash_scratch,
  size_t hash_capacity,uint8_t*packet_scratch,uint32_t packet_capacity);
 /* Known stopped producer failure: close checked once, preserve original .part.

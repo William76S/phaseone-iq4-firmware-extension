@@ -34,16 +34,10 @@ static int overlaps_74(uintptr_t a, size_t an, uintptr_t b, size_t bn) {
 }
 
 static uint8_t encode_74(uint32_t linear) {
-    uint32_t low = 0u, high = 255u;
-    /* The range contains 256 codes and takes at most eight comparisons. */
-    while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
-        if (linear >= srgb_encode_threshold_74[middle])
-            low = middle + 1u;
-        else
-            high = middle;
-    }
-    return (uint8_t)low;
+    /* Adjacent thresholds are at least 19 units apart. A 16-value
+     * bucket needs at most one comparison, including the white endpoint. */
+    const uint32_t code = srgb_bucket_157[linear >> 4];
+    return (uint8_t)(code + (linear >= srgb_encode_threshold_74[code]));
 }
 
 int iq4_double_mix_rgb24_74(const struct Iq4DoubleRgb24Input74 *first,
@@ -79,6 +73,10 @@ int iq4_double_mix_rgb24_74(const struct Iq4DoubleRgb24Input74 *first,
         overlaps_74(output_span.begin, output_span.bytes, (uintptr_t)second, sizeof *second) ||
         overlaps_74(output_span.begin, output_span.bytes, (uintptr_t)output, sizeof *output))
         return 0;
+
+    /* Only a validated, exactly in-place endpoint can skip the copy. */
+    if ((first_opacity_percent == 100u && in_place_first) ||
+        (first_opacity_percent == 0u && in_place_second)) return 1;
 
     /* Snapshot all needed fields before any write; no descriptor is retained. */
     a = first->pixels;

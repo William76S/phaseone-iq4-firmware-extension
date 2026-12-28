@@ -65,6 +65,7 @@ static char *menu_name(void *p,char *b,int32_t n) {
 }
 static char *menu_value(void *p,char *b,int32_t n) {
     if(p==crop_menu){uint32_t choice;
+        if(iq4_jpeg_crop_uncertain_157())return text(b,n,"Save unconfirmed");
         return text(b,n,iq4_jpeg_crop_get_112(&choice)&&choice<IQ4_JPEG_CROP_CHOICES112?
             crop_labels[choice]:"Unavailable");}
     uint32_t choice;unsigned index=SIZE_CHOICES;

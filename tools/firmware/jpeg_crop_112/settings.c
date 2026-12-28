@@ -5,7 +5,7 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
-#include <errno.h>
+#include "../../../src/runtime/settings_eof.h"
 #ifdef IQ4_JPEG_CROP_SETTINGS_HOST112
 #include <stdio.h>
 extern const char *iq4_jpeg_crop_settings_test_112_root;
@@ -179,8 +179,7 @@ static int readrecord(int d,const char *name,unsigned char *bytes,unsigned *leng
     int result=IQ4_JPEG_CROP_SETTINGS_IO112;
     if(!fdstat(f,&held)&&same(&before,&held)){
         unsigned used=0,attempts=0;while(used<nbytes&&attempts++<64){long n=readbytes(f,bytes+used,nbytes-used);if(n<0){if(error_code()==EINTR)continue;break;}if(!n)break;used+=(unsigned)n;}
-        unsigned char extra;long tail=used==nbytes?readbytes(f,&extra,1):-1;
-        if(used==nbytes&&tail==0&&!fdstat(f,&after)&&same(&held,&after)&&unchanged(d,name,&after,0))result=decode(bytes,nbytes,&choice)?IQ4_JPEG_CROP_SETTINGS_OK112:IQ4_JPEG_CROP_SETTINGS_INVALID112;
+        if(used==nbytes&&iq4_settings_eof_157(f,readbytes,error_code,64)&&!fdstat(f,&after)&&same(&held,&after)&&unchanged(d,name,&after,0))result=decode(bytes,nbytes,&choice)?IQ4_JPEG_CROP_SETTINGS_OK112:IQ4_JPEG_CROP_SETTINGS_INVALID112;
     }
     if(closefd(f))result=IQ4_JPEG_CROP_SETTINGS_IO112;
     if(result==IQ4_JPEG_CROP_SETTINGS_OK112){*identity=before;*length=nbytes;}return result;
@@ -204,7 +203,10 @@ static int publish(int d,const char *name,const unsigned char *bytes,unsigned nb
     if(ready)ready=!fdstat(f,&finished)&&finished.st_ino==own.st_ino&&finished.st_dev==own.st_dev&&finished.st_size==(off_t)nbytes&&finished.st_nlink==1;
     if(closefd(f))ready=0;
     if(ready)ready=unchanged(d,temporary,&finished,0)&&unchanged(d,name,old,absent);
-    if(ready&&!moveleaf(d,temporary,name,absent))return syncfd(d)?IQ4_JPEG_CROP_SETTINGS_IO112:IQ4_JPEG_CROP_SETTINGS_OK112;
+    if(ready&&!moveleaf(d,temporary,name,absent)){
+        if(!syncfd(d))return IQ4_JPEG_CROP_SETTINGS_OK112;
+        return name==current?IQ4_JPEG_CROP_SETTINGS_UNCERTAIN157:IQ4_JPEG_CROP_SETTINGS_IO112;
+    }
     /* Delete only the newly-created file, after exact inode validation. */
     struct stat left;if(own_ok&&!leafstat(d,temporary,&left)&&left.st_dev==own.st_dev&&left.st_ino==own.st_ino)unlinkleaf(d,temporary);
     return IQ4_JPEG_CROP_SETTINGS_IO112;
@@ -231,5 +233,6 @@ int iq4_jpeg_crop_settings_save_112(uint32_t choice){
         else if(state==IQ4_JPEG_CROP_SETTINGS_ABSENT112||publish(d,backup,previous,previous_n,&bak,bs==IQ4_JPEG_CROP_SETTINGS_ABSENT112)==IQ4_JPEG_CROP_SETTINGS_OK112)
             result=publish(d,current,next,RECORD_SIZE,&old,state==IQ4_JPEG_CROP_SETTINGS_ABSENT112);
     }
-    if(closefd(d))result=IQ4_JPEG_CROP_SETTINGS_IO112;return result;
+    if(closefd(d)&&result==IQ4_JPEG_CROP_SETTINGS_OK112)result=IQ4_JPEG_CROP_SETTINGS_UNCERTAIN157;
+    return result;
 }

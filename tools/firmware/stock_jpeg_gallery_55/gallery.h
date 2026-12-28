@@ -21,11 +21,20 @@ int iq4_stock_jpeg_gallery_bind_55(uintptr_t catalog);
  * Prepare must precede deleting any corresponding original RAW inode.
  * Commit follows native RAW-presence removal only when both RAW bits are zero;
  * it preserves the original node/index and changes the record to its real JPG.
- * card is the primary true JPEG target (10 SD, 11 XQD). */
+ * card is the primary true JPEG target (10 SD, 11 XQD). The serial is the
+ * current receipt owner. Abandon discards only its uncommitted reservation,
+ * never a file or a committed catalog entry. */
 int iq4_stock_jpeg_gallery_prepare_retire_55(uintptr_t catalog,uintptr_t node,
- uint32_t index,uint32_t card);
+ uint32_t index,uint32_t card,uint64_t serial);
+/* Confirm one required file under its own card lease. A nonzero serial
+ * also requires the primary preview reservation for this exact capture. */
+struct Iq4JpegFileId157;
+int iq4_stock_jpeg_gallery_published_157(uintptr_t catalog,uintptr_t node,
+ uint32_t card,const char *base,const char *relative,const struct Iq4JpegFileId157 *id,
+ uint64_t reservation);
 int iq4_stock_jpeg_gallery_commit_retire_55(uintptr_t catalog,uintptr_t node,
- uint32_t index,uint32_t card);
+ uint32_t index,uint32_t card,uint64_t serial);
+int iq4_stock_jpeg_gallery_abandon_retire_157(uintptr_t node,uint32_t card,uint64_t serial);
 /* Native common card-event refresh wrapper; original refresh executes once. */
 uintptr_t iq4_stock_jpeg_gallery_card_refresh_55(uintptr_t catalog);
 /* Cold/card-refresh work runs only at the original JPEG worker idle wait.
@@ -35,6 +44,8 @@ uintptr_t iq4_stock_jpeg_gallery_card_refresh_55(uintptr_t catalog);
  * Absent cards finish until a new native card event marks them dirty. */
 unsigned iq4_stock_jpeg_gallery_cold_pending_55(void);
 int iq4_stock_jpeg_gallery_cold_drain_55(void);
+/* Nonzero only for a full batch with more files on this card, after release. */
+int iq4_stock_jpeg_gallery_cold_batch_157(unsigned *advanced);
 /* Copy/atomic only. Native route preparation clears JPEG presence while its
  * photo index is still live; request reconstruction after ordinary cleanup. */
 void iq4_stock_jpeg_gallery_cold_dirty_55(uintptr_t catalog);

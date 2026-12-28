@@ -62,7 +62,9 @@ static uint32_t pending_width, pending_height;
  * Native attach resizes that child; the stepper's inner panels are computed
  * once by its constructor, so they must use the post-inset width already. */
 static constexpr uint32_t exp_column_inset = 20;
-static unsigned checked, admitted, changing;
+static unsigned checked, admitted;
+enum Change157 {Idle157,SettingRatio157,BoundsClear157,BoundsPending157};
+static Change157 changing;
 
 #ifdef IQ4_DUAL_HOST
 extern "C" int dual_test_pins(void);
@@ -85,6 +87,7 @@ extern "C" void dual_test_rect_ctor(uintptr_t,int32_t,int32_t,int32_t,int32_t);
 extern "C" void dual_test_metadata(uintptr_t,int32_t,int32_t,uint32_t,int32_t);
 static uintptr_t central(uintptr_t manager) { return dual_test_central(manager); }
 static float ratio_get(uintptr_t p) { return dual_test_ratio_get(p); }
+static int32_t base_get157(uintptr_t p) { return dual_test_u32_get(p); }
 static void ratio_set(uintptr_t p,float v) { dual_test_ratio_set(p,v); }
 static int32_t bound(uintptr_t p,unsigned offset) { return dual_test_bound(p,offset); }
 static bool sequence_busy(uintptr_t p) { return dual_test_sequence_busy(p); }
@@ -101,6 +104,7 @@ static void metadata(uintptr_t label,int32_t x,int32_t y,uint32_t flags,int32_t 
 #else
 static uintptr_t central(uintptr_t manager) { return ((uintptr_t(*)(uintptr_t))0x4e1a2c)(manager); }
 static float ratio_get(uintptr_t p) { return ((float(*)(uintptr_t))0x432314)(p); }
+static int32_t base_get157(uintptr_t p) { return ((int32_t(*)(uintptr_t))0x40c880)(p); }
 static void ratio_set(uintptr_t p,float v) { ((void(*)(uintptr_t,float))0x44136c)(p,v); }
 static int32_t bound(uintptr_t p,unsigned offset) { return ((int32_t(*)(uintptr_t))load<uintptr_t>(load<uintptr_t>(p)+offset))(p); }
 static bool sequence_busy(uintptr_t p) { return ((bool(*)(uintptr_t))load<uintptr_t>(load<uintptr_t>(p)+0x40))(p); }
@@ -216,14 +220,31 @@ static int increment(Proxy *p,int32_t delta) {
         /* Native readout lower bound is recomputed inside bounds(), not copied
          * from an old extension range. The saved native maximum is unchanged. */
         if (!p->range_ready || !range_for(p->dialog,requested,p->native_min,p->native_max,lo,hi)) return 0;
-        changing = 1;
+        changing = SettingRatio157;
         ratio_set(g.property,ratios[requested-1]);
-        if (third(ratio_get(g.property)) != requested) { changing = 0; return 0; }
+        if (third(ratio_get(g.property)) != requested) { changing = Idle157; return 0; }
+        // A manual shutter notification may still be queued or have been
+        // coalesced with an earlier clamp. Preserve a valid new selection.
+        // A tick explained by the previous range alone is still automatic:
+        // keep its original, possibly out-of-range, value for later restore.
+        const int32_t old_lo=load<int32_t>(p->dialog+0x418);
+        const int32_t old_hi=load<int32_t>(p->dialog+0x41c);
+        if (old_lo>=0 && old_lo<=old_hi && old_hi<=factory_seconds_max_tick) {
+            const int32_t saved=load<int32_t>(p->dialog+0x414);
+            const int32_t automatic=saved<old_lo?old_lo:saved>old_hi?old_hi:saved;
+            const int32_t live=base_get157(g.status+0xe8);
+            if (live!=automatic && old_lo<=live && live<=old_hi &&
+                live==base_get157(g.status+0xe8) && saved==load<int32_t>(p->dialog+0x414))
+                store<int32_t>(p->dialog+0x414,live);
+        }
+        // Remember whether an earlier real clamp still awaits notification.
+        changing = load<uint8_t>(p->dialog+0x410) ? BoundsPending157 : BoundsClear157;
         bounds(p->dialog);
+        changing = SettingRatio157;
         update(p->dialog);
-        changing = 0;
+        changing = Idle157;
         return 1;
-    } catch (...) { changing = 0; return 0; }
+    } catch (...) { changing = Idle157; return 0; }
 }
 } // namespace
 
@@ -292,6 +313,17 @@ extern "C" int32_t iq4_dual_clamp_base_04(uintptr_t d,uintptr_t property,int32_t
     if (lo < 0 || hi > factory_seconds_max_tick || lo > hi) return value;
     if (value < lo) value = lo;
     if (value > hi) value = hi;
+    /* 538768 arms suppression before every bounds update. The stock setter
+     * at 40c8b4 emits no base notification for an identical tick when its
+     * compare flag is 1. In that case 53814c would swallow the user's next
+     * manual change. A repeated clamp to the same current tick is also
+     * silent even if the remembered tick is outside the range. Preserve
+     * suppression for any outstanding notification from a real change. */
+    if (d == proxy.dialog && proxy.stepper && load<uint8_t>(d+0x410) == 1 &&
+        (changing==BoundsClear157||(changing==Idle157&&load<int32_t>(d+0x414)==value)) &&
+        load<uint32_t>(property+0xc8) == 1 &&
+        base_get157(property) == value)
+        store<uint8_t>(d+0x410,0);
     return value;
 }
 extern "C" double iq4_dual_display_ev_04(uintptr_t d,double actual) {

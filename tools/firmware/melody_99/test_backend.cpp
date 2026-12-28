@@ -74,7 +74,12 @@ extern "C" void iq4_melody_test_notify_99(void *p){
     {std::lock_guard<std::mutex> lock(queue_mutex);assert(p==event_pointer);pending=true;}
     ++notified;queue_cv.notify_all();if(notify_throw)throw 1;
 }
-extern "C" int iq4_f4_native_queue_lock_05(uintptr_t p){assert(p==0xf553c0);registry_mutex.lock();return 1;}
+static unsigned fail_queue_once157;
+extern "C" int iq4_f4_native_queue_lock_05(uintptr_t p){
+    assert(p==0xf553c0);
+    if(fail_queue_once157&&!--fail_queue_once157)return 0;
+    registry_mutex.lock();return 1;
+}
 extern "C" int iq4_f4_native_mutex_unlock_02(uintptr_t p,int *rc){assert(p==0xf553c0);registry_mutex.unlock();*rc=0;return 1;}
 static void receiver_loop(){
     framework_thread=(uintptr_t)buzzer_queue;
@@ -195,7 +200,11 @@ int main(){
     join_fail=1;iq4_melody_buzzer_nondelete_99(buzzer);iq4_melody_buzzer_delete_99(buzzer,40);
     assert(!nondelete&&!dtor_base&&!deletes&&!api->ready(api->context));
     before=calls;iq4_melody_warning_tone_99(buzzer,880,50,0x8e54c8);assert(calls==before);
-    join_fail=0;iq4_melody_buzzer_nondelete_99(buzzer);iq4_melody_buzzer_delete_99(buzzer,40);
+    join_fail=0;fail_queue_once157=1;
+    iq4_melody_buzzer_nondelete_99(buzzer);iq4_melody_buzzer_delete_99(buzzer,40);
+    assert(!fail_queue_once157&&!nondelete&&!dtor_base&&!deletes);
+    iq4_melody_buzzer_nondelete_99(buzzer);iq4_melody_buzzer_delete_99(buzzer,40);
+    iq4_melody_buzzer_delete_99(buzzer,40); // consumed authorization
     assert(nondelete==1&&dtor_base==1&&deletes==1&&!api->ready(api->context));
     /* A late callback on the retired/freed address must never escape through
      * the unknown-object pass-through branch, even with an unknown method. */
@@ -222,12 +231,20 @@ int main(){
     std::this_thread::sleep_for(10ms);assert(!retired&&dtor_base==before_dtor);
     {std::lock_guard<std::mutex> lock(queue_mutex);hold_delivery=false;}queue_cv.notify_all();
     queued_tone.join();retire.join();assert(retired&&dtor_base==before_dtor+1&&calls==before);
+    /* A rejected optional binding must not suppress the live native
+     * owner's warning calls. Retirement still removes the observer. */
+    setup();fail_queue_once157=3;old_stops=stop_calls;
+    iq4_melody_buzzer_ctor_99(buzzer,db,igloo);assert(!fail_queue_once157);
+    iq4_melody_warning_tone_99(buzzer,0,0,0x8e54c8);
+    assert(stop_calls==old_stops+1);
+    iq4_melody_buzzer_base_dtor_99(buzzer);
+    iq4_melody_warning_tone_99(buzzer,0,0,0x8e54c8);assert(stop_calls==old_stops+1);
     /* A void native subscribe that did not register anything cannot enable
      * playback; the registration-list receipt is required for binding. */
     setup();drop_subscription=1;iq4_melody_buzzer_ctor_99(buzzer,db,igloo);assert(!api);
     drop_subscription=0;iq4_melody_buzzer_base_dtor_99(buzzer);
     setup();pins_ok=0;iq4_melody_buzzer_ctor_99(buzzer,db,igloo);assert(!api);
-    iq4_melody_buzzer_base_dtor_99(buzzer);assert(dtor_base==5&&ctors==5);
+    iq4_melody_buzzer_base_dtor_99(buzzer);assert(dtor_base==6&&ctors==6);
     {std::lock_guard<std::mutex> lock(queue_mutex);receiver_quit=true;}queue_cv.notify_all();receiver_thread.join();
     puts("native melody backend: queued native-thread tone, immediate switch/replay receipt, lazy launch, identity, warning priority, stale chunk, native exception silence, join retention, retirement and pin mismatch pass");
 }

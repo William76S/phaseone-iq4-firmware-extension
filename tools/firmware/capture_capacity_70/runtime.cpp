@@ -85,7 +85,6 @@ extern "C" uint32_t iq4_capacity_read_ui_70(uintptr_t event,uintptr_t info) {
         s.raw_maximum=(uint32_t)call(0x414b28,camera+0x23a0);
         uint32_t choice=UINT32_MAX;
         int size_known=iq4_stock_jpeg_extended_size_get_02(&choice)&&(choice==0||choice==2);
-        s.jpeg_budget=jpeg_budget(size_known?choice:UINT32_MAX);
         for(unsigned card=0;card!=2;++card){
             uintptr_t present=call(0x41497c,g[card]+0x468);if(present>1)return original;
             if(present)s.presence|=1u<<card;
@@ -94,8 +93,9 @@ extern "C" uint32_t iq4_capacity_read_ui_70(uintptr_t event,uintptr_t info) {
         }
         Iq4DeView74 de={};
         /* Non-blocking core view, no configuration file or directory scan.
-         * On contention conservatively budget an extra composite. */
-        s.de_save=iq4_de_view_74(&de)==1?!!(de.enabled&&de.save):1;
+         * If the writer owns the lock, every pair may still need a file. */
+        if(iq4_de_capacity_view_157(&de,&s.pending_composites)==1)s.de_save=de.enabled&&de.save;
+        else{s.de_save=1;s.pending_composites=IQ4_DE_MAX_PAIRS157;}
         /* Reject a hot-swap or format transition during this short snapshot. */
         uint32_t format;
         uint32_t next_choice=UINT32_MAX;
@@ -110,6 +110,8 @@ extern "C" uint32_t iq4_capacity_read_ui_70(uintptr_t event,uintptr_t info) {
                 call(0x525034,g[card]+0xdc8)!=s.free_bytes[card]||
                 !read(g[card]+0x13f4,&pending,4)||pending!=s.pending[card])return original;
         }
+        // Read the latest completed sample after the slower native snapshot.
+        s.jpeg_budget=jpeg_budget(size_known?choice:UINT32_MAX);
         uint32_t result;
         return iq4_capacity_estimate_70(&s,&result)?result:original;
     } catch(...) { return original; }

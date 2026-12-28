@@ -5,7 +5,8 @@ extern "C" {
 #endif
 enum Iq4DvfsSettingsResult117 {
  IQ4_DVFS_SETTINGS_OK117=0, IQ4_DVFS_SETTINGS_ABSENT117=1,
- IQ4_DVFS_SETTINGS_INVALID117=2, IQ4_DVFS_SETTINGS_IO117=3
+ IQ4_DVFS_SETTINGS_INVALID117=2, IQ4_DVFS_SETTINGS_IO117=3,
+ IQ4_DVFS_SETTINGS_UNCERTAIN157=4
 };
 /* Independent checksummed UBIFS boolean, default Off on every failed load.
  * Atomic publication retains the exact preceding valid bytes in .bak.

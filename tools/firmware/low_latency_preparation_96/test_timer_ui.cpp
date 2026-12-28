@@ -68,7 +68,7 @@ extern "C" StateTime standby_timer96_host_state(void *p){
  assert(p==dto);++state_calls;if(state_throw)throw 7;if(pause_on_state)active=0;
  return {UINT64_C(0xabcdef1200000000)|native_state,UINT64_C(0x123456789abcdef0)};
 }
-extern "C" int iq4_delay_countdown_107(uintptr_t p,uint32_t *remaining){assert(p==(uintptr_t)remote);++delay_calls;if(delay_throw)throw 8;*remaining=delay_ms;return delay_ms?1:0;}
+extern "C" int iq4_delay_precommit_157(uintptr_t p){assert(p==(uintptr_t)remote);++delay_calls;if(delay_throw)throw 8;return delay_ms?1:0;}
 int main(){
  reset();assert(run()==1&&queries==2&&state_calls==1&&delay_calls==1);
  for(unsigned st=0;st<=2;++st){reset();native_state=st;control[0x2cc]=0;assert(run()==1);} // Cached direction does not gate presentation.

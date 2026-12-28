@@ -11,7 +11,7 @@ template<class T> void put(void *p,size_t o,T v) {memcpy((char*)p+o,&v,sizeof v)
 void binit(void *p,unsigned v) {put<uintptr_t>(p,0,0x9f18e0);put<uint8_t>(p,0xc0,v);}
 void reset() {
  memset(lv,0,sizeof lv);memset(manager,0,sizeof manager);memset(control,0,sizeof control);memset(button,0,sizeof button);memset(group,0,sizeof group);memset(self,0,sizeof self);memset(xt,0,sizeof xt);
- standby_mode=throw_video=0;standby_button=standby_property=native_button=native_property=delay_button=delay_property=delay_remote=0;
+ standby_mode=throw_video=0;standby_lv=standby_button=standby_property=native_button=native_property=delay_button=delay_property=delay_remote=0;
  delay_phase=delay_requests=tool_alias=0;
  current_lv=(uintptr_t)lv;current_manager=(uintptr_t)manager;allowed_pins=is_current=admission=1;requests=last_source=ui_reads=0;
  put<uintptr_t>(lv,0,0xb9a9d8);put<uintptr_t>(lv,0xb0,(uintptr_t)manager);put<uintptr_t>(manager,0,0xb8f358);put<uintptr_t>(lv,0xaa0,(uintptr_t)control);
@@ -27,13 +27,16 @@ extern "C" unsigned iq4_standby_active_103(void) {return standby_mode==1;}
 extern "C" unsigned iq4_standby_mode_96(void) {return standby_mode?1u:0u;}
 extern "C" int iq4_delay_cancel_request_105(uintptr_t p){
  if(p!=(uintptr_t)group+0xe0||!delay_phase)return 0;
+ if(delay_phase==2){++delay_requests;delay_phase=1;return 0;} // Next timer starts during cancel.
  ++delay_requests;return 1;
 }
 extern "C" int iq4_delay_tool_input_107(uintptr_t p,uintptr_t b,uintptr_t *remote,uintptr_t *abort){
- if(!tool_alias||p!=(uintptr_t)group+0x290||b!=(uintptr_t)button)return 0;
+ if(!tool_alias||p!=(uintptr_t)group+(tool_alias==2?0xe0:0x290)||b!=(uintptr_t)button)return 0;
  *remote=(uintptr_t)group+0xe0;*abort=(uintptr_t)group+0x440;return 1;
 }
+static uintptr_t missing_word157;
 extern "C" int iq4_native_self_read_01(void *,uintptr_t p,void *out,size_t n) {
+ if(p==missing_word157){missing_word157=0;return 0;}
  struct Area{unsigned char *p;size_t n;};
  const Area areas[]={{lv,sizeof lv},{manager,sizeof manager},{control,sizeof control},{button,sizeof button},{group,sizeof group},{ready,sizeof ready},{self,sizeof self},{xt,sizeof xt}};
  for(const auto &a:areas)if(p>=(uintptr_t)a.p&&p<=UINTPTR_MAX-n&&p+n<=(uintptr_t)a.p+a.n){memcpy(out,(const void*)p,n);return 1;}
@@ -47,6 +50,16 @@ extern "C" int shutter_test_current(uintptr_t p) {return p==current_lv&&is_curre
 extern "C" int iq4_f4_shutter_request_62(uint32_t source) {++requests;last_source=source;if(throw_video)throw 1;return admission;}
 int main() {
  unsigned cases=0;
+ const uintptr_t words[]={(uintptr_t)button,(uintptr_t)button+0x90,(uintptr_t)group+0xe0,(uintptr_t)group};
+ for(unsigned mode=0;mode<=2;++mode){
+  for(uintptr_t address:words){
+   reset();standby_mode=mode;admission=0;
+   if(mode==1)current_lv=0;
+   missing_word157=address;
+   assert(edge(1)==(mode!=0)&&!missing_word157);
+   assert(edge(0)==(mode!=0)&&requests==(mode!=1));++cases;
+  }
+ }
  reset();assert(iq4_f4_shutter_admissible_on_ui_62()==1);assert(edge(1)==1&&requests==1&&last_source==1);assert(edge(1)==1&&requests==1);assert(edge(0)==1&&requests==1);++cases;
  reset();admission=0;assert(edge(1)==0&&edge(0)==0&&requests==1);++cases;
  reset();assert(edge(1)==1);admission=0;is_current=0;assert(edge(0)==1);assert(edge(0)==0);++cases;
@@ -109,8 +122,31 @@ int main() {
  reset();standby_mode=2;assert(edge(1)==1);standby_mode=0;admission=0;
  assert(edge(0)==1&&edge(1)==0&&edge(0)==0&&requests==2);++cases;
  /* A lost LV up must not keep blocking a later explicit Original choice. */
+ for(unsigned failed=0;failed<2;++failed){
+  reset();standby_mode=2;admission=0;throw_video=failed;
+  assert(edge(1)==1&&requests==1);
+  // Cleanup from another page does not complete this press.
+  iq4_f4_shutter_ui_cleanup_62(manager);
+  assert(edge(1)==1&&requests==1);
+  // The original page leaves without an up. Its widget addresses may
+  // be reused by the next LV, which must accept the first recorder stop.
+  iq4_f4_shutter_ui_cleanup_62(lv);admission=1;throw_video=0;
+  assert(edge(1)==1&&requests==2&&edge(0)==1);++cases;
+ }
  reset();standby_mode=2;admission=0;assert(edge(1)==1);standby_mode=0;
  assert(edge(1)==0&&edge(0)==0&&requests==2);++cases;
+ /* A paired LV survives an active-to-paused transition on the same
+  * page. Cleanup or a new LV after the still page can reuse the widget. */
+ reset();standby_mode=1;assert(edge(1)==1&&!requests);standby_mode=2;
+ assert(edge(1)==1&&!requests&&edge(0)==1&&edge(1)==1&&requests==1&&edge(0)==1);++cases;
+ for(unsigned origin=0;origin<3;++origin){
+  reset();standby_mode=origin==2?2:1;
+  if(origin)current_lv=0;
+  assert(edge(1)==1&&edge(1)==1&&!requests);
+  if(!origin)iq4_f4_shutter_ui_cleanup_62(lv);
+  standby_mode=2;current_lv=(uintptr_t)lv;
+  assert(edge(1)==1&&edge(1)==1&&requests==1&&edge(0)==1);++cases;
+ }
  /* Native presses from before the pause retain their own release. */
  reset();admission=0;assert(edge(1)==0);standby_mode=2;
  assert(edge(0)==0&&edge(1)==1&&edge(0)==1&&requests==2);++cases;
@@ -160,5 +196,12 @@ int main() {
  reset();current_lv=0;tool_alias=1;delay_phase=1;assert(edge(1,(uintptr_t)group+0x290)==1);
  delay_phase=0;assert(edge(1,(uintptr_t)group+0x290)==0&&edge(0,(uintptr_t)group+0x290)==0);++cases;
  reset();current_lv=0;tool_alias=0;delay_phase=1;assert(edge(1,(uintptr_t)group+0x290)==0&&!delay_requests);++cases;
+ for(unsigned missed=0;missed<2;++missed){
+  reset();current_lv=0;tool_alias=2;delay_phase=1;
+  if(missed)assert(edge(1)==1);
+  delay_phase=2;
+  assert(edge(1)==0&&delay_requests==missed+1&&delay_phase==1);
+  assert(edge(0)==0&&edge(1)==1&&edge(0)==1&&delay_requests==missed+2);++cases;
+ }
  printf("%u focused shutter cases passed; native getters/controller admission are boundary fixtures\n",cases);
 }

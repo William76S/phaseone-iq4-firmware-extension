@@ -7,12 +7,12 @@
 #include <stdexcept>
 struct Block{uintptr_t address;size_t size;};static std::vector<Block> blocks;
 static unsigned layouts,appends,subscribes,notifications,destroys,invalidates,stage=100;
-static bool original_throw,fail_allocation,wrong_thread,bad_pins;
+static bool bad_slot157,original_throw,fail_allocation,wrong_thread,bad_pins;
 static uintptr_t current;
 static void*make(size_t n){auto*p=calloc(1,n);assert(p);blocks.push_back({(uintptr_t)p,n});return p;}
 extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void*out,size_t n){
  for(auto b:blocks)if(p>=b.address&&n<=b.size&&p-b.address<=b.size-n){memcpy(out,(void*)p,n);return 1;}
- for(auto b:flicker_pins137)if(p>=b.va&&n<=b.size&&p-b.va<=b.size-n){memcpy(out,b.bytes+p-b.va,n);if(bad_pins&&p==flicker_pins137[0].va)((char*)out)[0]^=1;return 1;}
+ for(auto b:flicker_pins137)if(p>=b.va&&n<=b.size&&p-b.va<=b.size-n){memcpy(out,b.bytes+p-b.va,n);if((bad_pins&&p==flicker_pins137[0].va)||(bad_slot157&&p==0xb84798))((char*)out)[0]^=1;return 1;}
  return 0;
 }
 extern "C" uint32_t iq4_extensions_installation_stage_02(){return stage;}
@@ -21,10 +21,27 @@ static uintptr_t ui(){return wrong_thread?0:current;}
 static void layout(void*,void*,void*){++layouts;if(original_throw)throw 137;}
 static void ctor(void*p,int w,int h,void*font,unsigned x,unsigned y){assert(w==64&&h==60&&font&&x==1&&y==1);put((uintptr_t)p,0,uintptr_t(0xb846f0));put((uintptr_t)p,0x38,w);put((uintptr_t)p,0x3c,h);}
 static void font(void*p,unsigned id){assert(id==3);put((uintptr_t)p,0x9c,id);}
-static void text(void*p,const char*s){put((uintptr_t)p,0x80,(uintptr_t)s);}
-static void invalidate(void*,unsigned n){assert(!n);++invalidates;}
+static bool throw_text157,throw_invalidate157;
+static void (*during_text157)();
+static void invalidate(void*,unsigned n){assert(!n);if(throw_invalidate157)throw 137;++invalidates;}
+static void text(void*p,const char*s){
+ assert(same<uintptr_t>((uintptr_t)p,0xb846f0));
+ if(throw_text157)throw 137;
+ put((uintptr_t)p,0x80,(uintptr_t)s);invalidate(p,0);
+ if(during_text157){auto callback=during_text157;during_text157=nullptr;callback();}
+}
 static void append(uintptr_t parent,void*p){++appends;put((uintptr_t)p,8,parent);}
-static void subscribe(uintptr_t o,uintptr_t e){assert(find(o-0xa0)&&e);++subscribes;}
+static bool change_before_subscription157;
+static unsigned fail_subscription157;
+static void subscribe(uintptr_t o,uintptr_t e){
+ auto*slot=find(o-0xa0);assert(slot&&e);
+ if(fail_subscription157&&!--fail_subscription157)throw std::bad_alloc();
+ if(change_before_subscription157){
+  change_before_subscription157=false;
+  put(slot->camera,0x2560+0xc0,60u);put(slot->xf,0x1c88+0xc0,60u);
+ }
+ ++subscribes;
+}
 static unsigned getter(uintptr_t e){unsigned v=0;assert(read(e+0xc0,&v,4));return v;}
 static void notification(uintptr_t,void*){++notifications;}
 static void destroy(void*p){assert(!find((uintptr_t)p));++destroys;}
@@ -55,6 +72,7 @@ struct Fixture{
  void color(unsigned r,unsigned g,unsigned b){unsigned char actual[4];assert(read((uintptr_t)find(bar)->label+0x8c,actual,4));assert(actual[0]==255&&actual[1]==r&&actual[2]==g&&actual[3]==b);}
 };
 int main(int argc,char**argv){
+ if(argc>1&&strcmp(argv[1],"bad-slot")==0){bad_slot157=true;Fixture f;f.start();assert(layouts==1&&!find(f.bar)&&!appends);goto done;}
  if(argc>1&&strcmp(argv[1],"bad-pins")==0){bad_pins=true;Fixture f;f.start();assert(layouts==1&&!find(f.bar)&&!appends);goto done;}
  {
   Fixture f;f.start();assert(layouts==1&&appends==1&&subscribes==6&&!strcmp(f.caption(),"50Hz"));f.color(255,255,0);
@@ -77,8 +95,33 @@ int main(int argc,char**argv){
    assert(!strcmp(f.caption(),"50Hz"));f.color(255,255,0);
   }
   notify((void*)(f.bar+0xa0),(void*)0x1234);assert(notifications==1);
+  for(unsigned failure=0;failure<2;++failure){
+   throw_text157=!failure;throw_invalidate157=failure;
+   const unsigned start=invalidates;
+   f.set({50,1,0,0,1,50});f.event(1);
+   throw_text157=throw_invalidate157=false;
+   f.set({50,2,0,0,1,50});f.event(1);f.color(255,255,0);
+   assert(invalidates==start+1);
+  }
+  static Fixture*target;target=&f;
+  during_text157=[](){target->set({50,2,0,0,1,50});target->event(1);};
+  const auto before_nested=invalidates;
+  f.set({50,1,0,0,1,50});f.event(1);f.color(255,255,0);
+  assert(!during_text157&&invalidates==before_nested+2);
+  f.set({50,1,0,0,1,50});f.event(1);f.color(0,174,239);assert(invalidates==before_nested+3);
   f.start();assert(appends==1&&subscribes==6); // No duplicate child/subscription.
   complete_observer((void*)(f.bar+0xa0));assert(!find(f.bar)&&destroys==1);
+ }
+ {Fixture f;change_before_subscription157=true;f.start();
+  assert(!change_before_subscription157&&!strcmp(f.caption(),"60Hz"));
+  complete_observer((void*)(f.bar+0xa0));}
+ for(unsigned fail=1;fail<=6;++fail){
+  Fixture f;fail_subscription157=fail;const auto before=invalidates;f.start();
+  auto*s=find(f.bar);assert(s&&!s->label&&!fail_subscription157);
+  f.set({60,1,0,0,1,60});if(fail>1)f.event(0);
+  f.set({60,2,0,0,1,60});if(fail>2)f.event(1);
+  assert(!s->label&&invalidates==before);
+  complete_observer((void*)(f.bar+0xa0));assert(!find(f.bar));
  }
  for(unsigned failure=0;failure<5;++failure){Fixture f;const auto n=appends;
   if(failure==0)put(f.sd,8,f.right);if(failure==1)put(f.config,0x18,5u);if(failure==2)stage=99;

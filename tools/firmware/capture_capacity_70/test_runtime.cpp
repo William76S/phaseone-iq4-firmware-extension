@@ -14,7 +14,7 @@ static std::vector<Region> regions;
 static unsigned char info[0x100],context[0x200],camera[0x2600],vm[0x400],sd[0x1400],xqd[0x1400];
 static uint32_t output=1,mode=0,native=1000,presence=2,size_choice;
 static uint64_t free_bytes[2]={UINT64_C(64)<<30,UINT64_C(128)<<30};
-static unsigned de_enabled,de_save,de_busy,read_failed,flip_free,free_reads,throw_call,refreshes,native_gets;
+static unsigned de_enabled,de_save,de_busy,de_pending,read_failed,flip_free,free_reads,throw_call,refreshes,native_gets;
 static unsigned size_unavailable,size_flip,size_reads;
 static uintptr_t e0(){return (uintptr_t)camera+0x2480;}
 template<typename T>static void put(uintptr_t p,T v){memcpy((void*)p,&v,sizeof v);}
@@ -31,6 +31,9 @@ extern "C" int iq4_stock_jpeg_extended_size_get_02(uint32_t*out){
 }
 extern "C" int iq4_capacity_storage_binding_70(uintptr_t*a,uintptr_t*b,uintptr_t*c){*a=(uintptr_t)vm;*b=(uintptr_t)sd;*c=(uintptr_t)xqd;return 1;}
 extern "C" int iq4_de_view_74(Iq4DeView74*v){if(de_busy)return 0;memset(v,0,sizeof *v);v->enabled=de_enabled;v->save=de_save;return 1;}
+extern "C" int iq4_de_capacity_view_157(Iq4DeView74*v,uint32_t*pending){
+ *pending=de_pending;return iq4_de_view_74(v);
+}
 extern "C" uintptr_t iq4_capacity_test_call_70(uintptr_t fn,uintptr_t a){
  if(throw_call&&a!=e0())throw std::runtime_error("fixture native throw");
  if(fn==0x414b28){if(a==e0()){++native_gets;return native;}if(a==(uintptr_t)camera+0x22c0)return UINT64_C(180)<<20;if(a==(uintptr_t)camera+0x23a0)return UINT64_C(320)<<20;}
@@ -72,7 +75,17 @@ int main(int argc,char**argv){
  size_choice=3;assert(run()==conservative);iq4_capacity_observe_jpeg_70(90u<<20);
  size_choice=2;assert(run()==twenty_four);size_choice=0;assert(run()==adapted);
  de_enabled=de_save=1;uint32_t paired=run();assert(paired<adapted);de_enabled=de_save=0;
- de_busy=1;assert(run()==paired);de_busy=0;
+ de_busy=1;assert(run()<paired);
+ free_bytes[1]=(UINT64_C(363)<<20)+(UINT64_C(1)<<19);assert(!run());
+ de_busy=0;mode=1;output=2;native=11;de_enabled=1;
+ // Even after Save is turned off, the first shot's frozen choice may
+ // still require space for one more composite.
+ for(unsigned choice:{0u,2u}){
+  size_choice=choice;free_bytes[1]=uint64_t(choice?2451:2291)<<20;
+  de_pending=1;assert(run()==9);
+  de_pending=0;assert(run()==10);
+ }
+ de_enabled=0;mode=0;output=1;size_choice=0;free_bytes[1]=UINT64_C(128)<<30;
  native=0;assert(!run());native=1000;
  output=2;assert(run()<native);output=1;
  mode=5;presence=3;assert(run()<adapted);mode=0;presence=2;

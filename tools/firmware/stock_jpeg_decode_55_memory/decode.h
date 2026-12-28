@@ -20,6 +20,9 @@ int iq4_stock_jpeg_decode_rgb_55(const uint8_t *jpeg,size_t bytes,
  uint8_t *rgb,size_t capacity,uint32_t stride,uint32_t max_width,
  uint32_t max_height,int (*guard)(void*),void *context,
  struct Iq4JpegDecodeResult55 *result);
+/* On an out-of-bounds crop, BAD may carry source dimensions/orientation
+ * from the header for a catalog refresh. Output dimensions and rows stay
+ * zero. Only OK permits use of the pixels. Applies to the file port too. */
 int iq4_stock_jpeg_decode_crop_rgb_55(const uint8_t*,size_t,
  uint32_t,uint32_t,uint32_t,uint32_t,uint8_t*,size_t,uint32_t,uint32_t,
  uint32_t,int(*)(void*),void*,struct Iq4JpegDecodeResult55*);

@@ -22,12 +22,31 @@ static bool good_pins,run_capture,queue_photo,throw_plan,throw_body,off_after_ar
 static bool periodic_queue;
 static unsigned queue_clock,producer_next,producer_events;
 static uint64_t diagnostic_clock;
+static unsigned stop_during_request157,unstable_read157,pending_reads157;
 static unsigned trace_arms,trace_owned_arms;
 static unsigned performance_entered,performance_left,performance_active,idle_cm_events;
 static uint32_t last_maintenance_token;
+static bool pause_during_request157;
 extern "C" void iq4_dvfs_enter_117(){++performance_entered;++performance_active;}
 extern "C" void iq4_dvfs_leave_117(){assert(performance_active);--performance_active;++performance_left;}
-extern "C" uint64_t iq4_standby_trace_clock_99(void){return __atomic_add_fetch(&diagnostic_clock,100u,__ATOMIC_RELAXED);}
+extern "C" uint64_t iq4_standby_trace_clock_99(void){
+    if(pause_during_request157&&get(&transaction)==1){
+        pause_during_request157=false;
+        std::thread ui([]{last_maintenance_token=iq4_standby_maintenance_begin_100();});
+        ui.join();
+    }
+    if(stop_during_request157&&get(&transaction)==1){
+        std::thread closer([]{
+            if(stop_during_request157==1){
+                iq4_standby_power_request_96(2);
+                assert(iq4_standby_power_gate_96()==0); // Publication still owns the gate.
+            }else if(stop_during_request157==2)iq4_standby_set_mode_96(0);
+            else iq4_standby_emergency_96();
+        });
+        closer.join();stop_during_request157=0;
+    }
+    return __atomic_add_fetch(&diagnostic_clock,100u,__ATOMIC_RELAXED);
+}
 extern "C" void iq4_standby_trace_arm_99(unsigned owned){assert(owned<=1);++trace_arms;trace_owned_arms+=owned;}
 static uintptr_t make(size_t n) {void *p=calloc(1,n);assert(p);memory.push_back({(uintptr_t)p,n});return (uintptr_t)p;}
 template<class T>static void write(uintptr_t p,T value){memcpy((void*)p,&value,sizeof value);}
@@ -39,6 +58,10 @@ static void assert_display_body(unsigned expected){
     assert(bool_writes==writes&&arm_calls==arms&&remote_starts==starts&&diagnostic_clock==clock);
 }
 extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void *out,size_t n) {
+    if(unstable_read157&&p==cm+0x8113&&n==1&&mode==1&&!transaction&&++pending_reads157==2){
+        if(unstable_read157==1)write<unsigned char>(p,1);
+        else return 0;
+    }
     for(const auto &b:memory)if(p>=b.p&&p+n>=p&&p+n<=b.p+b.n){memcpy(out,(void*)p,n);return 1;}
     return 0;
 }
@@ -855,6 +878,21 @@ static void card_maintenance_pause(){
         assert_stop(IQ4_STANDBY_STOP_NONE96,0);
     }
 
+    for(bool stage6:{false,true})for(bool prearm:{false,true}){
+        reset();if(stage6)stage_six_plan();
+        enable_and_request();run_capture=true;queue_photo=false;body_result=1;
+        if(prearm)snapshot_replies={{100,virtual_observer,false,false,0,true},{1,flush_observer,false}};
+        else snapshot_replies={{100,virtual_observer,false},{100,flush_observer,false,false,0,true}};
+        iq4_standby_capture_plan_96((void*)cm);token=last_maintenance_token;
+        assert(token&&body_waited&&body_canceled==prearm&&!queued_epoch);
+        assert(!maintenance_cancel_epoch&&arm_calls==!prearm);
+        completed_idle();current_thread=iface;done_event();
+        queue_replies={{1,0,false},{1,event,false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)event);
+        assert(!transaction&&!mode&&iq4_standby_maintenance_ready_100(token)&&remote_starts==1);
+        assert_stop(IQ4_STANDBY_STOP_RECEIPT96,3,0,1);
+        iq4_standby_maintenance_end_100(token);
+    }
     // An early End does not abandon cancellation or restore a stale epoch.
     reset();enable_and_request();token=iq4_standby_maintenance_begin_100();iq4_standby_maintenance_end_100(token);
     iq4_standby_capture_plan_96((void*)cm);assert(mode==1&&transaction==3);
@@ -920,6 +958,16 @@ static void lv_interface(bool probe=false){
     assert(queue_index==queue_replies.size());
 }
 static void live_view_suspend_resume(){
+    for(unsigned trial=1;trial<=5;++trial){
+        reset();iq4_standby_set_mode_96(1);lv_select(true);lv_interface();
+        assert(mode==2&&!transaction&&!remote_starts);lv_select(false);
+        stop_during_request157=trial<=3?trial:0;
+        unstable_read157=trial>3?trial-3:0;pending_reads157=0;lv_interface(true);
+        assert(!transaction&&!remote_starts&&!stop_during_request157);
+        if(trial==1)assert(dispatch_state==2&&halt&&power_deferred);
+        if(trial>3)assert(pending_reads157>=2);
+        unstable_read157=0;
+    }
     // A UI request can arrive while the native interface wait is blocked,
     // before EnableLiveView reaches the CM. Observe its positive current
     // group field on both the event and timeout returns. Treating the new LV
@@ -1152,7 +1200,53 @@ static void capture_performance_lifetime(){
     }
     reset();puts("PASS capture performance lifetime: idle CM notifications do not boost; Original/owned RAW, Black Ref, FA/Dual delegation and plan/body exceptions balance scope");
 }
+static void maintenance_overlap157(){
+    for(unsigned trial: {0u,1u,2u,3u,4u,5u}){
+        reset();
+        unsigned token=0;
+        if(trial==4||trial==5){
+            iq4_standby_set_mode_96(1);
+            pause_during_request157=true;
+            lv_interface(true);
+            token=last_maintenance_token;
+            assert(token);
+            lv_interface(true);
+            assert(iq4_standby_maintenance_ready_100(token)&&!maintenance_generation);
+            assert(!transaction&&!remote_starts);
+            iq4_standby_maintenance_end_100(token);
+            token=0;
+            if(trial==5){iq4_standby_set_mode_96(0);iq4_standby_set_mode_96(1);}
+            lv_interface(true);assert(remote_starts==1&&transaction==1);
+            write<unsigned char>(iface+0x390,1);write<unsigned char>(cm+0x7e8+0xc0,0);
+            write<unsigned char>(lv+0xe0+0xc0,0);
+        }else enable_and_request();
+        current_thread=cm;
+        run_capture=true;queue_photo=trial==3;
+        const bool sync=trial==2||trial==3;
+        snapshot_replies={{100,virtual_observer,false},{100,sync?flush_observer:0,false,false,0,false,true}};
+        iq4_standby_capture_plan_96((void*)cm);
+        assert(transaction==3&&body_waited==sync&&body_canceled==!sync);
+        completed_idle();current_thread=iface;
+        queue_replies={{~0u,word(iface+0x728),false}};queue_index=0;
+        assert(iq4_standby_interface_wait_96((void*)iface,0)==(void*)word(iface+0x728));
+        assert(mode==2&&done_epoch==requested_epoch);
+        lv_select(false);write<unsigned char>(cm+0xb48+0xc0,0);
+        if(trial>=1&&trial<=3){token=iq4_standby_maintenance_begin_100();assert(token);}
+        lv_interface(true);
+        if(token){
+            assert(iq4_standby_maintenance_ready_100(token));
+            iq4_standby_maintenance_end_100(token);
+            lv_interface(true);
+        }
+        assert(!maintenance_generation);
+        if(trial==2)assert(!mode&&remote_starts==1&&diagnostics().stop_reason==IQ4_STANDBY_STOP_RECEIPT96);
+        else assert(mode==1&&remote_starts==2&&!diagnostics().stop_reason);
+    }
+    reset();
+    puts("PASS standby LV pause, maintenance and pre-publication interruption preserve only exact cancellation");
+}
 int main(){
+    maintenance_overlap157();
     capture_performance_lifetime();
     live_view_suspend_resume();
     display_body_ownership();

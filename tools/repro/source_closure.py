@@ -103,7 +103,13 @@ def _dep_paths(text):
     target, separator, inputs = flattened.partition(':')
     if not separator or target.strip() != 'iq4-source-closure':
         raise ValueError('Unexpected compiler dependency target')
-    return [Path(token.replace('$$', '$')) for token in shlex.split(inputs)]
+    # Make dependency files use backslash escapes and doubled dollar signs.
+    # Quotes inside path components are literal, including apostrophes.
+    lexer = shlex.shlex(inputs, posix=True)
+    lexer.whitespace_split = True
+    lexer.commenters = ''
+    lexer.quotes = ''
+    return [Path(token.replace('$$', '$')) for token in lexer]
 
 
 def collect_project_closure(recipes, *, root, zig, expand, output,
@@ -184,8 +190,11 @@ def collect_project_closure(recipes, *, root, zig, expand, output,
             return recipe['id'], members
 
         collected = {}
+        project_inputs = {}
         with ThreadPoolExecutor(max_workers=jobs) as pool:
             for identifier, members in pool.map(inspect, project):
+                project_inputs[str(identifier)] = sorted(
+                    name for name in members if name.startswith(('src/', 'tools/')))
                 for path, item in members.items():
                     previous = collected.get(path)
                     if previous is not None and previous != item:
@@ -195,6 +204,7 @@ def collect_project_closure(recipes, *, root, zig, expand, output,
     return {
         'schema': 'iq4_actual_target_preprocessor_source_closure_v1',
         'members': [collected[path] for path in sorted(collected)],
+        'project_inputs': project_inputs,
         'compiler': compiler,
         'project_compile_count': len(project),
         'actual_new_includes_included': True,

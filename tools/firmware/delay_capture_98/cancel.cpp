@@ -11,7 +11,7 @@
 namespace {
 /* These are an extension-owned ticket and input handoff only. They never
  * substitute for sensor readiness, capture Active, Done or RAW ownership. */
-enum Phase {Idle,Waiting,Requested,Committed,Stopping,Canceled,DirectCommitted};
+enum Phase {Idle,Waiting,Requested,Committed,Stopping,Canceled,DirectCommitted,NativeOnly};
 static uint64_t ticket;
 static uint64_t next_generation;
 static unsigned stage(uint64_t value){return (unsigned)(value&7u);}
@@ -125,38 +125,49 @@ static bool fa_pins(){
  return true;
 #endif
 }
-static void notify_fa_abort(const Identity &id,uint64_t value){
+/* The timer owner can finish cancellation while the UI setter is still
+ * in flight. In that case leave a request on the same generation for the
+ * sender to recover once if its notification subsequently fails. */
+enum AbortDelivery157 : unsigned {Sending157=1,Sent157=2,Failed157=3,Awaiting157=4};
+static void notify_fa_abort(const Identity &id,uint64_t value,bool final_owner=false){
  const uintptr_t abort=load(&fa_abort_identity);
  const uint64_t generation=value&~UINT64_C(7);
- if(!abort||!generation)return;
+ if(!abort||!generation||load(&fa_abort_notified)==(generation|Sent157))return;
  try{
-  if(!fa_pins()||first_fa_abort(id)!=abort||
-   (load(&ticket)&~UINT64_C(7))!=generation||load(&owner_interface)!=id.self)return;
+  if(!fa_pins()||first_fa_abort(id)!=abort)return;
   uint64_t previous=load(&fa_abort_notified);
   for(;;){
-   if((previous&~UINT64_C(7))==generation&&(stage(previous)==1||stage(previous)==2))return;
-   const bool retry=(previous&~UINT64_C(7))==generation&&stage(previous)==3;
-   const uint64_t sending=generation|1u;
-   if(__atomic_compare_exchange_n(&fa_abort_notified,&previous,sending,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){
-    try{
-     // A setter can write true before notification throws. Retrying that
-     // setter may suppress unchanged-value notifications; publish the same
-     // original event on retry only when its true payload is still verified.
-     // Duplicate partial delivery is harmless to the original serialized FA
-     // phase-2/3 handler, never an assertion that restoration completed.
-     if(retry&&native<bool(*)(uintptr_t)>(0x41497c)(abort))
-      native<void(*)(uintptr_t)>(0x70f2f8)(abort+8);
-     else native<void(*)(uintptr_t,bool)>(0x4149b0)(abort,true);
-     uint64_t expected=sending;
-     (void)__atomic_compare_exchange_n(&fa_abort_notified,&expected,generation|2u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
-    }catch(...){
-     uint64_t expected=sending;
-     (void)__atomic_compare_exchange_n(&fa_abort_notified,&expected,generation|3u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
-    }
-    return;
+   if((load(&ticket)&~UINT64_C(7))!=generation||!same(id)||load(&fa_abort_identity)!=abort)return;
+   const uint64_t sending=generation|Sending157,waiting=generation|Awaiting157;
+   if(previous==(generation|Sent157)||previous==waiting)return;
+   if(previous==sending){
+    if(!final_owner||__atomic_compare_exchange_n(&fa_abort_notified,&previous,waiting,
+                  false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
+    continue;
    }
+   const bool retry=previous==(generation|Failed157);
+   if(!__atomic_compare_exchange_n(&fa_abort_notified,&previous,sending,false,
+                                  __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))continue;
+   bool delivered=false;
+   try{
+    // A setter can set true before notification fails. Re-emit only
+    // the verified true event instead of relying on a same-value write.
+    if(retry&&native<bool(*)(uintptr_t)>(0x41497c)(abort))
+     native<void(*)(uintptr_t)>(0x70f2f8)(abort+8);
+    else native<void(*)(uintptr_t,bool)>(0x4149b0)(abort,true);
+    delivered=true;
+   }catch(...){}
+   uint64_t expected=sending;
+   const uint64_t outcome=generation|(delivered?Sent157:Failed157);
+   if(__atomic_compare_exchange_n(&fa_abort_notified,&expected,outcome,false,
+                                  __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
+   if(expected!=waiting||!__atomic_compare_exchange_n(&fa_abort_notified,&expected,outcome,false,
+                                  __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
+   if(delivered||retry||!fa_pins()||first_fa_abort(id)!=abort)return;
+   previous=outcome;
+   final_owner=false;
   }
- }catch(...){/* Native FA restoration remains asynchronous/unconfirmed. */}
+ }catch(...){/* Native restoration is not confirmed until its own callback. */}
 }
 /* Cancellation is serialized with the original expiry branch. Timer Ready
  * and queue removal belong to the native Stop operation. The dequeued event
@@ -164,34 +175,46 @@ static void notify_fa_abort(const Identity &id,uint64_t value){
 static int stop(const Identity &id,uint64_t value){
  const uint64_t stopping=with_stage(value,Stopping);
  store(&ticket,stopping);
- try{
-  native<void(*)(uintptr_t)>(0x715974)(id.timer);
+ // Cancellation won. A failed timer operation must not suppress the
+ // independent clears or let them touch a replacement countdown.
+ try{native<void(*)(uintptr_t)>(0x715974)(id.timer);}catch(...){}
+ if(load(&ticket)==stopping&&same(id))try{
   native<void(*)(uintptr_t,uint32_t)>(0x4175a8)(id.settings+0x28e0,load(&configured_ms));
+ }catch(...){}
+ if(load(&ticket)==stopping&&same(id))try{
   native<void(*)(uintptr_t,bool)>(0x4149b0)(id.remote,false);
- }catch(...){
-  /* This event has already been dequeued and cancellation won admission.
-   * Do not fall back into the expiry branch on a notification/stop failure:
-   * that would take the very exposure the user just canceled. No further
-   * rearm or Ready/Active/Done/RAW mutation is needed. Keep the canceled
-   * tombstone even when Stop or a display notification failed. */
- }
+ }catch(...){}
  // FA has already entered its sequence before issuing RemoteCapture. Its
  // native Stop cannot retire the unstarted first frame; after cancellation
  // wins, request the original Abort notification and let the FA owner restore
  // its saved ES/shutter settings. Never synthesize sequence/RAW completion.
- notify_fa_abort(id,value);
+ notify_fa_abort(id,value,true);
  uint64_t expected=stopping;
  (void)__atomic_compare_exchange_n(&ticket,&expected,with_stage(stopping,Canceled),false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
  return 1;
 }
 }
+/* A short read before Start can otherwise hide the first live second.
+ * Retry one incomplete sample. Two complete but different values still
+ * mean we cannot claim the timer. Never retry Start or the native getter. */
+static bool initial_remaining157(uintptr_t p,uint32_t *value){
+ if(p<4096||p>UINTPTR_MAX-sizeof(*value))return false;
+ for(unsigned attempt=0;attempt<2;++attempt){
+  uint32_t other;
+  if(iq4_native_self_read_01(nullptr,p,value,sizeof(*value))==1&&
+     iq4_native_self_read_01(nullptr,p,&other,sizeof other)==1)
+   return *value==other;
+ }
+ return false;
+}
 extern "C" void iq4_delay_timer_arm_105(void *timer,uint32_t milliseconds){
  const uintptr_t p=(uintptr_t)timer;
+ const uint64_t earlier=load(&ticket);
  bool admitted=false;
  try{
   Identity id{};uint32_t remaining=0,configured=0;
   if(p>=0x1000+0x4f0&&milliseconds==1000&&identity(p-0x4f0,&id)&&
-   get(id.self+0x5e0,&remaining)&&remaining>=1000&&remaining<=30000&&!(remaining%1000)&&
+   initial_remaining157(id.self+0x5e0,&remaining)&&remaining>=1000&&remaining<=30000&&!(remaining%1000)&&
    (configured=native<uint32_t(*)(uintptr_t)>(0x414b28)(id.settings+0x2800))==remaining){
    /* Publication precedes the native arm so a human edge cannot escape once
     * the first timer exists. Only this exact initial TechCam call owns it. */
@@ -203,7 +226,17 @@ extern "C" void iq4_delay_timer_arm_105(void *timer,uint32_t milliseconds){
    const uint64_t generation=++next_generation;
    store(&ticket,(generation<<3)|Waiting);admitted=true;
   }
+ }catch(...){/* Optional classification must not suppress the native Start. */}
+ try{
   native<void(*)(uintptr_t,uint32_t)>(0x715948)(p,milliseconds);
+  if(!admitted&&milliseconds==1000&&p>=0x1000+0x4f0&&p-0x4f0==load(&owner_interface)&&
+     (stage(earlier)==Canceled||stage(earlier)==DirectCommitted)){
+   // The original timer started despite an unavailable auxiliary snapshot.
+   // Its first real expiry must not be swallowed by an old cancellation.
+   // Leave cancellation disabled and keep the old queued-event Ready check.
+   uint64_t expected=earlier;const uint64_t fresh=(++next_generation<<3)|NativeOnly;
+   (void)__atomic_compare_exchange_n(&ticket,&expected,fresh,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
+  }
  }catch(...){
   if(admitted){uint64_t value=load(&ticket);store(&ticket,with_stage(value,Canceled));}
   throw; // Keep original native error/unwind policy.
@@ -234,14 +267,16 @@ extern "C" uint32_t iq4_delay_capture_start_105(void *raw_delay,void *interface_
  return milliseconds;
 }
 static int request_cancel_exact(uintptr_t remote_capture,uint64_t value){
- if(!remote_capture||stage(value)==Idle||load(&remote_identity)!=remote_capture||load(&ticket)!=value)return 0;
- if(stage(value)==Requested||stage(value)==Stopping)return 1;
- if(stage(value)!=Waiting)return 0; // Canceled/direct/new intent may start a fresh shot.
+ const unsigned before=stage(value);
+ if(!remote_capture||(before!=Waiting&&before!=Requested&&before!=Stopping)||
+    load(&remote_identity)!=remote_capture)return 0;
 #ifdef IQ4_DELAY_CANCEL_HOST105
  delay105_host_before_cancel_cas();
 #endif
  uint64_t expected=value;
- if(__atomic_compare_exchange_n(&ticket,&expected,with_stage(value,Requested),false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return 1;
+ if(before==Waiting){
+  if(__atomic_compare_exchange_n(&ticket,&expected,with_stage(value,Requested),false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return 1;
+ }else expected=load(&ticket);
  /* Another input may have won the same cancellation, and the timer owner
   * may even have stopped it before this CAS. Consume this original intent
   * only for that same generation; never cancel Committed or a new Start. */
@@ -257,26 +292,40 @@ extern "C" int iq4_delay_tick_gate_105(void *interface_object){
  if(stage(value)==Idle||load(&owner_interface)!=self)return 0;
  try{
   Identity id{};
-  if(!identity(self,&id)||!same(id)||load(&ticket)!=value)return 0;
+  if(!identity(self,&id)||!same(id))return 0;
+  // A cancellation can win while XI verifies the last timer tick. Honor
+  // only Waiting -> Requested for this generation. A new Start is unrelated.
+  const uint64_t latest=load(&ticket);
+  if(latest!=value&&!(stage(value)==Waiting&&latest==with_stage(value,Requested)))return 0;
   /* Stop removes native timer service lists, never an already queued XI
    * observer. Retain this canceled generation as a tombstone until a real
    * new initial Start replaces it; every late tick is consumed. */
   if(stage(value)==Canceled||stage(value)==DirectCommitted)return 1;
   uint32_t remaining=0,ready=~0u;
-  if(!get(self+0x5e0,&remaining)||!get(id.timer+0xe8,&ready)||ready>2)return 0;
-  if(stage(value)==Requested||stage(value)==Stopping)return stop(id,value);
+  const bool have_time=get(self+0x5e0,&remaining)||get(self+0x5e0,&remaining);
+  const bool have_ready=(get(id.timer+0xe8,&ready)&&ready<=2)||
+                        (get(id.timer+0xe8,&ready)&&ready<=2);
+  // A won cancellation does not depend on obtaining another clean clock
+  // sample. Recheck the generation as well as the phase after both reads.
+  const uint64_t now=load(&ticket);
+  if(now==with_stage(value,Requested)||now==with_stage(value,Stopping))return stop(id,now);
+  if(now!=value)return 0;
   /* Native expiry sets Ready=0 before notification. An already queued old
    * observer may arrive after a fresh initial Start: it cannot advance the
    * new countdown while its timer is still queued/awaiting publication. */
-  if(ready)return 1;
+  if(have_ready&&ready)return 1;
   if(stage(value)==Waiting){
-   if(remaining>1000)return 0;
-   if(remaining==0||remaining==10){store(&ticket,with_stage(value,Idle));return 0;}
+   if(have_time&&remaining>1000)return 0;
+   // Once a possible final expiry passes to the native handler, a late
+   // Stop must not cancel an exposure that may already have committed.
+   // Keep the native timer's Ready check available for later queued events.
+   const unsigned next=(!have_time||!have_ready)?NativeOnly:
+                       (remaining==0||remaining==10)?Idle:Committed;
    uint64_t expected=value;
-   if(!__atomic_compare_exchange_n(&ticket,&expected,with_stage(value,Committed),false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){
+   if(!__atomic_compare_exchange_n(&ticket,&expected,with_stage(value,next),false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){
     if(expected==with_stage(value,Requested))return stop(id,expected);
    }
-  }else if(stage(value)==Committed&&remaining==10){store(&ticket,with_stage(value,Idle));}
+  }else if(have_time&&have_ready&&(stage(value)==Committed||stage(value)==NativeOnly)&&remaining==10){store(&ticket,with_stage(value,Idle));}
  }catch(...){
   /* This mid-function wrapper must not unwind across the stock event frame.
    * Unknown failures leave original processing intact; only a won cancel
@@ -286,11 +335,20 @@ extern "C" int iq4_delay_tick_gate_105(void *interface_object){
  return 0;
 }
 
+extern "C" int iq4_delay_precommit_157(uintptr_t remote_capture){
+ // The native timer may not have published a readable millisecond value
+ // yet. Keep its UI while this exact countdown is waiting or being canceled.
+ const uint64_t before=load(&ticket);
+ if(!remote_capture||(stage(before)!=Waiting&&stage(before)!=Requested)||
+    load(&remote_identity)!=remote_capture)return 0;
+ const uint64_t after=load(&ticket);
+ return (before>>3)==(after>>3)&&(stage(after)==Waiting||stage(after)==Requested);
+}
 extern "C" int iq4_delay_countdown_107(uintptr_t remote_capture,uint32_t *remaining_ms){
  if(!remaining_ms||!remote_capture)return 0;
  const uint64_t value=load(&ticket);
  const unsigned phase=stage(value);
- if((phase!=Waiting&&phase!=Requested&&phase!=Stopping)||
+ if((phase!=Waiting&&phase!=Requested)||
   load(&remote_identity)!=remote_capture)return 0;
  const uintptr_t self=load(&owner_interface);
  uint32_t remaining=0;
@@ -311,12 +369,12 @@ extern "C" void iq4_delay_fa_control_107(void *property,bool value){
  try{
   const uint64_t old=load(&ticket);
   const uintptr_t abort=load(&fa_abort_identity),self=load(&owner_interface),remote=load(&remote_identity);
-  if(value&&abort>=0x1000+0x440&&self&&remote&&
+  if(value&&(stage(old)==Waiting||stage(old)==Requested||stage(old)==Stopping)&&
+   abort>=0x1000+0x440&&self&&remote&&
    (p==abort||p==abort-0x440+0x368)&&fa_pins()&&
    equal<uintptr_t>(p,0x9f18e0)&&
    equal<uintptr_t>(p+0x10,p==abort?0xbf8468:0xbf8450)&&
-   load(&ticket)==old&&load(&fa_abort_identity)==abort&&
-   (stage(old)==Waiting||stage(old)==Requested||stage(old)==Stopping))
+   load(&ticket)==old&&load(&fa_abort_identity)==abort)
     consumed=request_cancel_exact(remote,old)==1;
   if(consumed){
    Identity id{};id.self=self;id.remote=remote;

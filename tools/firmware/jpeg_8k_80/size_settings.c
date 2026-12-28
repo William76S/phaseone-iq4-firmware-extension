@@ -5,7 +5,7 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
-#include <errno.h>
+#include "../../../src/runtime/settings_eof.h"
 #ifdef IQ4_JPEG8K80_SETTINGS_HOST
 #include <stdio.h>
 extern const char *iq4_jpeg8k80_settings_test_root;
@@ -179,8 +179,7 @@ static int readrecord(int d,const char *name,unsigned char *bytes,unsigned *leng
     int result=IQ4_JPEG8K80_SETTINGS_IO;
     if(!fdstat(f,&held)&&same(&before,&held)){
         unsigned used=0,attempts=0;while(used<nbytes&&attempts++<64){long n=readbytes(f,bytes+used,nbytes-used);if(n<0){if(error_code()==EINTR)continue;break;}if(!n)break;used+=(unsigned)n;}
-        unsigned char extra;long tail=used==nbytes?readbytes(f,&extra,1):-1;
-        if(used==nbytes&&tail==0&&!fdstat(f,&after)&&same(&held,&after)&&unchanged(d,name,&after,0))result=decode(bytes,nbytes,&s)?IQ4_JPEG8K80_SETTINGS_OK:IQ4_JPEG8K80_SETTINGS_INVALID;
+        if(used==nbytes&&iq4_settings_eof_157(f,readbytes,error_code,64)&&!fdstat(f,&after)&&same(&held,&after)&&unchanged(d,name,&after,0))result=decode(bytes,nbytes,&s)?IQ4_JPEG8K80_SETTINGS_OK:IQ4_JPEG8K80_SETTINGS_INVALID;
     }
     if(closefd(f))result=IQ4_JPEG8K80_SETTINGS_IO;
     if(result==IQ4_JPEG8K80_SETTINGS_OK){*identity=before;*length=nbytes;}return result;

@@ -7,7 +7,8 @@
 extern "C" {
 #endif
 enum Iq4F4WorkerResult02 { IQ4_F4_WORKER_PACKET=0,IQ4_F4_WORKER_EMPTY=1,
- IQ4_F4_WORKER_REJECTED=2,IQ4_F4_WORKER_CODEC_ERROR=3,IQ4_F4_WORKER_FILE_ERROR=4,IQ4_F4_WORKER_HOLD=5 };
+ IQ4_F4_WORKER_REJECTED=2,IQ4_F4_WORKER_CODEC_ERROR=3,IQ4_F4_WORKER_FILE_ERROR=4,IQ4_F4_WORKER_HOLD=5,
+ IQ4_F4_WORKER_LIMIT157=6 /* No partial packet. Stop and seal prior complete frames. */ };
 typedef struct {void*source;struct Iq4Mkv*mkv;Iq4JpegApi jpeg;
  unsigned char*packet;uint32_t packet_capacity;int quality;
  uint64_t native_worker_tid,encoded,codec_errors,mode_errors,last_extended_id;

@@ -21,6 +21,11 @@ ROOT = Path(__file__).resolve().parents[3]
 STOCK = ROOT / "analysis/firmware/extracted/P1Linux_6.03.21.bin"
 SHA256 = "9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb"
 PINS = Path(__file__).with_name("backend_pins.h")
+SLOT_HOOKS = (
+    (0x6a8ae4,"20003fd6","iq4_manual_wb_active_mode_157","uint32(x0=mode,x1=original getter)"),
+    (0x6a8b74,"5d000094","iq4_manual_wb_slot_157","void(x0=C1,s0/s1/s2=RGB)"),
+    (0x6a8bb4,"4d000094","iq4_manual_wb_slot_157","void(x0=C2,s0/s1/s2=RGB)"),
+)
 # At most 512 bytes per self read. Installed startup BLs and UI hook sites are
 # deliberately outside these runtime pins; the build driver owns their exact
 # original-instruction checks before replacement.
@@ -40,7 +45,11 @@ WINDOWS = [
     ("rgb_typed_setter",0x50379c,0xc0),
     ("custom_handler_ctor",0x6a8734,0x11c),
     ("custom_handler_callback_a",0x6a8850,0x200),
-    ("custom_handler_callback_b",0x6a8a50,0x200),
+    # The original mode getter and two private-slot writes are checked separately.
+    ("custom_handler_callback_b",0x6a8a50,0x94),
+    ("custom_handler_after_mode",0x6a8ae8,0x8c),
+    ("custom_handler_after_c1",0x6a8b78,0x3c),
+    ("custom_handler_after_c2",0x6a8bb8,0x98),
     ("custom_handler_callback_c",0x6a8c50,0x34),
     ("current_thread",0x710b0c,0x14),
     ("thread_tls",0x713f60,0x14),
@@ -221,6 +230,10 @@ def evidence(data:bytes,segments:list[tuple[int,int,int]])->dict:
         if site+4*imm!=target:raise ValueError(f"stock BL target mismatch at {site:#x}")
         hooks.append(dict(name=name,site=hex(site),expected_hex=raw.hex(),original=hex(target),replacement=wrapper,
           abi="void(x0=handler,x1=queue,x2=mode,x3=active,x4=C1,x5=C2,x6=C3)" if name=="custom_handler" else "void(x0=this,x1=borrowed)",calls_original="exactly once before capture"))
+    for site,old,name,abi in SLOT_HOOKS:
+        if span(data,segments,site,4).hex()!=old:raise ValueError(f"stock slot instruction mismatch at {site:#x}")
+        hooks.append(dict(site=hex(site),expected_hex=old,replacement=name,abi=abi,
+            calls_original="exactly once" if site==0x6a8ae4 else "once unless stale manual RGB"))
     return dict(schema="iq4-manual-wb-backend-static-84",stock_sha256=SHA256,stock_bytes=len(data),
         verification="static only; no device accessed",hooks=hooks,
         constructor_layout=layout_proof(data,segments),
@@ -286,7 +299,15 @@ def linked_pin_check(path:Path,data:bytes,loads:list[tuple[int,int,int]])->dict:
         if actual!=int(w,16):raise ValueError(f"linked conversion pin self-rejects at {va}")
         words.append(va)
     if len(words)!=29:raise ValueError("conversion pin count mismatch")
-    return dict(result="PASS",input=path.name,sha256=hashlib.sha256(linked).hexdigest(),
+    report=json.loads(path.with_name("LINK_REPORT.json").read_text())
+    targets={}
+    for site,old,name,abi in SLOT_HOOKS:
+        insn=struct.unpack("<I",span(linked,linked_loads,site,4))[0]
+        target=site+4*((insn&0x1ffffff)-(insn&0x2000000))
+        if insn>>26!=0b100101 or target!=report["own_symbols"][name]:
+            raise ValueError(f"linked WB hook does not call {name} at {site:#x}")
+        targets[hex(site)]=dict(symbol=name,target=hex(target))
+    return dict(result="PASS",input=path.name,sha256=hashlib.sha256(linked).hexdigest(),slot_hooks=targets,
         backend_windows=rows,conversion_word_pins=words,unadjusted_runtime_bytes=True,
         registered_hook_overlap="no linked patch changes any backend/conversion runtime pin",device_accessed=False)
 
@@ -324,6 +345,6 @@ def main()->None:
     if args.compare_linked:proof["linked_runtime_pin_check"]=linked_pin_check(args.compare_linked,data,segments)
     if args.regression_old_source:proof["old_source_real_layout_regression"]=old_source_regression(args.regression_old_source)
     if args.output:args.output.write_text(json.dumps(proof,indent=2)+"\n")
-    print(json.dumps(proof,indent=2) if args.json else f"backend84 exact User identity, {len(WINDOWS)} runtime windows, 29 conversion instruction pins and three original BL contracts verified; "+("host fixtures PASS, no device accessed" if "host_check" in proof else "static only"))
+    print(json.dumps(proof,indent=2) if args.json else f"backend84 exact User identity, {len(WINDOWS)} runtime windows, 29 conversion instruction pins, three startup and three slot calls verified. "+("Host fixtures PASS, no device accessed" if "host_check" in proof else "Static only"))
 
 if __name__=="__main__":main()

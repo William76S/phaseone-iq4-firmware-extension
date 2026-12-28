@@ -60,7 +60,9 @@ static Iq4TelemetryResult116 read_text(const char *name,char *out,size_t cap) {
     }
     out[used]=0;
     /* Linux can already release a descriptor on interrupted close; do not retry. */
-    if(iq4_f3_original_syscall_03(kClose,fd)<0 && r.status==IQ4_TELEM_OK_116)
+    /* A complete CPU prefix can be usable even in a truncated file.
+     * A close error must not be hidden when that prefix is parsed. */
+    if(iq4_f3_original_syscall_03(kClose,fd)<0)
         r=io_error(error_number());
     return r;
 }
@@ -104,13 +106,17 @@ static uint32_t parse_cpu(const char *p,uint64_t ticks[8],uint32_t &cpus) {
         p=q+1;
         if(++cpus>64) return IQ4_TELEM_OVERFLOW_116;
     }
-    /* A following non-CPU line establishes the complete CPU prefix. */
-    if(!cpus || !*p) return IQ4_TELEM_TRUNCATED_116;
+    /* The read limit may cut the next CPU label at "", "c", "cp" or
+     * "cpu". Only a distinguishable non-CPU line completes the sample. */
+    if(!cpus || starts("cpu",p)) return IQ4_TELEM_TRUNCATED_116;
     return IQ4_TELEM_OK_116;
 }
 static bool ratio(uint64_t part,uint64_t whole,uint32_t multiplier,uint32_t &out) {
     if(!whole || part>UINT64_MAX/multiplier) return false;
-    uint64_t v=part*multiplier/whole;
+    // The power policy compares strict upper bounds in permille. Preserve
+    // a fractional excess without overflowing at the rounding step.
+    const uint64_t scaled=part*multiplier;
+    const uint64_t v=scaled/whole+(scaled%whole!=0);
     if(v>UINT32_MAX) return false;
     out=(uint32_t)v; return true;
 }

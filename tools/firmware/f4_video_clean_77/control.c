@@ -110,6 +110,16 @@ static int lazy_action(void*ctx,uint32_t action){(void)ctx;
 /* Only this controller mutates UI/session state. Human physical key threads
  * publish bounded requests and notify the existing owned UI ControlEvent. */
 static uint32_t mode_enabled,admitted,pending,async_fault;
+/* One word binds a burst of at most eight presses to its first intended
+ * action. Only the UI changes the action/epoch. The key thread increments
+ * the count only while that exact admission is still current. */
+enum { COUNT157=15u, START157=16u, STOP157=32u, INTENT157=48u, EPOCH157=64u };
+static void admit_action157(uint32_t intent){
+ uint32_t current=__atomic_load_n(&pending,__ATOMIC_ACQUIRE);
+ if((current&INTENT157)!=intent)
+  __atomic_store_n(&pending,((current&~(EPOCH157-1u))+EPOCH157)|intent,__ATOMIC_RELEASE);
+ __atomic_store_n(&admitted,intent!=0,__ATOMIC_RELEASE);
+}
 /* UI-only resolution transaction. 1=need detached request, 2=wait actual
  * high-resolution frame; never reconfigure while movie ownership is live. */
 static unsigned resolution_stage,resolution_target,resolution_high_ready;
@@ -159,7 +169,7 @@ static void resolution_tick(void){
   Iq4F4FrameMetadata02 actual;
   int r=iq4_f4_source_measure_on_ui_02(source,&actual);
   if(r==IQ4_F4_SRC_HOLD){diagnose(115,115,5);activity_hold();goto done;}
-  if(r==IQ4_F4_SRC_OK&&((resolution_target&&actual.width==1024&&(actual.height==764||actual.height==768))||(!resolution_target&&actual.width==640&&actual.height==480))){
+  if(r==IQ4_F4_SRC_OK&&iq4_f4_size_matches_157(resolution_target,actual.width,actual.height)){
    resolution_width=actual.width;resolution_height=actual.height;
    resolution_high_ready=1;resolution_stage=0;resolution_error=0;
   }
@@ -169,26 +179,25 @@ static void resolution_tick(void){
 }
 static void publish_admission(void){
  resolution_tick();
- unsigned yes=0;
+ unsigned intent=0;
  if(iq4_f4_mode_enabled_62()&&!failed&&ready&&resolution_high_ready&&ui_valid()){
   Iq4F4UiView03 v;
   if(lazy_view(0,&v)&&!failed){
    /* Stop/cancel must remain usable if still-photo readiness drops during
     * card preparation or recording. Only a new start uses photo/tool guards. */
-   if(v.phase==IQ4_F4_UI_PREPARING||v.phase==IQ4_F4_UI_RECORDING)yes=1;
+   if(v.phase==IQ4_F4_UI_PREPARING||v.phase==IQ4_F4_UI_RECORDING)intent=STOP157;
    else if(v.phase==IQ4_F4_UI_IDLE||v.phase==IQ4_F4_UI_UNAVAILABLE||v.phase==IQ4_F4_UI_ERROR)
-    yes=iq4_f4_shutter_admissible_on_ui_62()==1;
+    intent=iq4_f4_shutter_admissible_on_ui_62()==1?START157:0;
   }
  }
- __atomic_store_n(&admitted,yes,__ATOMIC_RELEASE);
+ admit_action157(intent);
  publish_control_activity();
 }
 int iq4_f4_mode_toggle_on_ui_62(void){
  if(resolution_busy||!ui_valid())return 0;
  if(iq4_f4_mode_enabled_62()){
   __atomic_store_n(&mode_enabled,0,__ATOMIC_RELEASE);
-  __atomic_store_n(&admitted,0,__ATOMIC_RELEASE);
-  __atomic_store_n(&pending,0,__ATOMIC_RELEASE);
+  admit_action157(0);
   iq4_f4_resolution_forget_on_ui_66();resolution_target=0;resolution_stage=1;resolution_high_ready=0;resolution_error=0;
   if(ready){(void)lazy_action(0,IQ4_F4_UI_STOP);(void)iq4_f4_source_stop_on_ui_02(source);resolution_tick();}
  }else{
@@ -205,15 +214,24 @@ int iq4_f4_view_on_ui_62(Iq4F4UiView03*out){
  if(!failed&&resolution_error){out->phase=IQ4_F4_UI_ERROR;out->error=115;}
  else if(!failed&&resolution_stage&&iq4_f4_mode_enabled_62()&&
   (out->phase==IQ4_F4_UI_IDLE||out->phase==IQ4_F4_UI_UNAVAILABLE))out->phase=IQ4_F4_UI_PREPARING;
+ /* Session initialization may have sampled a busy frame. The subsequent
+  * measurement and shutter admission supersede that initial idle sample. */
+ else if(out->phase==IQ4_F4_UI_UNAVAILABLE&&resolution_high_ready&&
+         iq4_f4_mode_enabled_62()&&__atomic_load_n(&admitted,__ATOMIC_ACQUIRE))
+  out->phase=IQ4_F4_UI_IDLE;
  return 1;
 }
 int iq4_f4_recording_active_on_ui_62(void){Iq4F4UiView03 v;
  return ready&&ui_valid()&&lazy_view(0,&v)==1&&v.phase==IQ4_F4_UI_RECORDING;
 }
+static int settings_available157(const Iq4F4UiView03*v){
+ if(failed||activity_live||v->card_request_held)return 0;
+ return v->phase==IQ4_F4_UI_IDLE||v->phase==IQ4_F4_UI_UNAVAILABLE||
+   (ready&&v->phase==IQ4_F4_UI_ERROR&&iq4_f4_session_error_idle_157(session));
+}
 int iq4_f4_set_card_next_on_ui_62(void){
  if(resolution_busy||resolution_stage||failed||activity_live||!ui_valid())return IQ4_F4_UI_REJECTED;
- Iq4F4UiView03 v;if(!lazy_view(0,&v)||v.card_request_held||
-   (v.phase!=IQ4_F4_UI_IDLE&&v.phase!=IQ4_F4_UI_UNAVAILABLE))return IQ4_F4_UI_REJECTED;
+ Iq4F4UiView03 v;if(!lazy_view(0,&v)||!settings_available157(&v))return IQ4_F4_UI_REJECTED;
  return lazy_action(0,IQ4_F4_UI_CARD_NEXT);
 }
 int iq4_f4_shutter_request_62(uint32_t origin){
@@ -222,10 +240,13 @@ int iq4_f4_shutter_request_62(uint32_t origin){
   * recording attempt. Admission permits a new recording action, not a switch
   * back to still capture. Keep errors/owners intact and consume without queueing
   * while blocked; factory photo routing resumes only when mode is turned off. */
- if(!__atomic_load_n(&admitted,__ATOMIC_ACQUIRE))return 1;
  uint32_t n=__atomic_load_n(&pending,__ATOMIC_ACQUIRE);
- while(n<8&&!__atomic_compare_exchange_n(&pending,&n,n+1,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){}
- if(n<8&&iq4_f4_source_post_control_02(source)!=IQ4_F4_SRC_PENDING)
+ const uint32_t admission=n&~COUNT157;
+ if(!(admission&INTENT157))return 1;
+ do{
+  if((n&~COUNT157)!=admission||(n&COUNT157)>=8)return 1;
+ }while(!__atomic_compare_exchange_n(&pending,&n,n+1,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE));
+ if(iq4_f4_source_post_control_02(source)!=IQ4_F4_SRC_PENDING)
   __atomic_store_n(&async_fault,1,__ATOMIC_RELEASE);
  return 1;
 }
@@ -234,21 +255,30 @@ void iq4_f4_control_tick_on_ui_62(void){
  if(!ready||!iq4_f4_source_is_ui_02(source))return;
  if(__atomic_load_n(&async_fault,__ATOMIC_ACQUIRE)){diagnose(113,113,1);activity_hold();}
  if(iq4_f4_mode_enabled_62()&&iq4_f4_source_native_owned_on_ui_06(source)==0)iq4_f4_lv_leaving_on_ui_62();
- uint32_t n=__atomic_exchange_n(&pending,0,__ATOMIC_ACQ_REL);
- publish_admission();
- for(uint32_t i=0;i<n;++i){
-  publish_admission(); /* A synchronous cancel may have returned to idle. */
-  if(!__atomic_load_n(&admitted,__ATOMIC_ACQUIRE))break;
+ const uint32_t queued=__atomic_fetch_and(&pending,~COUNT157,__ATOMIC_ACQ_REL);
+ uint32_t intent=queued&INTENT157;
+ /* While waiting for the requested frame, sample after lazy_view on each
+  * pass. A queued shutter command still needs fresh admission before use. */
+ if((queued&COUNT157)||resolution_stage!=2)publish_admission();
+ for(uint32_t i=0;i<(queued&COUNT157);++i){
+  const uint32_t current=__atomic_load_n(&pending,__ATOMIC_ACQUIRE);
+  if((!i&&((current^queued)&~COUNT157))||(current&INTENT157)!=intent||!intent)break;
   Iq4F4UiView03 v;if(!lazy_view(0,&v)||failed)break;
-  if(v.phase==IQ4_F4_UI_RECORDING||v.phase==IQ4_F4_UI_PREPARING)(void)lazy_action(0,IQ4_F4_UI_STOP);
-  else if(v.phase==IQ4_F4_UI_IDLE||v.phase==IQ4_F4_UI_UNAVAILABLE||v.phase==IQ4_F4_UI_ERROR)(void)lazy_action(0,IQ4_F4_UI_START);
+  if(intent==STOP157&&(v.phase==IQ4_F4_UI_RECORDING||v.phase==IQ4_F4_UI_PREPARING))
+   (void)lazy_action(0,IQ4_F4_UI_STOP);
+  else if(intent==START157&&(v.phase==IQ4_F4_UI_IDLE||v.phase==IQ4_F4_UI_UNAVAILABLE||v.phase==IQ4_F4_UI_ERROR))
+   (void)lazy_action(0,IQ4_F4_UI_START);
+  else break;
+  /* Preserve a quick start/cancel pair without converting an expired
+   * cancellation or a rejected start into an automatic new recording. */
+  intent=intent==STOP157?START157:STOP157;
+  publish_admission();
  }
  Iq4F4UiView03 v;(void)lazy_view(0,&v);publish_admission();
 }
 void iq4_f4_lv_leaving_on_ui_62(void){
  iq4_f4_resolution_forget_on_ui_66();resolution_stage=0;resolution_target=0;resolution_high_ready=0;resolution_error=0;
- __atomic_store_n(&mode_enabled,0,__ATOMIC_RELEASE);__atomic_store_n(&admitted,0,__ATOMIC_RELEASE);
- __atomic_store_n(&pending,0,__ATOMIC_RELEASE);
+ __atomic_store_n(&mode_enabled,0,__ATOMIC_RELEASE);admit_action157(0);
  if(ready&&iq4_f4_source_is_ui_02(source)){
   (void)lazy_action(0,IQ4_F4_UI_STOP);(void)iq4_f4_source_stop_on_ui_02(source);
  }
@@ -259,12 +289,11 @@ void iq4_f4_lv_leaving_on_ui_62(void){
 unsigned iq4_f4_size_choice_on_ui_77(void){return __atomic_load_n(&selected_size77,__ATOMIC_ACQUIRE);}
 int iq4_f4_size_set_on_ui_77(unsigned high){
  if(high>1||resolution_busy||resolution_stage||failed||!ui_valid())return 0;
- Iq4F4UiView03 v;if(!lazy_view(0,&v)||failed||activity_live||v.card_request_held||
-   (v.phase!=IQ4_F4_UI_IDLE&&v.phase!=IQ4_F4_UI_UNAVAILABLE))return 0;
+ Iq4F4UiView03 v;if(!lazy_view(0,&v)||!settings_available157(&v))return 0;
  if(high==__atomic_load_n(&selected_size77,__ATOMIC_ACQUIRE))return 1;
  __atomic_store_n(&selected_size77,high,__ATOMIC_RELEASE);
  if(iq4_f4_mode_enabled_62()){
-  __atomic_store_n(&admitted,0,__ATOMIC_RELEASE);__atomic_store_n(&pending,0,__ATOMIC_RELEASE);
+  admit_action157(0);
   resolution_target=high;resolution_stage=1;resolution_high_ready=0;resolution_error=0;publish_admission();
  }
  iq4_f4_ui_refresh_on_ui_62();return 1;

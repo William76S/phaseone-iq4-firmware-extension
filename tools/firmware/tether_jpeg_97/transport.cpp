@@ -31,8 +31,8 @@ static bool pins(){
 }
 #endif
 static bool read(uintptr_t p,void *out,size_t n){return p>=4096&&p<=UINTPTR_MAX-n&&iq4_native_self_read_01(nullptr,p,out,n)==1;}
-static uintptr_t word(uintptr_t p){uintptr_t v=0;read(p,&v,sizeof v);return v;}
-static uint32_t number(uintptr_t p){uint32_t v=~0u;read(p,&v,sizeof v);return v;}
+static uintptr_t word(uintptr_t p){uintptr_t v=0;return read(p,&v,sizeof v)?v:UINTPTR_MAX;}
+static uint32_t number(uintptr_t p){uint32_t v=0;return read(p,&v,sizeof v)?v:UINT32_MAX;}
 static bool idle(uintptr_t h){
  return number(h+0x8f4)==0&&word(h+0x968)==0&&number(h+0x95c)==0&&
         word(h+0x738)==0x9f18e0&&call(0x41497c,h+0x738)==0;
@@ -85,7 +85,11 @@ extern "C" int iq4_tether_send_jpeg_97(uintptr_t fs,const char *name,const void 
  try{if(t->file.open){call(0x8611a4,fs,(uintptr_t)&t->file);t->file.open=0;}}
  catch(...){borrow_uncertain=true;}
  bool safe=false;
- try{safe=!borrow_uncertain&&(idle(h)||(!opened&&word(h+0x8e8)!=(uintptr_t)t->name));}
+ try{
+  uintptr_t native_name=0;
+  safe=!borrow_uncertain&&(idle(h)||(!opened&&read(h+0x8e8,&native_name,sizeof native_name)&&
+                                    native_name!=(uintptr_t)t->name));
+ }
  catch(...){safe=false;}
  if(safe)release(t);else stop(t);
  return 0;

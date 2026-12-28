@@ -23,6 +23,7 @@ static char *pc90_name(void *p,char *b,int32_t n){
  return text(b,n,"");
 }
 static char *pc90_value(void *p,char *b,int32_t n){
+ if(p==pc90_rows[0]&&!iq4_pc_focal_90())return text(b,n,"Select Lens Focal Length");
  if(p==pc90_menu||p==pc90_rows[0])return text(b,n,iq4_pc_enabled_90()?"On":"Off");
  if(p==pc90_lens_menu)return iq4_pc_focal_90()?pc90_number(b,n,(int)iq4_pc_focal_90(),0," mm"):text(b,n,"Not Set");
  for(unsigned i=0;i<PC90_FOCAL_COUNT;++i)if(p==pc90_lenses[i])return text(b,n,iq4_pc_focal_90()==pc90_focals[i]?"Selected":"");
@@ -34,7 +35,10 @@ static char *pc90_value(void *p,char *b,int32_t n){
  return text(b,n,"");
 }
 static uint32_t pc90_activate(void *p){
- if(p==pc90_rows[0]){iq4_pc_enable_90(!iq4_pc_enabled_90());return 0;}
+ if(p==pc90_rows[0]){
+  if(iq4_pc_focal_90()||iq4_pc_enabled_90())iq4_pc_enable_90(!iq4_pc_enabled_90());
+  return 0;
+ }
  for(unsigned i=0;i<PC90_FOCAL_COUNT;++i)if(p==pc90_lenses[i]){iq4_pc_set_focal_90(pc90_focals[i]);return 1;}
  return 0;
 }

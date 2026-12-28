@@ -65,9 +65,12 @@ int main(){
  /* Maximum occupied height with original exposure scale visible: four
   * buttons, five 20px gaps, <=480; hidden scale reduces this by120px. */
  assert(3*100+heights[pc->button]+5*20==480);assert(2*100+heights[pc->button]+4*20==360);
+ uint32_t tap=1;notification(&pc->observer,pc->button,&tap,own_tag);
+ assert(!pc_enabled&&!visible_state[pc->check]&&shown==1&&!pc_focal);
+ iq4_pc_set_focal_90(105);assert(!pc_enabled);
  uint32_t event[4]={1,0,0,0};notification(&pc->observer,pc->button,event,own_tag);assert(pc_enabled&&visible_state[pc->check]&&rm_mode==0);
  alignas(8) unsigned char gesture[0xc8]={};put<uint32_t>(gesture,0xc4,123);event[0]=32;put<uintptr_t>(event,8,(uintptr_t)gesture);
- notification(&pc->observer,pc->button,event,own_tag);assert(shown==1&&pc_enabled);notification(&pc->observer,pc->button,event,own_tag);assert(shown==1);
+ notification(&pc->observer,pc->button,event,own_tag);assert(shown==2&&pc_enabled);notification(&pc->observer,pc->button,event,own_tag);assert(shown==2);
  Rect d={0xb73b98,0,0,150,80};draw(pc,manager,&d,&d);assert(paints>20);
  iq4_ratio_quick_append_on_ui_01(right,other,lv);assert(first!=pc&&!first->perspective&&heights[first->button]==100);
  event[0]=1;notification(&first->observer,first->button,event,own_tag);assert(rm_mode==1&&pc_enabled==1);

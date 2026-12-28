@@ -40,6 +40,18 @@ iq4_jpeg_pair_xqd_raw_wrapper_61:
  .cfi_endproc
 .size iq4_jpeg_pair_xqd_raw_wrapper_61,.-iq4_jpeg_pair_xqd_raw_wrapper_61
 
+/* File.delete at the end of the native SD JPEG branch. Keep the original
+ * File.close, destructor, request lifecycle and result handling in place. */
+.p2align 2
+.global iq4_jpeg_pair_sd_jpeg_wrapper_157
+.type iq4_jpeg_pair_sd_jpeg_wrapper_157,%function
+iq4_jpeg_pair_sd_jpeg_wrapper_157:
+ .cfi_startproc
+ mov x1,sp
+ b iq4_jpeg_pair_sd_jpeg_delete_157
+ .cfi_endproc
+.size iq4_jpeg_pair_sd_jpeg_wrapper_157,.-iq4_jpeg_pair_sd_jpeg_wrapper_157
+
 .p2align 2
 .global iq4_jpeg_only_delete_wrapper_61
 .type iq4_jpeg_only_delete_wrapper_61,%function

@@ -69,7 +69,7 @@ static unsigned opacity_index(void *p) {
 }
 static int view(Iq4DeView74 *v) {
     memset(v,0,sizeof *v);
-    return iq4_de_view_74(v)==1&&v->enabled<=1&&v->phase<=IQ4_DE_HOLD74&&v->opacity<=100&&v->save<=1;
+    return iq4_de_settings_view_157(v)==1&&v->enabled<=1&&v->phase<=IQ4_DE_HOLD74&&v->opacity<=100&&v->save<=1;
 }
 static const char *status(const Iq4DeView74 *v) {
     if(!v)return "Unavailable";
@@ -79,12 +79,15 @@ static const char *status(const Iq4DeView74 *v) {
     if(v->error==7)return "Memory Unavailable";
     if(v->error==8)return "Composite Mix Failed";
     if(v->error==4)return "Use Nice Preview";
-    if(v->error==5)return "Select 4K JPEG Storage";
+    if(v->error==5)return iq4_de_storage_eligible_on_ui_74()==0?
+        "Requires JPEG or Both":"Storage Unavailable";
     if(v->error==6)return "Source Not Ready";
     if(v->error==9)return "Composite Not Saved";
     if(v->error==10)return "Restart Required";
     if(v->error==11)return "Settings Not Saved";
     if(v->error==13)return "Video Enabled";
+    if(v->error==14)return "Settings Unavailable";
+    if(v->error==15)return "Save unconfirmed";
     if(v->error||v->phase==IQ4_DE_HOLD74)return "Error";
     if(!v->enabled||v->phase==IQ4_DE_OFF74)return "Off";
     if(v->phase==IQ4_DE_FIRST74)return "Waiting for First Shot";
@@ -97,7 +100,7 @@ static char *menu_name(void *p,char *b,int32_t n) {
 }
 static char *menu_value(void *p,char *b,int32_t n) {
     Iq4DeView74 v;int valid=view(&v);
-    if(p==opacity_menu)return valid?percentage(b,n,v.opacity):text(b,n,"Unavailable");
+    if(p==opacity_menu)return valid&&v.error!=14?percentage(b,n,v.opacity):text(b,n,"Unavailable");
     return text(b,n,status(valid?&v:NULL));
 }
 static char *item_name(void *p,char *b,int32_t n) {
@@ -107,21 +110,27 @@ static char *item_name(void *p,char *b,int32_t n) {
 }
 static char *item_value(void *p,char *b,int32_t n) {
     Iq4DeView74 v;int valid=view(&v);unsigned i=opacity_index(p);
-    if(i<OPACITY_ITEMS)return text(b,n,valid&&v.opacity==opacity_values[i]?"Selected":"");
+    if(i<OPACITY_ITEMS)return text(b,n,valid&&v.error!=14&&v.opacity==opacity_values[i]?"Selected":"");
     i=index_of(p);
     if(i==STATUS)return text(b,n,status(valid?&v:NULL));
-    if(!valid)return text(b,n,"Unavailable");
+    if(!valid||v.error==14)return text(b,n,"Unavailable");
     if(i==SAVE) {
         int eligible=iq4_de_storage_eligible_on_ui_74();
-        if(eligible==0)return text(b,n,"Requires JPEG or Both");
-        if(eligible!=1)return text(b,n,"Storage Unavailable");
+        if(eligible==0)return text(b,n,v.save?"On (requires JPEG or Both)":"Requires JPEG or Both");
+        if(eligible!=1)return text(b,n,v.save?"On (storage unavailable)":"Storage Unavailable");
         return text(b,n,v.save?"On":"Off");
     }
     return text(b,n,"");
 }
 static uint32_t activate(void *p) {
     Iq4DeView74 v;unsigned i=opacity_index(p);uint32_t key,value;
-    if(!view(&v))return 0;
+    if(i>=OPACITY_ITEMS&&index_of(p)==SAVE&&(!view(&v)||v.error==14)){
+        /* Recover an unseen value first. Inverting a setting which was
+         * displayed as unavailable reverses the meaning of this tap. */
+        if(iq4_de_prepare_settings_on_ui_157())iq4_de_ui_refresh_on_ui_74();
+        return 0;
+    }
+    if(!iq4_de_prepare_settings_on_ui_157()||!view(&v))return 0;
     if(i<OPACITY_ITEMS) {key=IQ4_DE_OPACITY74;value=opacity_values[i];}
     else {
         i=index_of(p);

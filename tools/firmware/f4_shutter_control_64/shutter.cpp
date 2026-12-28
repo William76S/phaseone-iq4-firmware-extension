@@ -67,12 +67,15 @@ static uintptr_t consumed_lv,consumed_button,consumed_property;
 /* These are UI-edge identities only, never retained/dereferenced objects.
  * The same native BoolButton serves the main technical-camera pages and LV.
  * Validate its bound RemoteCapture without depending on the current LV page. */
-static uintptr_t standby_button,standby_property,native_button,native_property;
+static uintptr_t standby_lv,standby_button,standby_property,native_button,native_property;
 static uintptr_t delay_button,delay_property,delay_remote;
 static uintptr_t safe_word(uintptr_t p) {
     uintptr_t v=0;
-    return pointer(p)&&p<=UINTPTR_MAX-sizeof(v)&&
-        iq4_native_self_read_01(nullptr,p,&v,sizeof v)==1?v:0;
+    if(!pointer(p)||p>UINTPTR_MAX-sizeof(v))return 0;
+    // A short identity read must not dispatch a second still capture.
+    // Retry the read once. A complete but foreign identity stays native.
+    if(iq4_native_self_read_01(nullptr,p,&v,sizeof v)==1)return v;
+    return iq4_native_self_read_01(nullptr,p,&v,sizeof v)==1?v:0;
 }
 static bool remote_button(uintptr_t property,uintptr_t button) {
     return pins()&&safe_word(button)==0xba6ef8&&
@@ -100,6 +103,7 @@ extern "C" int iq4_f4_shutter_admissible_on_ui_62(void) {
 }
 
 extern "C" void iq4_f4_shutter_ui_cleanup_62(void *lv) {
+    if(lv&&standby_lv==(uintptr_t)lv)standby_lv=standby_button=standby_property=0;
     if(consumed_lv==(uintptr_t)lv)consumed_lv=consumed_button=consumed_property=0;
 }
 
@@ -110,8 +114,10 @@ extern "C" int iq4_f4_touch_edge_62(uintptr_t property,uint32_t edge,uintptr_t b
             if(!edge)consumed_lv=consumed_button=consumed_property=0;
             return 1;
         }
+        bool tried_delay=false;
         if(delay_button==button&&delay_property==property&&delay_button){
             if(!edge){delay_button=delay_property=delay_remote=0;return 1;}
+            tried_delay=true;
             if(iq4_delay_cancel_request_105(delay_remote)==1)return 1;
             // A page can lose its release. Once this countdown has retired,
             // the next new press must reach normal still/video admission.
@@ -119,10 +125,16 @@ extern "C" int iq4_f4_touch_edge_62(uintptr_t property,uint32_t edge,uintptr_t b
         }
         const bool standby=iq4_standby_mode_96()==1;
         if(standby_button==button&&standby_property==property&&standby_button) {
-            if(!edge){standby_button=standby_property=0;return 1;}
-            if(standby)return 1;
-            /* A new press after Original is restored must work immediately. */
-            standby_button=standby_property=0;
+            if(!edge){standby_lv=standby_button=standby_property=0;return 1;}
+            /* A still page can disappear without an up or an LV destructor.
+             * Reuse its addresses only for a verified new paused LV press.
+             * An existing LV retains its pair until release or cleanup. */
+            if(standby) {
+                if(standby_lv||iq4_standby_active_103())return 1;
+                LvIdentity now{};
+                if(!identity(&now)||now.button!=button||now.property!=property)return 1;
+            }
+            standby_lv=standby_button=standby_property=0;
         }
         if(native_button==button&&native_property==property&&native_button) {
             native_button=native_property=0;
@@ -132,12 +144,16 @@ extern "C" int iq4_f4_touch_edge_62(uintptr_t property,uint32_t edge,uintptr_t b
         }
         if(!edge)return 0;
         uintptr_t tool_remote=0,tool_abort=0;
-        if(iq4_delay_tool_input_107(property,button,&tool_remote,&tool_abort)==1&&
-           iq4_delay_cancel_request_105(tool_remote)==1){
-            delay_button=button;delay_property=property;delay_remote=tool_remote;return 1;
+        // Dual EXP can expose the same RemoteCapture through both routes.
+        // Repeating a lost cancel on this edge could claim the next timer.
+        if(!tried_delay&&iq4_delay_tool_input_107(property,button,&tool_remote,&tool_abort)==1){
+            tried_delay=true;
+            if(iq4_delay_cancel_request_105(tool_remote)==1){
+                delay_button=button;delay_property=property;delay_remote=tool_remote;return 1;
+            }
         }
         const bool human_capture=remote_button(property,button);
-        if(human_capture&&iq4_delay_cancel_request_105(property)==1){
+        if(!tried_delay&&human_capture&&iq4_delay_cancel_request_105(property)==1){
             delay_button=button;delay_property=property;delay_remote=property;return 1;
         }
         if(standby&&human_capture) {
@@ -145,11 +161,12 @@ extern "C" int iq4_f4_touch_edge_62(uintptr_t property,uint32_t edge,uintptr_t b
              * still press would cancel that selection. Only the existing
              * video controller may own this LV key, including recording stop;
              * an unarmed still press stays consumed until Original is chosen. */
+            uintptr_t owner=0;
             try {
-                if(!iq4_standby_active_103()) {
-                    LvIdentity id{};
-                    if(identity(&id)&&id.button==button&&id.property==property&&
-                       iq4_f4_shutter_request_62(1)==1) {
+                LvIdentity id{};
+                if(identity(&id)&&id.button==button&&id.property==property) {
+                    owner=id.lv;
+                    if(!iq4_standby_active_103()&&iq4_f4_shutter_request_62(1)==1) {
                         consumed_lv=id.lv;consumed_button=button;consumed_property=property;return 1;
                     }
                 }
@@ -157,7 +174,7 @@ extern "C" int iq4_f4_touch_edge_62(uintptr_t property,uint32_t edge,uintptr_t b
                 /* This exact still edge is already refused by the selected
                  * mode. A failed optional video dispatch cannot release it. */
             }
-            standby_button=button;standby_property=property;return 1;
+            standby_lv=owner;standby_button=button;standby_property=property;return 1;
         }
         LvIdentity id{};
         if(!identity(&id)||id.button!=button||id.property!=property) {

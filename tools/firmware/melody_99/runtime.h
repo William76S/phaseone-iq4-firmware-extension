@@ -49,6 +49,8 @@ void iq4_melody_stop_99(void);
 void iq4_melody_interrupt_99(void);
 #endif
 uint32_t iq4_melody_status_99(void);
+/* Includes an in-flight start or switch before the public playing state. */
+int iq4_melody_interruptible_157(void);
 uint32_t iq4_melody_song_99(void);
 int iq4_melody_active_99(uint32_t epoch);
 int iq4_melody_available_99(void);

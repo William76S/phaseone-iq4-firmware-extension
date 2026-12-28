@@ -234,6 +234,11 @@ void external_change_yields(){
  assert(b.status==IQ4_POWER_BACKEND_EXTERNAL117&&requests.size()==2);
 }
 void restore_failure_latches(){
+ setup();auto uncertain=ready();assert(iq4_power_backend_set_low_117(&uncertain));
+ close_write_error=true;
+ assert(!iq4_power_backend_restore_117(&uncertain)&&uncertain.restore_needed&&
+        uncertain.status==IQ4_POWER_BACKEND_RESTORE_FAILED117&&uncertain.restore_attempted);
+ assert(!iq4_power_backend_restore_117(&uncertain)&&requests.size()==3);
  setup();auto b=ready();assert(iq4_power_backend_set_low_117(&b));fail_restore=true;
  assert(!iq4_power_backend_restore_117(&b)&&b.status==IQ4_POWER_BACKEND_RESTORE_FAILED117&&b.restore_needed);
  assert(requests.size()==3&&sleeps==2);
@@ -250,6 +255,7 @@ void restore_failure_latches(){
 }
 
 extern "C" int *iq4_f3_original_errno_location_03(void){return &mock_errno;}
+static unsigned inject_second157;
 extern "C" long iq4_f3_original_syscall_03(long call,...){
  va_list ap;va_start(ap,call);long result=-1;
  if(call==56){
@@ -259,6 +265,8 @@ extern "C" long iq4_f3_original_syscall_03(long call,...){
   if(!writing&&std::string(name)==selected+"scaling_governor"&&pending_request){
    if(pending_delay)--pending_delay;else{apply_request(pending_request);pending_request=0;}
   }
+  if(!writing&&inject_second157&&std::string(name)==selected+"cpuinfo_cur_freq"&&!--inject_second157)
+   put("cpuinfo_cur_freq","1080000\n");
   auto file=files.find(name);if(file==files.end())mock_errno=2;
   else if(file->second.open_error)mock_errno=file->second.open_error;
   else{result=next_fd++;handles[result]={name,0,writing};}
@@ -294,6 +302,18 @@ extern "C" long iq4_f3_original_syscall_03(long call,...){
  va_end(ap);return result;
 }
 int main(){
+ {
+  setup_observed_table();auto b=ready();
+  for(unsigned khz:{529000u,533332u,538000u}){
+   wrong_actual=khz;
+   int ok=iq4_power_backend_set_level_117(&b,0);
+   assert(ok==(khz!=538000)&&b.level_hardware_khz[0]==529000u);
+   if(ok)assert(iq4_power_backend_check_117(&b)&&iq4_power_backend_restore_117(&b));
+   else assert(b.disabled&&!b.restore_needed&&requests.back()==1066666);
+  }
+  setup_observed_table();put("cpuinfo_cur_freq","1076666\n");inject_second157=2;b=fresh();
+  assert(!iq4_power_backend_prepare_117(&b)&&!inject_second157&&requests.empty()&&handles.empty());
+ }
  readback_and_rounding();multiple_levels_and_rounding();table_bounds_and_quarter_floor();cross_level_faults_restore_original();unsupported_observations_remain_visible();missing_and_fallback();malformed_and_locked();bounded_io_and_delay();
  rejected_low_and_write_failures();external_change_yields();restore_failure_latches();
  iq4_power_backend_init_117(nullptr);assert(!iq4_power_backend_prepare_117(nullptr));

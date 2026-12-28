@@ -1,4 +1,5 @@
 #include "cancel.h"
+#include <initializer_list>
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -15,7 +16,11 @@ bool inside(uintptr_t p,size_t n,void *base,size_t size){return p>=(uintptr_t)ba
 uintptr_t current(){return thread;}
 bool get_bool(uintptr_t p){return val<uint8_t>(p,0xc0)!=0;}
 uint32_t get(uintptr_t p){if(throw_get)throw 4;return val<uint32_t>(p,0xc0);}
-void set_uint(uintptr_t p,uint32_t v){++uint_sets;put<uint32_t>((void*)p,0xc0,v);if(throw_notify)throw 2;}
+void set_uint(uintptr_t p,uint32_t v){
+ ++uint_sets;put<uint32_t>((void*)p,0xc0,v);
+ uint32_t ms=0;assert(!iq4_delay_countdown_107((uintptr_t)group+0xe0,&ms));
+ if(throw_notify)throw 2;
+}
 void set_bool(uintptr_t p,bool v){++bool_sets;put<uint8_t>((void*)p,0xc0,v);if(p==(uintptr_t)fa_group+0x440&&throw_fa_bool)throw 9;}
 void notify_event(uintptr_t p){assert(p==(uintptr_t)fa_group+0x448);++fa_event_notifies;}
 void arm(uintptr_t p,uint32_t ms){++arms;assert(ms==1000);put<uint32_t>((void*)p,0xe8,1);if(throw_arm)throw 1;}
@@ -48,12 +53,34 @@ void fa_first(unsigned count=0){
 void begin(void *self=interface_a){iq4_delay_timer_arm_105((char*)self+0x4f0,1000);}
 void expire(void *self,uint32_t ms){put<uint32_t>(self,0x5e0,ms);put<uint32_t>(self,0x4f0+0xe8,0);}
 }
+static bool fail_counter157;
+static unsigned ready_reads157;
+static uintptr_t failing_field157;
+static unsigned failures157;
+static unsigned counter_cut157;
 extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void *out,size_t n){
+ if(counter_cut157&&p==(uintptr_t)interface_a+0x5e0){
+  if(counter_cut157==3){
+   counter_cut157=0;uint32_t different=3000;
+   assert(n==sizeof different);memcpy(out,&different,n);return 1;
+  }
+  if(!--counter_cut157)return 0;
+ }
+ if(p==failing_field157&&failures157){--failures157;return 0;}
+ if(fail_counter157&&p==(uintptr_t)interface_a+0x5e0){fail_counter157=false;return 0;}
+ if(ready_reads157&&p==(uintptr_t)interface_a+0x4f0+0xe8&&!--ready_reads157)
+  put<uint32_t>(interface_a,0x4f0+0xe8,2);
  if(!inside(p,n,interface_a,sizeof interface_a)&&!inside(p,n,interface_b,sizeof interface_b)&&
   !inside(p,n,settings,sizeof settings)&&!inside(p,n,group,sizeof group)&&!inside(p,n,db,sizeof db)&&!inside(p,n,fa_group,sizeof fa_group))return 0;
  memcpy(out,(void*)p,n);return 1;
 }
-extern "C" int delay105_host_pins(){return pins_ok;}
+static unsigned cancel_in_tick157;
+extern "C" int delay105_host_pins(){
+ const auto cut=cancel_in_tick157;cancel_in_tick157=0;
+ if(cut==1)assert(iq4_delay_cancel_request_105(remote())==1);
+ if(cut==2)iq4_delay_fa_control_107(fa_group+0x368,true);
+ return pins_ok;
+}
 extern "C" uintptr_t delay105_host_target(uintptr_t p){
  switch(p){case 0x710b0c:return (uintptr_t)&current;case 0x414b28:return (uintptr_t)&get;
  case 0x584d54:return (uintptr_t)&get;case 0x41497c:return (uintptr_t)&get_bool;
@@ -67,6 +94,7 @@ extern "C" void delay105_host_before_cancel_cas(){
  if(cut==2){assert(iq4_delay_cancel_request_105(remote()));expire(interface_a,30000);assert(iq4_delay_tick_gate_105(interface_a));}
  if(cut==3){expire(interface_a,1000);assert(!iq4_delay_tick_gate_105(interface_a));}
  if(cut==4)begin();
+ if(cut==5){expire(interface_a,30000);assert(iq4_delay_tick_gate_105(interface_a));}
 }
 int main(){
  assert(!iq4_delay_cancel_request_105(remote()));assert(!iq4_delay_tick_gate_105(interface_a));
@@ -131,6 +159,11 @@ int main(){
   if(cut==1){expire(interface_a,30000);assert(iq4_delay_tick_gate_105(interface_a));}
   if(cut==4){expire(interface_a,30000);assert(iq4_delay_cancel_request_105(remote()));assert(iq4_delay_tick_gate_105(interface_a));}
  }
+ // A second cancel was already pressed when the timer owner stopped.
+ // The same input must not leak through as a new RemoteCapture request.
+ setup();begin();assert(iq4_delay_cancel_request_105(remote()));cas_cut=5;
+ assert(iq4_delay_cancel_request_105(remote())&&!cas_cut);
+ assert(!iq4_delay_cancel_request_105(remote())); // fresh press after Stop
  // Original getter exceptions propagate; rejected/wrong source does not
  // reinterpret the canceled ticket or touch an exposure state.
  setup();begin();expire(interface_a,30000);assert(iq4_delay_cancel_request_105(remote()));assert(iq4_delay_tick_gate_105(interface_a));
@@ -149,9 +182,11 @@ int main(){
  assert(!iq4_delay_cancel_request_105(remote()));
  setup();begin();expire(interface_a,30000);assert(iq4_delay_cancel_request_105(remote()));throw_stop=1;
  assert(iq4_delay_tick_gate_105(interface_a));throw_stop=0;assert(!iq4_delay_cancel_request_105(remote()));
+ assert(!get_bool(remote()));
  assert(iq4_delay_tick_gate_105(interface_a));
  setup();begin();expire(interface_a,30000);assert(iq4_delay_cancel_request_105(remote()));throw_notify=1;
  assert(iq4_delay_tick_gate_105(interface_a));throw_notify=0;assert(!iq4_delay_cancel_request_105(remote()));
+ assert(!get_bool(remote()));
  assert(iq4_delay_tick_gate_105(interface_a));
  // Sequential cancel/restart exercises ticket replacement and normal final
  // commitment; neither a stale completed ticket nor error holds the next.
@@ -162,10 +197,12 @@ int main(){
  setup(interface_a,8000);begin();uint32_t ms=777;
  thread=0;const unsigned old_getters=uint_sets+bool_sets;
  assert(iq4_delay_countdown_107(remote(),&ms)==1&&ms==8000);
+ assert(iq4_delay_precommit_157(remote())&&!iq4_delay_precommit_157(remote()+8));
  assert(uint_sets+bool_sets==old_getters);ms=777;
  assert(!iq4_delay_countdown_107(remote()+8,&ms)&&ms==777);
  assert(!iq4_delay_countdown_107(remote(),nullptr));
  put<uint32_t>(interface_a,0x5e0,7500);assert(!iq4_delay_countdown_107(remote(),&ms));
+ assert(iq4_delay_precommit_157(remote()));
  put<uint32_t>(interface_a,0x5e0,7000);assert(iq4_delay_countdown_107(remote(),&ms)&&ms==7000);
  thread=(uintptr_t)interface_a;expire(interface_a,1000);assert(!iq4_delay_tick_gate_105(interface_a));
  assert(!iq4_delay_countdown_107(remote(),&ms));
@@ -221,10 +258,36 @@ int main(){
  begin();assert(iq4_delay_countdown_107(remote(),&ms)&&ms==1000);
  assert(iq4_delay_tick_gate_105(interface_a)); // Timer still armed.
  expire(interface_a,1000);assert(!iq4_delay_tick_gate_105(interface_a));
+ assert(!iq4_delay_precommit_157(remote()));
  assert(!iq4_delay_cancel_request_105(remote()));
  expire(interface_a,10);assert(!iq4_delay_tick_gate_105(interface_a));
+ // A temporary counter failure must not release a queued old event. When
+ // native expiry is allowed, the old ticket must never consume another tap.
+ for(unsigned fault:{0x5e0u,0x5d8u})for(unsigned misses:{1u,2u}){
+  setup(interface_a,1000);begin();failing_field157=(uintptr_t)interface_a+fault;
+  if(fault==0x5e0||misses==1){
+   failures157=misses;assert(iq4_delay_tick_gate_105(interface_a)&&!failures157);
+   assert(iq4_delay_precommit_157(remote()));
+  }
+  expire(interface_a,1000);failures157=misses;
+  assert(!iq4_delay_tick_gate_105(interface_a)&&!failures157);
+  assert(!iq4_delay_precommit_157(remote())&&!iq4_delay_cancel_request_105(remote()));
+  failing_field157=0;
+ }
  // Cancel before that first expiry: no capture, and late ticks stay consumed.
+ for(unsigned fa=0;fa<2;++fa)for(unsigned change=0;change<2;++change){
+  setup(interface_a,1000);if(fa)fa_first();begin();
+  if(fa)iq4_delay_fa_control_107(fa_group+0x368,true);
+  else assert(iq4_delay_cancel_request_105(remote()));
+  if(change)ready_reads157=2;
+  else{expire(interface_a,1000);fail_counter157=true;}
+  const unsigned before=stops;
+  assert(iq4_delay_tick_gate_105(interface_a)==1);
+  assert(!fail_counter157&&!ready_reads157&&stops==before+1&&!iq4_delay_precommit_157(remote()));
+  assert(iq4_delay_tick_gate_105(interface_a)==1&&stops==before+1);
+ }
  setup(interface_a,1000);begin();assert(iq4_delay_cancel_request_105(remote()));
+ assert(iq4_delay_precommit_157(remote()));
  const unsigned before_one_stop=stops;
  expire(interface_a,1000);assert(iq4_delay_tick_gate_105(interface_a));
  assert(stops==before_one_stop+1&&val<uint32_t>((uintptr_t)settings,0x28e0+0xc0)==1000);
@@ -236,5 +299,39 @@ int main(){
  old_bools=bool_sets;iq4_delay_fa_control_107(fa_group+0x368,true);
  expire(interface_a,1000);assert(iq4_delay_tick_gate_105(interface_a));
  assert(bool_sets==old_bools+2&&val<uint8_t>((uintptr_t)fa_group,0x500));
+ for(unsigned cut=1;cut<=2;++cut){
+  setup(interface_a,1000);if(cut==2)fa_first();begin();expire(interface_a,1000);
+  const auto before=stops;cancel_in_tick157=cut;
+  assert(iq4_delay_tick_gate_105(interface_a)==1&&stops==before+1&&!cancel_in_tick157);
+  if(cut==2)assert(val<uint8_t>((uintptr_t)fa_group,0x500));
+  assert(iq4_delay_tick_gate_105(interface_a)==1&&stops==before+1);
+ }
+ for(unsigned direct=0;direct<2;++direct)for(unsigned fault=1;fault<=6;++fault){
+  setup(interface_a,8000);begin();assert(iq4_delay_cancel_request_105(remote()));
+  expire(interface_a,8000);assert(iq4_delay_tick_gate_105(interface_a));
+  if(direct){
+   put<uint32_t>(settings,0x2800+0xc0,0);
+   assert(!iq4_delay_capture_start_105(settings+0x2800,interface_a));
+  }
+  put<uint8_t>(group,0xe0+0xc0,1);put<uint32_t>(settings,0x2800+0xc0,2000);
+  const uint32_t duration=iq4_delay_capture_start_105(settings+0x2800,interface_a);
+  assert(duration==2000);put<uint32_t>(interface_a,0x5e0,duration);
+  if(fault==1){failing_field157=(uintptr_t)interface_a+0x5e0;failures157=2;}
+  if(fault>=4)counter_cut157=fault-3; // Missing first/second read, then a real mismatch.
+  if(fault==2)put<uint32_t>(settings,0x2800+0xc0,3000);
+  if(fault==3)throw_get=1;
+  const unsigned started=arms;begin();throw_get=0;
+  assert(arms==started+1&&!failures157&&!counter_cut157);
+  failing_field157=0;
+  assert(!!iq4_delay_precommit_157(remote())==(fault==4||fault==5));
+  assert(iq4_delay_tick_gate_105(interface_a));
+  expire(interface_a,duration);assert(!iq4_delay_tick_gate_105(interface_a));
+  // A validated 2 s countdown is still cancellable after the first
+  // decrement. Only the actual final expiry commits it.
+  assert(!!iq4_delay_precommit_157(remote())==(fault==4||fault==5));
+  expire(interface_a,1000);assert(!iq4_delay_tick_gate_105(interface_a));
+  assert(!iq4_delay_cancel_request_105(remote()));
+  expire(interface_a,10);assert(!iq4_delay_tick_gate_105(interface_a));
+ }
  puts("delay_cancel105/107: native timer owner, finite cancellation, expiry boundary, old notification, error and restart PASS");
 }

@@ -26,14 +26,28 @@ extern "C" void iq4_f4_resolution_forget_on_ui_66(void){__atomic_store_n(&iq4_f4
 extern "C" int iq4_f4_resolution_request_on_ui_66(void*source,unsigned high){
  if(!source||high>1)return IQ4_F4_SRC_REJECTED;
  if(!iq4_f4_source_is_ui_02(source))return IQ4_F4_SRC_REJECTED;
- int fence=iq4_f4_source_fence_02(source);if(fence!=IQ4_F4_SRC_OK)return fence==IQ4_F4_SRC_PENDING?IQ4_F4_SRC_PENDING:IQ4_F4_SRC_HOLD;
+ int fence=iq4_f4_source_fence_02(source);
+ if(fence==IQ4_F4_SRC_PENDING)return IQ4_F4_SRC_PENDING;
+ struct Restore157 {
+  bool needed;
+  ~Restore157(){if(needed)iq4_digital_zoom_suspend_157();}
+ } restore{!high};
+ if(fence!=IQ4_F4_SRC_OK)return IQ4_F4_SRC_HOLD;
  Owner o,again;if(!owner(source,&o)||!pins())return IQ4_F4_SRC_REJECTED;
  uintptr_t config=0;uint64_t old_size=0;uint32_t width=0,height=0,baseline=0;bool changed=false;
  alignas(8) unsigned char rect[24]={};bool constructed=false;
  try {
   config=((uintptr_t(*)(uintptr_t))0x6b614c)(o.access);
-  if(config!=o.engine+0x4760||!rd(config+4,&width,4)||!rd(config+8,&height,4)||!width||!height||width>65535||height>65535||
-     !rd(config+0x58,&old_size,8)||!rd(o.lv+0x194,&baseline,4)||baseline<0x3e800000u||baseline>0x42c80000u||!owner(source,&again)||!same(o,again))return IQ4_F4_SRC_REJECTED;
+  if(config!=o.engine+0x4760)return IQ4_F4_SRC_REJECTED;
+  auto sample=[&](){
+   return rd(config+4,&width,4)&&rd(config+8,&height,4)&&
+          rd(config+0x58,&old_size,8)&&rd(o.lv+0x194,&baseline,4);
+  };
+  // Retry only read-only input collection with the same owner. Do not
+  // re-enter the native configuration, resume or fit operations.
+  if(!sample()&&(!owner(source,&again)||!same(o,again)||!sample()))return IQ4_F4_SRC_REJECTED;
+  if(!width||!height||width>65535||height>65535||baseline<0x3e800000u||baseline>0x42c80000u||
+     !owner(source,&again)||!same(o,again))return IQ4_F4_SRC_REJECTED;
   /* Exact native unzoom recipe: original Rectangle full sensor ROI, native
    * pending Size, owner-gated SetConfig(bool1), original Resume. */
   ((void(*)(void*,int32_t,int32_t,int32_t,int32_t))0x457cf0)(rect,0,0,(int32_t)width,(int32_t)height);constructed=true;
@@ -50,16 +64,12 @@ extern "C" int iq4_f4_resolution_request_on_ui_66(void*source,unsigned high){
   /* Reset original zoom display/current fit via its native setter. The
    * baseline remains factory640x480-derived, as in the proven65 display. */
   float scale;memcpy(&scale,&baseline,4);
-  const float expected_scale=iq4_digital_zoom_limit_scale_132((void*)o.lv,scale);
+  float expected_scale;
+  if(!iq4_digital_zoom_restore_fit_157((void*)o.lv,scale,&expected_scale))return IQ4_F4_SRC_HOLD;
   uint32_t expected_bits;memcpy(&expected_bits,&expected_scale,4);
-  iq4_digital_zoom_scale_132((void*)o.lv,scale);
-  /* A still-format crop carries a negative pan into this native full-frame
-   * video reset. Clear it without re-entering the LV ROI selector (which
-   * would overwrite the requested recording resolution). */
-  if(iq4_digital_zoom_mode_132()&&iq4_f4_mode_enabled_62())
-   iq4_digital_zoom_initial_offset_132((void*)(o.lv+0x110),0);
   uint64_t observed=0;uint32_t actual_scale=0;
   if(!owner(source,&again)||!same(o,again)||!rd(config+0x58,&observed,8)||observed!=desired||!rd(o.lv+0x190,&actual_scale,4)||actual_scale!=expected_bits)return IQ4_F4_SRC_HOLD;
+  restore.needed=false;
   __atomic_store_n(&iq4_f4_resolution_high_66,high,__ATOMIC_RELEASE);return IQ4_F4_SRC_OK;
  }catch(...){
   /* Unknown native execution never retries or pretends to restore state. */

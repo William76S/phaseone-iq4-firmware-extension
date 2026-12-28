@@ -26,6 +26,19 @@ int iq4_stock_jpeg_encode_write_01(uintptr_t task,const char *base,
  * -1 is unknown cleanup/durability and stops later extension jobs. */
 int iq4_stock_jpeg_publish_01(const char *root,const char *relative,
     const void *jpeg,uint32_t bytes,int (*guard)(void));
+/* A publication can be verified later in the same mount session, both
+ * during JPEG Only retirement and when recording an ordinary mirror. */
+typedef struct Iq4JpegFileId157 {
+    uint64_t mount,device,directory,inode,bytes;
+    int64_t modified_sec,modified_nsec;
+} Iq4JpegFileId157;
+int iq4_stock_jpeg_publish_identified_157(const char *root,const char *relative,
+    const void *jpeg,uint32_t bytes,int (*guard)(void),Iq4JpegFileId157 *id);
+int iq4_stock_jpeg_matches_157(const char *root,const char *relative,
+    const Iq4JpegFileId157 *id,int open_fd);
+/* Resolved standalone gallery JPEG under the caller's live card request.
+ * Read-only. Failure leaves no usable identity. */
+int iq4_stock_jpeg_identify_157(const char *path,Iq4JpegFileId157 *id);
 #ifdef __cplusplus
 }
 #endif

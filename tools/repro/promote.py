@@ -185,6 +185,10 @@ def prepare_promotion(*, root=ROOT, development_build, package, project_version,
     app, system, date = result.get('app_version'), result.get('system_version'), result.get('date')
     new_version = _version(project_version, 'project version')
     _require(new_version == _version(app, 'app version'), 'Project and app versions must identify the same revision')
+    for value, label in ((app, 'app version'), (system, 'system version')):
+        major, minor, patch_number = _version(value, label)
+        _require(value == f'{major}.{minor:02d}.{patch_number}',
+                 label + ' must match the canonical version embedded in the package')
     _require(_version(app, 'app version') > _version(release.get('app_version'), 'current app version') and
              _version(system, 'system version') > _version(release.get('system_version'), 'current system version'),
              'Development app/system versions must be newer than the release')
@@ -284,8 +288,27 @@ def prepare_promotion(*, root=ROOT, development_build, package, project_version,
                      (item['bytes'], item['sha256']), 'Pin/header source identities differ')
 
     new_recipes = copy.deepcopy(recipes)
+    inputs = closure.get('project_inputs')
+    if inputs is not None:
+        project_ids = {str(r['id']) for r in new_recipes['objects'] if r['kind'] == 'project_compile'}
+        _require(isinstance(inputs, dict) and set(inputs) == project_ids,
+                 'Per-object source closure differs from the project object list')
+        project_paths = {p for p in members if p.startswith(('src/', 'tools/'))}
+        observed = set()
+        for paths in inputs.values():
+            _require(isinstance(paths, list) and paths and
+                     all(isinstance(p, str) and p in project_paths for p in paths) and
+                     paths == sorted(set(paths)), 'Invalid per-object project dependencies')
+            observed.update(paths)
+        _require(observed == project_paths, 'Incomplete per-object project dependencies')
     for recipe in new_recipes['objects']:
         recipe['clean_object'] = objects_by_id[recipe['id']]
+        if inputs is not None and recipe['kind'] == 'project_compile':
+            paths = inputs[str(recipe['id'])]
+            _require(all(s['path'].removeprefix('${ROOT}/') in paths for s in recipe['sources']),
+                     'Compilation unit missing from per-object dependencies')
+            external = [v for v in recipe.get('dependencies', []) if not v['path'].startswith('${ROOT}/')]
+            recipe['dependencies'] = [dict(members[p], path='${ROOT}/' + p) for p in paths] + external
         for key in ('sources', 'dependencies'):
             for item in recipe.get(key, []):
                 if not item['path'].startswith('${ROOT}/'):

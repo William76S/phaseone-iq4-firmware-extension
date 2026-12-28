@@ -26,7 +26,7 @@ static bool shortcut_is_k136(void*p) {
         wb_property(dto)&&rd((uintptr_t)p+0x88,&index,4)&&index==8;
 }
 static bool shortcut_open136() {
-    if(held||shortcut_blocked136||shortcut_building136)return false;
+    if(shortcut_blocked136||shortcut_building136)return false;
     if(shortcut_popup136&&in_stack(shortcut_popup136))return true;
     for(const auto&v:numeric)if(v.dialog&&in_stack(v.dialog))return true;
     shortcut_building136=1;

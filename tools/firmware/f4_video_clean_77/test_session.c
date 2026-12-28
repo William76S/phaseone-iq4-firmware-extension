@@ -37,6 +37,7 @@ int iq4_f4_lv_guard_on_ui_62(void*p){(void)p;return page;}
 void iq4_f4_ui_refresh_on_ui_62(void){assert(pthread_equal(pthread_self(),main_thread));}
 void iq4_f4_control_tick_on_ui_62(void){assert(pthread_equal(pthread_self(),main_thread));}
 unsigned iq4_f4_mode_enabled_62(void){return 0;}
+unsigned iq4_f4_size_choice_on_ui_77(void){return 0;}
 int iq4_f4_menu_finish_exit_on_ui_03(void){assert(pthread_equal(pthread_self(),main_thread));return 0;}
 uint64_t iq4_f4_native_clock_02(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);uint64_t now=(uint64_t)t.tv_sec*1000000000+t.tv_nsec;if(pthread_equal(pthread_self(),main_thread)){if(clock_jump==1)now+=7000000000ULL;else if(clock_jump==2)now=1;}return now;}
 int iq4_f4_thread_pins_02(Iq4F4SelfRead02 read,void*ctx){assert(read&&ctx==0);return 1;}
@@ -89,10 +90,12 @@ int main(int argc,char**argv){main_thread=pthread_self();int scenario=argc>1?ato
  }
  assert(p.control_on_ui(p.context,IQ4_F4_UI_START)==IQ4_F4_UI_PENDING);
  if(scenario>=17&&scenario<=19){
+  Iq4F4UiView03 waiting;
+  assert(p.view_on_ui(p.context,&waiting)&&waiting.card_request_held&&!get(&released));
   clock_jump=scenario==19?2:1;set(&pending,1);events();
   Iq4F4UiView03 v;assert(p.view_on_ui(p.context,&v)&&!get(&prepared)&&!get(&finalized));
   if(scenario>=18){assert(v.phase==IQ4_F4_UI_HOLD&&!get(&released)&&!v.known_empty_cancelled_and_released);puts("pending card timeout unknown cancel/clock: retain owners, no fake cleanup PASS");return 0;}
-  assert(v.phase==IQ4_F4_UI_ERROR&&get(&released)==1&&!get(&attached)&&!get(&accepting));
+  assert(v.phase==IQ4_F4_UI_ERROR&&!v.card_request_held&&get(&released)==1&&!get(&attached)&&!get(&accepting));
   set(&released,0);clock_jump=0;remain_pending=acquire_pending=0;
   assert(p.control_on_ui(p.context,IQ4_F4_UI_START)==IQ4_F4_UI_PENDING);
  }

@@ -18,7 +18,7 @@ static StateTime state(void *p) {return standby_timer96_host_state(p);}
 static StateTime state(void *p) {return ((StateTime(*)(void *))0x58661c)(p);}
 #endif
 static bool read(uintptr_t p,void *out,size_t n) {
-    unsigned char again[64];
+    unsigned char again[sizeof(uintptr_t)];
     return p>=4096&&n&&n<=sizeof again&&p<=UINTPTR_MAX-n&&
         iq4_native_self_read_01(nullptr,p,out,n)==1&&
         iq4_native_self_read_01(nullptr,p,again,n)==1&&!memcmp(out,again,n);
@@ -27,10 +27,14 @@ static bool word(uintptr_t p,uintptr_t wanted) {
     uintptr_t value=0;return read(p,&value,sizeof value)&&value==wanted;
 }
 template<class Pins>static bool check_pins(const Pins &pins) {
-    unsigned char bytes[64];
+    unsigned char bytes[164];
     for(const auto &p:pins)for(size_t at=0;at<p.size;at+=sizeof bytes) {
         size_t n=p.size-at;if(n>sizeof bytes)n=sizeof bytes;
-        if(!read(p.va+at,bytes,n)||memcmp(bytes,p.bytes+at,n))return false;
+        // Each read must match the same immutable reference. Preserve
+        // both reads without holding two copies of this larger window.
+        for(unsigned pass=0;pass<2;++pass)
+            if(iq4_native_self_read_01(nullptr,p.va+at,bytes,n)!=1||
+               memcmp(bytes,p.bytes+at,n))return false;
     }
     return true;
 }
@@ -78,8 +82,7 @@ static int overlay(void *button) {
      * the UI's old +2cd flag cannot identify a current delayed capture.
      * Preserve only an actual pre-commit ticket for this exact RemoteCapture;
      * this read-only query never changes the native timer or capture state. */
-    uint32_t remaining_ms=0;
-    if(iq4_delay_countdown_107(remote,&remaining_ms)!=0)return 0;
+    if(iq4_delay_precommit_157(remote))return 0;
     const unsigned native_state=(uint32_t)state((void *)dto).first;
     /* Only known idle / ordinary exposure / long exposure states. Black Ref
      * (3), sequence states and actual Delay keep their native presentation.
@@ -98,6 +101,7 @@ extern "C" int iq4_standby_image_overlay_108(void *image) {
     /* TechCam elapsed-state iris is a separate UiImageControl nested inside
      * UiBoolButton. Its independent tree draw survives skipping button text. */
     try {
+        if(!iq4_standby_active_103())return 0;
         uintptr_t child=0;const uintptr_t icon=(uintptr_t)image;
         if((icon&7)||!word(icon,0xb848f0)||!read(icon+8,&child,sizeof child)||
            !word(child,0xba6ef8)||!word(child+0xd8,icon))return 0;

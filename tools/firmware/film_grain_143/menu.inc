@@ -13,12 +13,23 @@ static char *grain_name143(void*p,char*b,int32_t n){
 }
 static char *grain_value143(void*p,char*b,int32_t n){
  const uint32_t s=iq4_grain_settings_143();
+ void *error=__atomic_load_n(&grain_error157,__ATOMIC_ACQUIRE);
+ if(error){
+  unsigned field,choice;
+  if(p==grain_root143||(grain_find143(error,&field,&choice)&&
+     (p==grain_pages143[field]||(p==error&&choice!=(field?((s>>2)&1):(s&3))))))
+   return text(b,n,"Save unconfirmed");
+ }
  if(p==grain_root143)return text(b,n,grain_options143[0][s&3]);
  for(unsigned i=0;i<2;++i)if(p==grain_pages143[i])return text(b,n,grain_options143[i][i?((s>>2)&1):(s&3)]);
  unsigned f,c;return text(b,n,grain_find143(p,&f,&c)&&((f?((s>>2)&1):(s&3))==c)?"Selected":"");
 }
 static uint32_t grain_activate143(void*p){
- unsigned f,c;return !film_held151&&film_on_ui151()&&grain_find143(p,&f,&c)?iq4_grain_set_143(f,c):0;
+ unsigned f,c;
+ if(!p||film_held151||!film_on_ui151()||!grain_find143(p,&f,&c))return 0;
+ const int saved=iq4_grain_set_143(f,c);
+ __atomic_store_n(&grain_error157,saved?NULL:p,__ATOMIC_RELEASE);
+ return saved;
 }
 static int grain_construct143(void*parent){
  iq4_grain_restore_143();

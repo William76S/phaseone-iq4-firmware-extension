@@ -43,6 +43,8 @@ extern "C" int iq4_dvfs_set_desired_117(unsigned setting){
  frequency_desired=setting;return 1;
 }
 extern "C" unsigned iq4_dvfs_desired_117(){return frequency_desired;}
+static unsigned known157=1;
+extern "C" unsigned iq4_dvfs_preference_known_157(){return known157;}
 extern "C" int iq4_f4_menu_new_03(size_t n,void **out){
  if(++allocations==fail_allocation)return 0;*out=make(n);return 1;
 }
@@ -89,6 +91,11 @@ int main(){
  char b[96];assert(!strcmp(name(power_menu,b),"Dynamic Frequency"));
  assert(!strcmp(iq4_l10n_title_text_70(nullptr,1271),"Dynamic Frequency"));
  assert(!strcmp(detail(power_menu,b),"Off"));
+ known157=0;
+ assert(!strcmp(detail(power_menu,b),"Settings Unavailable"));
+ assert(!*detail(items[Off],b)&&!*detail(items[On],b));
+ chinese=1;assert(!strcmp(detail(power_menu,b),"设置不可用"));chinese=0;
+ known157=1;
  /* This menu exposes exactly the two desired-state choices. Diagnostic
   * start/stop/refresh and numeric status fields no longer exist in its tree. */
  assert(present(power_menu,items[Off])==1&&present(power_menu,items[On])==1);

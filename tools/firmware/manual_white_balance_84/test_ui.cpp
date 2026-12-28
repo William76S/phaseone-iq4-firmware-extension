@@ -89,10 +89,18 @@ extern "C" int iq4_f4_menu_ctor_03(uintptr_t f,void *p) {
     else if(f==0x4e9d30)memory(p,0,0xb90748);else return 0;
     return 1;
 }
-extern "C" int iq4_f4_menu_append_03(void *p,void *c) {++own_appends;list_append(p,c);return 1;}
+static void *reject_parent157;
+static int reject_child157;
+extern "C" int iq4_f4_menu_append_03(void *p,void *c) {
+    ++own_appends;
+    const bool fail=p==reject_parent157&&c==(abs(reject_child157)==1?trees[1].menu:trees[1].pick_menu);
+    if(!fail||reject_child157<0)list_append(p,c);
+    return !fail;
+}
 extern "C" void iq4_l10n_title_bind_70(void *p,uint32_t id) {u32(p,0x14,id);}
 extern "C" const char *iq4_l10n_text_70(const char *s) {return s;}
 extern "C" char *iq4_l10n_copy_70(char *out,int32_t n,const char *s) {if(n>0){size_t c=strlen(s);if(c>=(size_t)n)c=n-1;memcpy(out,s,c);out[c]=0;}return out;}
+extern "C" char *iq4_l10n_literal_157(char *out,int32_t n,const char *s) {return iq4_l10n_copy_70(out,n,s);}
 extern "C" int iq4_manual_wb_last_pick_88(Iq4WbReadout88 *out,uint32_t *origin) {if(pick_result==1){*out=pick_value;*origin=pick_origin;}return pick_result;}
 extern "C" int iq4_manual_wb_get_84(int32_t *k,int32_t *t) {if(get_result==1){*k=camera_k;*t=camera_t;}return get_result;}
 extern "C" int iq4_manual_wb_available_84(void) {return available_result;}
@@ -161,6 +169,7 @@ extern "C" void ui84_host_grid_ctor(void *p,void *dto,uint32_t index,void *s,voi
 extern "C" void ui84_host_notify(void *p) {++notifications;notified.push_back(p);}
 static void setup() {
     host_q=make(0xa00);host_m=make(0x858);host_style=make(0x200);host_font=make(8);host_images=make(8);
+    memory(host_m,0x58,(uintptr_t)host_m+0x50);memory(host_m,0x60,(uintptr_t)host_m+0x50);
     memory(host_q,0,0xb91f48);memory(host_q,0x1c8,(uintptr_t)host_m);memory(host_m,0,0xb8f358);memory(host_m,8,(uintptr_t)host_q);
     memory(host_m,0x80,(uintptr_t)host_m+0x78);memory(host_m,0x88,(uintptr_t)host_m+0x78);memory(host_style,0x10,(uintptr_t)host_font);memory(host_style,8,(uintptr_t)host_images);
 }
@@ -227,11 +236,19 @@ static void protocol() {
     down(numeric[0].control,1);assert(draft.kelvin==5500);
     down(numeric[0].control,INT32_MIN);assert(draft.kelvin==5500);
     numeric_step(0,1);assert(draft.kelvin==5600&&backend_applies==0);
+    memory(host_m,0x58,(uintptr_t)host_q);
+    up(numeric[0].control,1);numeric_step(0,1);assert(draft.kelvin==5600);
+    memory(host_m,0x58,(uintptr_t)host_m+0x50);memory(host_m,0xc8,(uintptr_t)host_q);
+    up(numeric[0].control,1);numeric_step(0,1);assert(draft.kelvin==5600);
+    memory(host_m,0xc8,0);
     assert(text_value(trees[1].items[Temperature])=="5600 K");
     numeric_step(0,INT32_MAX);assert(draft.kelvin==10000);numeric_step(0,INT32_MIN);assert(draft.kelvin==2500);
     const auto before=blocks.size();action(trees[0].items[Temperature]);assert(shows==1&&blocks.size()==before);close_dialogs();
-    action(trees[1].items[Tint]);numeric_step(1,INT32_MAX);assert(draft.tint_tenths==300);numeric_step(1,INT32_MIN);assert(draft.tint_tenths==-300);close_dialogs();
+    up(numeric[0].control,1);numeric_step(0,1);assert(draft.kelvin==2500);
+    action(trees[1].items[Tint]);numeric_step(1,INT32_MAX);assert(draft.tint_tenths==300);numeric_step(1,INT32_MIN);assert(draft.tint_tenths==-300);
+    up(numeric[0].control,1);assert(draft.kelvin==2500);
     numeric_step(1,1);assert(draft.tint_tenths==-290&&backend_applies==0);
+    close_dialogs();numeric_step(1,1);assert(draft.tint_tenths==-290);
     action(trees[1].items[Apply]);assert(backend_applies==1&&last_k==2500&&last_t==-290);
     assert(text_value(trees[0].items[Apply])=="Applied");
     // Both native entry trees share choices, but never share owned widgets.
@@ -250,6 +267,7 @@ static void protocol() {
         assert(draft.kelvin==old.kelvin&&draft.tint_tenths==old.tint_tenths);
         assert(text_value(trees[1].step_items[a][c])=="Selected");
         draft={5500,0};draft_dirty=1;status=Edit;
+        action(trees[0].items[a]);
         numeric_step(a,1);
         assert(a==0?draft.kelvin==5500+step_values[a][c]:draft.tint_tenths==step_values[a][c]);
         numeric_step(a,-2);
@@ -259,6 +277,7 @@ static void protocol() {
         assert(a==0?draft.kelvin==10000:draft.tint_tenths==300);
         numeric_step(a,INT32_MIN);
         assert(a==0?draft.kelvin==2500:draft.tint_tenths==-300);
+        close_dialogs();
     }
     assert(backend_applies==before_step_applies);
     // Swapping increment does not snap a 5510 K / -0.1 draft to a coarse grid.
@@ -274,6 +293,11 @@ static void protocol() {
     const auto count=backend_applies;current_ok=false;action(trees[1].items[Apply]);numeric_step(1,1);assert(backend_applies==count&&draft.tint_tenths==-290);current_ok=true;
     unsigned app=own_appends;iq4_manual_wb_append_lv_84(p0,o0);assert(stock_appends==3&&own_appends==app);
     throw_append=true;bool threw=false;try{iq4_manual_wb_append_iq_84(p1,o1);}catch(const std::runtime_error&){threw=true;}assert(threw);throw_append=false;
+    for(int failure:{-1,-2,-3,-5,-8,-9}){
+        draft_dirty=0;get_result=failure;available_result=1;
+        assert(!refresh_draft()&&!draft_dirty&&!draft_valid&&status==Unavailable);
+        action(trees[0].items[Apply]);assert(backend_applies==count&&!draft_dirty);
+    }
     draft_dirty=0;get_result=-4;available_result=1;assert(refresh_draft()&&draft_dirty&&draft.kelvin==5000&&draft.tint_tenths==0&&status==Edit);assert(backend_applies==count);
     draft_dirty=0;available_result=-4;assert(!refresh_draft()&&!draft_valid&&status==Unavailable);action(trees[0].items[Temperature]);assert(backend_applies==count);
     draft_dirty=0;get_result=1;available_result=1;assert(refresh_draft());
@@ -281,6 +305,10 @@ static void protocol() {
     action(trees[0].items[Apply]);assert(backend_applies==count&&status==Failed);
     draft_dirty=0;assert(refresh_draft());
     apply_result=IQ4_MANUAL_WB_PENDING84;action(trees[0].items[Apply]);assert(backend_applies==count+1&&status==Applying);
+    backend_status=IQ4_MANUAL_WB_POLL_UNAVAILABLE157;
+    assert(text_value(trees[1].items[Apply])=="Applying..."&&!enabled(trees[0].items[Apply]));
+    action(trees[1].items[Apply]);assert(backend_applies==count+1&&status==Applying);
+    backend_status=IQ4_MANUAL_WB_PENDING84;
     assert(text_value(trees[1].items[Apply])=="Applying...");
     assert(((uint32_t(*)(void*))at((void*)at(trees[0].items[Apply]),0x60))(trees[0].items[Apply])==0);
     const auto pending_k=draft.kelvin,pending_t=draft.tint_tenths;const auto pending_shows=shows;
@@ -291,6 +319,9 @@ static void protocol() {
     backend_status=1;camera_k=last_k;camera_t=last_t;iq4_manual_wb_refresh_ui_84();assert(status==Applied&&notifications==4);
     assert(notified[0]==(char*)trees[0].menu+0x60&&notified[1]==(char*)trees[1].menu+0x60);
     assert(text_value(trees[0].menu)=="Applied");
+    camera_k=6000;camera_t=50;assert(refresh_draft()&&status==Edit&&draft.kelvin==6000&&draft.tint_tenths==50);
+    draft={5000,0};draft_dirty=1;status=Applying;backend_status=1;
+    poll_result();assert(status==Edit&&!draft_dirty&&draft.kelvin==6000&&draft.tint_tenths==50);
     action(trees[1].items[Apply]);assert(status==Applying);backend_status=-8;iq4_manual_wb_refresh_ui_84();
     assert(status==Failed&&text_value(trees[1].items[Apply])=="Could not apply white balance"&&notifications==6);
 }
@@ -385,11 +416,78 @@ static void shortcut_protocol(bool rejected=false,bool allocation_failure=false)
     status=Edit;current_ok=false;action(trees[ShortcutTree].items[Restore]);assert(draft.kelvin==6800&&backend_applies==1);current_ok=true;
     puts("PASS WB shortcuts: native taps/other presets, cold K hold, shared drafts, repeated holds, observer/mask preservation, reset draft only, pending and thread guards");
 }
+static void shortcut_isolation157(unsigned fail){
+    void *o0,*o1;void *p0=parent(&o0),*p1=parent(&o1);
+    iq4_manual_wb_append_lv_84(p0,o0);iq4_manual_wb_append_iq_84(p1,o1);
+    assert(trees[0].ready&&trees[1].ready);
+    assert(enabled(trees[0].items[Apply])&&enabled(trees[1].items[Apply]));
+    void*dto=property(),*control=make(0xd0),*child=make(0xa0);
+    memory(control,0,0xb86c20);memory(control,0xb8,(uintptr_t)dto);memory(control,0xc8,(uintptr_t)child);
+    memory(child,0,0xb848f0);memory(child,8,(uintptr_t)control);
+    iq4_manual_wb_icon_init_84(control);
+    auto dispatch=(void(*)(void*,void*))at((void*)at(control),0x108);
+    void*event=make(16),*session=make(0xc8);memory(event,8,(uintptr_t)session);u32(session,0xc4,123);
+    u32(event,0,32);
+    unsigned n=allocations;
+    if(fail)fail_allocation=n+fail;
+    dispatch(control,event);
+    assert(!backend_applies);assert(!shortcut_building136);
+    if(fail&&fail<=15)assert(!shows&&gesture_calls==1);else {assert(shows==1&&!gesture_calls);close_dialogs();}
+    fail_allocation=0;
+    unsigned lv=enabled(trees[0].items[Apply]),iq=enabled(trees[1].items[Apply]);
+    action(trees[0].items[Apply]);action(trees[1].items[Apply]);
+    assert(trees[0].ready&&trees[1].ready&&lv&&iq&&backend_applies==2&&!trees[ShortcutTree].pick_menu);
+    assert(allocations-n==(fail&&fail<=15?fail:15));
+    if(fail&&fail<=15) {
+        unsigned previous=allocations;
+        dispatch(control,event);
+        assert(allocations==previous&&gesture_calls==2);
+    }
+}
 int main(int argc,char **argv) {
     setup();
     const unsigned char old_show[]={0x40,0x00,0x3f,0xd6};
     assert(memcmp(ui84_fixture_show_window+0x30,old_show,4)!=0);
     if(argc>1) {
+        if(!strncmp(argv[1],"attach-",7)){
+            void *o0,*o1;void *p0=parent(&o0),*p1=parent(&o1);
+            iq4_manual_wb_append_lv_84(p0,o0);
+            reject_parent157=p1;reject_child157=atoi(argv[1]+7);
+            const bool editor=abs(reject_child157)==1;
+            iq4_manual_wb_append_iq_84(p1,o1);
+            assert(trees[0].ready&&trees[1].ready==!editor&&trees[1].blocked==editor);
+            const unsigned before=own_appends;
+            void *o;void *p=parent(&o);iq4_manual_wb_append_iq_84(p,o);
+            assert(before==own_appends&&children(p)==3&&stock_appends==3);
+            assert(enabled(trees[0].items[Apply])&&!!enabled(trees[1].items[Apply])==!editor);
+            action(trees[0].items[Apply]);assert(backend_applies==1);
+            if(editor){action(trees[1].items[Apply]);assert(backend_applies==1);}
+            assert(shortcut_open136());
+            for(auto b:blocks)free((void*)b.address);
+            return 0;
+        }
+        if(!strcmp(argv[1],"uncertain")||!strcmp(argv[1],"uncertain-async")){
+            void *o0,*o1;void *p0=parent(&o0),*p1=parent(&o1);
+            iq4_manual_wb_append_lv_84(p0,o0);iq4_manual_wb_append_iq_84(p1,o1);
+            action(trees[0].items[Restore]);
+            const bool pending=!strcmp(argv[1],"uncertain-async");
+            apply_result=pending?IQ4_MANUAL_WB_PENDING84:IQ4_MANUAL_WB_UNKNOWN_BACKEND84;
+            action(trees[0].items[Apply]);
+            if(pending){assert(status==Applying);backend_status=IQ4_MANUAL_WB_UNKNOWN_BACKEND84;}
+            for(unsigned i=0;i<2;++i){
+                auto &t=trees[i];assert(text_value(t.menu)=="Restart required");
+                for(void *row:t.items){assert(!enabled(row));action(row);}
+                assert(text_value(t.items[Apply])=="Restart required"&&!step_enabled(t.step_items[0][0]));
+            }
+            assert(backend_applies==1&&!shows&&trees[0].ready&&trees[1].ready);
+            for(auto b:blocks)free((void*)b.address);
+            return 0;
+        }
+        if(!strncmp(argv[1],"popup-fault-",12)){
+            shortcut_isolation157((unsigned)atoi(argv[1]+12));
+            for(auto b:blocks)free((void*)b.address);
+            return 0;
+        }
         if(!strncmp(argv[1],"shortcuts",9)) {
             shortcut_protocol(!strcmp(argv[1],"shortcuts-pins"),!strcmp(argv[1],"shortcuts-allocation"));
             for(auto b:blocks)free((void*)b.address);return 0;

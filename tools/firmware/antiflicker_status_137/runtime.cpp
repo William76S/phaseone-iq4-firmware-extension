@@ -7,8 +7,13 @@
 #include "pins.h"
 extern "C" uint32_t iq4_extensions_installation_stage_02();
 namespace {
-struct Slot {uintptr_t bar,queue,camera,xf,events[6];void*label;unsigned previous;};
+struct Slot {
+ uintptr_t bar,queue,camera,xf,events[6];void*label;unsigned previous;
+ uint64_t instance;
+ bool refreshing,pending;
+};
 static Slot slots[8];
+static uint64_t next_instance157;
 static uintptr_t primary[44],observer[5];
 #ifdef IQ4_FLICKER_HOST137
 extern "C" uintptr_t flicker137_target(uintptr_t);
@@ -53,18 +58,38 @@ static unsigned selected_state(const Values&v) {
  if(v.camera_type==0&&v.xf_enabled==1&&(v.xf_frequency==50||v.xf_frequency==60))return 0x200|v.xf_frequency;
  return 0;
 }
-static void refresh(Slot&s){
- if(!s.label||!on_ui(s))return;
+static void redraw157(Slot&s,uint64_t instance){
  unsigned state=0;
  try {Values first{},second{};if(values(s,first)&&values(s,second)&&!memcmp(&first,&second,sizeof first))state=selected_state(first);}
  catch(...){state=0;}
- if(s.previous==state)return;
+ if(s.instance!=instance||s.previous==state)return;
+ // If the setter throws after changing the colour, even the old state
+ // needs repainting on the next notification.
+ s.previous=~0u;
  const unsigned hz=state&255;
  const unsigned char yellow[4]={255,255,255,0},blue[4]={255,0,174,239};
  memcpy((char*)s.label+0x8c,state&0x200?blue:yellow,4);
  native<void(*)(void*,const char*)>(0x457b10)(s.label,hz==50?"50Hz":hz==60?"60Hz":"");
- // A same-frequency switch from XF to electronic changes only colour.
- native<void(*)(void*,unsigned)>(0x4ac06c)(s.label,0);s.previous=state;
+ // The stock setter invalidates through the pinned +0xa8 vtable slot
+ // even for a same-frequency change that affects only the colour.
+ if(s.instance==instance)s.previous=state;
+}
+static void refresh(Slot&s){
+ if(!s.label||!on_ui(s))return;
+ if(s.refreshing){s.pending=true;return;}
+ const uint64_t instance=s.instance;
+ s.refreshing=true;
+ // A synchronous property notification inside the setter may supersede
+ // the outer colour. Re-read once after the setter, never recurse into it.
+ for(unsigned pass=0;pass<2;++pass){
+  s.pending=false;
+  try{redraw157(s,instance);}
+  catch(...){if(s.instance==instance)s.previous=~0u;}
+  if(s.instance!=instance)return;
+  if(!s.pending)break;
+ }
+ if(s.pending)s.previous=~0u;
+ s.refreshing=false;
 }
 static void notify(void*p,void*event){
  const uintptr_t bar=(uintptr_t)p-0xa0;auto*s=find(bar);
@@ -98,7 +123,8 @@ static void install(uintptr_t bar,uintptr_t left){
     !read(bar+0x118,&style,8)||!read(style+0x10,&font,8)||font<4096||
     !read(bar+0x38,&width,4)||width!=800||!read(bar+0x3c,&height,4)||height<30||height>100||!tables())return;
  Slot*slot=nullptr;for(auto&s:slots)if(!s.bar){slot=&s;break;}if(!slot)return;
- *slot={bar,q,camera,xf,{camera+0x2568,camera+0x830,camera+0x678,camera+0x750,xf+0x1bb8,xf+0x1c90},nullptr,~0u};
+ *slot={bar,q,camera,xf,{camera+0x2568,camera+0x830,camera+0x678,camera+0x750,xf+0x1bb8,xf+0x1c90},nullptr,~0u,
+        ++next_instance157,false,false};
  // Clone native destruction before allocating: the slot follows this bar's
  // actual lifetime and the stock observer unsubscribes every owned event.
  put(bar,0,(uintptr_t)&primary[2]);put(bar,0xa0,(uintptr_t)&observer[2]);
@@ -107,9 +133,12 @@ static void install(uintptr_t bar,uintptr_t left){
  native<void(*)(void*,int,int,void*,unsigned,unsigned)>(0x4ad164)(label,64,height,(void*)font,1,1);
  native<void(*)(void*,unsigned)>(0x457b58)(label,3);
  const unsigned char yellow[4]={255,255,255,0};memcpy((char*)label+0x8c,yellow,4);
- native<void(*)(uintptr_t,void*)>(0x4d09b4)(left,label);slot->label=label;
- refresh(*slot);
+ native<void(*)(uintptr_t,void*)>(0x4d09b4)(left,label);
  for(uintptr_t event:slot->events)native<void(*)(uintptr_t,uintptr_t)>(0x70fed8)(bar+0xa0,event);
+ // A partially subscribed widget must stay blank. Otherwise an event
+ // it missed can leave a stale shutter color at the same frequency.
+ slot->label=label;
+ refresh(*slot);
 }
 }
 extern "C" void iq4_antiflicker_status_layout_137(void*bar,void*left,void*right){

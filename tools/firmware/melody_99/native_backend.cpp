@@ -15,6 +15,9 @@ struct Binding {
     uint64_t thread;
 };
 static Binding binding;
+/* The deleting destructor has two separate call sites. A failed first
+ * stage must never be retried as a bare operator delete. */
+static uintptr_t destroying157,base_done157,delete_ready157;
 alignas(16) static unsigned char tone_event_storage[0xb8],tone_observer_storage[0x20];
 static void tone_notification(void *,void *);
 static void static_observer_dtor(void *){}
@@ -275,9 +278,9 @@ extern "C" void iq4_melody_buzzer_ctor_99(void *p,void *db,void *igloo){
         store(&binding.subscribed,1u);
         subscribe(true);
         if(registered()!=1)return;
-        if(!iq4_melody_bind_99(&backend)){
-            if(wait_lock(&binding.lifecycle_lock)){store(&binding.closing,1u);store(&binding.lifecycle_lock,0u);}
-        }
+        // A failed optional binding leaves the native warning owner live.
+        // Only actual retirement may bar new borrows and remove the observer.
+        (void)iq4_melody_bind_99(&backend);
     }catch(...){/* Original construction remains intact; music unavailable. */}
 }
 extern "C" void iq4_melody_warning_tone_99(void *p,uint32_t pitch,uint32_t ms,uintptr_t original){
@@ -316,6 +319,24 @@ extern "C" void iq4_melody_warning_tone_99(void *p,uint32_t pitch,uint32_t ms,ui
     }
     store(&binding.tone_lock,0u);release(true);
 }
-extern "C" void iq4_melody_buzzer_base_dtor_99(void *p){if(retire((uintptr_t)p))native_call(0x8e5158,p);}
-extern "C" void iq4_melody_buzzer_nondelete_99(void *p){if(retire((uintptr_t)p))native_call(0x8e5470,p);}
-extern "C" void iq4_melody_buzzer_delete_99(void *p,size_t bytes){if(retire((uintptr_t)p))native_call(0x409de0,p,(uint32_t)bytes);}
+extern "C" void iq4_melody_buzzer_base_dtor_99(void *p){
+    if(!p||!retire((uintptr_t)p))return;
+    native_call(0x8e5158,p);
+    if(load(&destroying157)==(uintptr_t)p)store(&base_done157,(uintptr_t)p);
+}
+extern "C" void iq4_melody_buzzer_nondelete_99(void *p){
+    uintptr_t empty=0;
+    if(!p||!__atomic_compare_exchange_n(&destroying157,&empty,(uintptr_t)p,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
+    store(&base_done157,uintptr_t(0));
+    if(!retire((uintptr_t)p)){store(&destroying157,uintptr_t(0));return;}
+    try{native_call(0x8e5470,p);}
+    catch(...){store(&destroying157,uintptr_t(0));throw;}
+    if(load(&base_done157)==(uintptr_t)p)store(&delete_ready157,(uintptr_t)p);
+    else store(&destroying157,uintptr_t(0));
+}
+extern "C" void iq4_melody_buzzer_delete_99(void *p,size_t bytes){
+    uintptr_t expected=(uintptr_t)p;
+    if(!p||!__atomic_compare_exchange_n(&delete_ready157,&expected,uintptr_t(0),false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
+    store(&destroying157,uintptr_t(0));
+    native_call(0x409de0,p,(uint32_t)bytes);
+}

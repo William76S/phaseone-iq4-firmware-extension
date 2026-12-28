@@ -18,6 +18,8 @@ _Static_assert(IQ4_L10N_FILM_SETTINGS151==IQ4_PRIVATE_TITLE_LAST70,"Title dispat
 int iq4_l10n_chinese_70(void);
 const char *iq4_l10n_text_70(const char *);
 char *iq4_l10n_copy_70(char *,int32_t,const char *);
+/* User-supplied names and titles use the same UTF-8 bounds, no translation. */
+char *iq4_l10n_literal_157(char *,int32_t,const char *);
 void iq4_l10n_title_bind_70(void *,uint32_t);
 const char *iq4_l10n_title_text_70(void *,uint32_t);
 #ifdef __cplusplus

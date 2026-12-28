@@ -12,6 +12,8 @@ extern "C" {
  * config defaults Off without changing its bytes. */
 void iq4_dvfs_startup_117(void);
 unsigned iq4_dvfs_desired_117(void);
+/* Distinguish a confirmed choice from the runtime Off fallback. */
+unsigned iq4_dvfs_preference_known_157(void);
 /* 1 = saved and applied; 0 = rejected/I/O/admission failure. A failed boot
  * admission never lowers frequency or erases the saved user's preference. */
 int iq4_dvfs_set_desired_117(unsigned enabled);

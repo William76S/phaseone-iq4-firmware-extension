@@ -9,7 +9,7 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
-#include <errno.h>
+#include "../../../src/runtime/settings_eof.h"
 #ifdef IQ4_GRAIN_SETTINGS_HOST143
 #include <stdio.h>
 extern const char *iq4_grain_store_test_143_root;
@@ -183,8 +183,7 @@ static int readrecord(const struct Store151 *store,int d,const char *name,unsign
     int result=IQ4_GRAIN_STORE_IO143;
     if(!fdstat(f,&held)&&same(&before,&held)){
         unsigned used=0,attempts=0;while(used<nbytes&&attempts++<64){long n=readbytes(f,bytes+used,nbytes-used);if(n<0){if(error_code()==EINTR)continue;break;}if(!n)break;used+=(unsigned)n;}
-        unsigned char extra;long tail=used==nbytes?readbytes(f,&extra,1):-1;
-        if(used==nbytes&&tail==0&&!fdstat(f,&after)&&same(&held,&after)&&unchanged(d,name,&after,0))result=decode(store,bytes,nbytes,&choice)?IQ4_GRAIN_STORE_OK143:IQ4_GRAIN_STORE_INVALID143;
+        if(used==nbytes&&iq4_settings_eof_157(f,readbytes,error_code,64)&&!fdstat(f,&after)&&same(&held,&after)&&unchanged(d,name,&after,0))result=decode(store,bytes,nbytes,&choice)?IQ4_GRAIN_STORE_OK143:IQ4_GRAIN_STORE_INVALID143;
     }
     if(closefd(f))result=IQ4_GRAIN_STORE_IO143;
     if(result==IQ4_GRAIN_STORE_OK143){*identity=before;*length=nbytes;}return result;

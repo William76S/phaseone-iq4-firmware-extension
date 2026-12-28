@@ -18,10 +18,12 @@
 #include <stdio.h>
 
 namespace {
+struct Destination157 {uintptr_t fs;uint32_t raw_ack,jpeg_ack;};
 struct Shot {
- uintptr_t node,raw,meta,payload,device,fs;
+ uintptr_t node,raw,meta,payload,device;
+ Destination157 current,other;
  uint64_t serial,status_id;
- uint32_t number,seconds,raw_ack,jpeg_ack,failed;
+ uint32_t number,seconds,failed;
  Iq4NewRawPolicy55 policy;Iq4PcCapture91 perspective;
 };
 // Hash-pinned stock singleton allocates exactly64 distinct0xe0 ImageNodes.
@@ -87,9 +89,16 @@ static bool live(const Shot&s){
   scalar(payload+0x490,black)&&!black;
 }
 static Shot* find(uintptr_t node){for(auto&s:shots)if(s.node==node)return &s;return nullptr;}
+static bool transfer_current157(const Shot&s){
+ if(!live(s)||!enter())return false;
+ const auto*p=find(s.node);
+ const bool current=p&&p->serial==s.serial&&p->device==s.device&&p->current.fs==s.current.fs;
+ leave();return current;
+}
 static bool update(Shot&s,unsigned phase,bool failure){
  if(!enter())return false;auto*p=find(s.node);bool ok=p&&p->serial==s.serial;
- if(ok){if(phase==1)p->raw_ack=1;if(phase==2)p->jpeg_ack=1;p->failed=failure;s=*p;}leave();return ok;
+ if(ok&&phase)ok=p->device==s.device&&p->current.fs==s.current.fs;
+ if(ok){if(phase==1)p->current.raw_ack=1;if(phase==2)p->current.jpeg_ack=1;p->failed=failure;s=*p;}leave();return ok;
 }
 static bool ifm_for(uintptr_t fs,uintptr_t&ifm){
  uintptr_t vt=0,container=0;
@@ -108,8 +117,8 @@ struct PixelTransform {
   if(!t.grain.prepare(t.shot.policy.grain,t.glow.pixels,out->width,out->height,guard,t.glow.owned?t.glow.owned:t.owned))return 0;
   out->data=t.grain.pixels;return 1;
  }
- static int perspective(PixelTransform&t,const uint8_t*rgb,uint32_t w,uint32_t h,const uint8_t**out){
-  *out=rgb;const auto&p=t.shot.perspective;
+ static int perspective(PixelTransform&t,const uint8_t*rgb,uint32_t w,uint32_t h,const Iq4JpegCrop112 &cut){
+  const auto&p=t.shot.perspective;
   if(!p.enabled)return 1;
   /* A range refusal describes an uncorrectable pose, not damaged RGB. Keep
    * the admitted photograph and report an uncorrected success only after
@@ -119,7 +128,7 @@ struct PixelTransform {
   uint32_t sw=0,sh=0;int32_t rotation=-1,canonical=-1;
   if(!scalar(t.shot.node+0x38,sw)||!scalar(t.shot.node+0x3c,sh)||!scalar(t.shot.node+0x70,rotation)||
      sw!=14204||sh!=10652||!pc90_rotation_101(rotation,&canonical)||canonical!=p.rotation)return reject(t,PC91_SOURCE);
-  if(!pc90_finite(p.pitch))return reject(t,PC91_METADATA);
+  if(!iq4_pc_valid_pitch157(p.pitch))return reject(t,PC91_METADATA);
   if(p.focal<20||p.focal>250)return reject(t,PC91_LENS);
   if(w<2||h<2||w>5660||h>5660||(uint64_t)w*h>24026700)return reject(t,PC91_SOURCE);
   if(p.error==PC91_RANGE||p.pitch<-35||p.pitch>35){
@@ -130,39 +139,35 @@ struct PixelTransform {
    t.success_status=PC104_UNCORRECTED_SAVED;return 1;
   }
   t.failure_status=PC91_MEMORY;
-  t.owned=(uint8_t*)allocate_pixels((size_t)w*h*3);if(!t.owned)return 0;
+  t.owned=(uint8_t*)allocate_pixels(cut.bytes);if(!t.owned)return 0;
   t.failure_status=PC91_CANCELLED;
-  if(!pc91_resample(rgb,t.owned,w,h,&plan,guard))return 0;
-  t.failure_status=PC91_SAVE_FAILED;*out=t.owned;return 1;
+  if(!pc91_resample_crop157(rgb,t.owned,w,h,&plan,guard,cut))return 0;
+  t.failure_status=PC91_SAVE_FAILED;return 1;
  }
  static int run(void*ctx,const uint8_t*rgb,uint32_t w,uint32_t h,Iq4TetherPixels97*out){
   auto&t=*(PixelTransform*)ctx;const uint8_t*pixels=rgb;
   size_t source_bytes=0;
-  if(!out||!iq4_jpeg_crop_bytes_112(w,h,&source_bytes))return reject(t,PC91_SOURCE);
-  if(!perspective(t,rgb,w,h,&pixels))return 0;
-  *out={pixels,w,h,w*3,source_bytes};
-  /* Crop is an independent photograph snapshot, applied after the existing
-   * perspective result (including its deliberate uncorrected/level cases).
-   * Source RGB is already upright. Do not rotate it again using node angle. */
-  if(t.shot.policy.crop==IQ4_JPEG_CROP_MODE_OFF_112){
-   if(!t.shot.policy.lut)return finish(t,out);
-   if(!t.owned){t.owned=(uint8_t*)allocate_pixels(source_bytes);if(!t.owned)return 0;}
-   if(!iq4_lut_rgb_133(t.shot.policy.lut,pixels,t.owned,w,h,guard))return 0;
-   *out={t.owned,w,h,w*3,source_bytes};return finish(t,out);
+  Iq4JpegCrop112 cut{};
+  if(!out||t.owned||!iq4_jpeg_crop_bytes_112(w,h,&source_bytes)||
+     !iq4_jpeg_crop_plan_112(w,h,t.shot.policy.crop,&cut))return reject(t,PC91_SOURCE);
+  if(!perspective(t,rgb,w,h,cut))return 0;
+  // A projected destination is already cropped. Level and out-of-range
+  // captures still use the frozen crop of the original upright RGB.
+  if(t.owned)pixels=t.owned;
+  else if(t.shot.policy.crop){
+   t.failure_status=PC91_MEMORY;
+   t.owned=(uint8_t*)allocate_pixels(cut.bytes);if(!t.owned)return 0;
+   Iq4JpegCrop112 actual{};
+   if(!iq4_jpeg_crop_rgb24_112(rgb,source_bytes,w,h,t.shot.policy.crop,
+                              t.owned,cut.bytes,&actual))return reject(t,PC91_SOURCE);
+   t.failure_status=PC91_SAVE_FAILED;pixels=t.owned;
   }
-  Iq4JpegCrop112 plan{};
-  if(!iq4_jpeg_crop_plan_112(w,h,t.shot.policy.crop,&plan))return reject(t,PC91_SOURCE);
-  t.failure_status=PC91_MEMORY;
-  uint8_t*cropped=(uint8_t*)allocate_pixels(plan.bytes);if(!cropped)return 0;
-  Iq4JpegCrop112 actual{};
-  if(!iq4_jpeg_crop_rgb24_112(pixels,source_bytes,w,h,t.shot.policy.crop,
-                            cropped,plan.bytes,&actual)){
-   free_pixels(cropped);return reject(t,PC91_SOURCE);
+  if(t.shot.policy.lut){
+   if(!t.owned){t.owned=(uint8_t*)allocate_pixels(cut.bytes);if(!t.owned)return 0;}
+   if(!iq4_lut_rgb_133(t.shot.policy.lut,pixels,t.owned,cut.width,cut.height,guard))return 0;
+   pixels=t.owned;
   }
-  free_pixels(t.owned);t.owned=cropped;
-  t.failure_status=PC91_SAVE_FAILED;
-  if(t.shot.policy.lut&&!iq4_lut_rgb_133(t.shot.policy.lut,cropped,cropped,actual.width,actual.height,guard))return 0;
-  *out={cropped,actual.width,actual.height,actual.width*3,actual.bytes};return finish(t,out);
+  *out={pixels,cut.width,cut.height,cut.width*3,cut.bytes};return finish(t,out);
  }
 };
 struct Worker {bool owns;Worker(){unsigned z=0;owns=__atomic_compare_exchange_n(&worker,&z,1u,false,__ATOMIC_ACQUIRE,__ATOMIC_RELAXED);}~Worker(){if(owns)__atomic_store_n(&worker,0u,__ATOMIC_RELEASE);}};
@@ -180,7 +185,7 @@ extern "C" int iq4_power_tether_observe_116(Iq4PowerTether116 *out){
  for(const auto &s:shots){
   if(!s.node||s.policy.format==0)continue;
   if(!s.device){++v.unassigned;continue;}
-  if(!s.jpeg_ack||(s.policy.format==2&&!s.raw_ack))++v.pending;
+  if(!s.current.jpeg_ack||(s.policy.format==2&&!s.current.raw_ack))++v.pending;
   if(s.failed)++v.failed;
  }
  leave();*out=v;return 1;
@@ -190,15 +195,26 @@ extern "C" void iq4_tether_admit_97(uintptr_t node,uintptr_t raw,uintptr_t meta,
  iq4_tether_admit_114(node,raw,meta,payload,number,p,pc,seconds,status_id);
 }
 extern "C" void iq4_tether_admit_114(uintptr_t node,uintptr_t raw,uintptr_t meta,uintptr_t payload,uint32_t number,const Iq4NewRawPolicy55*p,const Iq4PcCapture91*pc,uint32_t seconds,uint64_t status_id){
- if(!node||!raw||!meta||!payload||!pc||!enter())return;
+ (void)iq4_tether_admit_owned_157(node,raw,meta,payload,number,p,pc,seconds,status_id,0);
+}
+extern "C" uint64_t iq4_tether_admit_owned_157(uintptr_t node,uintptr_t raw,uintptr_t meta,uintptr_t payload,uint32_t number,const Iq4NewRawPolicy55*p,const Iq4PcCapture91*pc,uint32_t seconds,uint64_t status_id,uint64_t epoch){
+ if(!node||!raw||!meta||!payload||!pc||!enter())return 0;
+ Iq4NewRawOwner157 owner{};owner.epoch=epoch;
+ if(epoch&&iq4_new_raw_owner_current_157(node,0,&owner)!=1){leave();return 0;}
  Shot*slot=find(node);if(!slot)for(auto&s:shots)if(!s.node){slot=&s;break;}
- uint64_t previous=0;
+ uint64_t previous=0,created=0;
  if(slot&&sequence!=UINT64_MAX){previous=slot->policy.lut;*slot={};slot->node=node;slot->raw=raw;slot->meta=meta;slot->payload=payload;
   slot->number=number;slot->seconds=seconds;slot->status_id=status_id;
   if(p&&p->format<=2&&(p->size==0||p->size==2)&&p->crop<=IQ4_JPEG_CROP_MODE_17_6_112&&iq4_lut_retain_133(p->lut))slot->policy=*p;
   else slot->policy.format=3; // ordinary capture with unavailable policy: hold, never RAW fallback
-  slot->perspective=*pc;slot->serial=++sequence;
- }leave();iq4_lut_release_133(previous);
+  slot->perspective=*pc;slot->serial=created=++sequence;
+ }leave();iq4_lut_release_133(previous);return created;
+}
+extern "C" void iq4_tether_cancel_157(uintptr_t node,uint64_t serial){
+ if(!node||!serial||!enter())return;
+ uint64_t previous=0;auto*p=find(node);
+ if(p&&p->serial==serial){previous=p->policy.lut;*p={};}
+ leave();iq4_lut_release_133(previous);
 }
 extern "C" void iq4_tether_invalidate_97(uintptr_t node){
  uint64_t previous=0;if(!enter())return;for(auto&s:shots)if(s.node==node){previous=s.policy.lut;s={};}leave();iq4_lut_release_133(previous);
@@ -243,35 +259,58 @@ extern "C" int iq4_tether_store_97(uintptr_t device,uintptr_t node,uintptr_t fs,
    }
    p->perspective.rotation=canonical;
   }
-  // Changing physical IQP destination starts a separate receipt. Retrying the
-  // same destination must not send an already acknowledged IIQ a second time.
-  if(p->fs!=fs){p->fs=fs;p->raw_ack=p->jpeg_ack=0;}
-  p->device=device;p->failed=0;shot=*p;leave();
-  if(shot.jpeg_ack)return shot.policy.format!=2||shot.raw_ack;
-  Jpeg jpeg;PixelTransform transform{shot};SharedRequest146 shared(shot);uint32_t result=IQ4_TETHER_RENDER_BUSY97;
-  report(IQ4_TETHER_RENDERING97);
-  // Native card JPEG/replay may temporarily own IFM render. Bounded wait is on
-  // the IQP storage worker, never UI or RAW capture/manager locks.
-  for(unsigned attempt=0;attempt<120;++attempt){
-   if(!live(shot))return fail();
-   if(shared.take(&jpeg.value,&transform.success_status)){result=IQ4_TETHER_RENDER_OK97;break;}
-   result=iq4_tether_jpeg_render_97(ifm,node,index,shot.policy.size,100,&jpeg.value,PixelTransform::run,&transform);
-   if(result!=IQ4_TETHER_RENDER_BUSY97)break;call(0x710a38,500);
+  /* The stock worker selects either of two filesystems (+2f0/+2f8).
+   * Changing availability must not discard the other target's IIQ ACK.
+   * A new capture clears both receipts at admission. */
+  if(p->current.fs!=fs){
+   if(p->other.fs&&p->other.fs!=fs){leave();return fail(PC91_SOURCE);}
+   const Destination157 old=p->current;
+   p->current=p->other.fs==fs?p->other:Destination157{fs,0,0};
+   p->other=old;
   }
-  if(result!=IQ4_TETHER_RENDER_OK97)return fail(result==IQ4_TETHER_RENDER_MEMORY97?PC91_MEMORY:
-   (result==IQ4_TETHER_RENDER_SOURCE97||result==IQ4_TETHER_RENDER_CONTRACT97)?PC91_SOURCE:transform.failure_status);
-  if(!jpeg.value.data||!jpeg.value.bytes||!live(shot))return fail(PC91_SOURCE);
+  p->device=device;p->failed=0;shot=*p;leave();
+  if(shot.current.jpeg_ack){
+   if(shot.policy.format==2&&!shot.current.raw_ack)return fail();
+   report(IQ4_TETHER_ACK97);return 1;
+  }
+  Jpeg jpeg;unsigned saved_status;
+  {
+   // The synchronous encoder returns a separately owned JPEG. Release its
+   // RGB scratch and retire the card offer before EXIF or any host wait.
+   PixelTransform transform{shot};uint32_t result=IQ4_TETHER_RENDER_BUSY97;
+   SharedRequest146 shared(shot);
+   report(IQ4_TETHER_RENDERING97);
+   // Native card JPEG/replay may temporarily own IFM render. Bounded wait is on
+   // the IQP storage worker, never UI or RAW capture/manager locks.
+   for(unsigned attempt=0;attempt<120;++attempt){
+    if(!transfer_current157(shot))return fail();
+    if(shared.take(&jpeg.value,&transform.success_status)){result=IQ4_TETHER_RENDER_OK97;break;}
+    result=iq4_tether_jpeg_render_97(ifm,node,index,shot.policy.size,100,&jpeg.value,PixelTransform::run,&transform);
+    if(result!=IQ4_TETHER_RENDER_BUSY97)break;
+    /* A matching card render may finish while we try to acquire the
+     * encoder. Take that copy before sleeping, including on the last try. */
+    if(shared.take(&jpeg.value,&transform.success_status)){result=IQ4_TETHER_RENDER_OK97;break;}
+    call(0x710a38,500);
+   }
+   if((result==IQ4_TETHER_RENDER_BUSY97||result==IQ4_TETHER_RENDER_MEMORY97)&&shared.take(&jpeg.value,&transform.success_status))
+    result=IQ4_TETHER_RENDER_OK97;
+   if(result!=IQ4_TETHER_RENDER_OK97)return fail((result==IQ4_TETHER_RENDER_MEMORY97||result==IQ4_TETHER_RENDER_CACHE_RESOURCE157)?PC91_MEMORY:
+    (result==IQ4_TETHER_RENDER_SOURCE97||result==IQ4_TETHER_RENDER_CONTRACT97)?PC91_SOURCE:transform.failure_status);
+   if(!jpeg.value.data||!jpeg.value.bytes||!transfer_current157(shot))return fail(PC91_SOURCE);
+   saved_status=transform.success_status;
+  }
   jpeg.value.bytes=iq4_jpeg_metadata_add_97(jpeg.value.data,jpeg.value.bytes,jpeg.value.capacity,shot.seconds,jpeg.value.width,jpeg.value.height);
-  if(shot.policy.format==2&&!shot.raw_ack){
+  if(shot.policy.format==2&&!shot.current.raw_ack){
+   if(!transfer_current157(shot))return fail(PC91_SOURCE);
    report(IQ4_TETHER_RAW97);
    if(call(0x8dcf98,device,node,fs,constants,identity,firmware,(uintptr_t)pattern)!=1||!update(shot,1,false))return fail();
   }
-  if(!live(shot))return fail();
+  if(!transfer_current157(shot))return fail(PC91_SOURCE);
   char name[32];int n=snprintf(name,sizeof name,"P%07u.JPG",shot.number);
   if(n<0||(unsigned)n>=sizeof name)return fail();
   report(IQ4_TETHER_JPEG97);
   if(iq4_tether_send_jpeg_97(fs,name,jpeg.value.data,jpeg.value.bytes)!=1||!update(shot,2,false))return fail();
-  iq4_pc_photo_report_114(shot.status_id,shot.perspective.enabled?transform.success_status:PC92_DISABLED);
+  iq4_pc_photo_report_114(shot.status_id,shot.perspective.enabled?saved_status:PC92_DISABLED);
   report(IQ4_TETHER_ACK97);return 1;
  }catch(...){return fail();}
 }

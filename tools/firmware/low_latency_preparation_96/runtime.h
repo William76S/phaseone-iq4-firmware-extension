@@ -9,6 +9,8 @@ unsigned iq4_standby_mode_96(void);
  * getter above still guards ordinary LV photos/tool entry during that pause;
  * the existing video controller separately owns recording start/stop. */
 unsigned iq4_standby_active_103(void);
+/* Coherent UI sample: 0 Original, 1 Always On, 2 paused in Live View. */
+unsigned iq4_standby_status_157(void);
 /* Atomic software phase only: this generation owns an ordinary capture body
  * whose matching DoneFlushing has not returned. Includes native preparation;
  * does not assert sensor readiness or observe the electrical shutter edge. */

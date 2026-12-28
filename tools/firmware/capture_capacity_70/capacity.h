@@ -13,6 +13,7 @@ struct Iq4CapacityInput70 {
     uint32_t native_count, format, sd_mode, presence, de_save;
     uint32_t pending[2]; /* SD, XQD factory in-flight RAW reserves */
     uint64_t free_bytes[2], raw_typical, raw_maximum, jpeg_budget;
+    uint32_t pending_composites; /* Outstanding pairs keep their original Save choice. */
 };
 /* Return1: a format-aware estimate; return0: retain the native display.
  * Missing/malformed inputs and RAW-only retain the original count exactly. */

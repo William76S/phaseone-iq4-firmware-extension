@@ -33,7 +33,14 @@ static int decode55(const uint8_t*in,size_t bytes,uint32_t rx,uint32_t ry,uint32
  const uint32_t sw=d->jpeg.image_width,sh=d->jpeg.image_height;
  const uint32_t orientation=iq4_stock_jpeg_orientation_55(in,bytes);if(!orientation){jpeg_destroy_decompress(&d->jpeg);free(d);return 0;}
  if(!rw&&!rh&&!rx&&!ry){rw=sw;rh=sh;}
- if(!rw||!rh||rx>=sw||ry>=sh||rw>sw-rx||rh>sh-ry){jpeg_destroy_decompress(&d->jpeg);free(d);return 0;}
+ if(!rw||!rh||rx>=sw||ry>=sh||rw>sw-rx||rh>sh-ry){
+  /* A replacement file can be smaller than the registered zoom area.
+   * Preserve only its validated header. No rows or pixels are published. */
+  jpeg_destroy_decompress(&d->jpeg);free(d);
+  if(guard(ctx)!=1)return IQ4_JPEG_DECODE_CANCEL55;
+  r->source_width=sw;r->source_height=sh;r->source_orientation=orientation;
+  return IQ4_JPEG_DECODE_BAD55;
+ }
  uint32_t w=rw,h=rh;
  if(w>maxw){w=maxw;h=(uint32_t)((uint64_t)rh*w/rw);if(!h)h=1;}
  if(h>maxh){h=maxh;w=(uint32_t)((uint64_t)rw*h/rh);if(!w)w=1;}
@@ -51,7 +58,8 @@ static int decode55(const uint8_t*in,size_t bytes,uint32_t rx,uint32_t ry,uint32
  while(d->jpeg.output_scanline<dh){if(guard(ctx)!=1){jpeg_destroy_decompress(&d->jpeg);free(d->row);free(d);return -1;}JSAMPROW row=d->row;unsigned before=d->jpeg.output_scanline;if(jpeg_read_scanlines(&d->jpeg,&row,1)!=1||d->jpeg.output_scanline!=before+1){jpeg_destroy_decompress(&d->jpeg);free(d->row);free(d);return 0;}
   while(rows<h&&(uint32_t)(((uint64_t)ry*2*h+(uint64_t)(rows*2+1)*rh)*dh/((uint64_t)h*2*sh))==before){uint8_t*dst=out+(size_t)rows*stride;for(uint32_t x=0;x<w;++x){uint32_t sx=columns[x];memcpy(dst+x*3,row+sx*3,3);}++rows;}
  }
- if(rows!=h||!jpeg_finish_decompress(&d->jpeg)||d->error.num_warnings||guard(ctx)!=1){jpeg_destroy_decompress(&d->jpeg);free(d->row);free(d);return 0;}
+ if(rows!=h||!jpeg_finish_decompress(&d->jpeg)||d->error.num_warnings){jpeg_destroy_decompress(&d->jpeg);free(d->row);free(d);return 0;}
+ if(guard(ctx)!=1){jpeg_destroy_decompress(&d->jpeg);free(d->row);free(d);return IQ4_JPEG_DECODE_CANCEL55;}
  jpeg_destroy_decompress(&d->jpeg);free(d->row);free(d);
  *r=(struct Iq4JpegDecodeResult55){sw,sh,w,h,rows,orientation};return 1;
 }

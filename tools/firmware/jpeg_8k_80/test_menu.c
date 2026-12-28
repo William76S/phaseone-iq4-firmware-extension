@@ -46,6 +46,8 @@ int iq4_stock_jpeg_extended_size_get_02(uint32_t *out){if(get_unavailable)return
 int iq4_stock_jpeg_extended_size_set_02(uint32_t value){
     ++set_calls;assert(value==0||value==2);if(set_rejected)return 0;choice=value;return 1;
 }
+static int crop_uncertain157;
+int iq4_jpeg_crop_uncertain_157(void){return crop_uncertain157;}
 int iq4_jpeg_crop_get_112(uint32_t *out){if(crop_get_unavailable)return 0;*out=crop_choice;return 1;}
 int iq4_jpeg_crop_set_112(uint32_t value){
     ++crop_set_calls;assert(value<IQ4_JPEG_CROP_CHOICES112);
@@ -105,7 +107,10 @@ int main(int argc,char **argv){
     label(glow_pages[1],4,"Strong");chinese=1;label(glow_root,3,"JPEG光晕");label(glow_root,4,"胶片红晕");
     chinese=0;assert(activate(glow_rows[0][0]));
     const uint32_t glow_before=iq4_glow_settings_142();
-    iq4_glow_test_save_fail151=1;assert(!activate(glow_rows[0][2])&&iq4_glow_settings_142()==glow_before);label(glow_root,4,"Off");iq4_glow_test_save_fail151=0;
+    iq4_glow_test_save_fail151=1;assert(!activate(glow_rows[0][2])&&iq4_glow_settings_142()==glow_before);
+    label(glow_root,4,"Save unconfirmed");label(glow_pages[0],4,"Save unconfirmed");
+    label(glow_rows[0][2],4,"Save unconfirmed");label(glow_rows[0][0],4,"Selected");
+    iq4_glow_test_save_fail151=0;
     current_queue=0;assert(!activate(glow_rows[0][2]));current_queue=(uintptr_t)queue;
 
     assert(grain_root&&grain_page_count==2&&grain_counts[0]==4&&grain_counts[1]==2);
@@ -113,9 +118,15 @@ int main(int argc,char **argv){
     assert(activate(grain_rows[0][2])&&activate(grain_rows[1][1]));
     label(grain_root,4,"Medium");label(grain_pages[1],4,"Coarse");
     chinese=1;label(grain_root,3,"胶片颗粒");label(grain_pages[0],3,"颗粒强度");label(grain_pages[1],3,"颗粒大小");label(grain_rows[0][2],4,"已选择");chinese=0;
-    iq4_grain_test_save_fail143=1;assert(!activate(grain_rows[0][3]));label(grain_root,4,"Medium");iq4_grain_test_save_fail143=0;
+    iq4_grain_test_save_fail143=1;assert(!activate(grain_rows[0][3]));iq4_grain_test_save_fail143=0;
+    assert(iq4_film_menu_root_151()==film);chinese=1;
+    label(film,4,"保存未确认");label(glow_root,4,"保存未确认");label(grain_root,4,"保存未确认");
+    label(grain_rows[0][3],4,"保存未确认");label(grain_rows[0][2],4,"已选择");
+    label(grain_pages[0],4,"保存未确认");chinese=0;label(grain_pages[1],4,"Coarse");
     current_queue=0;assert(!activate(grain_rows[0][1]));current_queue=(uintptr_t)queue;
     assert(activate(grain_rows[0][0]));
+    label(grain_root,4,"Off");label(film,4,"Save unconfirmed");label(glow_root,4,"Save unconfirmed");
+    assert(activate(glow_rows[0][0]));label(glow_root,4,"Off");label(film,4,"");
     assert(crop_page&&children[2]==crop_page&&crop_children_count==10);
     memcpy(&title,(char *)menu+0x14,4);assert(title==IQ4_L10N_JPEG_SIZE70);
     label(menu,3,"JPEG Size");label(menu,4,"4K");
@@ -157,6 +168,9 @@ int main(int argc,char **argv){
     chinese=0;crop_choice=1;crop_set_rejected=1;
     assert(!activate(crop_children[3])&&crop_choice==1);label(crop_children[1],4,"Selected");
     label(crop_children[3],4,"");
+    crop_uncertain157=1;label(crop_page,4,"Save unconfirmed");
+    chinese=1;label(crop_page,4,"保存未确认");label(crop_children[1],4,"已选择");
+    chinese=0;crop_uncertain157=0;label(crop_page,4,crop_names[1]);
     assert(!activate(crop_children[9])&&crop_choice==1);
     label(crop_children[9],4,"");label(crop_children[1],4,"Selected");crop_set_rejected=0;
     unsigned prior_crop_calls=crop_set_calls;current_queue=0;

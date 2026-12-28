@@ -9,6 +9,9 @@ import re
 import subprocess
 import sys
 import unittest
+import importlib.util
+from tempfile import TemporaryDirectory
+from unittest import mock
 
 import navigate
 
@@ -60,6 +63,36 @@ class NavigationTests(unittest.TestCase):
             self.assertEqual(set(feature["project_closure_only_anchors"]), (anchors & closure) - covered)
             self.assertEqual(covered | set(feature["project_closure_only_anchors"]), anchors, feature["id"])
 
+    def test_every_hook_and_current_case_has_a_navigation_entry(self):
+        cases = {c["name"] for f in self.features.values() for c in f["current_host_cases"]}
+        self.assertEqual({c["name"] for c in self.cases}, cases)
+        hooks = {(h["manifest_section"], h["va"], h["target_symbol"])
+                 for f in self.features.values() for h in f["hooks"]}
+        self.assertEqual({(section, hex(h["va"]), h["target_symbol"])
+                          for section in ("BL_hooks", "auxiliary_hooks")
+                          for h in self.spec[section]}, hooks)
+
+    def test_included_zoom_exercises_color_lut(self):
+        feature = self.features["color-lut"]
+        grid = next(c for c in feature["current_host_cases"] if c["name"] == "ratio_landscape_grid")
+        zoom = "tests/display/test_ratio_mask_landscape_zoom.c"
+        self.assertIn(zoom, grid["included_tests"])
+        self.assertIn(zoom, grid["matched_anchors"])
+        self.assertNotIn(zoom, feature["additional_test_anchors"])
+
+    def test_interrupted_first_group_invalidates_previous_success(self):
+        spec = importlib.util.spec_from_file_location("current_cases", self.root / "tests/run_current.py")
+        runner = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(runner)
+        with TemporaryDirectory() as folder:
+            runner.OUT = Path(folder)
+            report = runner.OUT / "RESULTS.json"
+            report.write_text('{"all_passed":true}')
+            with mock.patch.object(runner, "run_groups", side_effect=FileNotFoundError):
+                with self.assertRaises(FileNotFoundError):
+                    runner.main()
+            self.assertFalse(json.loads(report.read_text())["all_passed"])
+
     def test_hook_addresses_and_symbols_come_from_current_spec(self):
         for feature in self.features.values():
             prefixes = tuple(feature["symbol_prefixes"])
@@ -109,6 +142,7 @@ class NavigationTests(unittest.TestCase):
                 case = actual[row["name"]]
                 self.assertEqual(row["sources"], case["sources"])
                 self.assertEqual(row["c_sources"], case.get("c_sources", []))
+                self.assertEqual(row["included_tests"], case.get("included_tests", []))
                 self.assertEqual(row["runs"], case.get("runs", [[]]))
                 self.assertEqual(row["c_defines"], case.get("c_defines", []))
                 self.assertEqual(set(row["matched_anchors"]),

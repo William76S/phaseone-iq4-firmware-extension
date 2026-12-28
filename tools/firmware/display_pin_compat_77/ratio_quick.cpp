@@ -186,17 +186,23 @@ static void notification(void *o,void *sender,void *event,unsigned tag) {
     Observer *observer=(Observer*)o;Quick *q=observer->owner;
     if(!q||q->destroying||sender!=q->button||tag!=own_tag||!event)return;
     const uint32_t kind=get<uint32_t>(event);
-    if(kind==1) {
+    const bool needs_lens=kind==1&&q->perspective&&!iq4_pc_enabled_90()&&!iq4_pc_focal_90();
+    if(kind==1&&!needs_lens) {
         /* Native Tap is released before350ms; Hold requires>500ms. The
          * factory recognizer therefore never emits Tap on Hold release. */
         q->hold_seen=false;
         if(q->perspective)iq4_pc_enable_90(!iq4_pc_enabled_90());else iq4_f1_toggle_on_ui_01();refresh(q);invalidate(q->button);
-    } else if(kind==32) {
-        const uintptr_t session=get<uintptr_t>(event,8);
-        if(!pointer((void*)session))return;
-        const uint32_t start=get<uint32_t>((const void*)session,0xc4);
-        if(q->hold_seen&&q->hold_session==session&&q->hold_start==start)return;
-        q->hold_seen=true;q->hold_session=session;q->hold_start=start;
+    } else if(kind==32||needs_lens) {
+        /* A tap has no Hold session. Show the focal-length prompt without
+         * arming a capture policy that cannot produce a corrected JPEG. */
+        if(needs_lens)q->hold_seen=false;
+        else{
+            const uintptr_t session=get<uintptr_t>(event,8);
+            if(!pointer((void*)session))return;
+            const uint32_t start=get<uint32_t>((const void*)session,0xc4);
+            if(q->hold_seen&&q->hold_session==session&&q->hold_start==start)return;
+            q->hold_seen=true;q->hold_session=session;q->hold_start=start;
+        }
         if(popup_in_stack(q))return;
         q->root=q->perspective?iq4_pc_menu_root_90():iq4_f1_quick_menu_root_on_ui_01();
         if(!q->root)return;

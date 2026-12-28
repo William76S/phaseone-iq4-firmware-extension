@@ -147,6 +147,9 @@ int main(void){
 
     begin();assert(save(2)==IQ4_JPEG8K80_SETTINGS_OK);
     fault(READ,1,EINTR,0);load(IQ4_JPEG8K80_SETTINGS_OK,2);
+    fault(READ,2,EINTR,0);load(IQ4_JPEG8K80_SETTINGS_OK,2);assert(fault_seen==3);
+    fault(READ,2,EINTR,1);load(IQ4_JPEG8K80_SETTINGS_IO,0);assert(fault_seen==65);
+    fault(READ,2,EIO,0);load(IQ4_JPEG8K80_SETTINGS_IO,0);assert(fault_seen==2);
     fault(READ,1,EINTR,1);load(IQ4_JPEG8K80_SETTINGS_IO,0);assert(fault_seen==64);
     fault(CLOSE,1,EIO,0);load(IQ4_JPEG8K80_SETTINGS_IO,0);assert(fault_seen==2);finish();
     begin();fault(WRITE,1,EINTR,0);assert(save(2)==IQ4_JPEG8K80_SETTINGS_OK);fault(0,0,0,0);load(IQ4_JPEG8K80_SETTINGS_OK,2);finish();

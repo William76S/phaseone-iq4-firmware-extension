@@ -223,7 +223,10 @@ static bool verify(Iq4PowerBackend117 &b,uint32_t level,uint32_t previous){
    b.active_level=level;b.transition_pending=0;b.previous_level=IQ4_POWER_BACKEND_WORK_LEVEL117;
    if(level!=IQ4_POWER_BACKEND_WORK_LEVEL117){
     b.expected_request_khz=b.level_request_khz[level];
-    b.level_policy_khz[level]=s.policy_khz;b.level_hardware_khz[level]=s.hardware_khz;
+    b.level_policy_khz[level]=s.policy_khz;
+    /* Keep the first accepted measurement as the reference. Comparing
+     * only adjacent samples allows repeated small steps to hide drift. */
+    if(!b.level_hardware_khz[level])b.level_hardware_khz[level]=s.hardware_khz;
     if(level==0){b.low_policy_khz=s.policy_khz;b.low_hardware_khz=s.hardware_khz;}
     b.status=IQ4_POWER_BACKEND_LOW117;
    }else{
@@ -264,7 +267,9 @@ static int restore(Iq4PowerBackend117 &b){
   return 0;
  }
  Error e=write_request(b,b.original.visible_khz);
- const bool valid=verify(b,IQ4_POWER_BACKEND_WORK_LEVEL117,previous);
+ // A previous downshift may still be in flight. Reading the old work
+ // frequency cannot confirm a restore whose write or close failed.
+ const bool valid=!e.code&&verify(b,IQ4_POWER_BACKEND_WORK_LEVEL117,previous);
  if(!e.code&&valid){b.restore_attempted=0;return 1;}
  if(e.code&&b.status!=IQ4_POWER_BACKEND_EXTERNAL117)fail(b,e);
  if(b.status!=IQ4_POWER_BACKEND_EXTERNAL117)b.status=IQ4_POWER_BACKEND_RESTORE_FAILED117;
@@ -293,6 +298,7 @@ extern "C" int iq4_power_backend_prepare_117(Iq4PowerBackend117 *b){
  e=read_snapshot(first.path,second);
  if(e.code){fail(*b,e);return 0;}
  observed(*b,second);
+ if(!sane(second)){fail(*b,{IQ4_POWER_BACKEND_UNSUPPORTED117,0});return 0;}
  if(!metadata(first,second)||first.visible_khz!=second.visible_khz||
     !near(second.policy_khz,first.policy_khz)||!near(second.hardware_khz,first.hardware_khz)){
   fail(*b,{IQ4_POWER_BACKEND_CHANGED117,0},true);return 0;

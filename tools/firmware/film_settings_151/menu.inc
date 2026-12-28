@@ -9,7 +9,13 @@ static int film_on_ui151(void){
   word(q+0x1c8,&m)&&m==film_manager151&&word(m,&v)&&v==0xb8f358&&word(m+8,&back)&&back==q;
 }
 static char *film_name151(void*p,char*b,int32_t n){return text(b,n,p==film_root151?"Film Settings":"");}
-static char *film_value151(void*p,char*b,int32_t n){(void)p;return text(b,n,"");}
+/* A menu save can fail after rename. Keep the live checkmark and report
+ * each failed choice until that effect's complete record is saved again. */
+static void *grain_error157,*glow_error157;
+static char *film_value151(void*p,char*b,int32_t n){
+ return text(b,n,p==film_root151&&(__atomic_load_n(&grain_error157,__ATOMIC_ACQUIRE)||
+  __atomic_load_n(&glow_error157,__ATOMIC_ACQUIRE))?"Save unconfirmed":"");
+}
 static int glow_construct142(void*);
 static int grain_construct143(void*);
 void *iq4_film_menu_root_151(void){

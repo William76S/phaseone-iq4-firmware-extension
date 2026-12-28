@@ -141,9 +141,13 @@ static inline int iq4_jpeg_crop_rgb24_112(const uint8_t *source,
         return 0;
     source_row = (size_t)source_width * 3u;
     cropped_row = (size_t)plan.width * 3u;
-    for (row = 0; row < plan.height; ++row) {
-        const size_t source_offset = ((size_t)plan.y + row) * source_row + (size_t)plan.x * 3u;
-        memcpy(destination + (size_t)row * cropped_row, source + source_offset, cropped_row);
+    if (!plan.x && plan.width == source_width) {
+        memcpy(destination, source + (size_t)plan.y * source_row, plan.bytes);
+    } else {
+        for (row = 0; row < plan.height; ++row) {
+            const size_t source_offset = ((size_t)plan.y + row) * source_row + (size_t)plan.x * 3u;
+            memcpy(destination + (size_t)row * cropped_row, source + source_offset, cropped_row);
+        }
     }
     *output = plan;
     return 1;

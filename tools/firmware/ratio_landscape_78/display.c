@@ -99,11 +99,11 @@ static int64_t map_unclipped_77(int32_t edge,int32_t base,int32_t complete,
     return q;
 }
 
-static enum F1Reason16 plan77(const F1Facts16 *f,unsigned mode,F1Plan16 *p,Iq4GridGeometry77 *g,int native_frame) {
+static enum F1Reason16 plan77(const F1Facts16 *f,unsigned mode,F1Plan16 *p,Iq4GridGeometry77 *g,int native_frame,F1Rect16 *kept) {
     int32_t ow,oh,pw,ph,kx,ky,kw,kh,xskip,yskip;uint32_t rn,rd;
     float sx,sy,scale;F1Rect16 expected,written;uint64_t source_bytes,dest_bytes;
     int32_t sw,sh;
-    if(g){g->full.w=0;g->full.h=0;}
+    if(g)*g=(Iq4GridGeometry77){0};
     if(!p)return F1_SHAPE16;clear_plan(p);
     const unsigned zoom=iq4_digital_zoom_active_132();
     if(mode==0&&!native_frame&&!zoom)return F1_OFF16;
@@ -184,6 +184,9 @@ static enum F1Reason16 plan77(const F1Facts16 *f,unsigned mode,F1Plan16 *p,Iq4Gr
     written.w=(int32_t)((float)sw*scale);written.h=(int32_t)((float)sh*scale);
     if(!contains(&f->clip,&written)||!contains(&f->surface_bounds,&written))
         return F1_COVERAGE16;
+    /* LUT grading follows the actual native paint, even if rounding leaves
+     * no usable guide rectangle. Never borrow an earlier frame's bounds. */
+    if(g)g->written=written;
     rn=mode==1?65u:mode==2?16u:mode==3?3u:mode==4?1u:mode==5?5u:mode==6?7u:mode==7?21u:17u;
     rd=mode==1?24u:mode==2?9u:mode==3?2u:mode==4?1u:mode==5?4u:mode==6?6u:mode==7?9u:6u;
     if(native_frame){rn=(uint32_t)f->source_w;rd=(uint32_t)f->source_h;}
@@ -204,7 +207,7 @@ static enum F1Reason16 plan77(const F1Facts16 *f,unsigned mode,F1Plan16 *p,Iq4Gr
             const int64_t gt=map_unclipped_77(t,f->engine_h,f->engine_h,f->roi.y,f->roi.h,oh,yskip,sh,written.y,written.h);
             const int64_t gb=map_unclipped_77(b,f->engine_h,f->engine_h,f->roi.y,f->roi.h,oh,yskip,sh,written.y,written.h);
             if(gl>=-1048576&&gt>=-1048576&&gr<=1048576&&gb<=1048576&&gr>gl&&gb>gt){
-                g->full=(F1Rect16){RECT_VT,(int32_t)gl,(int32_t)gt,(int32_t)(gr-gl),(int32_t)(gb-gt)};g->written=written;
+                g->full=(F1Rect16){RECT_VT,(int32_t)gl,(int32_t)gt,(int32_t)(gr-gl),(int32_t)(gb-gt)};
             }
         }
         kx=map_edge(l,f->engine_w,f->engine_w,f->roi.x,f->roi.w,ow,xskip,sw,written.x,written.w);
@@ -220,7 +223,7 @@ static enum F1Reason16 plan77(const F1Facts16 *f,unsigned mode,F1Plan16 *p,Iq4Gr
         else kh=(int32_t)((int64_t)pw*rd/rn);
         if(kw<=0||kh<=0)return F1_COVERAGE16;
         kx=expected.x+(pw-kw)/2;ky=expected.y+(ph-kh)/2;
-        if(g){g->full=(F1Rect16){RECT_VT,kx,ky,kw,kh};g->written=written;}
+        if(g)g->full=(F1Rect16){RECT_VT,kx,ky,kw,kh};
     }else{
         int32_t dw,dh,bw,bh,bkw,bkh,bx,by,ex,ey;
         float normal;
@@ -250,7 +253,6 @@ static enum F1Reason16 plan77(const F1Facts16 *f,unsigned mode,F1Plan16 *p,Iq4Gr
              * display coordinates are admitted; mask plan is unchanged. */
             if(l>=-1048576&&t>=-1048576&&r<=1048576&&b<=1048576&&r>l&&b>t){
                 g->full=(F1Rect16){RECT_VT,(int32_t)l,(int32_t)t,(int32_t)(r-l),(int32_t)(b-t)};
-                g->written=written;
             }
         }
         /* Map full-frame ratio edges to sensor/config coordinates, through
@@ -280,6 +282,7 @@ static enum F1Reason16 plan77(const F1Facts16 *f,unsigned mode,F1Plan16 *p,Iq4Gr
      if(right<written.x)right=written.x;
      if(bottom<written.y)bottom=written.y;
      if(right<left)right=left;if(bottom<top)bottom=top;
+     if(kept)*kept=(F1Rect16){RECT_VT,left,top,right-left,bottom-top};
      append(p,written.x,written.y,written.w,top-written.y);
      append(p,written.x,bottom,written.w,written.y+written.h-bottom);
      append(p,written.x,top,left-written.x,bottom-top);
@@ -287,9 +290,9 @@ static enum F1Reason16 plan77(const F1Facts16 *f,unsigned mode,F1Plan16 *p,Iq4Gr
     return F1_DRAW16;
 }
 
-enum F1Reason16 iq4_f1_plan_16(const F1Facts16 *f,unsigned m,F1Plan16 *p){return plan77(f,m,p,0,0);}
+enum F1Reason16 iq4_f1_plan_16(const F1Facts16 *f,unsigned m,F1Plan16 *p){return plan77(f,m,p,0,0,0);}
 int iq4_ratio_grid_geometry_77(const F1Facts16*f,unsigned m,Iq4GridGeometry77*g){
- F1Plan16 p;return g&&plan77(f,m,&p,g,0)==F1_DRAW16&&g->full.w>0&&g->full.h>0;
+ F1Plan16 p;return g&&plan77(f,m,&p,g,0,0)==F1_DRAW16&&g->full.w>0&&g->full.h>0;
 }
 static uint32_t u32(uintptr_t p) {uint32_t v;__builtin_memcpy(&v,(const void*)p,4);return v;}
 #ifdef IQ4_F1_DISPLAY16_HOST
@@ -320,6 +323,22 @@ static F1Rect16 rect(uintptr_t p) {F1Rect16 r;__builtin_memcpy(&r,(const void*)p
 /* Own-memory fixture only; never linked into target payload. */
 extern void iq4_f1_fixture_fill_16(void*,const F1Rect16*,const F1Rect16*,const F1Color16*);
 #endif
+static int grid_intersect77(F1Rect16*,const F1Rect16*);
+/* The border is opaque black. Keep up to 15 of its columns if that
+ * lets the 6.03.21 native fill kernel finish a vector instead of a long
+ * scalar tail. Never extend beyond the original ratio band. */
+static int visible_band157(F1Rect16 *r,const F1Rect16 *inside,unsigned alpha){
+    const int x=r->x,w=r->w;
+    if(!grid_intersect77(r,inside))return 0;
+    const int tail=r->w&15,wider=(r->w+15)&~15;
+    /* Blending seven pixels without a vector prefix costs less than
+     * widening to 16. The opaque kernel has a shorter scalar break-even. */
+    if(wider<=w&&(alpha==255?tail>=2:(tail>=7&&r->w!=7))){
+        if(r->x+wider>x+w)r->x=x+w-wider;
+        r->w=wider;
+    }
+    return 1;
+}
 #include "../perspective_90/runtime.inc"
 void iq4_f1_after_stock_draw_16(const F1Call16 *c) {
     unsigned mode=iq4_f1_mode_get_01(),opacity=iq4_f1_opacity_get_01(),i;uintptr_t s,lv,surface,engine,draw,manager,provider;
@@ -363,7 +382,7 @@ void iq4_f1_after_stock_draw_16(const F1Call16 *c) {
     if(f.rotation!=u32(lv+0x1b0)){return;}
     f.scale_bits=u32(lv+0x190);f.normal_scale_bits=u32(lv+0x194);
     f.animation_active=*(const uint8_t*)(lv+0x138);f.countdown=u32(lv+0x1b8);
-    reason=plan77(&f,mode,&plan,&geometry,mode==0);
+    reason=plan77(&f,mode,&plan,&geometry,mode==0,0);
     if(reason!=F1_DRAW16)return;
     /* Native frame and the optional reference overlay have already drawn.
      * Grade only freshly written LCD pixels; source frames, icons and masks
@@ -373,9 +392,10 @@ void iq4_f1_after_stock_draw_16(const F1Call16 *c) {
         if(lut){iq4_lut_lcd_133(lut,(uint8_t*)f.surface_pixels,geometry.written.x,
             geometry.written.y,geometry.written.w,geometry.written.h);iq4_lut_release_133(lut);}
     }
+    F1Rect16 inside={0};
     if(zoom){
         F1Plan16 outside;F1Color16 opaque={255,0,0,0};
-        if(plan77(&f,0,&outside,0,1)!=F1_DRAW16)return;
+        if(plan77(&f,0,&outside,0,1,&inside)!=F1_DRAW16)return;
         for(i=0;i<outside.count;++i){
 #ifdef IQ4_F1_DISPLAY16_HOST
             iq4_f1_fixture_fill_16((void*)surface,&outside.bands[i],&f.clip,&opaque);
@@ -401,6 +421,9 @@ void iq4_f1_after_stock_draw_16(const F1Call16 *c) {
     black.alpha=(uint8_t)((opacity*255u+50u)/100u);
     if(!black.alpha){return;}
     for(i=0;i<plan.count;++i) {
+        /* Normal scale can include a perspective guide between fills. */
+        if(zoom&&f.scale_bits!=f.normal_scale_bits&&
+           !visible_band157(&plan.bands[i],&inside,black.alpha))continue;
 #ifdef IQ4_F1_DISPLAY16_HOST
         iq4_f1_fixture_fill_16((void*)surface,&plan.bands[i],&f.clip,&black);
 #else

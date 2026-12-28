@@ -81,6 +81,7 @@ class Fixture:
                            camera_accessed=False, hardware_acceptance=False)
         self.write('deploy/rebuilt7.00.3/REPRODUCIBILITY.json', self.result)
         self.source_lock = dict(schema='iq4_actual_target_preprocessor_source_closure_v1',
+                                project_inputs={'0': ['src/module.c', 'tools/firmware/module/pins.h']},
                                 members=[self.identity(path) for path in
                                          ('src/module.c', 'tools/firmware/module/pins.h',
                                           'build/dependencies/vendor/header.h')],
@@ -183,6 +184,8 @@ class PromotionTests(unittest.TestCase):
         self.assertEqual(self.fixture.vendor, recipes['objects'][1]['dependencies'][0])
         self.assertEqual(self.fixture.recipes['openh264'], recipes['openh264'])
         self.assertEqual(len(recipes['project_source_header_closure']), 2)
+        self.assertEqual([v['path'].removeprefix('${ROOT}/') for v in recipes['objects'][0]['dependencies']],
+                         ['src/module.c', 'tools/firmware/module/pins.h'])
         self.assertEqual(recipes['objects'][0]['sources'][0]['sha256'],
                          self.fixture.identity('src/module.c')['sha256'])
         spec = self.fixture.read(promote.MANIFESTS[1])

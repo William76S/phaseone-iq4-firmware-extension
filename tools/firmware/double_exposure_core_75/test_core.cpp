@@ -45,6 +45,8 @@ static void first(uintptr_t node,uint32_t number,uint32_t index){
     iq4_de_preview_rgb_native_74(node,preview,3,2,9);iq4_de_capture_ready_native_74(node,index);
 }
 static void reference_only(){
+    reset();enabled();allocation_fail=1;first(0x10000,0,0);
+    assert(view().error==E_ALLOC&&!view().overlay&&!live_bytes);
     reset();enabled();first(0x10000,0,0);assert(view().phase==IQ4_DE_REFERENCE74&&view().overlay);
     visits=0;assert(iq4_de_preview_visit_on_ui_74(visitor,nullptr)==1&&visits==1);
     iq4_de_capture_submit_native_74(0x10100,1);assert(view().overlay);
@@ -134,6 +136,20 @@ static void raw_only_output(){
     iq4_de_capture_submit_native_74(0x61100,2);iq4_de_capture_policy_native_74(0x61100,2,0);
     iq4_de_capture_ready_native_74(0x61100,2);assert(view().enabled&&!view().overlay&&live_bytes==0);
 
+    // A finished JPEG worker no longer owns the first frame. After switching
+    // to IIQ, the second frame may arrive in that same native node.
+    for(bool invalidate:{false,true}){
+        reset();enabled(true);first(0x61000,1,1);c=capture(0x61000,1,1);
+        assert(iq4_de_capture_begin_worker_74(&c));
+        assert(!iq4_de_capture_rgb_worker_74(&c,rgb,3,2,&d));
+        iq4_de_capture_end_worker_74(&c,1,&o);
+        effective_format=0;eligible=0;assert(!view().save&&view().overlay);
+        if(invalidate)iq4_de_capture_invalidated_native_74(0x61000);
+        iq4_de_capture_submit_native_74(0x61000,2);
+        iq4_de_capture_policy_native_74(0x61000,2,0);
+        iq4_de_capture_ready_native_74(0x61000,2);
+        assert(view().enabled&&!view().overlay&&!view().error&&live_bytes==0);
+    }
     // An unavailable snapshot preserves known settings, but cannot authorize Save.
     reset();enabled(true);effective_known=0;eligible=unsigned(-1);
     assert(view().save&&!iq4_de_setting_on_ui_74(IQ4_DE_SAVE74,1));

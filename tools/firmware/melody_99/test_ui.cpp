@@ -18,7 +18,9 @@ static void memory(void *p,size_t o,uintptr_t v){memcpy((char*)p+o,&v,8);}
 static uintptr_t value(void *p,size_t o=0){uintptr_t v;memcpy(&v,(char*)p+o,8);return v;}
 static void u32(void *p,size_t o,uint32_t v){memcpy((char*)p+o,&v,4);}
 static uint32_t value32(void *p,size_t o){uint32_t v;memcpy(&v,(char*)p+o,4);return v;}
+static unsigned short_read157;
 extern "C" int melody99_ui_host_read(uintptr_t p,void *out,size_t n){
+ if(p==0xf553d0&&short_read157&&!--short_read157)return 0;
  if(p>=(uintptr_t)&wake&&p+n<=(uintptr_t)&wake+sizeof wake){memcpy(out,(void*)p,n);return 1;}
  if(p==0xf553d0&&n==4){uint32_t one=1;memcpy(out,&one,4);return 1;}
  if(p==0xf553a8&&n==8){uintptr_t engine=0x600000;memcpy(out,&engine,8);return 1;}
@@ -47,17 +49,26 @@ extern "C" int iq4_f4_menu_append_03(void *p,void *c){++extension_appends;list_a
 extern "C" uint32_t iq4_extensions_installation_stage_02(void){return stage;}
 extern "C" int iq4_f4_native_current_02(uintptr_t *q){if(no_thread)return 0;*q=(uintptr_t)host_queue;return 1;}
 extern "C" uint64_t iq4_f4_native_tid_02(){return host_tid;}
-extern "C" int iq4_f4_native_queue_lock_05(uintptr_t p){return p==0xf553c0;}
-extern "C" int iq4_f4_native_mutex_unlock_02(uintptr_t p,int *rc){*rc=0;return p==0xf553c0;}
+static unsigned lock_reads157,lock_fault157,unlock_fault157,subscriptions157;
+extern "C" int iq4_f4_native_queue_lock_05(uintptr_t p){return ++lock_reads157!=lock_fault157&&p==0xf553c0;}
+extern "C" int iq4_f4_native_mutex_unlock_02(uintptr_t p,int *rc){*rc=lock_reads157==unlock_fault157;return p==0xf553c0;}
 extern "C" int iq4_f4_native_event_construct_02(void *p,const char*){memory(p,0,0xc237a0);return 1;}
 extern "C" int iq4_f4_native_construct_observer_02(void *p,const char*,uintptr_t q){((NativeObserver99*)p)->queue=q;return 1;}
 extern "C" int iq4_f4_native_subscribe_02(void *o,uintptr_t e){
+ ++subscriptions157;
  void *entry=make(0x88);const uintptr_t h=(uintptr_t)host_queue+0x78,node=(uintptr_t)entry+0x68;
  memory(entry,8,e);memory(entry,0x30,(uintptr_t)host_queue);memory(entry,0x40,(uintptr_t)o);
  memory(entry,0x68,0xc23cb8);memory(entry,0x70,h);memory(entry,0x78,h);memory(entry,0x80,(uintptr_t)entry);
  memory(host_queue,0x80,node);memory(host_queue,0x88,node);return 1;
 }
-extern "C" int iq4_f4_native_event_notify_02(void*){++posts;return 1;}
+static unsigned post_failures157;
+static bool quiesce_post157;
+extern "C" int iq4_f4_native_event_notify_02(void*){
+ ++posts;
+ if(quiesce_post157){iq4_melody_ui_quiesce_99();return 0;}
+ if(post_failures157){--post_failures157;return 0;}
+ return 1;
+}
 extern "C" void iq4_l10n_title_bind_70(void *p,uint32_t title){u32(p,0x14,title);}
 extern "C" char *iq4_l10n_copy_70(char *b,int32_t n,const char *s){if(n>0){size_t bytes=strlen(s);if(bytes>=(size_t)n)bytes=n-1;memcpy(b,s,bytes);b[bytes]=0;}return b;}
 extern "C" int iq4_melody_start_99(uint32_t song){++starts;if(reject_start)return 0;song_sample=song;status_sample=1;return 1;}
@@ -86,6 +97,39 @@ static char *detail(void *p,char *out){return ((char*(*)(void*,char*,int32_t))((
 static uint32_t select(void *p){return ((uint32_t(*)(void*))((uintptr_t*)value(p))[10])(p);}
 static uint32_t is_enabled(void *p){return ((uint32_t(*)(void*))((uintptr_t*)value(p))[12])(p);}
 int main(){
+ reset();iq4_melody_system_append_99(parent(),original());page();
+ assert(wake.ready);quiesce_post157=true;host_tid=2;
+ iq4_melody_ui_post_refresh_99();quiesce_post157=false;
+ assert(posts==1&&!wake.ready&&!wake.pending);
+ for(unsigned failed:{1u,2u}){
+  reset();iq4_melody_system_append_99(parent(),original());page();
+  assert(wake.ready);const unsigned prior=notifications;
+  post_failures157=failed;host_tid=2;status_sample=4;
+  iq4_melody_ui_post_refresh_99();assert(posts==2&&wake.pending&&notifications==prior);
+  host_tid=1;
+  wake_notified(&wake.observer,wake.event);wake_notified(&wake.observer,wake.event);
+  assert(notifications==prior+1&&!wake.pending);
+ }
+ for(unsigned fault=1;fault<=2;++fault){
+  reset();lock_reads157=subscriptions157=0;short_read157=fault;
+  iq4_melody_system_append_99(parent(),original());page();
+  assert(!wake.ready&&subscriptions157==fault-1);
+  for(unsigned i=1;i<=2;++i){
+   assert(select(items[0])==0&&starts==i&&subscriptions157==1&&wake.ready);
+   unsigned prior=notifications;host_tid=2;status_sample=4;
+   iq4_melody_ui_post_refresh_99();host_tid=1;
+   wake_notified(&wake.observer,wake.event);assert(notifications==prior+1&&!wake.pending);
+  }
+ }
+ for(unsigned fault:{1u,2u})for(bool unlock:{false,true}){
+  reset();lock_reads157=subscriptions157=0;
+  lock_fault157=unlock?0:fault;unlock_fault157=unlock?fault:0;
+  iq4_melody_system_append_99(parent(),original());page();
+  assert(!wake.ready&&subscriptions157==fault-1);
+  bind_wake();bind_wake();iq4_melody_ui_post_refresh_99();
+  assert(lock_reads157==fault&&!wake.ready&&subscriptions157==fault-1&&!posts);
+ }
+ lock_fault157=unlock_fault157=0;
  reset();void *p=parent(),*o=original();iq4_melody_system_append_99(p,o);
  assert(stock_appends==1&&extension_appends==6&&present(p,o)==1&&present(p,melody_menu)==1&&parent_bound==p);
  assert(value32(melody_menu,0x14)==IQ4_L10N_MELODY99&&starts==0&&stops==0);

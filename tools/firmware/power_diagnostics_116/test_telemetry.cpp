@@ -33,7 +33,7 @@ static void valid_deltas() {
     baseline();Iq4PowerTelemetryState116 s={};Iq4PowerTelemetry116 r;
     sample(s,r);assert(r.cpu_read.status==IQ4_TELEM_OK_116&&r.cpu_interval.status==IQ4_TELEM_BASELINE_116&&r.online_cpus==4);
     put("/proc/stat",cpu(140,120,920,200));sample(s,r);
-    assert(r.cpu_interval.status==IQ4_TELEM_OK_116&&r.total_tick_delta==380&&r.cpu_busy_permille==157&&r.cpu_iowait_permille==263);
+    assert(r.cpu_interval.status==IQ4_TELEM_OK_116&&r.total_tick_delta==380&&r.cpu_busy_permille==158&&r.cpu_iowait_permille==264);
     assert(opens==closes&&opens==2);
     sample(s,r);assert(r.cpu_interval.status==IQ4_TELEM_NO_INTERVAL_116);
     put("/proc/stat",cpu(130,120,1200,200));sample(s,r);assert(r.cpu_interval.status==IQ4_TELEM_COUNTER_RESET_116);
@@ -48,11 +48,26 @@ static void errors() {
     put("/proc/stat","cpu 18446744073709551616 0 0 0 0 0 0 0\ncpu0 1\nintr 1\n");sample(s,r);assert(r.cpu_read.status==IQ4_TELEM_OVERFLOW_116);
     put("/proc/stat","cpu 18446744073709551615 1 0 0 0 0 0 0\ncpu0 1\nintr 1\n");sample(s,r);assert(r.cpu_read.status==IQ4_TELEM_OVERFLOW_116);
     put("/proc/stat",cpu(1,2,30,4)+std::string(9000,'1'));sample(s,r);assert(r.cpu_read.status==IQ4_TELEM_OK_116);
+    files["/proc/stat"].close_error=5;sample(s,r);
+    assert(r.cpu_read.status==IQ4_TELEM_IO_ERROR_116&&!s.cpu_valid);
+    files["/proc/stat"].close_error=0;
     put("/proc/stat","cpu 1 0 2 30 4 0 0 0\ncpu0 1 2");sample(s,r);assert(r.cpu_read.status==IQ4_TELEM_TRUNCATED_116);
     baseline();files["/proc/stat"].eintr=2;sample(s,r);assert(r.cpu_read.status==IQ4_TELEM_OK_116);
     files["/proc/stat"].close_error=5;sample(s,r);assert(r.cpu_read.status==IQ4_TELEM_IO_ERROR_116&&!s.cpu_valid);
     baseline();files["/proc/stat"].eintr=100;unsigned before=reads;sample(s,r);assert(reads-before==32&&r.cpu_read.status==IQ4_TELEM_IO_ERROR_116);
     baseline();files["/proc/stat"].read_error=5;sample(s,r);assert(r.cpu_interval.status==IQ4_TELEM_IO_ERROR_116);
+    for(unsigned prefix=0;prefix<=3;++prefix){
+        baseline();
+        auto &file=files["/proc/stat"];
+        file.text=cpu(100,100,700,100,3);sample(s,r);assert(s.cpu_valid);
+        file.text=cpu(120,100,1076,104,4);file.chunk=4;
+        const size_t cut=file.text.find("cpu3 ")+prefix;
+        assert(cut<128);file.text.insert(4,128-cut,' ');
+        sample(s,r);
+        assert(!s.cpu_valid&&r.cpu_read.status==IQ4_TELEM_TRUNCATED_116);
+        assert(r.cpu_interval.status==IQ4_TELEM_TRUNCATED_116);
+        baseline();sample(s,r);assert(r.cpu_interval.status==IQ4_TELEM_BASELINE_116);
+    }
 }
 static void bounded_mutated_input(){
     baseline();const std::string original=files["/proc/stat"].text;unsigned random=0x117;

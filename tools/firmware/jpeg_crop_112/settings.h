@@ -13,7 +13,8 @@ enum Iq4JpegCrop112Choice {
 };
 enum Iq4JpegCrop112SettingsResult {
     IQ4_JPEG_CROP_SETTINGS_OK112=0,IQ4_JPEG_CROP_SETTINGS_ABSENT112=1,
-    IQ4_JPEG_CROP_SETTINGS_INVALID112=2,IQ4_JPEG_CROP_SETTINGS_IO112=3
+    IQ4_JPEG_CROP_SETTINGS_INVALID112=2,IQ4_JPEG_CROP_SETTINGS_IO112=3,
+    IQ4_JPEG_CROP_SETTINGS_UNCERTAIN157=4
 };
 /* Storage runtime owns the capture busy gate and settings generation.
  * These menu APIs return 1 on success; unavailable/rejected returns 0. */
@@ -29,6 +30,7 @@ int iq4_jpeg_crop_set_112(uint32_t choice);
  * record in .bak. Retry the same value after uncertain rename/fsync results. */
 int iq4_jpeg_crop_settings_load_112(uint32_t *out);
 int iq4_jpeg_crop_settings_save_112(uint32_t choice);
+int iq4_jpeg_crop_uncertain_157(void);
 #ifdef __cplusplus
 }
 #endif

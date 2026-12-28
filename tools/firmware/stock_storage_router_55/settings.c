@@ -5,7 +5,7 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
-#include <errno.h>
+#include "../../../src/runtime/settings_eof.h"
 #ifdef IQ4_STORAGE55_SETTINGS_HOST
 #include <stdio.h>
 extern const char *iq4_storage55_settings_test_root;
@@ -35,6 +35,14 @@ extern int *iq4_f3_original_errno_location_03(void);
  * No boot scripts, EEPROM, security, calibration or card paths are modified. */
 static const char current[]="iq4-storage55.cfg";
 static const char backup[]="iq4-storage55.cfg.bak";
+/* A rejected switch to JPEG Only must not silently retire RAWs after a
+ * restart, even if rollback itself runs out of space. This leaf is durable
+ * before the first such rename and contains the exact requested v2 record.
+ * Other modes ignore it. Only an explicit, confirmed JPEG Only save clears it. */
+static const char pending157[]="iq4-storage55.cfg.pending";
+/* A directory sync can fail after rename, even on a read-only remount.
+ * Both guard names must be discoverable without a successful rollback. */
+static const char staged157[]="iq4-storage55.cfg.pending.staged";
 #define LEGACY_RECORD_SIZE 24u
 #define RECORD_SIZE 28u
 enum Op { OP_OPEN=1,OP_STAT,OP_LSTAT,OP_READ,OP_WRITE,OP_FSYNC,OP_CLOSE,
@@ -168,7 +176,9 @@ static int decode(const unsigned char *p,unsigned n,struct Iq4Storage55Settings 
     if((version==1&&n!=LEGACY_RECORD_SIZE)||(version==2&&n!=RECORD_SIZE)||
        (version!=1&&version!=2)||get32(p+n-4)!=checksum(p,n-4))return 0;
     s->mode=get32(p+12);s->opacity=get32(p+16);
-    s->remembered_mode=version==1?(s->mode?s->mode:1u):get32(p+20);
+    /* v1 had no reserved remembered-mode field. Output format 2 (Both)
+     * is valid and is independent of this fixed v2 compatibility value. */
+    s->remembered_mode=version==1?1u:get32(p+20);
     return values(s);
 }
 static int same(const struct stat *a,const struct stat *b){return a->st_dev==b->st_dev&&a->st_ino==b->st_ino&&a->st_size==b->st_size&&a->st_mode==b->st_mode&&a->st_nlink==b->st_nlink;}
@@ -184,14 +194,15 @@ static int readrecord(int d,const char *name,unsigned char *bytes,unsigned *leng
     int result=IQ4_STORAGE55_SETTINGS_IO;
     if(!fdstat(f,&held)&&same(&before,&held)){
         unsigned used=0,attempts=0;while(used<nbytes&&attempts++<64){long n=readbytes(f,bytes+used,nbytes-used);if(n<0){if(error_code()==EINTR)continue;break;}if(!n)break;used+=(unsigned)n;}
-        unsigned char extra;long tail=used==nbytes?readbytes(f,&extra,1):-1;
-        if(used==nbytes&&tail==0&&!fdstat(f,&after)&&same(&held,&after)&&unchanged(d,name,&after,0))result=decode(bytes,nbytes,&s)?IQ4_STORAGE55_SETTINGS_OK:IQ4_STORAGE55_SETTINGS_INVALID;
+        if(used==nbytes&&iq4_settings_eof_157(f,readbytes,error_code,64)&&!fdstat(f,&after)&&same(&held,&after)&&unchanged(d,name,&after,0))result=decode(bytes,nbytes,&s)?IQ4_STORAGE55_SETTINGS_OK:IQ4_STORAGE55_SETTINGS_INVALID;
     }
     if(closefd(f))result=IQ4_STORAGE55_SETTINGS_IO;
     if(result==IQ4_STORAGE55_SETTINGS_OK){*identity=before;*length=nbytes;}return result;
 }
 static void hex8(char *p,unsigned n){static const char digit[]="0123456789abcdef";for(unsigned i=0;i<8;++i)p[i]=digit[(n>>(28-4*i))&15];}
-static int publish(int d,const char *name,const unsigned char *bytes,unsigned nbytes,const struct stat *old,int absent){
+struct Commit157 {int moved;struct stat file;};
+static int publish(int d,const char *name,const unsigned char *bytes,unsigned nbytes,const struct stat *old,int absent,
+                   struct Commit157 *commit){
     char temporary[]=".iq4-storage55-00000000-00000000.tmp";unsigned pid=process_id();if(!pid)return IQ4_STORAGE55_SETTINGS_IO;
     hex8(temporary+16,pid);int f=-1;
     /* A reboot may reuse a PID and leave a former temporary leaf. Skip a
@@ -209,32 +220,151 @@ static int publish(int d,const char *name,const unsigned char *bytes,unsigned nb
     if(ready)ready=!fdstat(f,&finished)&&finished.st_ino==own.st_ino&&finished.st_dev==own.st_dev&&finished.st_size==(off_t)nbytes&&finished.st_nlink==1;
     if(closefd(f))ready=0;
     if(ready)ready=unchanged(d,temporary,&finished,0)&&unchanged(d,name,old,absent);
-    if(ready&&!moveleaf(d,temporary,name,absent))return syncfd(d)?IQ4_STORAGE55_SETTINGS_IO:IQ4_STORAGE55_SETTINGS_OK;
+    if(ready&&!moveleaf(d,temporary,name,absent)){
+        if(commit){commit->file=finished;commit->moved=1;}
+        return syncfd(d)?IQ4_STORAGE55_SETTINGS_IO:IQ4_STORAGE55_SETTINGS_OK;
+    }
     /* Delete only the newly-created file, after exact inode validation. */
     struct stat left;if(own_ok&&!leafstat(d,temporary,&left)&&left.st_dev==own.st_dev&&left.st_ino==own.st_ino)unlinkleaf(d,temporary);
     return IQ4_STORAGE55_SETTINGS_IO;
+}
+/* A directory sync or close error after rename can leave a rejected JPEG
+ * Only choice visible at reboot. Reopen the root and undo only this exact
+ * publication. Do not consume the backup or retry an uncertain close. */
+static int restore157(const struct Commit157 *commit,const unsigned char *next,
+                      const unsigned char *previous,unsigned previous_n){
+    int d=rootfd();if(d<0)return 0;
+    unsigned char bytes[RECORD_SIZE];unsigned n=0;struct stat current_id;
+    int ok=readrecord(d,current,bytes,&n,&current_id)==IQ4_STORAGE55_SETTINGS_OK&&
+        n==RECORD_SIZE&&same(&current_id,&commit->file)&&!__builtin_memcmp(bytes,next,n);
+    if(ok&&previous_n){
+        ok=publish(d,current,previous,previous_n,&current_id,0,NULL)==IQ4_STORAGE55_SETTINGS_OK;
+        if(ok)ok=readrecord(d,current,bytes,&n,&current_id)==IQ4_STORAGE55_SETTINGS_OK&&
+            n==previous_n&&!__builtin_memcmp(bytes,previous,n);
+    }else if(ok){
+        ok=unchanged(d,current,&current_id,0)&&!unlinkleaf(d,current)&&
+            !syncfd(d)&&unchanged(d,current,&current_id,1);
+    }
+    return !closefd(d)&&ok;
+}
+static int prepare_only157(int d,const unsigned char *next,int enabling,struct Commit157 *marker){
+    unsigned char record[RECORD_SIZE];unsigned n=0;struct stat id;
+    int status=readrecord(d,pending157,record,&n,&id);
+    if(status==IQ4_STORAGE55_SETTINGS_ABSENT){
+        status=readrecord(d,staged157,record,&n,&id);
+        if(status==IQ4_STORAGE55_SETTINGS_OK){
+            if(n!=RECORD_SIZE||__builtin_memcmp(record,next,n))return IQ4_STORAGE55_SETTINGS_INVALID;
+            if(!unchanged(d,staged157,&id,0)||!unchanged(d,pending157,&id,1)||
+               moveleaf(d,staged157,pending157,1))return IQ4_STORAGE55_SETTINGS_IO;
+        }
+    }else if(status==IQ4_STORAGE55_SETTINGS_OK&&!unchanged(d,staged157,&id,1))
+        return IQ4_STORAGE55_SETTINGS_INVALID;
+    if(status==IQ4_STORAGE55_SETTINGS_ABSENT&&!enabling)return IQ4_STORAGE55_SETTINGS_OK;
+    if(status==IQ4_STORAGE55_SETTINGS_OK){
+        if(n!=RECORD_SIZE||__builtin_memcmp(next,record,n))return IQ4_STORAGE55_SETTINGS_INVALID;
+        marker->file=id;marker->moved=1;
+        return syncfd(d)?IQ4_STORAGE55_SETTINGS_IO:IQ4_STORAGE55_SETTINGS_OK;
+    }
+    if(status!=IQ4_STORAGE55_SETTINGS_ABSENT)return status;
+    return publish(d,pending157,next,RECORD_SIZE,&id,1,marker);
+}
+/* Keep the exact pending record until the directory update is acknowledged.
+ * A failed sync must not make recovery depend on a fresh file write. */
+static int stage_only157(int d,const unsigned char *next,const struct Commit157 *marker){
+    unsigned char bytes[RECORD_SIZE];unsigned n=0;struct stat id;
+    if(readrecord(d,pending157,bytes,&n,&id)!=IQ4_STORAGE55_SETTINGS_OK||
+       !same(&marker->file,&id)||n!=RECORD_SIZE||__builtin_memcmp(bytes,next,n))return 0;
+    return unchanged(d,pending157,&id,0)&&unchanged(d,staged157,&id,1)&&
+           !moveleaf(d,pending157,staged157,1);
+}
+/* A positive result means the guard is visible again. A directory sync
+ * failure still leaves the overall save unsuccessful. */
+static int put_back157(int d,const char *retired,const struct Commit157 *marker,
+                       const struct stat *installed){
+    if(!unchanged(d,current,installed,0)||!unchanged(d,retired,&marker->file,0)||
+       !unchanged(d,pending157,&marker->file,1)||moveleaf(d,retired,pending157,1))return 0;
+    (void)syncfd(d);
+    return unchanged(d,pending157,&marker->file,0);
+}
+/* If the final marker removal was not acknowledged, restore the guard
+ * before attempting the normal rollback. Never claim another writer's file. */
+static void rearm_only157(const unsigned char *next,const struct stat *installed){
+    int d=rootfd();if(d<0)return;
+    unsigned char bytes[RECORD_SIZE];unsigned n=0;struct stat id;
+    if(readrecord(d,current,bytes,&n,&id)==IQ4_STORAGE55_SETTINGS_OK&&
+       same(installed,&id)&&n==RECORD_SIZE&&!__builtin_memcmp(bytes,next,n)&&
+       unchanged(d,pending157,&id,1)&&unchanged(d,staged157,&id,1))
+        (void)publish(d,pending157,next,RECORD_SIZE,&id,1,NULL);
+    (void)closefd(d);
 }
 enum Iq4Storage55SettingsResult iq4_storage55_settings_load_01(struct Iq4Storage55Settings *out){
     if(!out)return IQ4_STORAGE55_SETTINGS_INVALID;*out=(struct Iq4Storage55Settings){0,65,1};
     int d=rootfd();if(d<0)return IQ4_STORAGE55_SETTINGS_IO;
     unsigned char bytes[RECORD_SIZE];unsigned nbytes=0;struct stat s;int result=readrecord(d,current,bytes,&nbytes,&s);
-    if(result==IQ4_STORAGE55_SETTINGS_OK)decode(bytes,nbytes,out);if(closefd(d))result=IQ4_STORAGE55_SETTINGS_IO;
+    if(result==IQ4_STORAGE55_SETTINGS_OK){
+        decode(bytes,nbytes,out);
+        if(out->mode==1&&(!unchanged(d,pending157,&s,1)||!unchanged(d,staged157,&s,1)))
+            result=IQ4_STORAGE55_SETTINGS_UNCERTAIN157;
+    }
+    if(closefd(d))result=IQ4_STORAGE55_SETTINGS_IO;
     if(result!=IQ4_STORAGE55_SETTINGS_OK)*out=(struct Iq4Storage55Settings){0,65,1};return result;
 }
 enum Iq4Storage55SettingsResult iq4_storage55_settings_save_01(const struct Iq4Storage55Settings *value){
     if(!values(value))return IQ4_STORAGE55_SETTINGS_INVALID;
     int d=rootfd();if(d<0)return IQ4_STORAGE55_SETTINGS_IO;
+    struct Commit157 commit={0},marker={0};int cleared=0,restored=0;
     unsigned char previous[RECORD_SIZE],saved_backup[RECORD_SIZE],next[RECORD_SIZE];unsigned previous_n=0,backup_n=0;struct stat old,bak;
     int state=readrecord(d,current,previous,&previous_n,&old),bs=readrecord(d,backup,saved_backup,&backup_n,&bak),result=IQ4_STORAGE55_SETTINGS_IO;
     if(state==IQ4_STORAGE55_SETTINGS_INVALID||bs==IQ4_STORAGE55_SETTINGS_INVALID)result=IQ4_STORAGE55_SETTINGS_INVALID;
     else if((state==IQ4_STORAGE55_SETTINGS_OK||state==IQ4_STORAGE55_SETTINGS_ABSENT)&&(bs==IQ4_STORAGE55_SETTINGS_OK||bs==IQ4_STORAGE55_SETTINGS_ABSENT)){
         encode(next,value);unsigned same_bytes=state==IQ4_STORAGE55_SETTINGS_OK&&previous_n==RECORD_SIZE;
         if(same_bytes)for(unsigned i=0;i<RECORD_SIZE;++i)if(next[i]!=previous[i])same_bytes=0;
-        /* A prior rename can have succeeded while its directory fsync failed.
-         * An identical-value retry must complete that sync before success. */
-        if(same_bytes)result=syncfd(d)?IQ4_STORAGE55_SETTINGS_IO:IQ4_STORAGE55_SETTINGS_OK;
-        else if(state==IQ4_STORAGE55_SETTINGS_ABSENT||publish(d,backup,previous,previous_n,&bak,bs==IQ4_STORAGE55_SETTINGS_ABSENT)==IQ4_STORAGE55_SETTINGS_OK)
-            result=publish(d,current,next,RECORD_SIZE,&old,state==IQ4_STORAGE55_SETTINGS_ABSENT);
+        result=IQ4_STORAGE55_SETTINGS_OK;
+        if(!same_bytes&&state==IQ4_STORAGE55_SETTINGS_OK)
+            result=publish(d,backup,previous,previous_n,&bak,bs==IQ4_STORAGE55_SETTINGS_ABSENT,NULL);
+        if(result==IQ4_STORAGE55_SETTINGS_OK&&value->mode==1)
+            result=prepare_only157(d,next,!previous_n||get32(previous+12)!=1,&marker);
+        /* An identical-value retry still has to confirm the directory. */
+        if(result==IQ4_STORAGE55_SETTINGS_OK&&same_bytes)
+            result=syncfd(d)?IQ4_STORAGE55_SETTINGS_IO:IQ4_STORAGE55_SETTINGS_OK;
+        else if(result==IQ4_STORAGE55_SETTINGS_OK)
+            result=publish(d,current,next,RECORD_SIZE,&old,state==IQ4_STORAGE55_SETTINGS_ABSENT,&commit);
+        if(result==IQ4_STORAGE55_SETTINGS_OK&&marker.moved){
+            cleared=unchanged(d,current,commit.moved?&commit.file:&old,0)&&stage_only157(d,next,&marker);
+            if(!cleared)result=IQ4_STORAGE55_SETTINGS_IO;
+            else if(syncfd(d)){
+                result=IQ4_STORAGE55_SETTINGS_IO;
+                restored=put_back157(d,staged157,&marker,commit.moved?&commit.file:&old);
+            }
+        }
     }
-    if(closefd(d))result=IQ4_STORAGE55_SETTINGS_IO;return result;
+    if(closefd(d))result=IQ4_STORAGE55_SETTINGS_IO;
+    if(cleared){
+        const struct stat *installed=commit.moved?&commit.file:&old;
+        if(result==IQ4_STORAGE55_SETTINGS_OK){
+            /* Policy and staged guard were both synced and closed. Remove
+             * only that exact guard. Lost cleanup on power loss keeps RAW. */
+            int clean=rootfd();
+            if(clean<0)return IQ4_STORAGE55_SETTINGS_UNCERTAIN157;
+            int released=unchanged(clean,current,installed,0)&&
+                unchanged(clean,pending157,&marker.file,1)&&
+                unchanged(clean,staged157,&marker.file,0)&&!unlinkleaf(clean,staged157);
+            if(released)(void)syncfd(clean);
+            (void)closefd(clean);
+            if(!released)return IQ4_STORAGE55_SETTINGS_UNCERTAIN157;
+        }else{
+            if(!restored){
+                int retry=rootfd();
+                if(retry>=0){
+                    restored=put_back157(retry,staged157,&marker,installed);
+                    (void)closefd(retry);
+                }
+                if(!restored)rearm_only157(next,installed);
+            }
+            if(!commit.moved)return IQ4_STORAGE55_SETTINGS_UNCERTAIN157;
+        }
+    }
+    if(commit.moved&&result!=IQ4_STORAGE55_SETTINGS_OK&&!restore157(&commit,next,previous,previous_n))
+        return IQ4_STORAGE55_SETTINGS_UNCERTAIN157;
+    return result;
 }

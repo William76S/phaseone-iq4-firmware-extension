@@ -51,12 +51,18 @@ struct Resources {
     uint32_t finish(uint32_t result){
         /* The worker owns the try-lock, so this runs on the acquiring TID.
          * Releasing IFM does not release a late consumer's private pixels. */
-        if(borrowed){borrowed=false;native<void(*)(uintptr_t)>(0x497a9c)(ifm);}
+        if(borrowed){
+            borrowed=false;
+            // An uncertain IFM release must never be retried. Retire the
+            // separate render job even when this is the destructor path.
+            try{native<void(*)(uintptr_t)>(0x497a9c)(ifm);}
+            catch(...){result=11;}
+        }
         if(begun){begun=false;return iq4_jpeg8k_end_80(result);}
         return result;
     }
     ~Resources(){
-        try{finish(11);}catch(...){/* Do not retry an unproven native unlock. */}
+        try{finish(11);}catch(...){/* Never repeat uncertain native cleanup. */}
         if(constructed){
             /* Native98d8a8 catches its own libjpeg longjmp. A C++ exception
              * still needs jpeg_destroy before its outer encoder is freed. */
@@ -101,10 +107,14 @@ extern "C" uint32_t iq4_tether_jpeg_render_97(uintptr_t ifm,uintptr_t node,uint3
         if(!r.jpeg)return IQ4_TETHER_RENDER_MEMORY97;
         const uint32_t started=iq4_jpeg_cached_begin_80(ifm,index,node,mode,
             (uintptr_t)r.encoder,(uintptr_t)r.jpeg,capacity);
-        if(started)return started==10?IQ4_TETHER_RENDER_BUSY97:IQ4_TETHER_RENDER_SOURCE97;
+        if(started)return started==7?IQ4_TETHER_RENDER_BUSY97:
+            started==10?IQ4_TETHER_RENDER_CACHE_RESOURCE157:IQ4_TETHER_RENDER_SOURCE97;
         r.begun=true;
         const uintptr_t descriptor=iq4_jpeg8k_borrow_80(ifm);
-        if(!descriptor){r.finish(10);return IQ4_TETHER_RENDER_BUSY97;}
+        /* Only a failed try-lock is retryable. A successful native borrow
+         * with an invalid reference count has already recorded its error
+         * and performed the matching release. Preserve that verdict. */
+        if(!descriptor)return r.finish(7)==7?IQ4_TETHER_RENDER_BUSY97:IQ4_TETHER_RENDER_CONTRACT97;
         r.borrowed=true;
         iq4_jpeg8k_dispatch_80(ifm+0xb58,(int32_t)index);
         if(iq4_jpeg8k_failure_80())return IQ4_TETHER_RENDER_FAILED97;

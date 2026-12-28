@@ -33,6 +33,24 @@ static void submit(uintptr_t node,uint32_t number,uint32_t index){iq4_de_capture
 static Iq4DeCapture74 ticket(uintptr_t n,uint32_t index,uint64_t serial){Iq4DeCapture74 c={};c.node=n;c.ticket=serial;c.index=index;c.format=2;c.jpeg_mask=2;c.generation=1;strcpy(c.base,"IMG0001");return c;}
 static Iq4DeCapture74 first(){submit(0x1000,1,1);auto c=ticket(0x1000,1,1);assert(iq4_de_capture_begin_worker_74(&c));Iq4DeDerived74 out={};assert(!iq4_de_capture_rgb_worker_74(&c,pixels,8,8,&out));Iq4DeOutcome74 o={};iq4_de_capture_end_worker_74(&c,1,&o);assert(iq4_de_test_full_bytes74()==sizeof pixels);return c;}
 int main(){unsigned groups=0;
+ // LV exit during a worker critical section must also disable the next pair.
+ reset(true);assert(take());
+ std::thread exit_lv([]{iq4_de_cancel_on_ui_74();});exit_lv.join();release();
+ submit(0x1000,1,1);Iq4DeView74 disabled{};
+ assert(iq4_de_view_74(&disabled)&&!disabled.enabled&&!disabled.overlay&&!disabled.error);
+ assert(allocated==freed);groups++;
+ // A terminal second-photo failure before RGB returns the first copy even
+ // when Save was turned off for the next pair. A stale number cannot do so.
+ reset(true);first();assert(iq4_de_setting_on_ui_74(IQ4_DE_SAVE74,0));
+ uint32_t frozen=0;Iq4DeView74 budget{};
+ assert(iq4_de_capacity_view_157(&budget,&frozen)&&!budget.save&&frozen==1);
+ submit(0x2000,2,2);iq4_de_capture_failed_157(0x2000,2,999);
+ assert(iq4_de_test_full_bytes74()==sizeof pixels);
+ iq4_de_capture_failed_157(0x2000,2,2);
+ assert(!iq4_de_test_full_bytes74()&&allocated==freed);
+ assert(iq4_de_capacity_view_157(&budget,&frozen)&&!frozen);
+ assert(iq4_de_setting_on_ui_74(IQ4_DE_SAVE74,1));first();
+ assert(iq4_de_test_full_bytes74()==sizeof pixels);groups++;
  // Finish preview copy after UI lock contention, rather than dropping its lease.
  reset(false);iq4_de_capture_submit_native_74(0x1000,1);arm(1);
  std::thread preview([]{iq4_de_preview_rgb_native_74(0x1000,pixels,8,8,24);finished=1;});wait_for(entered);assert(take());unsigned y=yield_count.load();proceed=1;wait_yield(y);assert(!finished);release();preview.join();
@@ -52,7 +70,12 @@ int main(){unsigned groups=0;
  Iq4DeOutcome74 good={1,1,1,0,2};assert(take());finished=0;y=yield_count.load();std::thread end([&]{iq4_de_capture_end_worker_74(&c2,1,&good);finished=1;});wait_yield(y);assert(!finished);release();end.join();assert(!iq4_de_test_full_bytes74()&&allocated==freed);groups++;
  // Cancel during native encoder ownership: no early free, later end reclaims.
  reset(true);first();submit(0x2000,2,2);c2=ticket(0x2000,2,2);assert(iq4_de_capture_begin_worker_74(&c2));assert(iq4_de_capture_rgb_worker_74(&c2,pixels,8,8,&output));
- unsigned f=freed.load();iq4_de_cancel_on_ui_74();assert(freed==f);volatile uint8_t still_live=output.rgb[0];(void)still_live;iq4_de_capture_end_worker_74(&c2,1,&good);assert(!iq4_de_test_full_bytes74()&&allocated==freed);groups++;
+ unsigned f=freed.load();iq4_de_cancel_on_ui_74();assert(freed==f);
+ assert(iq4_de_capacity_view_157(&budget,&frozen)&&!budget.enabled&&frozen==1);
+ volatile uint8_t still_live=output.rgb[0];(void)still_live;
+ iq4_de_capture_end_worker_74(&c2,1,&good);
+ assert(iq4_de_capacity_view_157(&budget,&frozen)&&!frozen);
+ assert(!iq4_de_test_full_bytes74()&&allocated==freed);groups++;
  // Capture number zero is a value, and reused second-node address starts role0.
  reset(true);submit(0x1000,0,1);unsigned role=9;assert(find_node(0x1000,&role)&&role==0);
  c1=ticket(0x1000,1,1);assert(iq4_de_capture_begin_worker_74(&c1)&&last_identity_number==0);iq4_de_capture_end_worker_74(&c1,0,&empty);groups++;
@@ -82,6 +105,15 @@ int main(){unsigned groups=0;
  reset(true);submit(0x1000,19,1);identity_fail=1;c1=ticket(0x1000,1,1);
  assert(!iq4_de_capture_begin_worker_74(&c1)&&last_identity_number==19);
  role=9;p=find_node(0x1000,&role);assert(p&&!p->shot[0].worker);groups++;
+ // A duplicate delivery during a copy must not allocate a second preview.
+ reset(false);iq4_de_capture_submit_native_74(0x1000,1);arm(1);
+ std::thread copying([]{iq4_de_preview_rgb_native_74(0x1000,pixels,8,8,24);});
+ wait_for(entered);pause_kind=0;
+ const auto before_duplicate=allocated.load();
+ iq4_de_preview_rgb_native_74(0x1000,pixels,8,8,24);
+ assert(allocated==before_duplicate);
+ proceed=1;copying.join();iq4_de_capture_ready_native_74(0x1000,1);
+ iq4_de_cancel_on_ui_74();assert(allocated==freed);++groups;
  // Cancellation while the preview allocation is outside the lock frees only
  // after that thread has completed its copy and returned the owner.
  reset(false);iq4_de_capture_submit_native_74(0x1000,1);arm(1);
@@ -120,6 +152,22 @@ int main(){unsigned groups=0;
  f=freed.load();effective_format=0;assert(iq4_de_view_74(&view)&&!view.save&&freed==f);
  still_live=output.rgb[0];(void)still_live;iq4_de_capture_end_worker_74(&c2,1,&good);
  assert(!iq4_de_test_full_bytes74()&&allocated==freed);groups++;
+ for(bool mixing:{true,false}){
+  reset(true);first();submit(0x2000,2,2);c2=ticket(0x2000,2,2);
+  assert(iq4_de_capture_begin_worker_74(&c2));Iq4DeDerived74 old{};
+  std::thread mix;
+  if(mixing){
+   arm(2);mix=std::thread([&]{assert(!iq4_de_capture_rgb_worker_74(&c2,pixels,8,8,&old));});
+   wait_for(entered);
+  }else assert(iq4_de_capture_rgb_worker_74(&c2,pixels,8,8,&old)&&old.rgb);
+  assert(iq4_de_toggle_on_ui_74()&&iq4_de_toggle_on_ui_74());
+  submit(0x3000,3,3);
+  if(mixing){proceed=1;mix.join();}
+  iq4_de_capture_end_worker_74(&c2,1,mixing?&empty:&good);
+  assert(iq4_de_view_74(&view)&&view.enabled&&view.overlay&&view.first_index==3&&
+         view.phase==IQ4_DE_REFERENCE74&&!view.error&&!iq4_de_test_full_bytes74());
+  iq4_de_cancel_on_ui_74();assert(allocated==freed);groups++;
+ }
  iq4_de_cancel_on_ui_74();assert(allocated==freed);
  printf("{\"groups\":%u,\"allocations\":%u,\"frees\":%u,\"completion_yields\":%u,\"actual_threads\":true,\"device_ports_mocked\":true}\n",groups,allocated.load(),freed.load(),yield_count.load());
 }

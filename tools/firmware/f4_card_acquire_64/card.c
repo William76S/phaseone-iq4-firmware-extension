@@ -16,11 +16,29 @@ static int resource_pins_equal117(uintptr_t va,const void*got,const void*expecte
 #endif
 }
 static int signature(struct F3Card05*c){unsigned char chunk[128];for(size_t i=0;i<sizeof(f3_signatures05)/sizeof(f3_signatures05[0]);++i){const struct F3Signature05*s=&f3_signatures05[i];for(size_t off=0;off<s->size;off+=sizeof(chunk)){size_t n=s->size-off;if(n>sizeof(chunk))n=sizeof(chunk);if(!rd(c,s->va+off,chunk,n)||!resource_pins_equal117(s->va+off,chunk,s->data+off,n))return 0;}}return mode_pins64(c);}
-static int power_shape(struct F3Card05*c,unsigned i,int require_bit,int require_mode){uintptr_t vt=0,name=0,client=0;uint32_t mask=0,mode=0;uint8_t disabled=1;
+/* Registration and release belong to our client. Another client may
+ * legitimately acquire or release its own bit between consecutive reads. */
+static int client_mask157(struct F3Card05*c,unsigned i,uint32_t*mask){
+ const uintptr_t at=c->power[i]+0x17c;
+ if(!c->registered[i])return twice(c,at,mask,4);
+ uint32_t next=0;
+ return c->client[i]<32&&rd(c,at,mask,4)&&rd(c,at,&next,4)&&
+        !((*mask^next)&(1u<<c->client[i]));
+}
+static int power_sample157(struct F3Card05*c,unsigned i,int require_bit,int*ready){uintptr_t vt=0,name=0,client=0;uint32_t mask=0,mode=0,next=0;uint8_t disabled=1;
  if(!c->power[i]||!twice(c,c->power[i],&vt,8)||vt!=0xdb6628||!twice(c,c->power[i]+0x68,&name,8)||name!=(i?0x9f3fe8:0x9f4000)||!twice(c,c->power[i]+0x178,&disabled,1)||disabled)return 0;
  if(c->registered[i]&&(!twice(c,c->power[i]+0x70+8*c->client[i],&client,8)||client!=(uintptr_t)client_name))return 0;
- if(!twice(c,c->power[i]+0x17c,&mask,4)||!twice(c,c->power[i]+0x320,&mode,4))return 0;
- return (!require_bit||(mask&(1u<<c->client[i])))&&(!require_mode||mode==1);
+ /* The asynchronous power property may transition between two reads.
+  * Membership and the request bit still have to be stable. Only two
+  * consecutive On samples permit opening or using a directory. */
+ if(!client_mask157(c,i,&mask)||!rd(c,c->power[i]+0x320,&mode,4)||
+    !rd(c,c->power[i]+0x320,&next,4)||mode>2||next>2)return 0;
+ *ready=mode==1&&next==1;
+ return !require_bit||(mask&(1u<<c->client[i]));
+}
+static int power_shape(struct F3Card05*c,unsigned i,int require_bit,int require_mode){
+ int ready=0;
+ return power_sample157(c,i,require_bit,&ready)&&(!require_mode||ready);
 }
 static int owners(struct F3Card05*c){uintptr_t head=0,tail=0,p,seen[128];unsigned count=0;
  if(!twice(c,0x41fc5e8,&head,8)||!twice(c,0x41fc5f0,&tail,8)||!head||!tail)return 0;p=head;
@@ -63,7 +81,7 @@ static int valid(void*p){return f3_card_valid_05(p);}
 struct F3CardGuard f3_card_guard_05(struct F3Card05*c){return(struct F3CardGuard){c,epoch,valid};}
 static int same_ui06(struct F3Card05*c){uintptr_t vt=0;return requested_ui06&&async_calls06.current_native_thread&&async_calls06.current_native_thread(async_calls06.context)==requested_ui06&&twice(c,requested_ui06,&vt,8)&&vt==0xb91f48;}
 static enum F3CardOutcome05 release_requests(struct F3Card05*c){if(requested_ui06&&!same_ui06(c)){f3_card_hold_05(c);return F3_CARD_UNKNOWN;}for(unsigned rev=2;rev;--rev){unsigned i=rev-1;if(!c->requested[i])continue;uint32_t mode=0,mask=0;
- if(!power_shape(c,i,1,0)||c->calls.release(c->calls.context,c->power[i],c->client[i],&mode)!=F3_CARD_OK||!power_shape(c,i,0,0)||!twice(c,c->power[i]+0x17c,&mask,4)||(mask&(1u<<c->client[i]))){f3_card_hold_05(c);return F3_CARD_UNKNOWN;}c->requested[i]=0;}
+ if(!power_shape(c,i,1,0)||c->calls.release(c->calls.context,c->power[i],c->client[i],&mode)!=F3_CARD_OK||!power_shape(c,i,0,0)||!client_mask157(c,i,&mask)||(mask&(1u<<c->client[i]))){f3_card_hold_05(c);return F3_CARD_UNKNOWN;}c->requested[i]=0;}
  return F3_CARD_OK;
 }
 static enum F3CardOutcome05 fail_known(struct F3Card05*c){if(c->hold)return F3_CARD_UNKNOWN;if(!close_fd(c,&c->jpeg_dir)||!close_fd(c,&c->raw_dir)||release_requests(c)!=F3_CARD_OK)return F3_CARD_UNKNOWN;c->state=3;requested_ui06=0;__atomic_store_n(&sole_task,0,__ATOMIC_RELEASE);return F3_CARD_FAIL;}
@@ -112,7 +130,14 @@ int f3_card_request_06(struct F3Card05*c,const struct F3CardRead05*m,const struc
  c->state=6;return f3_card_poll_06(c);
 }
 int f3_card_poll_06(struct F3Card05*c){if(!c||c->hold||__atomic_load_n(&sole_task,__ATOMIC_ACQUIRE)!=(uintptr_t)c)return F3_CARD_UNKNOWN;if(c->state==2)return f3_card_valid_05(c)?F3_CARD_OK:F3_CARD_UNKNOWN;if(c->state!=6)return F3_CARD_FAIL;
- if(!same_ui06(c)||!root_unchanged(c)){f3_card_hold_05(c);return F3_CARD_UNKNOWN;}int ready=1;for(unsigned i=0;i<2;++i)if(c->required[i]){uint32_t mode=0;if(!power_shape(c,i,1,0)||!twice(c,c->power[i]+0x320,&mode,4)||mode>2){f3_card_hold_05(c);return F3_CARD_UNKNOWN;}if(mode!=1)ready=0;}if(!ready)return F3_CARD_PENDING_06;
+ if(!same_ui06(c)||!root_unchanged(c)){f3_card_hold_05(c);return F3_CARD_UNKNOWN;}
+ int ready=1;
+ for(unsigned i=0;i<2;++i)if(c->required[i]){
+  int on=0;
+  if(!power_sample157(c,i,1,&on)){f3_card_hold_05(c);return F3_CARD_UNKNOWN;}
+  if(!on)ready=0;
+ }
+ if(!ready)return F3_CARD_PENDING_06;
  if(!media_parent(c,&c->parent_mount))return fail_known(c);struct F3SysResult r=c->io.open_root(c->raw_root);if(r.value<0)return fail_known(c);c->raw_dir=(int)r.value;r=c->io.open_root(c->jpeg_root);if(r.value<0)return fail_known(c);c->jpeg_dir=(int)r.value;
  if(c->io.stat_fd(c->raw_dir,&c->raw_stat).value||c->io.stat_fd(c->jpeg_dir,&c->jpeg_stat).value||!same_dir(&c->raw_stat,&c->raw_stat)||!same_dir(&c->jpeg_stat,&c->jpeg_stat)||c->io.mount_id(c->raw_dir,&c->raw_mount,&c->aux_fd).value||c->io.mount_id(c->jpeg_dir,&c->jpeg_mount,&c->aux_fd).value){if(c->aux_fd>=0){f3_card_hold_05(c);return F3_CARD_UNKNOWN;}return fail_known(c);}
  if(c->aux_fd>=0){f3_card_hold_05(c);return F3_CARD_UNKNOWN;}if(c->raw_mount==c->parent_mount||c->jpeg_mount==c->parent_mount)return fail_known(c);c->state=2;return f3_card_valid_05(c)?F3_CARD_OK:F3_CARD_UNKNOWN;

@@ -62,7 +62,7 @@ template<class T>static T field(const Request&r,size_t o){T v;memcpy(&v,(const c
 template<class T>static void put(Request&r,size_t o,T v){memcpy((char*)&r+o,&v,sizeof v);}
 
 struct Job {
-    unsigned lock,busy; /* 0 idle, 1 producer, 2 detached late consumer, 3 cleanup */
+    unsigned lock,busy; /* 0 idle, 1 producer, 2 detached, 3 transition, 4 unknown release */
     uint32_t failure,index,photo_id,w,h,ow,oh,orientation,x,y,tw,th;
     uint32_t mode,pw,ph;
     unsigned cached_network;
@@ -229,10 +229,11 @@ static void cleanup(){
     iq4_dvfs_leave_117();
 #endif
 }
-static void finish_cleanup(){try{cleanup();}catch(...){
+static bool finish_cleanup(){try{cleanup();return true;}catch(...){
     /* An unknown native pool release must never expose these resources to a
      * second job. It does not retain a card request, IFM lock or pending bit. */
-    __atomic_store_n(&job.busy,3,__ATOMIC_RELEASE);
+    __atomic_store_n(&job.busy,4,__ATOMIC_RELEASE);
+    return false;
 }}
 static uint32_t reject_source(uint32_t detail){
     failure(9,detail);timing_finish(9);finish_cleanup();return 9;
@@ -307,6 +308,28 @@ static int assemble(){
         const uintptr_t spare=job.output.pixels;
         job.output.pixels=job.tile.pixels;job.tile.pixels=spare;
         job.covered=(uint64_t)job.ow*job.oh;return 1;
+    }
+    // For a packed 180-degree image the output is simply the input
+    // pixels in reverse order. Preserve RGB channel order within pixels.
+    if(job.orientation==180&&job.pw==job.ow&&job.ph==job.oh&&job.output.stride==job.ow*3){
+        const auto *src=(const uint8_t*)job.tile.pixels;
+        auto *dst=(uint8_t*)job.output.pixels;
+        const size_t n=(size_t)job.ow*job.oh;
+        size_t x=0;
+#if defined(__aarch64__) && !defined(IQ4_JPEG24_PACK_HOST82)
+        for(;n-x>=16;x+=16){
+            auto v=vld3q_u8(src+3*x);
+            auto t0=vrev64q_u8(v.val[0]);
+            v.val[0]=vextq_u8(t0,t0,8);
+            auto t1=vrev64q_u8(v.val[1]);
+            v.val[1]=vextq_u8(t1,t1,8);
+            auto t2=vrev64q_u8(v.val[2]);
+            v.val[2]=vextq_u8(t2,t2,8);
+            vst3q_u8(dst+3*(n-x-16),v);
+        }
+#endif
+        for(;x<n;x++)for(size_t k=0;k<3;k++) dst[3*(n-x-1)+k]=src[3*x+k];
+        job.covered=n;return 1;
     }
     /* Blocked transpose avoids a whole output-stride jump for every source
      * pixel. Byte stores replace millions of out-of-line memcpy(3) calls. */
@@ -398,7 +421,10 @@ static uint32_t begin_cached(uintptr_t task,uintptr_t ifm,uint32_t index,uintptr
 #if !defined(IQ4_JPEG8K_HOST80) || defined(IQ4_DVFS_TEST117)
         iq4_dvfs_leave_117();
 #endif
-        return 10;
+        // A concurrent cached IQP producer or an earlier consumer still
+        // owns this slot. The card dispatcher preserves pending work on 7.
+        // Never turn an unknown native release into a retry.
+        return zero==4?10:7;
     }
     {Lock l;memset((char*)&job+offsetof(Job,failure),0,sizeof job - offsetof(Job,failure));
         job.task=task;job.ifm=ifm;job.index=index;job.owner=tid();job.mode=mode;
@@ -562,7 +588,16 @@ extern "C" uint32_t iq4_jpeg8k_end_80(uint32_t result){
     }
     if(!clean&&!f)f=11;
     timing_finish(f?f:result);
-    if(clean)finish_cleanup();else{
+    if(clean){
+        const uint64_t profile=job.profile_serial;
+        if(!finish_cleanup()&&!f&&(result==0||result==7)){
+            /* Uncertain release is neither a completed save nor a retryable
+             * renderer. Keep the RAW and expose this job's resource error. */
+            f=10;
+            TimingLock l;
+            if(profile&&timing.serial==profile)timing.result=f;
+        }
+    }else{
         /* Native consumer only writes tile/gray; the final image has never
          * been handed to a late consumer. Release it immediately. */
         dispose((void*)final_pixels);

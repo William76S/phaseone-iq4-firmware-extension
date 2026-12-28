@@ -40,6 +40,11 @@ int main(void){
     /* Failed open/stat/write/sync/close/rename and wrong filesystem must never
      * permit the backend to apply. A valid published leaf is retained on error. */
     for(unsigned op=1;op<=11;++op){if(op==4||op==9)continue;start();fault(op,1,EIO);assert(iq4_manual_wb_backup_84(&original)<0);fault(0,0,0);if(!access(file,F_OK))assert(iq4_manual_wb_backup_84(&original)==1);finish();}
+    start();
+    for(unsigned attempt=0;attempt<16;++attempt){
+        fault(2,1,EIO);assert(iq4_manual_wb_backup_84(&original)==-2);
+    }
+    assert(!rmdir(root)); // No backup or abandoned temporary leaf.
     start();fault(5,1,EINTR);assert(iq4_manual_wb_backup_84(&original)==1);finish();
     start();fault(6,3,EIO);assert(iq4_manual_wb_backup_84(&original)==-2);fault(0,0,0);assert(iq4_manual_wb_backup_84(&original)==1);finish();
     puts("manual WB backup: immutable original, malformed/linked leaves and I/O faults passed");return 0;

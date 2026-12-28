@@ -18,12 +18,23 @@ static char*glow_name142(void*p,char*b,int32_t n){
 }
 static char*glow_value142(void*p,char*b,int32_t n){
  const uint32_t s=iq4_glow_settings_142();
+ void *error=__atomic_load_n(&glow_error157,__ATOMIC_ACQUIRE);
+ if(error){
+  unsigned field,choice;
+  if(p==glow_root142||(glow_find142(error,&field,&choice)&&
+     (p==glow_pages142[field]||(p==error&&choice!=((s>>(2*field))&3)))))
+   return text(b,n,"Save unconfirmed");
+ }
  if(p==glow_root142)return text(b,n,glow_options142[0][s&3]);
  for(unsigned i=0;i<4;++i)if(p==glow_pages142[i])return text(b,n,glow_options142[i][(s>>(2*i))&3]);
  unsigned f,c;return text(b,n,glow_find142(p,&f,&c)&&((s>>(2*f))&3)==c?"Selected":"");
 }
 static uint32_t glow_activate142(void*p){
- unsigned f,c;return !film_held151&&film_on_ui151()&&glow_find142(p,&f,&c)?iq4_glow_set_142(f,c):0;
+ unsigned f,c;
+ if(!p||film_held151||!film_on_ui151()||!glow_find142(p,&f,&c))return 0;
+ const int saved=iq4_glow_set_142(f,c);
+ __atomic_store_n(&glow_error157,saved?NULL:p,__ATOMIC_RELEASE);
+ return saved;
 }
 static int glow_construct142(void*parent){
  memcpy(glow_menu_table142,film_menu_table151,sizeof film_menu_table151);

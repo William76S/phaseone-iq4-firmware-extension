@@ -5,7 +5,7 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
-#include <errno.h>
+#include "../../../src/runtime/settings_eof.h"
 #ifdef IQ4_MANUAL_WB_BACKUP_HOST
 #include <stdio.h>
 #if !defined(__APPLE__)
@@ -182,8 +182,7 @@ static int readrecord(int d,unsigned char *bytes,struct stat *identity){
     int result=-2;
     if(!fdstat(f,&held)&&same(&before,&held)){
         unsigned used=0,attempt=0;while(used<RECORD_SIZE&&attempt++<64){long n=readbytes(f,bytes+used,RECORD_SIZE-used);if(n<0){if(error_code()==EINTR)continue;break;}if(!n)break;used+=(unsigned)n;}
-        unsigned char extra;long tail=used==RECORD_SIZE?readbytes(f,&extra,1):-1;
-        if(used==RECORD_SIZE&&tail==0&&!fdstat(f,&after)&&same(&held,&after)&&!leafstat(d,backup,&leaf)&&same(&after,&leaf)){
+        if(used==RECORD_SIZE&&iq4_settings_eof_157(f,readbytes,error_code,64)&&!fdstat(f,&after)&&same(&held,&after)&&!leafstat(d,backup,&leaf)&&same(&after,&leaf)){
             result=decode(bytes)?1:-1;
             if(result==1&&syncfd(f))result=-2;
         }
@@ -203,6 +202,10 @@ static int publish(int d,const unsigned char *bytes){
     while(own_ok&&used<RECORD_SIZE&&attempt++<64){long n=writebytes(f,bytes+used,RECORD_SIZE-used);if(n<0){if(error_code()==EINTR)continue;break;}if(!n)break;used+=(unsigned)n;}
     int ready=own_ok&&used==RECORD_SIZE&&!syncfd(f);
     if(ready)ready=!fdstat(f,&finished)&&finished.st_dev==own.st_dev&&finished.st_ino==own.st_ino&&finished.st_size==RECORD_SIZE&&finished.st_nlink==1;
+    /* A transient first stat must still reject this backup. A second
+     * successful check may identify only our empty, exclusively opened temp. */
+    if(!own_ok&&!fdstat(f,&own)&&S_ISREG(own.st_mode)&&own.st_nlink==1&&!own.st_size&&
+       !leafstat(d,temp,&leaf)&&same(&own,&leaf))unlinkleaf(d,temp);
     if(closefd(f))ready=0;
     if(ready)ready=!leafstat(d,temp,&leaf)&&same(&finished,&leaf);
     if(ready&&!moveleaf(d,temp,backup)){

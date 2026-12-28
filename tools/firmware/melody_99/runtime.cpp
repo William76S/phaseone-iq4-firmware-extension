@@ -11,6 +11,11 @@ namespace {
 static Iq4MelodyBackend99 backend;
 static uint32_t bound, closing, worker_state, worker_exited, control;
 static uint32_t next_epoch, wake_generation;
+// A start borrows the backend while launch and the ready check run without
+// the control lock. Its epoch can be canceled before it reaches the worker.
+static uint32_t starting157;
+static constexpr uint64_t Preparing157=UINT64_C(1)<<16;
+static constexpr uint64_t StatusMask157=Preparing157|UINT64_C(255);
 /* Status, song and command epoch share one atomic word. Interruption therefore
  * cannot leave a newer request Playing after cancelling an older command, and
  * requires no control lock on capture/warning/shutdown event callbacks. */
@@ -113,7 +118,7 @@ static void *worker(void *) {
         const uint64_t now=read_state();
         if(now!=last_notified) {
             last_notified=now;
-            if(!read32(&closing)&&(now&0xffu)!=IQ4_MELODY_PLAYING99)
+            if(!read32(&closing)&&!(now&Preparing157)&&(now&0xffu)!=IQ4_MELODY_PLAYING99)
                 iq4_melody_ui_post_refresh_99();
         }
         /* Notify the final state before sleeping. Start/stop/closing advance
@@ -125,7 +130,7 @@ static void *worker(void *) {
                 if(!read32(&closing)) {
                     write32(&worker_exited,1);
                     const uint64_t old=read_state();
-                    write_state((old&~(uint64_t)0xffu)|IQ4_MELODY_ERROR99);
+                    write_state((old&~StatusMask157)|IQ4_MELODY_ERROR99);
                 }
             }
             if(!read32(&closing))iq4_melody_ui_post_refresh_99();
@@ -137,8 +142,8 @@ static void *worker(void *) {
 }
 static void cancel(uint32_t reason) {
     uint64_t old=read_state();
-    while((old&0xffu)==IQ4_MELODY_PLAYING99 &&
-          !swap_state(&old,(old&~(uint64_t)0xffu)|reason)){}
+    while(((old&0xffu)==IQ4_MELODY_PLAYING99||(old&Preparing157))&&
+          !swap_state(&old,(old&~StatusMask157)|reason)){}
 }
 }
 extern "C" int iq4_melody_bind_99(const Iq4MelodyBackend99 *b) {
@@ -154,54 +159,63 @@ extern "C" int iq4_melody_bind_99(const Iq4MelodyBackend99 *b) {
 }
 extern "C" int iq4_melody_start_99(uint32_t song) {
     if(!valid_score(iq4_melody_score_99(song)))return 0;
-    bool launch=false;
+    bool launch=false;uint64_t pending=0;
     {
         Lock lock;
         if(!read32(&bound)||read32(&closing)||read32(&worker_exited))return 0;
-        if(read32(&worker_state)==1)return 0;
+        if(read32(&worker_state)==1||read32(&starting157))return 0;
+        write32(&starting157,1);
+        if(++next_epoch==0)++next_epoch;
+        pending=((uint64_t)next_epoch<<32)|((uint64_t)song<<8)|Preparing157|IQ4_MELODY_READY99;
+        write_state(pending);
         if(!read32(&worker_state)) {write32(&worker_state,1);launch=true;}
     }
+    struct StartLease157 { ~StartLease157(){write32(&starting157,0);} } lease;
+    const uint64_t command=pending&~StatusMask157;
     if(launch) {
         const int created=backend.launch(backend.context,worker,0);
         Lock lock;
         write32(&worker_state,created?2u:0u);
         if(!created) {
-            write_state((read_state()&~(uint64_t)0xffu)|IQ4_MELODY_ERROR99);return 0;
+            swap_state(&pending,command|IQ4_MELODY_ERROR99);return 0;
         }
     }
+    if(read_state()!=pending)return 0;
     if(!backend.ready(backend.context)) {
         Lock lock;
-        if(!read32(&closing))write_state((read_state()&~(uint64_t)0xffu)|IQ4_MELODY_UNAVAILABLE99);
+        if(!read32(&closing))swap_state(&pending,command|IQ4_MELODY_UNAVAILABLE99);
         return 0;
     }
     Lock lock;
     if(!read32(&bound)||read32(&closing)||read32(&worker_exited))return 0;
-    if(++next_epoch==0)++next_epoch;
-    write_state(((uint64_t)next_epoch<<32)|((uint64_t)song<<8)|IQ4_MELODY_PLAYING99);
-    return 1;
+    return swap_state(&pending,command|IQ4_MELODY_PLAYING99);
 }
 extern "C" void iq4_melody_stop_99(void) noexcept {cancel(IQ4_MELODY_STOPPED99);}
 extern "C" void iq4_melody_interrupt_99(void) noexcept {cancel(IQ4_MELODY_INTERRUPTED99);}
 extern "C" uint32_t iq4_melody_status_99(void) {return (uint32_t)(read_state()&0xffu);}
+extern "C" int iq4_melody_interruptible_157(void) {
+    const uint64_t state=read_state();
+    return (state&Preparing157)||(state&0xffu)==IQ4_MELODY_PLAYING99;
+}
 extern "C" uint32_t iq4_melody_song_99(void) {return (uint32_t)((read_state()>>8)&0xffu);}
 extern "C" int iq4_melody_active_99(uint32_t epoch) {
     const uint64_t wanted=read_command();
     return epoch && (uint32_t)(wanted>>32)==epoch && active(wanted);
 }
 extern "C" int iq4_melody_available_99(void) {
-    return read32(&bound)&&!read32(&closing)&&backend.ready(backend.context);
+    return read32(&bound)&&!read32(&closing)&&!read32(&worker_exited)&&backend.ready(backend.context);
 }
 extern "C" int iq4_melody_shutdown_99(void) {
     {
         Lock lock;
         if(!read32(&bound))return 1;
         write32(&closing,1);
-        write_state((read_state()&~(uint64_t)0xffu)|IQ4_MELODY_STOPPED99);
+        write_state((read_state()&~StatusMask157)|IQ4_MELODY_STOPPED99);
     }
     /* Lifecycle callers may wait for a concurrent lazy creation to publish its
      * handle. Menu Start/Stop never join or sleep. The backend remains intact
      * on any failure, so the caller cannot destroy a still-borrowed context. */
-    while(read32(&worker_state)==1)
+    while(read32(&worker_state)==1||read32(&starting157))
         if(!backend.rest(backend.context,chunk_ms))return 0;
     if(read32(&worker_state)==2 && !backend.join(backend.context))return 0;
     Lock lock;

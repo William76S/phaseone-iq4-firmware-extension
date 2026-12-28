@@ -175,7 +175,9 @@ static void notification(void *o,void *sender,void *event,unsigned tag) {
     if(kind==1) {
         /* Native Tap is released before350ms; Hold requires>500ms. The
          * factory recognizer therefore never emits Tap on Hold release. */
-        q->hold_seen=false;iq4_f4_mode_toggle_on_ui_62();refresh(q);invalidate(q->button);
+        q->hold_seen=false;
+        /* A successful toggle already refreshes every linked video button. */
+        if(!iq4_f4_mode_toggle_on_ui_62()){refresh(q);invalidate(q->button);}
     } else if(kind==32) {
         const uintptr_t session=get<uintptr_t>(event,8);
         if(!pointer((void*)session))return;

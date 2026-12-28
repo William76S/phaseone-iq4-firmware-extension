@@ -2,6 +2,10 @@
  * No camera, stock binary, real card root, RAW inode or decoder is accessed. */
 #define IQ4_JPEG_GALLERY_TEST
 #include "../double_exposure_gallery_78/gallery.cpp"
+extern "C" int iq4_stock_jpeg_identify_157(const char*,Iq4JpegFileId157*out){
+ *out={77,1,2,9,100,1,0};return 1;
+}
+extern "C" int iq4_stock_jpeg_matches_157(const char*,const char*,const Iq4JpegFileId157*,int){__builtin_trap();}
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
@@ -27,6 +31,8 @@ static unsigned native_count55,present55[2],lease55,enters55,leaves55,enumeratio
 static unsigned cursor55,search_card55;static int locks55,busy55,removed55;static bool search55;
 static std::string scenario55;
 static bool directory_exists55;
+static unsigned transient_reads157;
+static bool interrupted157;
 static bool worker_safe100=true;
 static std::vector<std::string> probed_paths55;
 static uintptr_t allocate55(size_t n){void*p=calloc(1,n);assert(p);memory55.push_back({(uintptr_t)p,n});return (uintptr_t)p;}
@@ -38,6 +44,12 @@ static void native_record55(unsigned i,const char*name,uint8_t flags,uint16_t at
 }
 static bool readable55(uintptr_t p,size_t n){for(auto r:memory55)if(p>=r.p&&n<=r.n&&p-r.p<=r.n-n)return true;return false;}
 extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void*out,size_t n){
+ if(!interrupted157&&scenario55=="enumeration_transient"&&p==testdir55[1]&&
+    search55&&cold_work55.count==4){interrupted157=true;return 0;}
+ if(p==testdir55[1] && (
+   (scenario55=="inner_directory" && probes55==1 && locks55 && !transient_reads157) ||
+   (scenario55=="after_append" && !locks55 && native_count55==3 && transient_reads157<2)
+  )){ ++transient_reads157;return 0; }
  if(readable55(p,n)||(native_file55&&p>=native_file55&&n<=0x150&&p-native_file55<=0x150-n)){
   memcpy(out,(void*)p,n);
   if(scenario55=="directory_tail_changes"&&testdir55[1]&&p>=testdir55[1]&&p<testdir55[1]+260)
@@ -56,14 +68,30 @@ extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void*out,size_t n){
  return 0;
 }
 extern "C" int iq4_stock_jpeg_decoder_bound_55(){return 1;}
-int iq4_gallery_test_directory_55(const char*path){assert(lease55&&!locks55);assert(strstr(path,"/DCIM/")&&!strstr(path,".JPG"));return directory_exists55;}
+int iq4_gallery_test_missing_157(const char*path){
+ assert(lease55&&!locks55);
+ const char*relative=strstr(path,"DCIM/");
+ assert(relative);
+ const auto full=mounts55[lease55==11]+"/"+relative;
+ struct stat st={};
+ return ::lstat(full.c_str(),&st)!=0&&errno==ENOENT;
+}
+int iq4_gallery_test_directory_55(const char*path){assert(lease55&&!locks55);assert(strstr(path,"/DCIM/")&&!strstr(path,".JPG"));if(scenario55=="peer_directory"){
+ const int i=lease55==11;
+ const auto full=mounts55[i]+"/"+(char*)testdir55[i];
+ struct stat info={};
+ return ::lstat(full.c_str(),&info)==0 && S_ISDIR(info.st_mode);
+ }
+ return directory_exists55;}
 extern "C" int iq4_stock_jpeg_gallery_card_present_55(uint32_t card){assert(!locks55);return present55[card==11];}
 extern "C" int iq4_stock_jpeg_gallery_card_enter_55(uint32_t card){
  assert(!locks55&&!lease55);if(!present55[card==11]||busy55)return 0;
  lease55=card;++enters55;return 1;
 }
 extern "C" int iq4_stock_card_worker_safe_100(void){return worker_safe100&&!lease55;}
-extern "C" int iq4_stock_jpeg_gallery_card_guard_55(uint32_t card){assert(!locks55);return card==lease55&&!removed55&&present55[card==11];}
+extern "C" int iq4_stock_jpeg_gallery_card_guard_55(uint32_t card){assert(!locks55);
+ if(scenario55=="format_cancel"&&native_count55==3&&!transient_reads157){++transient_reads157;return 0;}
+ return card==lease55&&!removed55&&present55[card==11];}
 extern "C" int iq4_stock_jpeg_gallery_card_leave_55(uint32_t card){assert(!locks55&&lease55==card&&!search55&&!native_file55);lease55=0;++leaves55;return 1;}
 extern "C" int iq4_stock_jpeg_probe_file_55(const char*path,int(*guard)(void*),void*ctx,Iq4JpegDecodeResult55*out){
  assert(!locks55&&lease55&&!search55&&!native_file55);++probes55;probed_paths55.emplace_back(path);
@@ -71,6 +99,7 @@ extern "C" int iq4_stock_jpeg_probe_file_55(const char*path,int(*guard)(void*),v
  if(scenario55=="directory_changed"&&probes55==1){strcpy((char*)testdir55[1],"DCIM/101PHASE");return guard(ctx)==1;}
  if(scenario55=="removed"&&probes55==1){present55[1]=0;removed55=1;return guard(ctx)==1;}
  if(scenario55=="probe_unknown")return -2;
+ if(scenario55=="probe_transient"&&probes55==5){interrupted157=true;return -1;}
  if(strstr(path,"BADFILE.JPG")||strstr(path,"BR0001.JPG"))return 0;
  *out={4000,3000,0,0,0,scenario55=="bad_orientation"?2u:6u};return 1;
 }
@@ -168,6 +197,7 @@ static void reset55(const char*scenario){
  search_path55.clear();
  for(auto r:memory55)free((void*)r.p);memory55.clear();scenario55=scenario;
  memset(entries,0,sizeof entries);held=0;bound_catalog=0;cold_finish55();cold_requests55=cold_running55=0;
+ cold_preferred157=transient_reads157=0;
  native_file55=0;native_count55=2;present55[0]=0;present55[1]=1;
  lease55=enters55=leaves55=enumerations55=search_closes55=sorts55=notifies55=probes55=invalidations55=0;
  locks55=busy55=removed55=0;search55=false;directory_exists55=true;probed_paths55.clear();
@@ -206,6 +236,93 @@ static void own55(const char*name,uint32_t card){const uintptr_t p=record_named5
  unsigned matches=0;for(const auto&item:entries)if(item.state&&item.catalog==testcat55&&!strcmp(item.name,name))++matches;assert(matches==1);
 }
 int main(){unsigned cases=0;
+ for(unsigned bad:{1u,0u})for(bool missing:{false,true}){
+  reset55("peer_directory");
+  const unsigned good=1-bad;
+  present55[0]=present55[1]=1;
+  files55[bad].clear();
+  files55[good]={{"DE000003.JPG"}};
+  materialize55(good);
+  if(!missing)materialize55(bad);
+  if(bad==0)present55[good]=0; // XQD is inserted while the SD request is outstanding.
+  assert(iq4_stock_jpeg_gallery_bind_55(testcat55)==1);
+  if(bad==0){
+   assert(iq4_stock_jpeg_gallery_cold_drain_55()==3);
+   assert(iq4_stock_jpeg_gallery_cold_drain_55()>=0);
+   present55[good]=1;assert(iq4_stock_jpeg_gallery_card_refresh_55(testcat55)==0x55);
+  }
+  for(unsigned i=0;i<8;i++){
+   if(i==4)assert(iq4_stock_jpeg_gallery_card_refresh_55(testcat55)==0x55);
+   if(iq4_stock_jpeg_gallery_cold_pending_55())assert(iq4_stock_jpeg_gallery_cold_drain_55()>=0);
+   assert(!getHeld()&&!lease55&&!locks55&&!search55&&!native_file55&&enters55==leaves55&&enumerations55==search_closes55);
+  }
+  const bool ok=!!record_named55("DE000003.JPG");
+  if(ok)own55("DE000003.JPG",10+good);
+  assert(ok);
+
+  if(missing)materialize55(bad);
+  drain55();own55("DE000003.JPG",10+good);++cases;
+ }
+ for(auto scenario:{"format_cancel","inner_directory","after_append"}){
+  reset55(scenario);files55[1]={{"DE000003.JPG"}};
+  assert(iq4_stock_jpeg_gallery_bind_55(testcat55));drain55();
+  own55("DE000003.JPG",11);
+  assert(transient_reads157&&sorts55==1&&notifies55==1&&!getHeld());
+  assert(enters55==leaves55&&search_closes55==enumerations55);++cases;
+ }
+ for(auto scenario:{"enumeration_transient","probe_transient"}){
+  reset55(scenario);interrupted157=false;files55[1].clear();
+  for(unsigned i=0;i<9;++i){char name[13];snprintf(name,sizeof name,"J%07u.JPG",i);files55[1].push_back({name});}
+  assert(iq4_stock_jpeg_gallery_bind_55(testcat55));drain55();
+  assert(interrupted157&&native_count55==11&&enters55==leaves55&&search_closes55==enumerations55);
+  for(const auto&file:files55[1])own55(file.name.c_str(),11);
+  ++cases;
+ }
+ for(unsigned source:{0u,1u})for(unsigned replacement=0;replacement<4;++replacement){
+  const bool remounted=replacement!=0;
+  reset55("coalesced_card_swap");const unsigned target=1-source;
+  present55[source]=1;present55[target]=0;files55[source]={{"DE000003.JPG"}};
+  files55[target]={{"DE000003.JPG"},{"NEW00001.JPG"}};
+  assert(iq4_stock_jpeg_gallery_bind_55(testcat55));drain55();own55("DE000003.JPG",10+source);
+  present55[source]=0;native_count55=0;put<uint32_t>(testcat55+0x1b8,0);
+  memset((void*)testrecords55,0,32*40);
+  assert(iq4_stock_jpeg_gallery_card_refresh_55(testcat55)==0x55);present55[target]=1;
+  if(remounted){
+   files55[source]={{"FRESH001.JPG"}};present55[source]=1;
+   if(replacement>=2){
+    // The native refresh may already have reconstructed this JPEG under
+    // another node before the idle scan observes the rapid card swap.
+    native_record55(0,"DE000003.JPG",16,0x20);native_count55=1;
+    put<uint32_t>(testcat55+0x1b8,1);
+    if(replacement==3)files55[source].push_back({"DE000003.JPG"});
+   }
+  }
+  assert(iq4_stock_jpeg_gallery_card_refresh_55(testcat55)==0x55);drain55();
+  const unsigned owner=10+(replacement==3?source:target);
+  own55("DE000003.JPG",owner);own55("NEW00001.JPG",10+target);
+  assert(iq4_stock_jpeg_gallery_card_refresh_55(testcat55)==0x55);drain55();
+  own55("DE000003.JPG",owner);
+  if(remounted)own55("FRESH001.JPG",10+source);
+  assert(native_count55==(remounted?3u:2u)&&enters55==leaves55&&!getHeld());++cases;
+ }
+ // A route switch clears presence while the JPEG node pool evicts a
+ // cached entry. Only a still-valid record may acquire the new node.
+ for(unsigned change:{0u,1u,2u,3u}){
+  reset55("route_and_eviction");files55[1]={{"DE000003.JPG"}};
+  assert(iq4_stock_jpeg_gallery_bind_55(testcat55));drain55();own55("DE000003.JPG",11);
+  const auto p=record_named55("DE000003.JPG"),old=value55<uintptr_t>(p+0x20);
+  const unsigned index=value55<uint32_t>(old+0xd8);
+  const auto node=node55(index+unsigned(change==2));
+  put<uint8_t>(p+0xe,0);put<uintptr_t>(p+0x20,change==1?0:node);
+  if(change==3)put<uint16_t>(p+0x10,1);
+  iq4_stock_jpeg_gallery_cold_dirty_55(testcat55);drain55();
+  assert(!iq4_stock_jpeg_gallery_is_photo_55(testcat55,old));
+  if(change<2){
+   if(change==1)put<uintptr_t>(p+0x20,node);
+   own55("DE000003.JPG",11);
+  }else assert(!value55<uint8_t>(p+0xe)&&!invalidations55);
+  assert(!getHeld()&&native_count55==3&&enters55==leaves55);++cases;
+ }
  // Cold registration survives native cache eviction with no directory event.
  reset55("recycled_without_refresh");assert(iq4_stock_jpeg_gallery_bind_55(testcat55));drain55();
  own55("IMG0002.JPG",11);
@@ -291,7 +408,8 @@ int main(){unsigned cases=0;
    assert(!memcmp((void*)testrecords55,raw_before,sizeof raw_before));++cases;continue;
   }
   if(scenario55=="batch"){
-   assert(iq4_stock_jpeg_gallery_cold_drain_55()==3&&probes55==4&&native_count55==6&&enumerations55==1&&search_closes55==1&&!lease55);
+   unsigned advanced=0;
+   assert(iq4_stock_jpeg_gallery_cold_batch_157(&advanced)==3&&advanced==1&&probes55==4&&native_count55==6&&enumerations55==1&&search_closes55==1&&!lease55);
    drain55();assert(probes55==9&&native_count55==11&&enumerations55==1&&sorts55==3);unchanged_raw55(raw_before);++cases;continue;
   }
   drain55();unchanged_raw55(raw_before);

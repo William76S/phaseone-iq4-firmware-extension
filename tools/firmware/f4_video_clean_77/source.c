@@ -68,8 +68,8 @@ static int pins(Source*s){unsigned char actual[64];size_t i,j;
  * ordinary contention, exactly like Queue::Register; exceptions remain unknown. */
 static int exact_triple(Source*s,uintptr_t event,const Observer*observer){uintptr_t p,prev,tail,next,back,fields[4],ev,q,obs,active;
  uint32_t kind;uint32_t nodes=0,found=0;int rc,result=-1;
- if(!on_ui(s)||!rd(s,0xf553d0,&kind,4)||kind!=1||!word(s,0xf553a8,&active)||!active||
- !iq4_f4_native_queue_lock_05(0xf553c0))return -1;
+ if(!on_ui(s)||!rd(s,0xf553d0,&kind,4)||kind!=1||!word(s,0xf553a8,&active)||!active)return -1;
+ if(!iq4_f4_native_queue_lock_05(0xf553c0)){held(s);return -1;}
  uintptr_t head=s->owner.queue+0x78;prev=head;
  if(!word(s,head+8,&p)||!word(s,head+16,&tail))goto done;
  while(p!=head){
@@ -80,7 +80,7 @@ static int exact_triple(Source*s,uintptr_t event,const Observer*observer){uintpt
   next=fields[1];prev=p;p=next;
  }
  if(prev==tail)result=found?1:0;
- done:if(!iq4_f4_native_mutex_unlock_02(0xf553c0,&rc)||rc)result=-1;return result;
+ done:if(!iq4_f4_native_mutex_unlock_02(0xf553c0,&rc)||rc){held(s);result=-1;}return result;
 }
 static int triple(Source*s){return exact_triple(s,s->owner.event,&s->observer);}
 static int same_shape(const Iq4F4FrameMetadata02*a,const Iq4F4FrameMetadata02*b){
@@ -98,7 +98,11 @@ static int sample(Source*s,int copy,Iq4F4FrameMetadata02*out){
  if(!rd(s,vb+0xe8,&locked,4)||locked!=4||!rd(s,vb+0xe4,&latest,4)||latest>=4){diagnose(s,220,220,3);++s->status.invalid;return IQ4_F4_SRC_REJECTED;}
  if(!iq4_f4_native_lock_02(s->owner.access,client,&p)){diagnose(s,221,221,1);held(s);return IQ4_F4_SRC_HOLD;}
  if(!rd(s,vb+0xe8,&slot,4)||slot>=4||!rd(s,vb+0xf4,&id,4)){held(s);return IQ4_F4_SRC_HOLD;}
- if(!iq4_f4_native_size_02(s->owner.access,&size)||!iq4_f4_native_id_02(s->owner.access,&reported))goto release;
+ if(!iq4_f4_native_size_02(s->owner.access,&size)||!iq4_f4_native_id_02(s->owner.access,&reported)){
+  /* The accessor threw. A verified lock still needs its paired release,
+   * but no subsequent callback may reuse this uncertain source. */
+  diagnose(s,221,221,2);result=IQ4_F4_SRC_HOLD;goto release;
+ }
  if(!live(s,&c2,&retained)||c2!=client||retained||!word(s,vb+0x10+slot*8,&p2)||p2!=p||!p||
   !rd(s,vb+0x50+slot*8,&size2,8)||size2!=size||reported!=id||!rd(s,vb+0xe8,&check,4)||check!=slot||
   !rd(s,vb+0xf4,&check,4)||check!=id)goto release;
@@ -136,6 +140,7 @@ static int sample(Source*s,int copy,Iq4F4FrameMetadata02*out){
  if(!live(s,&c2,&retained)||c2!=client||retained||!rd(s,vb+0xe8,&check,4)||check!=slot||!rd(s,vb+0xf4,&check,4)||check!=id){held(s);return IQ4_F4_SRC_HOLD;}
  ++s->status.unlock_attempts;
  if(!iq4_f4_native_unlock_02(s->owner.access,client,&rc)||!rc||!rd(s,vb+0xe8,&check,4)||check!=4){diagnose(s,222,222,1);held(s);return IQ4_F4_SRC_HOLD;}
+ if(result==IQ4_F4_SRC_HOLD){held(s);return result;}
  /* Publish ONLY after a verified paired unlock. On unknown, copied bytes stay
   * private and cannot be claimed by the worker. */
  if(result==IQ4_F4_SRC_OK){
@@ -177,7 +182,11 @@ int iq4_f4_source_init_02(void*p,size_t n,Iq4F4SelfRead02 read,void*ctx,unsigned
 #endif
 }
 int iq4_f4_source_attach_on_ui_02(void*p){Source*s=p;if(!s||!on_ui(s))return IQ4_F4_SRC_REJECTED;
- if(loaded(&s->hold))return IQ4_F4_SRC_HOLD;if(loaded(&s->attached)||triple(s)!=0){diagnose(s,210,210,1);return IQ4_F4_SRC_REJECTED;}
+ if(loaded(&s->hold))return IQ4_F4_SRC_HOLD;
+ if(loaded(&s->attached)||triple(s)!=0){
+  diagnose(s,210,210,1);
+  return loaded(&s->hold)?IQ4_F4_SRC_HOLD:IQ4_F4_SRC_REJECTED;
+ }
  /* Attach begins a new admission interval only after the preceding one is
   * completely detached and all owned copies have been released. Clear its
   * acknowledged stop before any native registration. A stop arriving during

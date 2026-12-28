@@ -8,9 +8,9 @@ Adds in-camera JPEG output, color LUTs, film effects, composition tools and vide
 
 Do your own research, this repo is just for study use.
 
-Current version: **7.6.7**. Camera version: **IQ 7.06.7 / System 9.06.7**.
+Prerelease **7.6.8** displays **IQ 7.06.8 / System 9.06.8** on the camera.
 
-[Download firmware](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.7/IQ4_7.6.7.fwp) · [Bundle and licenses](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.7/IQ4_7.6.7_bundle.zip) · [Changelog](CHANGELOG.md) · [中文](README.md)
+[Download firmware](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.8/IQ4_7.6.8.fwp) · [Bundle and licenses](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.8/IQ4_7.6.8_bundle.zip) · [SHA256SUMS](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.8/SHA256SUMS) · [Changelog](CHANGELOG.md) · [中文](README.md)
 
 ## Antiflicker status
 
@@ -34,15 +34,15 @@ Blue identifies the XF mechanical shutter and yellow the electronic shutter; the
 
 ## Installation
 
-Copy the `.fwp` file to the root of an SD or XQD card and install through the camera’s native firmware update menu. Confirm **IQ 7.06.7 / System 9.06.7** afterward.
+Copy the `.fwp` file to the root of an SD or XQD card and install through the camera’s native firmware update menu. Confirm **IQ 7.06.8 / System 9.06.8** afterward.
 
 Based on **XFSystem 8.02.0 / P1Linux 6.03.21**, the package replaces only the IQ4 User application. Installing on an 8.03.3 system also replaces that system’s User application with this extension build.
 
 ## This release
 
-7.6.7 fixes initial capture-admission contention that could save RAW without scheduling its JPEG. The fix covers SD-only, XQD-only and dual-card captures while preserving each photo’s capture-time output settings and effects.
+7.6.8 improves SD-only and dual-card saves, card and tethered output during format changes, and recovery after an interrupted JPEG Only setting change. It also fixes preset changes in manual white balance, LUT recovery, timer cancellation and repeated Dual EXP shutter adjustments.
 
-The JPEG retry and SD wake fixes from 7.6.6 are retained. This prerelease has passed host regression tests; camera and physical SD-card validation remain pending. See the [release notes](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.6.7).
+All 586 host scenarios passed. Physical SD and XQD cards, the camera and Capture One file saving still need validation. See the [release notes](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.6.8).
 
 ## Source
 

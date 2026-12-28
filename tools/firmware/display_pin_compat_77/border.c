@@ -2,7 +2,8 @@
 #include "../../../src/display/ratio_mask_display.h"
 #include <string.h>
 /* 3px screen edges, no allocation and no borrowed source image retained.
- * Restoring only still-red pixels preserves newer native menu/tool painting. */
+ * Restoring only still-red pixels preserves later paint of a different
+ * colour. An identical red replacement is indistinguishable. */
 enum { WIDTH=800,HEIGHT=480,THICK=3,EDGE_PIXELS=2*WIDTH*THICK+2*(HEIGHT-2*THICK)*THICK };
 static struct {uintptr_t lv,manager,surface,pixels,source;uint64_t source_bytes;unsigned ready;} frame;
 static struct {uintptr_t lv,manager,surface,pixels,source;uint64_t source_bytes;
@@ -31,19 +32,37 @@ static int surface_valid(uintptr_t lv,uintptr_t manager,uintptr_t surface,uintpt
  return aligned(draw)&&ptr(draw)==0xb7b7d8&&b.vt==0xb73b98&&b.x==0&&b.y==0&&b.w==WIDTH&&b.h==HEIGHT&&
         disjoint(pixels,WIDTH*HEIGHT*4u,source,source_bytes);
 }
-static unsigned offset(unsigned i){
+/* Snapshot order is top, bottom, then left and right for each inner row. */
+static inline void restore_run(uint32_t *dst,const uint32_t *old,unsigned n){
+ for(unsigned j=0;j<n;++j)if(dst[j]==saved.red)dst[j]=old[j];
+}
+static void save_edges(const uint32_t *pixels){
  const unsigned flat=WIDTH*THICK;
- if(i<flat)return i;
- if(i<2*flat)return (HEIGHT-THICK)*WIDTH+i-flat;
- i-=2*flat;unsigned row=i/(2*THICK),col=i%(2*THICK);
- return (row+THICK)*WIDTH+(col<THICK?col:WIDTH-2*THICK+col);
+ memcpy(saved.old,pixels,flat*sizeof(*pixels));
+ memcpy(saved.old+flat,pixels+(HEIGHT-THICK)*WIDTH,flat*sizeof(*pixels));
+ uint32_t *old=saved.old+2*flat;
+ for(unsigned row=THICK;row<HEIGHT-THICK;++row,old+=2*THICK){
+  const uint32_t *p=pixels+row*WIDTH;
+  for(unsigned j=0;j<THICK;++j){
+   old[j]=p[j];
+   old[THICK+j]=p[WIDTH-THICK+j];
+  }
+ }
 }
 void iq4_f4_border_restore_on_ui_62(void){
  if(!saved.live)return;
  saved.live=0;
  if(!pins()||!surface_valid(saved.lv,saved.manager,saved.surface,saved.pixels,saved.source,saved.source_bytes))return;
  uint32_t *pixels=(uint32_t*)saved.pixels;
- for(unsigned i=0;i<EDGE_PIXELS;++i){unsigned at=offset(i);if(pixels[at]==saved.red)pixels[at]=saved.old[i];}
+ const unsigned flat=WIDTH*THICK;
+ restore_run(pixels,saved.old,flat);
+ restore_run(pixels+(HEIGHT-THICK)*WIDTH,saved.old+flat,flat);
+ const uint32_t *old=saved.old+2*flat;
+ for(unsigned row=THICK;row<HEIGHT-THICK;++row,old+=2*THICK){
+  uint32_t *p=pixels+row*WIDTH;
+  restore_run(p,old,THICK);
+  restore_run(p+WIDTH-THICK,old+THICK,THICK);
+ }
 }
 void iq4_f4_border_cleanup_on_ui_62(void){iq4_f4_border_restore_on_ui_62();frame.ready=0;}
 static int call_valid(const F1Call16*c,uintptr_t*lv,uintptr_t*manager,uintptr_t*surface,uintptr_t*pixels,uintptr_t*source,uint64_t*bytes){
@@ -51,7 +70,11 @@ static int call_valid(const F1Call16*c,uintptr_t*lv,uintptr_t*manager,uintptr_t*
  if(c->return_pc!=0x51ddd0||!s||(s&15)||c->caller_fp!=s||
  c->args[1]!=s+0x110||c->args[4]!=s+0xc0||c->args[6]!=s+0x128||c->args[8]!=s+0xf8||c->args[2]||c->args[3]||c->args[7])return 0;
  *lv=ptr(s+0x38);*surface=ptr(s+0x30);
- if(!aligned(*lv)||!aligned(*surface)||*surface!=c->args[0])return 0;
+ /* Stock draw also receives base and non-LCD surfaces. Only the first
+  * word belongs to every object passed through this hook. */
+ if(!aligned(*lv)||!aligned(*surface)||*surface!=c->args[0]||
+    *lv!=(uintptr_t)iq4_f4_current_lv_on_ui_62()||ptr(*lv)!=0xb9a9d8||
+    ptr(*surface)!=0xb7cf90)return 0;
  *manager=ptr(*lv+0xb0);*pixels=ptr(*surface+0x38);*source=ptr(s+0xd0);
  uint32_t w=u32(s+0xc4),h=u32(s+0xc8),stride=u32(s+0xcc);
  if(u32(s+0xc0)!=0||!w||!h||w>65535||h>65535||stride!=w*3||*source!=ptr(*lv+0x188))return 0;
@@ -81,7 +104,7 @@ void iq4_f4_after_composite_62(const F1Call16*c){
   * Only the exact LCD allocation is read/written; source ranges are disjoint. */
  saved.lv=lv;saved.manager=m;saved.surface=s;saved.pixels=p;saved.source=source;saved.source_bytes=bytes;
  uint32_t *pixels=(uint32_t*)p;
- for(unsigned i=0;i<EDGE_PIXELS;++i)saved.old[i]=pixels[offset(i)];
+ save_edges(pixels);
  static const F1Rect16 clip={0xb73b98,0,0,WIDTH,HEIGHT};
  static const F1Rect16 bands[4]={{0xb73b98,0,0,WIDTH,THICK},{0xb73b98,0,HEIGHT-THICK,WIDTH,THICK},
   {0xb73b98,0,THICK,THICK,HEIGHT-2*THICK},{0xb73b98,WIDTH-THICK,THICK,THICK,HEIGHT-2*THICK}};

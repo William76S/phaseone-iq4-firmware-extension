@@ -19,23 +19,17 @@ static unsigned remembered_mode = 1u;
 static unsigned settings_result = IQ4_RATIO_SETTINGS_ABSENT;
 static unsigned settings_loaded;
 
-static void load_settings(void) {
-    struct Iq4RatioMaskSettings value;
-    unsigned result = (unsigned)iq4_ratio_settings_load_01(&value);
+static void publish_settings157(struct Iq4RatioMaskSettings value,unsigned result,unsigned loaded) {
     __atomic_store_n(&requested_opacity,value.opacity,__ATOMIC_RELAXED);
     __atomic_store_n(&remembered_mode,value.remembered_mode,__ATOMIC_RELAXED);
     __atomic_store_n(&settings_result,result,__ATOMIC_RELAXED);
-    settings_loaded = result != IQ4_RATIO_SETTINGS_IO;
+    settings_loaded = loaded;
     __atomic_store_n(&requested_mode,value.mode,__ATOMIC_RELEASE);
 }
-static void save_settings(unsigned mode,unsigned opacity) {
-    const struct Iq4RatioMaskSettings value = {mode,opacity,
-        mode ? mode : __atomic_load_n(&remembered_mode,__ATOMIC_RELAXED)};
-    unsigned result = (unsigned)iq4_ratio_settings_save_01(&value);
-    __atomic_store_n(&settings_result,result,__ATOMIC_RELAXED);
-    /* Keep the user's active display choice even when storage fails; the menu
-     * reports failure rather than pretending the choice survived power-off. */
-    settings_loaded = 1;
+static void load_settings(void) {
+    struct Iq4RatioMaskSettings value;
+    unsigned result = (unsigned)iq4_ratio_settings_load_01(&value);
+    publish_settings157(value,result,result!=IQ4_RATIO_SETTINGS_IO);
 }
 static int save_failed(void) {
     unsigned result = __atomic_load_n(&settings_result,__ATOMIC_RELAXED);
@@ -157,35 +151,53 @@ static char *item_value(void *p, char *b, int32_t n) {
 /* A single word carries both enable and ratio. Readers do not combine this
  * with remembered_mode, which only supplies the next UI toggle-on choice. */
 unsigned iq4_f1_mode_get_01(void) { return __atomic_load_n(&requested_mode, __ATOMIC_ACQUIRE); }
-int iq4_f1_mode_set_on_ui_01(unsigned mode) {
-    if (mode >= MODES) return 0;
-    if(mode!=iq4_f1_mode_get_01()||save_failed())
-        save_settings(mode,__atomic_load_n(&requested_opacity,__ATOMIC_RELAXED));
-    if(mode) __atomic_store_n(&remembered_mode,mode,__ATOMIC_RELAXED);
-    __atomic_store_n(&requested_mode,mode,__ATOMIC_RELEASE);
+enum {SET_RATIO157,TOGGLE_RATIO157,SET_OPACITY157};
+static int edit_settings157(unsigned action,unsigned value) {
+    const unsigned visible=iq4_f1_mode_get_01();
+    struct Iq4RatioMaskSettings next={visible,
+        __atomic_load_n(&requested_opacity,__ATOMIC_RELAXED),
+        __atomic_load_n(&remembered_mode,__ATOMIC_RELAXED)};
+    unsigned result=__atomic_load_n(&settings_result,__ATOMIC_RELAXED);
+    /* A recovered record may differ from the visible choice. Never publish
+     * that intermediate ratio to an in-flight Follow Mask capture. */
+    if(!settings_loaded){
+        result=(unsigned)iq4_ratio_settings_load_01(&next);
+        if(result==IQ4_RATIO_SETTINGS_IO){
+            __atomic_store_n(&settings_result,result,__ATOMIC_RELAXED);return 0;
+        }
+    }
+    unsigned mode=next.mode,opacity=next.opacity;
+    if(action==SET_OPACITY157){
+        // Recover the remembered ratio for the next explicit toggle, but
+        // changing opacity cannot enable a hidden Follow Mask crop.
+        next.mode=visible;next.opacity=value;
+    }
+    else next.mode=action==TOGGLE_RATIO157?(visible?0u:next.remembered_mode):value;
+    if(next.mode)next.remembered_mode=next.mode;
+    if(next.mode!=mode||next.opacity!=opacity||result==IQ4_RATIO_SETTINGS_INVALID||result==IQ4_RATIO_SETTINGS_IO)
+        result=(unsigned)iq4_ratio_settings_save_01(&next);
+    /* Even on a write error the live choice is active and can be retried. */
+    publish_settings157(next,result,1);
     return 1;
 }
+int iq4_f1_mode_set_on_ui_01(unsigned mode) {
+    return mode<MODES&&edit_settings157(SET_RATIO157,mode);
+}
 int iq4_f1_toggle_on_ui_01(void) {
-    if(!settings_loaded) load_settings();
-    unsigned mode=iq4_f1_mode_get_01();
-    return iq4_f1_mode_set_on_ui_01(mode ? 0u :
-        __atomic_load_n(&remembered_mode,__ATOMIC_RELAXED));
+    return edit_settings157(TOGGLE_RATIO157,0);
 }
 unsigned iq4_f1_opacity_get_01(void) { return __atomic_load_n(&requested_opacity,__ATOMIC_RELAXED); }
 int iq4_f1_opacity_set_on_ui_01(unsigned opacity) {
     if(opacity>100u || opacity%5u) return 0;
-    if(opacity!=iq4_f1_opacity_get_01()||save_failed())
-        save_settings(__atomic_load_n(&requested_mode,__ATOMIC_RELAXED),opacity);
-    __atomic_store_n(&requested_opacity,opacity,__ATOMIC_RELAXED);return 1;
+    return edit_settings157(SET_OPACITY157,opacity);
 }
 static uint32_t activate(void *p) {
     unsigned i = opacity_index(p);
     if(i<OPACITY_ITEMS) return (uint32_t)iq4_f1_opacity_set_on_ui_01(i*5u);
     i=item_index(p);
     if (i >= ITEMS) return 0;
-    iq4_f1_mode_set_on_ui_01(i);
-    /* Original Navigator handles return/back after this callback returns. */
-    return 1;
+    /* Only ask Navigator to go back if the choice actually took effect. */
+    return (uint32_t)iq4_f1_mode_set_on_ui_01(i);
 }
 void iq4_f1_menu_initialize_04(void) {
     /* Normal boot mounts persistent user storage before launching P1Linux.
@@ -281,12 +293,16 @@ void iq4_f1_before_native_menu_04(void *selector, void *root, uintptr_t return_p
     if (!manager || (manager & 7) || word(manager) != 0xb8f358) return;
     if(!settings_loaded) load_settings();
     attached = present(parent, (uintptr_t)own_menu[0]);
-    if (attached < 0 || attached || building[0]) return;
+    if (attached < 0 || building[0]) return;
     if (bound_parent[0] && bound_parent[0] != parent) return;
-    void *menu=ensure_menu(0);
-    if(!menu) return;
-    append(root,menu);
-    void *lut=lut_menu133();if(lut)append(root,lut);
-    void *film=iq4_film_menu_root_151();if(film)append(root,film);
+    if(!attached){
+        void *menu=ensure_menu(0);
+        if(!menu)return;
+        append(root,menu);
+    }
+    /* Each resident subtree can finish at a different time. A failed LUT
+     * queue check must remain retryable even after the mask was attached. */
+    void *lut=lut_menu133();if(lut&&present(parent,(uintptr_t)lut)==0)append(root,lut);
+    void *film=iq4_film_menu_root_151();if(film&&present(parent,(uintptr_t)film)==0)append(root,film);
     bound_parent[0]=parent;
 }

@@ -127,17 +127,44 @@ enum Iq4MkvStatus iq4_mkv_h264_config_67(struct Iq4Mkv*m,const uint8_t*avcc,uint
  struct Header67 o;struct Bytes b=header(m->width,m->height,avcc,n,&o);
  /* Low 32 bits: avcC length; high 32 bits: final observed duration in ticks.
   * segment_size_offset is repurposed as preceding trun duration offset. */
+ _Static_assert(sizeof m->avcc==IQ4_H264_AVCC_LIMIT67,"decoder configuration bound");
+ memcpy(m->avcc,avcc,n);
  m->segment_start=n;return append(m,b.b,b.n);
 }
 static const uint8_t timing_uuid[16]={0xdd,0x95,0x1e,0x8d,0x7d,0xe5,0x4d,0x47,0xa8,0x83,0x63,0xd9,0x47,0x5a,0xa6,0x1b};
 static struct Bytes fragment(uint32_t bytes,uint32_t seq,uint64_t dts,int key){
  struct Bytes b={{0},0};uint32_t moof=open_box(&b,"moof"),mfhd=open_box(&b,"mfhd");zero(&b,4);be(&b,seq,4);close_box(&b,mfhd);uint32_t traf=open_box(&b,"traf"),tfhd=open_box(&b,"tfhd");be(&b,0x020000,4);be(&b,1,4);close_box(&b,tfhd);uint32_t tfdt=open_box(&b,"tfdt");be(&b,0x01000000,4);be(&b,dts,8);close_box(&b,tfdt);uint32_t trun=open_box(&b,"trun");be(&b,0x000701,4);be(&b,1,4);be(&b,108,4);zero(&b,4);be(&b,bytes,4);be(&b,key?0x02000000:0x01010000,4);close_box(&b,trun);close_box(&b,traf);close_box(&b,moof);be(&b,(uint64_t)bytes+8,4);be(&b,0x6d646174,4);return b;
 }
+/* H.264 A.3.1 and Table A-1, Baseline. Each sample consumes bits from a
+ * full CPB replenished at the indicated bits/us. Count even AVCC length
+ * fields against the smaller VCL allowance. The resulting rate/buffer
+ * floor does not change encoded samples or assert a complete HRD test. */
+static void rate_floor157(struct Iq4Mkv*m,uint32_t bytes,uint64_t delta_us){
+ static const struct {unsigned level,bits_us,capacity;} limits[]={
+  {32,20,20000000},{40,20,25000000},{41,50,62500000},{50,135,135000000},
+  {51,240,240000000},{61,480,480000000},{62,800,800000000}
+ };
+ _Static_assert(sizeof limits/sizeof *limits==sizeof m->cpb_bits157/sizeof(uint64_t),"CPB entries");
+ if(!m->active_level157)return;
+ for(unsigned i=0;i<sizeof limits/sizeof *limits;++i){
+  if(limits[i].level<m->active_level157)continue;
+  const uint64_t paid=delta_us*limits[i].bits_us;
+  const uint64_t prior=m->cpb_bits157[i];
+  const uint64_t used=(prior>paid?prior-paid:0)+(uint64_t)bytes*8;
+  m->cpb_bits157[i]=used;
+  if(used>limits[i].capacity&&i+1<sizeof limits/sizeof *limits)
+   m->active_level157=limits[i+1].level;
+ }
+}
 enum Iq4MkvStatus iq4_mkv_h264_packet_67(struct Iq4Mkv*m,const uint8_t*packet,uint32_t n,uint64_t ns,uint64_t local,int is_idr){
  if(!m)return IQ4_MKV_ARGUMENT;if(m->state==IQ4_MKV_UNKNOWN)return IQ4_MKV_HOLD;if(m->state!=IQ4_MKV_WRITING)return IQ4_MKV_STATE;
  if(!m->file_bytes||!packet||n<6||n>m->max_packet_bytes||!ns)return fail(m,IQ4_MKV_PACKET);
  if(m->frames&&(ns<=m->last_observed_ns||local<=m->last_local_sequence))return fail(m,IQ4_MKV_ORDER);
- if(m->frames>=m->max_frames||m->file_bytes>m->max_file_bytes||(uint64_t)n+168>m->max_file_bytes-m->file_bytes)return fail(m,IQ4_MKV_LIMIT);
+ if(m->file_bytes>m->max_file_bytes||m->frames>m->max_frames)return fail(m,IQ4_MKV_LIMIT);
+ /* No part of this fragment, including the preceding duration patch, has
+  * been written yet. A complete prefix can still be sealed and verified. */
+ if(m->frames==m->max_frames||(uint64_t)n+168>m->max_file_bytes-m->file_bytes)
+  return m->frames?IQ4_MKV_LIMIT:fail(m,IQ4_MKV_LIMIT);
  int key=0;if(!avcc_packet(packet,n,&key,m->width,m->height)||key!=is_idr||(!m->frames&&!key))return fail(m,IQ4_MKV_PACKET);
  uint64_t first=m->frames?m->first_observed_ns:ns,dts=(ns-first)/1000,delta=0;enum Iq4MkvStatus rc;
  if(m->frames){uint64_t previous=(m->last_observed_ns-first)/1000;delta=dts-previous;if(!delta||delta>UINT32_MAX)return fail(m,IQ4_MKV_ORDER);rc=patch_bytes(m,m->segment_size_offset,delta,4);if(rc!=IQ4_MKV_OK)return rc;}
@@ -146,6 +173,7 @@ enum Iq4MkvStatus iq4_mkv_h264_packet_67(struct Iq4Mkv*m,const uint8_t*packet,ui
  uint32_t box=open_box(&journal,"uuid");memcpy(journal.b+journal.n,timing_uuid,16);journal.n+=16;memcpy(journal.b+journal.n,timing.b,timing.n);journal.n+=timing.n;close_box(&journal,box);
  uint64_t duration_at=m->file_bytes+88;const struct Iq4MoviePart66 parts[3]={{prefix.b,prefix.n},{packet,n},{journal.b,journal.n}};
  if(iq4_f4_movie_frame66(m,parts,&rc)){if(rc!=IQ4_MKV_OK)return rc;}else{rc=append(m,prefix.b,prefix.n);if(rc!=IQ4_MKV_OK)return rc;rc=append(m,packet,n);if(rc!=IQ4_MKV_OK)return rc;rc=append(m,journal.b,journal.n);if(rc!=IQ4_MKV_OK)return rc;}
+ rate_floor157(m,n,delta);
  m->first_observed_ns=first;m->last_observed_ns=ns;m->last_local_sequence=local;m->segment_size_offset=duration_at;m->segment_start=(m->segment_start&UINT32_MAX)|(delta<<32);++m->frames;return IQ4_MKV_OK;
 }
 enum Iq4MkvStatus iq4_mkv_packet(struct Iq4Mkv*m,const uint8_t*packet,uint32_t n,uint64_t ns,uint64_t local){
@@ -160,24 +188,34 @@ enum Iq4MkvStatus iq4_mkv_seal(struct Iq4Mkv*m){
   * describes zero initial samples, not the later moof samples. AVFoundation
   * adds nonzero initial track/media duration to the fragments (release67
   * doubled playback). Only mehd carries the complete fragmented duration. */
+ if(m->active_level157>m->avcc[3]){
+  if(config_n<12||m->avcc[3]!=m->avcc[11]||m->active_level157>62)return fail(m,IQ4_MKV_PACKET);
+  rc=patch_bytes(m,o.avcc_offset+3,m->active_level157,1);if(rc!=IQ4_MKV_OK)return rc;
+  rc=patch_bytes(m,o.avcc_offset+11,m->active_level157,1);if(rc!=IQ4_MKV_OK)return rc;
+  m->avcc[3]=m->avcc[11]=(uint8_t)m->active_level157;
+ }
  rc=patch_bytes(m,o.duration[3],last+last_delta,8);if(rc!=IQ4_MKV_OK)return rc;m->state=IQ4_MKV_SEALED;return IQ4_MKV_OK;
 }
 static enum Iq4MkvScanStatus read_exact(struct Iq4MkvScan*s,uint64_t at,uint8_t*p,uint32_t n){
  if(s->hold)return IQ4_MKV_SCAN_HOLD;if(at>s->file_bytes||n>s->file_bytes-at)return IQ4_MKV_SCAN_FORMAT;uint32_t off=0;while(off<n){struct F3Io r=s->reader.read_at(s->reader.context,at+off,p+off,n-off);if(r.state!=F3_IO_DONE){if(r.state!=F3_IO_FAIL){s->hold=1;return IQ4_MKV_SCAN_HOLD;}return IQ4_MKV_SCAN_IO;}if(!r.value||r.value>n-off)return IQ4_MKV_SCAN_IO;off+=(uint32_t)r.value;}return IQ4_MKV_SCAN_PACKET;
 }
-static enum Iq4MkvScanStatus scan_header(struct Iq4MkvScan*s,uint64_t*duration){
+static enum Iq4MkvScanStatus scan_header(struct Iq4MkvScan*s,uint64_t*duration,const struct Iq4Mkv*writer){
  struct Header67 o;struct Bytes empty=header(s->width,s->height,0,0,&o);uint8_t actual[2048];
  enum Iq4MkvScanStatus rc=read_exact(s,0,actual,o.avcc_offset);if(rc!=IQ4_MKV_SCAN_PACKET)return rc;uint32_t length=(uint32_t)rbe(actual+o.avcc_length_offset,4);if(length<19||length-8>IQ4_H264_AVCC_LIMIT67)return IQ4_MKV_SCAN_FORMAT;uint32_t n=length-8,total=empty.n+n;
  rc=read_exact(s,o.avcc_offset,actual+o.avcc_offset,total-o.avcc_offset);if(rc!=IQ4_MKV_SCAN_PACKET)return rc;
+ /* Structural validation alone could accept a different, still parseable
+  * PPS. A sealed file must contain exactly the configuration we wrote. */
+ if(writer&&(n!=(uint32_t)writer->segment_start||memcmp(actual+o.avcc_offset,writer->avcc,n)))
+  return IQ4_MKV_SCAN_FORMAT;
  if(!avcc_config(actual+o.avcc_offset,n,s->width,s->height))return IQ4_MKV_SCAN_FORMAT;struct Bytes expected=header(s->width,s->height,actual+o.avcc_offset,n,&o);
  *duration=rbe(actual+o.duration[3],8);for(unsigned i=0;i<4;++i){if(rbe(actual+o.duration[i],8)!=(i==3?*duration:0))return IQ4_MKV_SCAN_FORMAT;memset(actual+o.duration[i],0,8);}
  if(expected.n!=total||memcmp(actual,expected.b,total))return IQ4_MKV_SCAN_FORMAT;s->offset=total;return IQ4_MKV_SCAN_PACKET;
 }
 enum Iq4MkvScanStatus iq4_mkv_scan_begin(struct Iq4MkvScan*s,const struct Iq4MkvReader*r,uint64_t bytes,uint32_t w,uint32_t h,uint32_t limit){
- if(!s||!r||!r->read_at||!w||!h||w>65500||h>65500||bytes>UINT64_C(4294967295)||limit<16||limit>32u*1024u*1024u||s->offset||s->hold)return IQ4_MKV_SCAN_ARGUMENT;*s=(struct Iq4MkvScan){0};s->reader=*r;s->file_bytes=bytes;s->width=w;s->height=h;s->packet_limit=limit;uint64_t duration=0;return scan_header(s,&duration);
+ if(!s||!r||!r->read_at||!w||!h||w>65500||h>65500||bytes>UINT64_C(4294967295)||limit<16||limit>32u*1024u*1024u||s->offset||s->hold)return IQ4_MKV_SCAN_ARGUMENT;*s=(struct Iq4MkvScan){0};s->reader=*r;s->file_bytes=bytes;s->width=w;s->height=h;s->packet_limit=limit;uint64_t duration=0;return scan_header(s,&duration,NULL);
 }
 enum Iq4MkvScanStatus iq4_mp4_validate_seal_67(const struct Iq4Mkv*m,const struct Iq4MkvReader*r,uint64_t bytes){
- if(!m||!r||!r->read_at||m->state!=IQ4_MKV_SEALED||!m->frames||bytes!=m->file_bytes)return IQ4_MKV_SCAN_ARGUMENT;struct Iq4MkvScan s={0};s.reader=*r;s.file_bytes=bytes;s.width=m->width;s.height=m->height;uint64_t duration=0;enum Iq4MkvScanStatus rc=scan_header(&s,&duration);if(rc!=IQ4_MKV_SCAN_PACKET)return rc;uint32_t last=(uint32_t)(m->segment_start>>32);if(!last)last=1;return duration==(m->last_observed_ns-m->first_observed_ns)/1000+last?IQ4_MKV_SCAN_PACKET:IQ4_MKV_SCAN_FORMAT;
+ if(!m||!r||!r->read_at||m->state!=IQ4_MKV_SEALED||!m->frames||bytes!=m->file_bytes)return IQ4_MKV_SCAN_ARGUMENT;struct Iq4MkvScan s={0};s.reader=*r;s.file_bytes=bytes;s.width=m->width;s.height=m->height;uint64_t duration=0;enum Iq4MkvScanStatus rc=scan_header(&s,&duration,m);if(rc!=IQ4_MKV_SCAN_PACKET)return rc;uint32_t last=(uint32_t)(m->segment_start>>32);if(!last)last=1;return duration==(m->last_observed_ns-m->first_observed_ns)/1000+last?IQ4_MKV_SCAN_PACKET:IQ4_MKV_SCAN_FORMAT;
 }
 enum Iq4MkvScanStatus iq4_mkv_scan_next(struct Iq4MkvScan*s,uint8_t*packet,uint32_t cap,uint32_t*bytes,uint64_t*ns,uint64_t*local){
  if(!s||!packet||!bytes||!ns||!local||!s->offset)return IQ4_MKV_SCAN_ARGUMENT;*bytes=0;*ns=0;*local=0;if(s->hold)return IQ4_MKV_SCAN_HOLD;if(s->ended)return IQ4_MKV_SCAN_END;

@@ -27,7 +27,15 @@ extern "C" void dvfs117_host_wait(uint32_t*,uint32_t,int timed){if(timed)iq4_dvf
 extern "C" void dvfs117_host_wake(uint32_t *p){if(p==&io)++io_wakes;else if(p==&stop)++stop_wakes;else assert(false);}
 extern "C" int iq4_dvfs_native_idle_117(){return native_idle;}
 extern "C" unsigned iq4_dvfs_native_bound_117(){return native_idle?7:3;}
-extern "C" int iq4_power_activity_observe_116(Iq4PowerActivity116 *a){*a={};a->valid=known?63:31;a->busy=extension_busy?1:0;return 1;}
+static unsigned stop_at_check157;
+static std::atomic<bool> checking157,continue_check157;
+extern "C" int iq4_power_activity_observe_116(Iq4PowerActivity116 *a){
+ if(stop_at_check157&&!--stop_at_check157){
+  checking157=true;
+  while(!continue_check157)std::this_thread::yield();
+ }
+ *a={};a->valid=known?63:31;a->busy=extension_busy?1:0;return 1;
+}
 extern "C" void iq4_power_telemetry_reset_116(Iq4PowerTelemetryState116 *s){*s={};}
 extern "C" void iq4_power_cpu_sample_116(Iq4PowerTelemetryState116*,Iq4PowerTelemetry116 *s){*s={};s->cpu_busy_permille=10;if(sample_shutdown)iq4_dvfs_shutdown_117();}
 extern "C" void iq4_power_backend_init_117(Iq4PowerBackend117 *b){assert(!b->restore_needed);*b={};b->active_level=UINT32_MAX;}
@@ -74,6 +82,29 @@ static void advance_to(unsigned seconds,const Iq4PowerTelemetry116 &s=sample()){
 }
 static void idle(){advance_to(11);}
 int main(){
+ for(bool shutdown:{false,true})for(unsigned level:{1u,2u}){
+  reset();assert(iq4_dvfs_enable_117());const unsigned t=11+level*21;
+  advance_to(t);assert(backend.active_level==level);
+  const auto previous=low_writes;auto s=sample();s.cpu_busy_permille=300;
+  stop_at_check157=1;checking157=continue_check157=false;
+  std::thread sampler([&]{tick((t+1)*UINT64_C(1000000000),s);});
+  while(!checking157)std::this_thread::yield();
+  std::thread closer([&]{if(shutdown)iq4_dvfs_shutdown_117();else iq4_dvfs_disable_117();});
+  while(!get(&stop)||!get(&io_waiters))std::this_thread::yield();
+  continue_check157=true;sampler.join();closer.join();
+  assert(!requested&&!backend.restore_needed&&low_writes==previous&&restores==1);
+  entry(nullptr);
+ }
+ for(unsigned stage:{1u,2u})for(bool shutdown:{false,true}){
+  reset();assert(iq4_dvfs_enable_117());advance_to(10);assert(!low_writes);
+  stop_at_check157=stage;checking157=continue_check157=false;
+  std::thread sampler([]{tick(UINT64_C(11000000000),sample());});
+  while(!checking157)std::this_thread::yield();
+  std::thread closer([&]{if(shutdown)iq4_dvfs_shutdown_117();else iq4_dvfs_disable_117();});
+  while(!get(&stop)||!get(&io_waiters))std::this_thread::yield();
+  continue_check157=true;sampler.join();closer.join();
+  assert(!requested&&!backend.restore_needed&&!low_writes&&!restores);entry(nullptr);
+ }
  reset();assert(!iq4_dvfs_enabled_117());{Iq4DvfsWork117 w;assert(refs==1);}assert(!refs&&!prepares);
  assert(iq4_dvfs_enable_117()&&prepares==1&&launches==1&&!low_writes);idle();assert(low_writes==1&&backend.restore_needed&&reason==LOW);
  {Iq4DvfsWork117 w;assert(refs==1&&restores==1&&!backend.restore_needed);tick(UINT64_C(30000000000),sample());assert(low_writes==1);}
@@ -222,6 +253,8 @@ int main(){
  for(int status:{IQ4_DVFS_SETTINGS_ABSENT117,IQ4_DVFS_SETTINGS_INVALID117,IQ4_DVFS_SETTINGS_IO117}){
   reset();saved_preference=1;load_result=status;iq4_dvfs_startup_117();iq4_dvfs_startup_117();
   assert(!desired&&!requested&&!preference_writes&&!prepares&&preference_reads==1);
+  assert(iq4_dvfs_preference_known_157()==(status==IQ4_DVFS_SETTINGS_ABSENT117));
+  assert(iq4_dvfs_set_desired_117(0)&&iq4_dvfs_preference_known_157()&&!iq4_dvfs_desired_117());
  }
  reset();load_result=IQ4_DVFS_SETTINGS_OK117;iq4_dvfs_startup_117();
  assert(!desired&&!requested&&!preference_writes&&preference_reads==1);
@@ -244,6 +277,8 @@ int main(){
  reset();prepare_ok=false;assert(!iq4_dvfs_set_desired_117(1)&&!desired&&!requested&&!preference_writes);
  reset();save_result=IQ4_DVFS_SETTINGS_IO117;assert(!iq4_dvfs_set_desired_117(1)&&!desired&&!requested&&preference_writes==1);entry(nullptr);
  reset();assert(iq4_dvfs_set_desired_117(1));idle();save_result=IQ4_DVFS_SETTINGS_IO117;
+ assert(!iq4_dvfs_set_desired_117(1)&&requested&&desired&&saved_preference&&backend.restore_needed);
+ assert(preference_writes==2&&prepares==1);
  assert(!iq4_dvfs_set_desired_117(0)&&desired&&!requested&&!backend.restore_needed);entry(nullptr);
  save_result=IQ4_DVFS_SETTINGS_OK117;assert(iq4_dvfs_set_desired_117(0)&&!desired&&!saved_preference);
  // Off cannot report success while a failed restore still owns a low request.

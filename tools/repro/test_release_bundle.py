@@ -111,7 +111,11 @@ class Fixture:
         firmware = package / 'IQ4.fwp'
         firmware.write_bytes(self.fwp)
         flags = dict(target_executed=False, camera_accessed=False)
-        write_json(linked / 'BUILD.json', dict(User=user_row, object_count=2, linked_contract_sealed=True, **flags))
+        write_json(linked / 'LINK_REPORT.json', dict(mode=mode, candidate_bytes=user_row['bytes'],
+                                                      candidate_sha256=user_row['sha256']))
+        write_json(directory / 'LOADER_ABI_PROOF.json', dict(mode=mode, target_executed=False))
+        write_json(linked / 'BUILD.json', dict(User=user_row, object_count=2, linked_contract_sealed=True,
+                                               link_report=self.row(linked / 'LINK_REPORT.json'), **flags))
         write_json(linked / 'ROOT_INSPECTION.json', dict(User=user_row, actual_objects_verified=2,
                     linked_contract_sealed=True, original_changes_all_finite_allowed=True, no_RWX=True, **flags))
         write_json(linked / 'ORIGINAL_PIN_CHECK.json', dict(User=user_row, all_match=True,
@@ -124,10 +128,9 @@ class Fixture:
         write_json(linked / 'LINKED_UNWIND_SEMANTIC_IDENTITY.json', dict(fixture=True))
         semantic = self.row(linked / 'LINKED_UNWIND_SEMANTIC_IDENTITY.json')
         write_json(linked / 'CONTRACT_SEAL.json', dict(sealed_User=user_row, semantic_identity_file=semantic,
+                    loader_ABI_proof=self.row(directory / 'LOADER_ABI_PROOF.json'),
                     static_review_sha256=semantic['sha256'], original_bytes_unchanged=True,
                     instructions_CFI_LSDA_unchanged=True, **flags))
-        write_json(linked / 'LINK_REPORT.json', dict(fixture=True))
-        write_json(directory / 'LOADER_ABI_PROOF.json', dict(target_executed=False))
         checks = [dict(argv=['python3', script], exit=0, stdout='PASS fixture', stderr='')
                   for script in bundle.CHECK_SCRIPTS]
         checks[0]['argv'] += ['--spec', str((directory / 'INPUTS.json').relative_to(self.root)),
@@ -196,6 +199,16 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(final['host']['groups'], 1)
         self.assertFalse(any(self.root.glob('.release-bundle-*')))
 
+    def test_reports_must_belong_to_the_same_build(self):
+        for name in ('linked/LINK_REPORT.json', 'LOADER_ABI_PROOF.json'):
+            with self.subTest(name=name):
+                dest = self.f.default / name
+                old = dest.read_bytes()
+                dest.write_bytes((self.f.dev / name).read_bytes())
+                with self.assertRaisesRegex(ValueError, 'Recorded file changed'):
+                    self.f.plan()
+                dest.write_bytes(old)
+
     def test_modified_object_refused(self):
         (self.f.default / 'objects/0/unit.o').write_bytes(b'tampered')
         with self.assertRaisesRegex(ValueError, 'Recorded file changed'):
@@ -235,6 +248,31 @@ class BundleTests(unittest.TestCase):
         write_json(self.f.host_path, self.f.host)
         with self.assertRaisesRegex(ValueError, 'host scenario'):
             self.f.plan()
+
+    def test_host_options_match_each_translation_unit(self):
+        f = self.f
+        case = f.cases[0]
+        case.update(sources=['tests/example.c'], c_sources=['src/example.c'],
+                    defines=['-DOUTPUT=1'], c_defines=['-DHELPER'])
+        write_json(self.root / 'tests/current_host_cases.json', f.cases)
+        f.host['cases_manifest'] = f.row('tests/current_host_cases.json')
+        test = f.host['tests'][0]
+        test['compile_argv'] = ['clang++', '-UNDEBUG', '-DOUTPUT=1', 'tests/example.c']
+        helper = ['clang', '-DOUTPUT=1', '-DHELPER', '-c', 'src/example.c']
+        test['c_compile_commands'] = [helper]
+        write_json(f.host_path, f.host)
+        bundle.check_host(self.root, f.host_path)
+        for changed in (['clang', '-DOUTPUT=0', '-DHELPER', '-c', 'src/example.c'],
+                        ['clang', '-DOUTPUT=1', '-c', 'src/example.c'],
+                        helper + ['-DOUTPUT=0']):
+            test['c_compile_commands'] = [changed]
+            write_json(f.host_path, f.host)
+            with self.assertRaisesRegex(ValueError, 'compile options'):
+                bundle.check_host(self.root, f.host_path)
+        test['c_compile_commands'] = []
+        write_json(f.host_path, f.host)
+        with self.assertRaisesRegex(ValueError, 'helper command count'):
+            bundle.check_host(self.root, f.host_path)
 
     def test_missing_host_source_binding_refused(self):
         self.f.host['tested_source_members'] = [self.f.row('src/example.h')]

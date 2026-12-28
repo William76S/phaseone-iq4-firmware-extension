@@ -12,11 +12,13 @@ PINS=[('status_ctor_before_hook',0x551db8,0x20c),('status_ctor_after_hook',0x551
  ('subscribe',0x70fed8,0x58),('frequency_ctor',0x57f338,0x24),('frequency_get',0x587390,0x34),
  ('frequency_vtable',0xbb2218,0x98),('frequency_metadata',0xf52510,72),('frequency_DTO',0x59624c,0x34),
  ('context_XF_arg',0x426ffc,0x54),('context_groups',0x430eac,0x3c),('shutter_properties',0x57ed8c,0x80),('camera_type_ctor',0x580708,0x24),('shutter_mode_ctor',0x580858,0x24),('XF_properties',0x60574c,0x48),('shutter_get',0x453240,0x34),('camera_type_get',0x495448,0x34),('bool_get',0x41497c,0x34),('u32_get',0x414b28,0x34),('widget_invalidate',0x4ac06c,0x88),('capture_frequency_snapshot',0x82a3f0,0x20),('electronic_selection',0x8f73b4,0xb8),('XF_frequency_sync',0x8f7484,0x1b8)]
+PINS.append(('text_invalidate_slot',0xb846f0+0xa8,8))
 HOOK=dict(va=0x551fc4,old_hex='ae000094',original_target=0x55227c,target_symbol='iq4_antiflicker_status_layout_137')
 def main():
  ap=argparse.ArgumentParser();ap.add_argument('--write',action='store_true');ap.add_argument('--user',type=Path);ap.add_argument('--link-report',type=Path);a=ap.parse_args()
  data,segs=base.load();assert base.span(data,segs,HOOK['va'],4).hex()==HOOK['old_hex']
  assert base.branch(HOOK['va'],bytes.fromhex(HOOK['old_hex']))==HOOK['original_target']
+ assert struct.unpack('<Q',base.span(data,segs,0xb846f0+0xa8,8))[0]==0x4ac06c
  meta=[struct.unpack('<IIIIII',base.span(data,segs,0xf52510+i*24,24)) for i in range(3)]
  assert [r[4] for r in meta]==[0,50,60]
  records=[dict(name=n,va=hex(v),size=s,bytes=base.span(data,segs,v,s).hex()) for n,v,s in PINS]

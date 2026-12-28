@@ -44,7 +44,11 @@ static void put(void*p,uintptr_t v){memcpy(p,&v,8);}
 static char *text(char *b,int32_t n,const char *s) { return iq4_l10n_copy_70(b,n,s); }
 static unsigned index_of(void*p){for(unsigned i=0;i<ITEMS;++i)if(p&&p==items[i])return i;return ITEMS;}
 static int view(Iq4F4UiView03*v){memset(v,0,sizeof*v);return iq4_f4_view_on_ui_62(v)==1&&v->phase<=IQ4_F4_UI_HOLD;}
-static const char*phase(unsigned p){static const char*const s[]={"Open Live View","Ready","Preparing","Recording","Saving","Recording failed","Restart required"};return p<7?s[p]:"Open Live View";}
+static const char*phase(unsigned p){
+ static const char*const s[]={"Unavailable","Ready","Preparing","Recording","Saving","Recording failed","Restart required"};
+ if((p==IQ4_F4_UI_UNAVAILABLE||p==IQ4_F4_UI_IDLE)&&!iq4_f4_mode_enabled_62())return "Off";
+ return p<7?s[p]:"Unavailable";
+}
 static char*status(char*b,int32_t n,const Iq4F4UiView03*v){return text(b,n,v?phase(v->phase):"Open Live View");}
 static char*menu_name(void*p,char*b,int32_t n){(void)p;return text(b,n,"Video Settings");}
 static char*menu_value(void*p,char*b,int32_t n){(void)p;Iq4F4UiView03 v;return status(b,n,view(&v)?&v:NULL);}
@@ -57,7 +61,7 @@ static char*item_value(void*p,char*b,int32_t n){unsigned i=index_of(p);Iq4F4UiVi
 }
 static uint32_t activate(void*p){unsigned i=index_of(p);Iq4F4UiView03 v;
  if((i!=CARD&&i!=SIZE)||!view(&v)||v.card_request_held||
-    (v.phase!=IQ4_F4_UI_IDLE&&v.phase!=IQ4_F4_UI_UNAVAILABLE))return 0;
+    (v.phase!=IQ4_F4_UI_IDLE&&v.phase!=IQ4_F4_UI_UNAVAILABLE&&v.phase!=IQ4_F4_UI_ERROR))return 0;
  int changed=i==SIZE?iq4_f4_size_set_on_ui_77(!iq4_f4_size_choice_on_ui_77()):iq4_f4_set_card_next_on_ui_62()==IQ4_F4_UI_COMPLETE;
  if(changed)iq4_f4_settings_refresh_on_ui_62();return 0;
 }

@@ -17,6 +17,7 @@ extern "C" const char*iq4_lut_test_root_133(unsigned c){assert(c==10||c==11);ret
 extern "C" const char*iq4_lut_test_cache_root_139(){return cache_root.c_str();}
 extern "C" int iq4_lut_test_fault_139(unsigned op){assert(op<9);++op_count[op];if(op==fail_op&&!--fail_n){fail_op=0;return EIO;}return 0;}
 extern "C" int iq4_stock_jpeg_gallery_card_enter_55(unsigned){++enters;if(ready==1)held=1;return ready;}
+extern "C" int iq4_stock_jpeg_gallery_card_present_55(unsigned){return ready==1;}
 extern "C" int iq4_stock_jpeg_gallery_card_guard_55(unsigned){assert(held);if(cancel_at&&++checks==cancel_at)iq4_lut_cancel_import_133();return ready;}
 extern "C" int iq4_stock_jpeg_gallery_card_leave_55(unsigned){assert(held);held=0;++leaves;return retire;}
 static void write(const char*s){std::ofstream f(root+"/LUT.cube");f<<s;f.close();}

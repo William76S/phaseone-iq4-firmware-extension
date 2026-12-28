@@ -8,6 +8,13 @@
 struct Range {uintptr_t start;size_t n;};static std::vector<Range> ranges;
 static std::vector<unsigned char> original;
 static uintptr_t cat,ifm,vec,records,nodes[2],fs[2],directory,context,thumb[2],preview[2],final_pool;
+extern "C" int iq4_stock_jpeg_identify_157(const char*,Iq4JpegFileId157*out){
+ *out={77,1,2,9,100,1,0};return 1;
+}
+extern "C" int iq4_stock_jpeg_matches_157(const char *root,const char *path,const Iq4JpegFileId157 *id,int fd){
+ assert(fd==-1&&!strcmp(root,"/run/media/xqdcard/"));
+ return !strcmp(path,"DCIM/100PHASE/IMG0001.JPG")&&id->mount==77&&id->directory==2&&id->inode==9;
+}
 #ifdef IQ4_REAL_JPEG_REPLAY77
 #include <stdarg.h>
 #include <fcntl.h>
@@ -28,6 +35,7 @@ extern "C" long iq4_gallery_syscall_55(long n,...){
 static unsigned count=1,lease=0,entered=0,left=0,notifications=0,raw_enqueues=0,replies=0,enumerations=0,closes=0,invalidations=0;
 static uintptr_t native_file_entry;static int broken=0,cancel_after=0,lock_depth=0;[[maybe_unused]] static uint32_t orientation=6;static std::string scenario;static unsigned full_decodes=0;
 static bool directory_read_failure130=false;
+static unsigned cancel_thumb_row157;
 static uintptr_t alloc(size_t n){uintptr_t p=(uintptr_t)calloc(1,n);assert(p);ranges.push_back({p,n});return p;}
 static bool covered(uintptr_t p,size_t n){for(auto&r:ranges)if(p>=r.start&&n<=r.n&&p-r.start<=r.n-n)return true;return false;}
 template<class T>static T get(uintptr_t p){assert(covered(p,sizeof(T)));T v;memcpy(&v,(void*)p,sizeof v);return v;}
@@ -45,16 +53,25 @@ extern "C" int iq4_stock_jpeg_decoder_bound_55(void){return 1;}
 #endif
 extern "C" int iq4_stock_jpeg_gallery_card_enter_55(uint32_t card){if(card!=11)return 0;if(scenario=="busy")return 0;assert(!lease);lease=card;++entered;return 1;}
 extern "C" int iq4_stock_card_worker_safe_100(void){return !lease;}
-extern "C" int iq4_stock_jpeg_gallery_card_present_55(uint32_t card){return card==11;}
+extern "C" int iq4_stock_jpeg_gallery_card_present_55(uint32_t card){return card==11||scenario=="slow_first";}
 int iq4_gallery_test_directory_55(const char*){abort();}
+int iq4_gallery_test_missing_157(const char*){abort();}
 extern "C" int iq4_stock_jpeg_gallery_card_guard_55(uint32_t card){assert(!lock_depth);return lease==card&&!broken;}
-extern "C" int iq4_stock_jpeg_gallery_card_leave_55(uint32_t card){assert(lease==card);lease=0;++left;return 1;}
+extern "C" int iq4_stock_jpeg_gallery_card_leave_55(uint32_t card){
+ assert(lease==card);lease=0;++left;
+ return ((scenario=="retire_leave"&&reservation157.slot)||scenario.find("release157_")==0)?-1:1;
+}
 #ifndef IQ4_REAL_JPEG_REPLAY77
 extern "C" int iq4_stock_jpeg_probe_file_55(const char*path,int(*guard)(void*),void*ctx,Iq4JpegDecodeResult55*out){assert(strstr(path,"/DCIM/100PHASE/")&&strstr(path,".JPG"));if(guard(ctx)!=1)return 0;*out={4000,3000,0,0,0,orientation};return scenario=="badfile"?0:1;}
 static int decode(const char*path,uint32_t w,uint32_t h,uint8_t*p,size_t cap,uint32_t stride,uint32_t maxw,uint32_t maxh,int(*guard)(void*),void*ctx,Iq4JpegDecodeResult55*out){
  assert(!lock_depth);++full_decodes;assert(strstr(path,".JPG")&&p&&stride>=maxw*3&&cap>0);if(guard(ctx)!=1)return 0;if(scenario=="entropyfail")return 0;
  uint32_t ow=maxw,oh=(uint32_t)((uint64_t)ow*h/w);if(oh>maxh){oh=maxh;ow=(uint32_t)((uint64_t)oh*w/h);}assert(ow&&oh&&(uint64_t)(oh-1)*stride+ow*3<=cap);
- for(uint32_t y=0;y<oh;++y){if(cancel_after&&y==1)put<uint8_t>(context+0x788,1);if(guard(ctx)!=1)return 0;for(uint32_t x=0;x<ow;++x){p[(size_t)y*stride+x*3]=(uint8_t)x;p[(size_t)y*stride+x*3+1]=(uint8_t)y;p[(size_t)y*stride+x*3+2]=88;}}
+ for(uint32_t y=0;y<oh;++y){
+  if(cancel_after&&y==1)put<uint8_t>(context+0x788,1);
+  if(guard(ctx)!=1)return 0;
+  if(cancel_thumb_row157&&y==cancel_thumb_row157)return IQ4_JPEG_DECODE_CANCEL55;
+  for(uint32_t x=0;x<ow;++x){p[(size_t)y*stride+x*3]=(uint8_t)x;p[(size_t)y*stride+x*3+1]=(uint8_t)y;p[(size_t)y*stride+x*3+2]=88;}
+ }
  *out={4000,3000,ow,oh,oh,orientation};return 1;
 }
 static unsigned file_loads146,file_disposes146;
@@ -66,10 +83,14 @@ extern "C" void iq4_jpeg_file_dispose_146(Iq4JpegFile146*f){if(f->bytes){assert(
 extern "C" int iq4_stock_jpeg_probe_bytes_55(const uint8_t*p,size_t n,Iq4JpegDecodeResult55*r){assert(p&&n&&lease);*r={4000,3000,0,0,0,orientation};return scenario=="badfile"?0:1;}
 extern "C" int iq4_stock_jpeg_decode_rgb_55(const uint8_t*p,size_t n,uint8_t*b,size_t cap,uint32_t st,uint32_t mw,uint32_t mh,int(*g)(void*),void*c,Iq4JpegDecodeResult55*r){assert(n&&file_loads146==file_disposes146+1);return decode((const char*)p,4000,3000,b,cap,st,mw,mh,g,c,r);}
 extern "C" int iq4_stock_jpeg_decode_file_55(const char*p,uint8_t*b,size_t cap,uint32_t st,uint32_t mw,uint32_t mh,int(*g)(void*),void*c,Iq4JpegDecodeResult55*r){return decode(p,4000,3000,b,cap,st,mw,mh,g,c,r);}
-extern "C" int iq4_stock_jpeg_decode_crop_file_55(const char*p,uint32_t x,uint32_t y,uint32_t w,uint32_t h,uint8_t*b,size_t cap,uint32_t st,uint32_t mw,uint32_t mh,int(*g)(void*),void*c,Iq4JpegDecodeResult55*r){assert(x==200&&y==2000&&w==1200&&h==900);return decode(p,w,h,b,cap,st,mw,mh,g,c,r);}
+extern "C" int iq4_stock_jpeg_decode_crop_file_55(const char*p,uint32_t x,uint32_t y,uint32_t w,uint32_t h,uint8_t*b,size_t cap,uint32_t st,uint32_t mw,uint32_t mh,int(*g)(void*),void*c,Iq4JpegDecodeResult55*r){
+ assert(x==200&&y==2000&&w==1200&&h==900);
+ if(scenario=="shrunk_zoom157"){*r={3600,2400,0,0,0,orientation};return IQ4_JPEG_DECODE_BAD55;}
+ return decode(p,w,h,b,cap,st,mw,mh,g,c,r);
+}
 #endif
 extern "C" uintptr_t iq4_gallery_test_call_55(uintptr_t pc,uintptr_t a,uintptr_t b,uintptr_t c,uintptr_t,uintptr_t,uintptr_t,uintptr_t){
- if(pc==0x411bc0){assert(b==cat+0x1c0);++lock_depth;return a;}if(pc==0x411bf4){assert(lock_depth>=1);--lock_depth;return 0;}
+ if(pc==0x411bc0){assert(b==cat+0x1c0);++lock_depth;return a;}if(pc==0x411bf4){assert(lock_depth>=1);--lock_depth;if(scenario=="retire_unlock"&&reservation157.slot)throw 157;return 0;}
  if(pc==0x48f4bc){assert(lock_depth>=1&&a==vec);return 4;}if(pc==0x48f4f0){assert(lock_depth>=1&&a==vec&&b<4);return records+40*b;}
  if(pc==0x827348){assert(!lock_depth);assert(a==fs[1]&&(!strcmp((char*)b,"DCIM/100PHASE/DE000002.JPG")||!strcmp((char*)b,"DCIM/100PHASE/IMG0001.JPG")));snprintf((char*)c,260,"/run/media/xqdcard/%s",(char*)b);return 1;}
  if(pc==0x48df80){native_file_entry=a;return a;}if(pc==0x48f36c){native_file_entry=0;return a;}
@@ -102,9 +123,31 @@ int main(int argc,char**argv){
  final_pool=pool(1600*1200*3);strcpy((char*)records,"IMG0001.IIQ");put<uint8_t>(records+0xe,2);put<uint8_t>(records+0xd,0x5a);put<uint16_t>(records+0x10,0x21);put<uintptr_t>(records+0x20,nodes[0]);
  bound_catalog=cat;assert(iq4_stock_jpeg_only_gallery_bound_55());
  const char base[9]="DE000002",relative[27]="DCIM/100PHASE/DE000002.JPG";
+ if(scenario=="absent_first"||scenario=="slow_first"){
+  assert(iq4_de_gallery_offer_77(cat,10,base,relative));
+  assert(iq4_de_gallery_offer_77(cat,11,base,relative));
+  assert(iq4_de_gallery_drain_77()==(scenario=="slow_first"?3:0)&&!enumerations&&!lease);
+  assert(iq4_de_gallery_drain_77()==2&&count==2&&enumerations==1&&entered==left&&!lease);
+  if(scenario=="slow_first"){
+   assert(iq4_de_gallery_pending_77()==1);scenario="absent_first";
+   assert(iq4_de_gallery_drain_77()==0);
+  }
+  assert(!iq4_de_gallery_pending_77()&&iq4_stock_jpeg_gallery_cold_pending_55());
+  for(auto&r:ranges)free((void*)r.start);return 0;
+ }
  assert(iq4_de_gallery_offer_77(cat,11,base,relative)==1&&iq4_de_gallery_pending_77()==1);
  assert(iq4_de_gallery_offer_77(cat,11,base,relative)==1&&iq4_de_gallery_pending_77()==1);
  assert(!enumerations&&count==1&&!lease&&!entered);
+ if(scenario.find("release157_")==0){
+  broken=scenario=="release157_guard";
+  directory_read_failure130=scenario=="release157_retry";
+  if(scenario=="release157_changed")strcpy((char*)directory,"DCIM/101PHASE");
+  assert(iq4_de_gallery_drain_77()==-1&&getHeld());
+  assert(!iq4_de_gallery_pending_77()&&!lease&&!lock_depth&&entered==1&&left==1);
+  assert(enumerations==(scenario=="release157_append")&&!raw_enqueues);
+  for(auto&r:ranges)free((void*)r.start);
+  return 0;
+ }
  if(scenario=="directory_read_retry"){
   directory_read_failure130=true;
   assert(iq4_de_gallery_drain_77()==3&&iq4_de_gallery_pending_77()==1&&!enumerations&&!lease);
@@ -122,6 +165,7 @@ int main(int argc,char**argv){
  if(scenario=="raw_collision")strcpy((char*)records,"DE000002.IIQ");
  if(scenario=="wrong_card")pending77[0].card=12;
  if(scenario=="malformed"){assert(!iq4_de_gallery_offer_77(cat,11,"../00002",relative));assert(!iq4_de_gallery_offer_77(cat,12,base,relative));assert(!iq4_de_gallery_offer_77(cat,11,base,"DCIM/100PHASE/IMG0002.JPG"));}
+ if(scenario=="orientation_refresh157")orientation=1;
  const int added=iq4_de_gallery_drain_77();assert(!iq4_de_gallery_pending_77());
  if(scenario=="full"||scenario=="registry_full"||scenario=="tail_owned"||scenario=="dir_changed"||scenario=="raw_collision"||scenario=="wrong_card"||scenario=="missing"){
   assert(added==0&&count==1&&!replies&&!raw_enqueues&&iq4_stock_jpeg_gallery_cold_pending_55());goto done;}
@@ -132,6 +176,47 @@ int main(int argc,char**argv){
  if(scenario=="badfile"){assert(count==1&&!entries[0].state);goto done;}
  assert(count==2&&get<uint8_t>(records+0xe)==2&&!strcmp((char*)records,"IMG0001.IIQ"));assert(!strcmp((char*)(records+40),"DE000002.JPG")&&get<uint8_t>(records+40+0xe)==16&&get<uint16_t>(records+40+0x10)==0x20);
  put<uintptr_t>(records+40+0x20,nodes[1]);assert(!iq4_stock_jpeg_gallery_is_photo_55(cat,nodes[0])&&iq4_stock_jpeg_gallery_is_photo_55(cat,nodes[1]));
+ if(scenario=="replace_cached157"||scenario=="replace_foreign157"){
+  assert(iq4_stock_jpeg_gallery_metadata_55(cat,nodes[1],1)==1);
+  assert(get<uint8_t>(preview[1]+8)&&get<uint16_t>(records+40+0x10)==0x22);
+  const bool foreign=scenario=="replace_foreign157";
+  if(foreign)put<uintptr_t>(preview[1]+0x10,nodes[0]);
+  orientation=8;
+  assert(iq4_stock_jpeg_gallery_metadata_55(cat,nodes[1],0)==!foreign);
+  assert(get<uint8_t>(preview[1]+8)==foreign);
+  assert(get<uint16_t>(records+40+0x10)==(foreign?0x22:0x20));
+  assert(get<uint32_t>(nodes[1]+0x70)==(foreign?90u:270u));
+  assert(entries[0].orientation==(foreign?6u:8u));
+  if(!foreign){
+   assert((uint32_t)iq4_jpeg_preview_load_78(cat,nodes[1])==1);
+   assert(get<uint8_t>(preview[1]+8)&&get<uint16_t>(records+40+0x10)==0x22);
+  }
+  goto done;
+ }
+ if(scenario=="orientation_refresh157"||scenario=="orientation_fit157"||
+    scenario=="orientation_zoom157"||scenario=="orientation_preview157"){
+  orientation=6;
+  assert(iq4_stock_jpeg_gallery_metadata_55(cat,nodes[1],0)==1);
+  assert(get<uint32_t>(nodes[1]+0x70)==90&&entries[0].orientation==6);
+  if(scenario=="orientation_refresh157")scenario="zoom";
+  if(scenario=="orientation_fit157"){
+   orientation=8;
+   assert(iq4_jpeg_preview_load_78(cat,nodes[1])==(UINT64_C(1)<<32));
+   assert(!get<uint8_t>(preview[1]+8)&&iq4_stock_jpeg_gallery_cold_pending_55());
+   assert(iq4_stock_jpeg_gallery_metadata_55(cat,nodes[1],1)==1);
+   assert(get<uint32_t>(nodes[1]+0x70)==270&&entries[0].orientation==8);
+   assert((uint32_t)iq4_jpeg_preview_load_78(cat,nodes[1])==1);goto done;
+  }
+ }
+ if(scenario=="interrupted_thumb157"){
+  const auto pool=thumb[1];
+  assert(iq4_stock_jpeg_gallery_metadata_55(cat,nodes[1],0)==1&&get<uint8_t>(pool+8)==1);
+  cancel_thumb_row157=32;
+  assert(!iq4_stock_jpeg_gallery_metadata_55(cat,nodes[1],0)&&!get<uint8_t>(pool+8)&&!lease);
+  cancel_thumb_row157=0;
+  assert(iq4_stock_jpeg_gallery_metadata_55(cat,nodes[1],0)==1&&get<uint8_t>(pool+8)==1);
+  goto done;
+ }
  if(scenario=="recycled_jpeg"){
   const uintptr_t old=nodes[1];nodes[1]=alloc(0x100);put<uint32_t>(nodes[1]+0xd8,1);
   put<uintptr_t>(records+40+0x20,nodes[1]);put<uintptr_t>(nodes[1]+0xa0,preview[1]);put<uintptr_t>(preview[1]+0x10,nodes[1]);
@@ -140,10 +225,43 @@ int main(int argc,char**argv){
   assert(get<uint8_t>(thumb[1]+8)&&get<uint8_t>(preview[1]+8)&&get<uint8_t>(nodes[1]+0x24));
   assert(iq4_jpeg_preview_load_78(cat,nodes[1])!=UINT64_MAX-1u);goto done;
  }
- if(scenario=="entropyfail"){assert(iq4_stock_jpeg_gallery_prepare_retire_55(cat,nodes[0],0,11)==0&&full_decodes==1&&get<uint8_t>(records+0xe)==2&&!strcmp((char*)records,"IMG0001.IIQ"));goto done;}
+ if(scenario=="retire_leave"||scenario=="retire_unlock"){
+  assert(iq4_stock_jpeg_gallery_prepare_retire_55(cat,nodes[0],0,11,71)==-1&&getHeld());
+  assert(get<uint8_t>(records+0xe)==2&&!strcmp((char*)records,"IMG0001.IIQ"));
+  assert(iq4_stock_jpeg_gallery_commit_retire_55(cat,nodes[0],0,11,71)==-1);
+  assert(!iq4_stock_jpeg_only_gallery_bound_55());goto done;
+ }
+ if(scenario=="retire_abandon"){
+  Iq4JpegFileId157 proof={77,1,2,9,100,1,0};
+  auto matches=[&](uint64_t serial){
+   return iq4_stock_jpeg_gallery_published_157(cat,nodes[0],11,"IMG0001",
+     "DCIM/100PHASE/IMG0001.JPG",&proof,serial);
+  };
+  assert(matches(0)==1&&!matches(71));
+  assert(iq4_stock_jpeg_gallery_prepare_retire_55(cat,nodes[0],0,11,71)==1);
+  assert(matches(71)==1&&!matches(72));
+  ++proof.inode;assert(!matches(71));--proof.inode;
+  ++proof.directory;assert(!matches(71));--proof.directory;
+  ++proof.mount;assert(!matches(71));--proof.mount;
+  strcpy((char*)directory,"DCIM/101PHASE");assert(!matches(71));
+  strcpy((char*)directory,"DCIM/100PHASE");assert(matches(71)==1);
+  assert(!iq4_stock_jpeg_gallery_abandon_retire_157(nodes[0],11,72));
+  assert(!iq4_stock_jpeg_gallery_abandon_retire_157(nodes[1],11,71));
+  assert(!iq4_stock_jpeg_gallery_abandon_retire_157(nodes[0],10,71));
+  assert(iq4_stock_jpeg_gallery_abandon_retire_157(nodes[0],11,71)==1&&!reservation157.slot);
+  char name[13]="IMG0001.JPG";assert(!find(cat,name)&&get<uint8_t>(records+0xe)==2&&!strcmp((char*)records,"IMG0001.IIQ"));
+  assert(iq4_stock_jpeg_gallery_prepare_retire_55(cat,nodes[0],0,11,72)==1);
+  put<uint8_t>(records+0xe,16);
+  assert(iq4_stock_jpeg_gallery_commit_retire_55(cat,nodes[0],0,11,71)==-1);
+  assert(!iq4_stock_jpeg_gallery_abandon_retire_157(nodes[0],11,71));
+  assert(iq4_stock_jpeg_gallery_commit_retire_55(cat,nodes[0],0,11,72)==1);
+  assert(!iq4_stock_jpeg_gallery_abandon_retire_157(nodes[0],11,72));
+  assert(!reservation157.slot&&iq4_stock_jpeg_gallery_is_photo_55(cat,nodes[0]));goto done;
+ }
+ if(scenario=="entropyfail"){assert(iq4_stock_jpeg_gallery_prepare_retire_55(cat,nodes[0],0,11,71)==0&&full_decodes==1&&get<uint8_t>(records+0xe)==2&&!strcmp((char*)records,"IMG0001.IIQ"));goto done;}
  if(scenario=="retire"||scenario=="ordinary_jpeg_only"){
-  assert(iq4_stock_jpeg_gallery_prepare_retire_55(cat,nodes[0],0,11)==1&&full_decodes==1);assert(iq4_stock_jpeg_gallery_commit_retire_55(cat,nodes[0],0,11)==-1);assert(get<uint8_t>(records+0xe)==2);
-  put<uint8_t>(records+0xe,16);assert(iq4_stock_jpeg_gallery_commit_retire_55(cat,nodes[0],0,11)==1);assert(!strcmp((char*)records,"IMG0001.JPG")&&get<uint8_t>(records+0xd)==0x5a&&get<uint16_t>(records+0x10)==0x20&&invalidations==2&&get<uint32_t>(nodes[0]+0x70)==90);if(scenario=="ordinary_jpeg_only"){assert(iq4_stock_jpeg_gallery_metadata_55(cat,nodes[0],1)==1&&get<uint8_t>(thumb[0]+8)&&get<uint8_t>(preview[0]+8)&&get<uint8_t>(nodes[0]+0x24));assert(get<uint16_t>(records+0x10)==0x22);}goto done;
+  assert(iq4_stock_jpeg_gallery_prepare_retire_55(cat,nodes[0],0,11,71)==1&&full_decodes==1);assert(iq4_stock_jpeg_gallery_commit_retire_55(cat,nodes[0],0,11,71)==-1);assert(get<uint8_t>(records+0xe)==2);
+  put<uint8_t>(records+0xe,16);assert(iq4_stock_jpeg_gallery_commit_retire_55(cat,nodes[0],0,11,71)==1);assert(!strcmp((char*)records,"IMG0001.JPG")&&get<uint8_t>(records+0xd)==0x5a&&get<uint16_t>(records+0x10)==0x20&&invalidations==2&&get<uint32_t>(nodes[0]+0x70)==90);if(scenario=="ordinary_jpeg_only"){assert(iq4_stock_jpeg_gallery_metadata_55(cat,nodes[0],1)==1&&get<uint8_t>(thumb[0]+8)&&get<uint8_t>(preview[0]+8)&&get<uint8_t>(nodes[0]+0x24));assert(get<uint16_t>(records+0x10)==0x22);}goto done;
  }
  if(scenario=="metadata"||scenario=="thumb_then_fit"||scenario=="fit_load"||scenario=="null_preview"||scenario=="bad_pool"||scenario=="bad_gray"||scenario=="foreign_owner"||scenario=="corrupt_fit"){
   assert(iq4_stock_jpeg_gallery_metadata_55(cat,nodes[0],1)==-2);
@@ -167,13 +285,25 @@ int main(int argc,char**argv){
   assert(iq4_jpeg_preview_load_78(cat,nodes[0])==UINT64_MAX-1u);goto done;
  }
  {uintptr_t request=alloc(0x88);put<uint32_t>(request+0x2c,640*480*3);put<uintptr_t>(request+0x40,preview[1]+0x20);put<uintptr_t>(request+0x48,preview[1]+0x70);put<uintptr_t>(request+0x50,nodes[1]);put<uintptr_t>(request+0x58,context+0x788);put<uint32_t>(request+0x7c,640);put<uint32_t>(request+0x80,480);
+  if(scenario=="orientation_preview157"){
+   orientation=8;
+   assert(iq4_stock_jpeg_gallery_preview_enqueue_55(context+0x3b8,request)==0x99);
+   assert(!get<uint8_t>(request)&&replies==1&&!raw_enqueues&&iq4_stock_jpeg_gallery_cold_pending_55());
+   goto done;
+  }
   if(scenario=="cancel")cancel_after=1;
   assert(iq4_stock_jpeg_gallery_preview_enqueue_55(context+0x3b8,request)==0x99);assert(replies==1&&!raw_enqueues&&get<uint8_t>(request)==(scenario=="cancel"?0:1));
   if(scenario=="cancel")goto done;
   assert(get<Image55>(preview[1]+0x20).width==640&&get<Image55>(preview[1]+0x70).format==9);put<uintptr_t>(request+0x50,nodes[0]);assert(iq4_stock_jpeg_gallery_preview_enqueue_55(context+0x3b8,request)==0x99&&raw_enqueues==1);
  }
- if(scenario=="zoom"){
+ if(scenario=="zoom"||scenario=="orientation_zoom157"||scenario=="shrunk_zoom157"){
   uintptr_t r=alloc(0x80);Rect55 rect={0xb73b98,100,200,900,1200};memcpy((void*)(r+8),&rect,sizeof rect);float angle=90;memcpy((void*)(r+0x24),&angle,4);put<uint32_t>(r+0x2c,1600*1200*3);put<uintptr_t>(r+0x48,final_pool+0x20);put<uintptr_t>(r+0x58,nodes[1]);put<uintptr_t>(r+0x60,context+0x788);put<uint32_t>(r+0x68,1600);put<uint32_t>(r+0x6c,1200);
+  if(scenario=="orientation_zoom157"||scenario=="shrunk_zoom157"){
+   if(scenario=="orientation_zoom157")orientation=8;
+   const unsigned before=raw_enqueues;
+   assert(iq4_stock_jpeg_gallery_final_enqueue_55(context+8,r)==0x99&&!get<uint8_t>(r));
+   assert(raw_enqueues==before&&iq4_stock_jpeg_gallery_cold_pending_55());goto done;
+  }
   assert(iq4_stock_jpeg_gallery_final_enqueue_55(context+8,r)==0x99&&get<uint8_t>(r)==1);Image55 im=get<Image55>(final_pool+0x20);assert(im.width==900&&im.height==1200&&im.stride==2700);
  }
 done:

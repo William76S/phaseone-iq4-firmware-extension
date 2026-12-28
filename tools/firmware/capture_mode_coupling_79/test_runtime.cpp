@@ -82,7 +82,12 @@ static void pump(){assert(native_observer&&native_event);
     ((void(*)(void*,void*))vt[2])(native_observer,native_event);
 }
 }
+static unsigned subscriptions157;
+static unsigned event_failure157;
+static uintptr_t unreadable_page157;
 extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void*out,size_t n){
+    if(event_failure157&&native_event&&p==(uintptr_t)native_event&&!--event_failure157)return 0;
+    if(p==unreadable_page157&&p){unreadable_page157=0;return 0;}
     static const uintptr_t stock_keys[]={ (uintptr_t)-128,0xb9b818,
         0x4c1248,0x4c1264,0x4c1288,0x4f8fb0,0x4f8ff0 };
     if(p>=0xb9b780&&p+n<=0xb9b7b8){memcpy(out,(const char*)stock_keys+p-0xb9b780,n);return 1;}
@@ -130,13 +135,14 @@ extern "C" int iq4_f4_native_construct_observer_02(void *p,const char *name,uint
 }
 extern "C" int iq4_f4_native_subscribe_02(void *p,uintptr_t e){
     assert(tid==1&&p==native_observer&&e==(uintptr_t)native_event);
-    void *head=queue+0x78,*node=registration+0x68;
+    ++subscriptions157;void *head=queue+0x78,*node=registration+0x68;
     put(registration,8,e);put(registration,0x30,(uintptr_t)queue);put(registration,0x40,(uintptr_t)p);
     put(node,0,(uintptr_t)0xc23cb8);put(node,8,(uintptr_t)head);put(node,16,(uintptr_t)head);
     put(node,24,(uintptr_t)registration);put(head,8,(uintptr_t)node);put(head,16,(uintptr_t)node);return 1;
 }
-extern "C" int iq4_f4_native_queue_lock_05(uintptr_t p){assert(tid==1&&p==0xf553c0);++locks;return 1;}
-extern "C" int iq4_f4_native_mutex_unlock_02(uintptr_t p,int *out){assert(tid==1&&p==0xf553c0);*out=0;return 1;}
+static unsigned unlocks157,lock_error157,unlock_error157;
+extern "C" int iq4_f4_native_queue_lock_05(uintptr_t p){assert(tid==1&&p==0xf553c0);return ++locks!=lock_error157;}
+extern "C" int iq4_f4_native_mutex_unlock_02(uintptr_t p,int *out){assert(tid==1&&p==0xf553c0);*out=++unlocks157==unlock_error157;return 1;}
 extern "C" int iq4_f4_native_event_notify_02(void *p){assert(p==native_event);++posts;return 1;}
 extern "C" void iq4_mode_test_frame_start_79(void *p){
     assert(p==frame_handler);++starts;if(throw_start)throw std::runtime_error("original start fixture");
@@ -197,7 +203,7 @@ extern "C" void iq4_mode_test_ui_call_79(uintptr_t fn,void*p,uintptr_t a,uintptr
     case 0x4e1320:assert(p==message);++closes;remove(message);return;
     }assert(!"unexpected native UI call");
 }
-int main(){
+int main(int argc,char**argv){
     for(const auto &r:{Region{(uintptr_t)vm,sizeof vm},Region{(uintptr_t)sd,sizeof sd},
         Region{(uintptr_t)xqd,sizeof xqd},Region{(uintptr_t)manager,sizeof manager},
         Region{(uintptr_t)frame,sizeof frame},Region{(uintptr_t)dual,sizeof dual},
@@ -245,6 +251,39 @@ int main(){
     put(xqd,0x468,(uintptr_t)1);expect_unknown(1);put(xqd,0x468,(uintptr_t)0x9f18e0);
     assert(!iq4_stock_storage_effective_output_79(nullptr,&presence,&mode));
     assert(iq4_capture_format_allowed_79(1));
+    if (argc==2){
+        const int k=*argv[1]-'0';
+        if(!strcmp(argv[1],"lock1"))lock_error157=1;
+        if(!strcmp(argv[1],"lock2"))lock_error157=2;
+        if(!strcmp(argv[1],"unlock1"))unlock_error157=1;
+        if(!strcmp(argv[1],"unlock2"))unlock_error157=2;
+        if(k==5||k==6)event_failure157=(unsigned)k-4;
+        unreadable_page157=k==1?(uintptr_t)message_label:k==2?0xb9b788:k==3?0xf553d0:k==4?(uintptr_t)registration+0x68:0;
+        format=1; iq4_capture_mode_show_79(manager,frame,0x4e28f8);
+        assert(!delegates&&!unreadable_page157&&!event_failure157);
+        if(shows)tap();
+        unsigned before=shows;
+        iq4_capture_mode_show_79(manager,dual,0x4e28f8);
+        assert(!delegates);unsigned user=shows-before;if(user)tap();
+        format=0;iq4_capture_mode_show_79(manager,frame,0x4e28f8);assert(delegates==1);remove(frame);
+        format_bound=0;iq4_capture_mode_show_79(manager,frame,0x4e28f8);assert(delegates==2);
+        format_bound=1;format=1;
+        before=shows;tid=2;iq4_capture_frame_start_79(frame_handler);
+        assert(!starts&&!get<uint32_t>(frame_handler,0x158)&&shows==before);
+        tid=1;if(posts)pump();
+        unsigned worker=shows-before;if(worker)tap();
+        remove(frame);assert(iq4_capture_format_allowed_79(1));
+        format=0;iq4_capture_mode_show_79(manager,frame,0x4e28f8);
+        tid=2;iq4_capture_frame_start_79(frame_handler);
+        assert(starts==1&&get<uint32_t>(frame_handler,0x158)==1&&delegates==3);
+        assert(user==1&&ui_ctors==1&&binds==1);
+        const unsigned failed=lock_error157+unlock_error157;
+        if(failed){
+            assert(locks==failed&&unlocks157==failed-(lock_error157!=0));
+            assert(subscriptions157==failed-1&&!posts&&!worker);
+        }else assert(subscriptions157==1&&posts==1&&worker==1);
+        return 0;
+    }
     iq4_capture_mode_show_79(manager,frame,0x4e28f8);
     assert(!delegates&&ui_ctors==1&&shows==1&&hidden==2&&binds==1);
     assert(strstr(text,"IIQ")&&strstr(text,"Please select"));expect_layout();iq4_capture_mode_show_79(manager,dual,0x4e28f8);
@@ -275,6 +314,13 @@ int main(){
     put(manager,0x80,(uintptr_t)0);assert(!iq4_capture_format_allowed_79(1));
     assert(iq4_capture_format_allowed_79(0)&&iq4_capture_format_allowed_79(2));empty_list(0x78);
     assert(!iq4_capture_format_allowed_79(3));
+    for(void*page:{(void*)frame,(void*)dual}){
+        iq4_capture_mode_show_79(manager,page,0x4e28f8);append(popup);
+        unreadable_page157=(uintptr_t)page;
+        assert(!iq4_capture_format_allowed_79(1)&&!unreadable_page157);tap();
+        assert(!iq4_capture_format_allowed_79(1));tap();
+        remove(popup);remove(page);assert(iq4_capture_format_allowed_79(1));
+    }
     /* Opening with genuinely unknown format preserves factory behavior.
      * Once format is available, a worker Start must be refused before any
      * native sequence side effect and its warning marshalled onto the UI. */

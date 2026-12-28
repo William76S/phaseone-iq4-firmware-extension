@@ -31,7 +31,15 @@ enum { IQ4_DE_OFF74=0, IQ4_DE_FIRST74=1, IQ4_DE_REFERENCE74=2,
        IQ4_DE_SECOND74=3, IQ4_DE_HOLD74=4 };
 enum { IQ4_DE_OPACITY74=1, IQ4_DE_SAVE74=2,
        IQ4_DE_KEEP_FIRST74=3, IQ4_DE_KEEP_SECOND74=4 };
+enum { IQ4_DE_MAX_PAIRS157=4 };
 int iq4_de_view_74(Iq4DeView74 *);
+/* Current settings and unfinished composites, taken under one core lock. */
+int iq4_de_capacity_view_157(Iq4DeView74 *,uint32_t *pending_composites);
+/* UI actions only. Drawing and capture callbacks never load the settings. */
+int iq4_de_prepare_settings_on_ui_157(void);
+/* Only after an explicit, successful change of the storage format. */
+void iq4_de_iiq_selected_on_ui_157(void);
+int iq4_de_settings_view_157(Iq4DeView74 *);
 int iq4_de_toggle_on_ui_74(void);
 int iq4_de_setting_on_ui_74(uint32_t key, uint32_t value);
 void iq4_de_cancel_on_ui_74(void);
@@ -40,6 +48,8 @@ void iq4_de_cancel_on_ui_74(void);
  * -1=unavailable. Does not change storage settings. */
 int iq4_de_storage_eligible_on_ui_74(void);
 int iq4_de_capture_begin_worker_74(const Iq4DeCapture74 *);
+/* Exact terminal rejection before the encoder has borrowed RGB. */
+void iq4_de_capture_failed_157(uintptr_t node,uint32_t index,uint32_t capture_number);
 /* Borrowed native RGB is valid only during this synchronous call. Return1
  * requests an additional JPEG; 0 leaves the original JPEG path unchanged. */
 int iq4_de_capture_rgb_worker_74(const Iq4DeCapture74 *, const void *,

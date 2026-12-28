@@ -82,10 +82,20 @@ static int snapshot(Snapshot *s){
         if(present>1)return 0;s->presence|=(uint32_t)present<<i;}
     return 1;
 }
-static int raw_dialog(uintptr_t p){uintptr_t vt;return word(p,&vt)&&(vt==frame_vt||vt==dual_vt);}
-static int named_bool(uintptr_t p,uintptr_t name){uintptr_t actual;
-    return p<=UINTPTR_MAX-0xd0&&object(p,0x9f18e0)&&
-        object(p+8,0x9f1988)&&word(p+0x10,&actual)&&actual==name;
+static int raw_dialog(uintptr_t p){
+    uintptr_t vt;if(!word(p,&vt))return -1;
+    return vt==frame_vt||vt==dual_vt;
+}
+static int matches_header(uintptr_t p, uintptr_t vt, uintptr_t type, uintptr_t name) {
+    uintptr_t fields[3];
+    if(p<4096 || p>UINTPTR_MAX-sizeof fields)return 0;
+    for(unsigned pass=0; pass<2; ++pass)
+        if(iq4_native_self_read_01(nullptr,p,fields,sizeof fields)!=1||
+           fields[0]!=vt||fields[1]!=type||fields[2]!=name)return 0;
+    return 1;
+}
+static int named_bool(uintptr_t p,uintptr_t name){
+    return p<=UINTPTR_MAX-0xd0&&matches_header(p,0x9f18e0,0x9f1988,name);
 }
 static int frame_binding(uintptr_t p){
     return p>=4096&&p<=UINTPTR_MAX-0xa58&&object(p,0xbf8660)&&
@@ -95,13 +105,11 @@ static int frame_binding(uintptr_t p){
 struct RawFormat {uintptr_t manager,root,config,property;uint32_t value;};
 static int raw_format_snapshot(RawFormat *s){
     s->manager=__atomic_load_n(&ui_manager,__ATOMIC_ACQUIRE);
-    uintptr_t name;
     if(!object(s->manager,manager_vt)||s->manager>UINTPTR_MAX-0x798||
        !word(s->manager+0x790,&s->root)||s->root>UINTPTR_MAX-0x40||
        !word(s->root+0x38,&s->config)||s->config>UINTPTR_MAX-0x660||
        !word(s->config+0x658,&s->property)||s->property>UINTPTR_MAX-0xc8||
-       !object(s->property,0xbb3738)||!object(s->property+8,0xbb37e0)||
-       !word(s->property+0x10,&name)||name!=0xbb1338)return 0;
+       !matches_header(s->property,0xbb3738,0xbb37e0,0xbb1338))return 0;
     const uintptr_t value=call(0x59144c,s->property);
     if(value<1||value>5)return 0;s->value=(uint32_t)value;return 1;
 }
@@ -125,14 +133,17 @@ static int active_raw(uintptr_t manager){
         while(node!=head){uintptr_t dialog,next;
             if(++count>32||node>UINTPTR_MAX-32||!word(node+24,&dialog)||
                 !word(node+8,&next))return -1;
-            if(raw_dialog(dialog))return 1;node=next;
+            const int raw=raw_dialog(dialog);if(raw)return raw;
+            node=next;
         }
     }
     /* Modal/override pages have separate manager slots. They normally contain
      * original maintenance dialogs, which are passed through unconditionally. */
     const size_t overlays[2]={0xc8,0xd8};
     for(const size_t offset:overlays){uintptr_t dialog;
-        if(!word(manager+offset,&dialog))return -1;if(dialog&&raw_dialog(dialog))return 1;}
+        if(!word(manager+offset,&dialog))return -1;
+        if(dialog){const int raw=raw_dialog(dialog);if(raw)return raw;}
+    }
     return 0;
 }
 struct Warning {void *dialog,*button,*manager;};
@@ -226,6 +237,10 @@ static void warn(void *manager,const char *text){
         try{ui_call(0x522788,p,0,(uintptr_t)manager);}
         catch(...){::operator delete(p);throw;}
         warning={p,nullptr,manager};
+    }
+    if(warning.manager!=manager)return;
+    if(!warning.button){
+        void *p=warning.dialog;
         ui_call(0x522f3c,p,(uintptr_t)(int32_t)-1);
         ui_call(0x522ffc,p,(uintptr_t)(int32_t)-1);
         uintptr_t button;
@@ -265,8 +280,12 @@ static int wake_on_ui(){
 static int wake_registered(){
     uintptr_t p,tail,prev,next,back,vt,entry,event,queue,observer,engine;
     uint32_t kind;unsigned count=0,found=0;int result=-1,rc;
-    if(!wake_on_ui()||!read(0xf553d0,&kind,4)||kind!=1||
-        !word(0xf553a8,&engine)||!engine||!iq4_f4_native_queue_lock_05(0xf553c0))return -1;
+    if(!wake_on_ui()||!object((uintptr_t)wake.event,0xc237a0)||
+        !read(0xf553d0,&kind,4)||kind!=1||
+        !word(0xf553a8,&engine)||!engine)return -1;
+    // An unknown mutex state is terminal for this resident binding.
+    // Short reads with a verified unlock can still be retried.
+    if(!iq4_f4_native_queue_lock_05(0xf553c0)){wake.attempted=1;return -1;}
     const uintptr_t head=wake.queue+0x78;prev=head;
     if(!word(head+8,&p)||!word(head+16,&tail))goto done;
     while(p!=head){
@@ -280,7 +299,8 @@ static int wake_registered(){
     }
     if(prev==tail)result=found?1:0;
 done:
-    if(!iq4_f4_native_mutex_unlock_02(0xf553c0,&rc)||rc)result=-1;return result;
+    if(!iq4_f4_native_mutex_unlock_02(0xf553c0,&rc)||rc){wake.attempted=1;return -1;}
+    return result;
 }
 static void wake_no_dtor(NativeObserver*){}
 enum WarningReason {JpegOnly=1,SensorPlus=2,RemoteFailed=3};
@@ -298,18 +318,32 @@ static void wake_notified(NativeObserver *observer,void *event){
     catch(...){/* The capture remains refused if the native warning fails. */}
 }
 static void bind_wake(void *manager){
-    if(wake.attempted)return;
+    if(__atomic_load_n(&wake.ready,__ATOMIC_ACQUIRE))return;
+    if(wake.attempted){
+        // A transient queue read can fail before or after subscription.
+        // Never construct or subscribe a resident observer a second time.
+        if(wake.attempted<2||wake.manager!=(uintptr_t)manager||!wake_on_ui())return;
+        const int registered=wake_registered();
+        if(registered==1){__atomic_store_n(&wake.ready,1,__ATOMIC_RELEASE);return;}
+        if(registered||wake.attempted!=2)return;
+        wake.attempted=3;
+        if(iq4_f4_native_subscribe_02(&wake.observer,(uintptr_t)wake.event)&&wake_registered()==1)
+            __atomic_store_n(&wake.ready,1,__ATOMIC_RELEASE);
+        return;
+    }
     uintptr_t q;const uint64_t tid=iq4_f4_native_tid_02();
     if(!tid||!pins()||!ui_owner((uintptr_t)manager,&q))return;
     wake.attempted=1;wake.queue=q;wake.manager=(uintptr_t)manager;wake.tid=tid;
     if(!iq4_f4_native_event_construct_02(wake.event,"IQ4CaptureOutputWarning79")||
-        !object((uintptr_t)wake.event,0xc237a0)||
         !iq4_f4_native_construct_observer_02(&wake.observer,"IQ4CaptureOutputPolicy79",q)||
         wake.observer.queue!=q)return;
     wake.table[0]=0;wake.table[1]=0xc23ab0;
     wake.table[2]=(uintptr_t)wake_no_dtor;wake.table[3]=(uintptr_t)wake_no_dtor;
     wake.table[4]=(uintptr_t)wake_notified;wake.observer.vt=wake.table+2;wake.observer.extension=&wake;
-    if(wake_registered()!=0||!iq4_f4_native_subscribe_02(&wake.observer,(uintptr_t)wake.event)||
+    wake.attempted=2;
+    if(wake_registered()!=0)return;
+    wake.attempted=3;
+    if(!iq4_f4_native_subscribe_02(&wake.observer,(uintptr_t)wake.event)||
         wake_registered()!=1)return;
     __atomic_store_n(&wake.ready,1,__ATOMIC_RELEASE);
 }
@@ -394,7 +428,7 @@ extern "C" void iq4_capture_mode_show_79(void *manager,void *dialog,uintptr_t or
      * flows keep their original delegate, including its exception behavior. */
     if(object((uintptr_t)manager,manager_vt))
         __atomic_store_n(&ui_manager,(uintptr_t)manager,__ATOMIC_RELEASE);
-    if(!raw_dialog((uintptr_t)dialog)||!object((uintptr_t)manager,manager_vt)||
+    if(raw_dialog((uintptr_t)dialog)!=1||!object((uintptr_t)manager,manager_vt)||
         original!=0x4e28f8){delegate(manager,dialog,original);return;}
     /* Native Dual OnShow changes sensor mode before capture. Refuse at this
      * Show boundary, including the selected mode's temporary LV pause;
@@ -500,7 +534,7 @@ extern "C" void iq4_capture_manager_event_79(void *manager,void *event,uintptr_t
      * capture preparation is pending or the camera is no longer ready.
      * Reads use the existing checked bool DTO ABI; never change a capture DTO. */
     auto stop_for_capture=[&](){
-        if(iq4_melody_status_99()!=1||original!=0x79cb08)return;
+        if(original!=0x79cb08||!iq4_melody_interruptible_157())return;
         try{
             const uintptr_t cm=(uintptr_t)manager;
             if(!pins()||!object(cm,0xd73008)||cm>UINTPTR_MAX-0x8e0){

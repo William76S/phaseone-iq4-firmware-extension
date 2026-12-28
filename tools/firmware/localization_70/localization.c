@@ -44,7 +44,13 @@ static const char *translate70(const char *s,int chinese) {
 const char *iq4_l10n_text_70(const char *s) {return translate70(s,iq4_l10n_chinese_70());}
 char *iq4_l10n_copy_70(char *out,int32_t count,const char *s) {
  if(!out||count<=0)return (char *)"";
- s=iq4_l10n_text_70(s);size_t used=0,limit=(size_t)count-1;
+ if(!s||!*s){out[0]=0;return out;}
+ return iq4_l10n_literal_157(out,count,iq4_l10n_text_70(s));
+}
+char *iq4_l10n_literal_157(char *out,int32_t count,const char *s) {
+ if(!out||count<=0)return (char *)"";
+ if(!s)s="";
+ size_t used=0,limit=(size_t)count-1;
  /* Native callbacks use bounded byte buffers. Do not split a UTF-8 glyph at
   * their end; every catalog string is valid BMP UTF-8 as factory Chinese is. */
  while(s[used]) {

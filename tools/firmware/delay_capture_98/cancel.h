@@ -15,6 +15,8 @@ int iq4_delay_cancel_request_105(uintptr_t remote_capture);
 /* UI-safe, read-only view of this exact native pre-commit countdown. The
  * returned milliseconds are the interface's real remaining counter. */
 int iq4_delay_countdown_107(uintptr_t remote_capture,uint32_t *remaining_ms);
+/* Presence for the native timer draw, independent of a numeric sample. */
+int iq4_delay_precommit_157(uintptr_t remote_capture);
 /* Original FA Stop/Abort actions: pre-commit first-frame waiting cancels the
  * exact native delay; after commit the original action remains untouched. */
 void iq4_delay_fa_control_107(void *property,bool value);

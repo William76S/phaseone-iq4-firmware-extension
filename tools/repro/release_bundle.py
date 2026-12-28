@@ -250,6 +250,15 @@ def read_build(root, directory, package, release, mode):
         require(records[name].get(key) == repro['User'], 'Linked proof refers to different User: ' + name)
     require(records['BUILD.json'].get('object_count') == count and
             records['BUILD.json'].get('linked_contract_sealed') is True, 'Invalid sealed build')
+    linked = directory / 'linked'
+    report = records['LINK_REPORT.json']
+    require(verify_row(root, records['BUILD.json'].get('link_report'), linked) ==
+            linked / 'LINK_REPORT.json', 'Link report path mismatch')
+    require(report.get('candidate_bytes') == repro['User']['bytes'] and
+            report.get('candidate_sha256') == repro['User']['sha256'],
+            'Link report refers to different User')
+    require(verify_row(root, records['CONTRACT_SEAL.json'].get('loader_ABI_proof'), directory) ==
+            directory / 'LOADER_ABI_PROOF.json', 'Loader proof path mismatch')
     root_proof = records['ROOT_INSPECTION.json']
     require(root_proof.get('actual_objects_verified') == count and root_proof.get('linked_contract_sealed') is True and
             root_proof.get('original_changes_all_finite_allowed') is True and root_proof.get('no_RWX') is True,
@@ -315,7 +324,7 @@ def check_host(root, report):
     require(verify_row(root, host['cases_manifest']) == cases_file and
             verify_row(root, host['runner']) == root / 'tests/run_current.py', 'Stale host case/runner identity')
     members = rows_by_path(root, host.get('tested_source_members'), actual=True)
-    required = {s for c in cases for s in c['sources'] + c.get('c_sources', [])}
+    required = {s for c in cases for s in c['sources'] + c.get('c_sources', []) + c.get('included_tests', [])}
     recipes = load(root / 'tools/repro/recipes.json')
     project_closure = rows_by_path(root, recipes.get('project_source_header_closure'), actual=True)
     required.update(project_closure)
@@ -329,9 +338,20 @@ def check_host(root, report):
         require(t.get('compile_exit') == 0 and t.get('run_exit') == 0, 'Host compilation/run failed')
         wanted = case.get('runs', [[]])
         require(t.get('runs') == [{'args': args, 'exit': 0} for args in wanted], 'Missing or failed host scenario')
+        # Bind each C helper to its own command. A matching list of source
+        # names alone cannot distinguish two different feature selections.
+        helpers = case.get('c_sources', [])
         commands = [t.get('compile_argv', [])] + t.get('c_compile_commands', [])
-        require(all(s in [v.removeprefix('${ROOT}/') for cmd in commands for v in cmd]
-                    for s in case['sources'] + case.get('c_sources', [])), 'Host compile record lacks current sources')
+        require(len(commands) == 1 + len(helpers), 'Host C helper command count changed')
+        for index, command in enumerate(commands):
+            wanted_sources = [helpers[index-1]] if index else case['sources']
+            recorded = [v.removeprefix('${ROOT}/') for v in command]
+            require(all(s in recorded for s in wanted_sources), 'Host compile record lacks current sources')
+            options = case.get('defines', []) + (case.get('c_defines', []) if index else [])
+            def macros(values):
+                return [v for v in values if v.startswith(('-D', '-U')) and v != '-UNDEBUG']
+            require(macros(recorded) == macros(options) and all(v in recorded for v in options),
+                    'Host compile options differ from current case')
     return host, len(cases)
 
 

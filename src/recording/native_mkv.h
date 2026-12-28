@@ -18,6 +18,10 @@ struct Iq4Mkv {
  uint32_t state,width,height,max_packet_bytes,max_frames,frames;
  uint64_t max_file_bytes,file_bytes,segment_size_offset,segment_start;
  uint64_t first_observed_ns,last_observed_ns,last_local_sequence;
+ /* The fMP4 writer retains the exact decoder configuration until readback. */
+ uint8_t avcc[512];
+ uint64_t cpb_bits157[7];
+ uint32_t active_level157;
 };
 /* Concrete freestanding downport of the existing VFR Matroska backend.
  * Does not allocate, create/open/publish files, generate timestamps, duplicate

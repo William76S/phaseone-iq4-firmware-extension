@@ -14,13 +14,13 @@ static inline int pc90_rotation_101(int32_t angle,int32_t *out){
  * upright frame axes and does not straighten the horizon. */
 static inline int pc90_pose_rotation_101(float roll,int32_t *out){
  if(!out||!(roll>=-180&&roll<=180))return 0;
- if(roll<0)roll+=360;
- float best=361;int32_t selected=0;
- for(int32_t angle=0;angle<360;angle+=90){
-  float distance=roll-angle;if(distance<0)distance=-distance;
-  if(distance>180)distance=360-distance;
-  if(distance<best){best=distance;selected=angle;}
- }
- *out=selected;return 1;
+ /* Compare in the signed domain. Adding 360 to a negative float loses
+  * the first four representable values below -45 degrees. Native ties
+  * choose the lowest clockwise angle in the 0, 90, 180, 270 table. */
+ if(roll>=-45&&roll<=45)*out=0;
+ else if(roll>45&&roll<=135)*out=90;
+ else if(roll<-45&&roll>-135)*out=270;
+ else *out=180;
+ return 1;
 }
 #endif

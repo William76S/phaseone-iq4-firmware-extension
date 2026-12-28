@@ -92,7 +92,14 @@ static void assert_stop(unsigned reason,unsigned detail=0){
 }
 }
 
-extern "C" int standby96_host_pins(void){return 1;}
+static std::atomic<bool> park_first_enable{false},ui_in_pins{false},ui_resume{false};
+extern "C" int standby96_host_pins(){
+    if (park_first_enable.exchange(false)) {
+        ui_in_pins=true;
+        while(!ui_resume.load())std::this_thread::yield();
+    }
+    return 1;
+}
 extern "C" uint64_t iq4_standby_trace_clock_99(void){return 100;}
 extern "C" void iq4_standby_trace_arm_99(unsigned){assert(!"shutdown must not arm");}
 extern "C" int iq4_native_self_read_01(void *,uintptr_t p,void *out,size_t n){
@@ -140,6 +147,34 @@ extern "C" uintptr_t standby96_host_call(uintptr_t f,uintptr_t a,uintptr_t b,uin
 }
 
 int main(){
+    // Pause selection inside the startup check while power-off competes.
+    for(unsigned trial=0;trial<6;++trial){
+        reset();
+        if(trial==3){iq4_standby_set_mode_96(1);iq4_standby_set_mode_96(0);}
+        unsigned accepted=0;
+        if(trial==1){
+            assert(iq4_standby_power_request_96(1)==1);
+            accepted=iq4_standby_power_gate_96();
+        }
+        ui_in_pins=false;ui_resume=false;park_first_enable=trial>=2;
+        std::thread selector([]{iq4_standby_set_mode_96(1);});
+        if(trial>=2){
+            while(!ui_in_pins.load())std::this_thread::yield();
+            if(trial==4)iq4_standby_emergency_96();
+            else{
+                assert(iq4_standby_power_request_96(1)==1);
+                if(trial!=5)accepted=iq4_standby_power_gate_96();
+            }
+            ui_resume=true;
+        }
+        selector.join();
+        const unsigned expected=trial==0||trial==5;
+        assert(iq4_standby_mode_96()==expected);
+        iq4_standby_set_mode_96(1);
+        assert(iq4_standby_mode_96()==expected);
+        assert(get(&halt)==unsigned(trial==3||trial==4));
+        assert(accepted==unsigned(trial==1||trial==2||trial==3));
+    }
     /* Never-enabled Original preserves native request/timeout/ack behavior,
      * including accepted power while an ordinary callback is active. */
     reset();auto original_worker=active_callback();

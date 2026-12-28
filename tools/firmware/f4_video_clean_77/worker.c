@@ -22,6 +22,9 @@ int iq4_f4_worker_init_02(Iq4F4Worker02*w,void*source,struct Iq4Mkv*m,unsigned c
  if(r!=IQ4_H264_OK_67){(void)iq4_f4_worker_cleanup_67(w);return IQ4_F4_WORKER_REJECTED;}
  if(iq4_mkv_h264_config_67(m,avcc,n)!=IQ4_MKV_OK){
   int closed=iq4_f4_worker_cleanup_67(w);if(closed==IQ4_F4_WORKER_HOLD||m->state==IQ4_MKV_UNKNOWN){w->held_uncertain=1;return IQ4_F4_WORKER_HOLD;}return IQ4_F4_WORKER_FILE_ERROR;}
+ /* Only the fixed-parameter avc1 producer can safely adjust a level in
+  * the header. Other users of the low-level mux keep their own SPS. */
+ if(avcc[3]==32)m->active_level157=32;
  w->ready=1;return IQ4_F4_WORKER_PACKET;
 }
 int iq4_f4_worker_pump_one_02(Iq4F4Worker02*w){Iq4F4OwnedFrame02 f;Iq4H264Packet67 packet;uint64_t extended;uint32_t delta;int r;
@@ -42,7 +45,10 @@ int iq4_f4_worker_pump_one_02(Iq4F4Worker02*w){Iq4F4OwnedFrame02 f;Iq4H264Packet
   if(iq4_f4_source_worker_release_02(w->source,&f)!=IQ4_F4_SRC_OK){w->held_uncertain=1;return IQ4_F4_WORKER_HOLD;}
   if(uncertain){w->held_uncertain=1;return IQ4_F4_WORKER_HOLD;}return IQ4_F4_WORKER_CODEC_ERROR;}
  if(iq4_f4_source_worker_release_02(w->source,&f)!=IQ4_F4_SRC_OK){w->held_uncertain=1;return IQ4_F4_WORKER_HOLD;}
- if(iq4_mkv_h264_packet_67(w->mkv,w->packet,packet.bytes,m.observed_completion_ns,extended,packet.idr)!=IQ4_MKV_OK){if(w->mkv->state==IQ4_MKV_UNKNOWN)w->held_uncertain=1;return w->held_uncertain?IQ4_F4_WORKER_HOLD:IQ4_F4_WORKER_FILE_ERROR;}
+ r=iq4_mkv_h264_packet_67(w->mkv,w->packet,packet.bytes,m.observed_completion_ns,extended,packet.idr);
+ if(r==IQ4_MKV_LIMIT&&w->mkv->state==IQ4_MKV_WRITING&&w->encoded&&
+    w->encoded==w->mkv->frames)return IQ4_F4_WORKER_LIMIT157;
+ if(r!=IQ4_MKV_OK){if(w->mkv->state==IQ4_MKV_UNKNOWN)w->held_uncertain=1;return w->held_uncertain?IQ4_F4_WORKER_HOLD:IQ4_F4_WORKER_FILE_ERROR;}
  w->seen_id=1;w->last_id=m.software_id;w->last_extended_id=extended;++w->encoded;return IQ4_F4_WORKER_PACKET;
  release:if(iq4_f4_source_worker_release_02(w->source,&f)!=IQ4_F4_SRC_OK){w->held_uncertain=1;return IQ4_F4_WORKER_HOLD;}return r;
 }

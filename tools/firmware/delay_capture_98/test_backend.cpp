@@ -21,7 +21,8 @@ void initialize(void *p,uint32_t ms=0){
 uint32_t getter(uintptr_t p){
     if(throw_mode==1)throw 1;
     uint32_t result=at<uint32_t>(p,0xc0);
-    if(unstable)put<uint32_t>((void*)p,0xc0,result+1);
+    if(unstable==2){put<uint32_t>((void*)p,0xc0,7000);unstable=0;}
+    else if(unstable)put<uint32_t>((void*)p,0xc0,result+1);
     return result;
 }
 void setter(uintptr_t p,uint32_t value){
@@ -85,6 +86,19 @@ int main(){
     drop_write=1;assert(!iq4_delay_apply_98(6));drop_write=0;assert(get()==5);
     unstable=1;assert(!iq4_delay_get_98(&result));unstable=0;put<uint32_t>(raw_a,0xc0,5000);
     reenter=1;assert(iq4_delay_apply_98(6));reenter=0;assert(get()==6);
+    unsigned before=setter_calls;
+    put<uint32_t>(raw_a,0xc8,0);
+    assert(!iq4_delay_apply_98(5)&&setter_calls==before);
+    put<uint32_t>(raw_a,0xc8,1);
+    unstable=2;
+    assert(!iq4_delay_apply_98(5)&&get()==7);
+    assert(iq4_delay_apply_98(5)&&get()==5);
+    unsigned emitted=notifications;
+    throw_mode=3;
+    assert(!iq4_delay_apply_98(8));
+    throw_mode=0;
+    assert(get()==8&&notifications==emitted+1);
+    assert(iq4_delay_apply_98(8)&&notifications==emitted+1);
     assert(!iq4_delay_bind_98(nullptr));assert(!iq4_delay_apply_98(1));
     puts("delay98 backend: range, conversion, native notification, identity, owner, readback, cancel and reentry passed");
 }

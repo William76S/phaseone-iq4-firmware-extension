@@ -61,6 +61,45 @@ void *alloc(size_t n){
 #endif
 }
 uint32_t lift(uint32_t v,uint32_t a){return v+((255-v)*a*257+32768)/65536;}
+// Center the reduction grid on the image. When opposite margins differ by
+// half a pixel, share the boundary sample equally between adjacent cells.
+// Areas use half-pixel units, so even the largest 8x8 cell fits in uint32_t.
+static void centered_row157(const Shape&z,uint32_t row,const uint8_t*src,size_t stride,
+ const uint16_t*light,const uint32_t*factors,uint32_t*acc,uint16_t*maps,uint32_t&any){
+ const uint32_t px=z.sw*z.f-z.w,py=z.sh*z.f-z.h;
+ const uint32_t top=row?2*row*z.f-py:0;
+ const uint32_t bottom=row+1==z.sh?2*z.h:2*(row+1)*z.f-py;
+ memset(acc,0,z.channels*z.sw*sizeof(*acc));
+ for(uint32_t y=top/2;y<(bottom+1)/2;++y){
+  const uint8_t*p=src+y*stride;
+  const uint32_t wy=2u-(2*y<top)-(2*y+2>bottom);
+  for(uint32_t x=0;x<z.w;++x,p+=3){
+   const uint32_t shifted=x+px/2,block=shifted>>z.s;
+   const bool split=(px&1u)&&((shifted+1)&(z.f-1))==0;
+   const uint32_t r=p[0],g=p[1],b=p[2];
+   auto add=[&](uint32_t c,uint32_t energy){
+    uint32_t*d=acc+c*z.sw+block;
+    *d+=energy*wy*(split?1:2);
+    if(split)d[1]+=energy*wy;
+   };
+   if(z.channels==1){
+    const uint32_t l=(19595*r+38470*g+7471*b+32768)>>16;
+    add(0,light[l>r?l:r]);
+   }else{
+    const uint32_t m=r>g?(r>b?r:b):(g>b?g:b),f=factors[m];
+    add(0,(f*r)>>8);add(1,(f*g)>>8);add(2,(f*b)>>8);
+   }
+  }
+ }
+ for(uint32_t x=0;x<z.sw;++x){
+  const uint32_t width=2*z.f-(x?0:px)-(x+1==z.sw?px:0);
+  const uint32_t area=width*(bottom-top);
+  for(uint32_t c=0;c<z.channels;++c){
+   const uint32_t v=(acc[c*z.sw+x]+area/2)/area;
+   maps[c*z.n+row*z.sw+x]=uint16_t(v);any|=v;
+  }
+ }
+}
 }
 extern "C" int iq4_glow_valid_142(uint32_t v){
  return !(v&~255u)&&(v&3)<3&&((v>>2)&3)<3&&((v>>4)&3)<3&&((v>>6)&3)<3;
@@ -92,8 +131,13 @@ extern "C" int iq4_glow_rgb_142(uint32_t cfg,const uint8_t*src,size_t sn,size_t 
  uint32_t factors[256]={};if(z.channels==3)for(uint32_t i=1;i<256;++i)factors[i]=(uint32_t(light[i])<<8)/i;
  uint32_t any=0;
  const unsigned q=variant==0&&z.s>=2?1u:0u,step=1u<<q;
+ const uint32_t px=interpolated?z.sw*z.f-w:0,py=interpolated?z.sh*z.f-h:0;
  for(uint32_t y=0;y<h;y+=z.f){
   if(!go(guard))return IQ4_GLOW_CANCEL142;
+  if(px||py){
+   centered_row157(z,y>>z.s,src,ss,light,factors,acc,maps,any);
+   continue;
+  }
   memset(acc,0,z.channels*z.sw*4);const uint32_t ymax=y+z.f>h?h:y+z.f;
   for(uint32_t yy=y;yy<ymax;yy+=step){const uint8_t*p=src+yy*ss;
    for(uint32_t x=0;x<w;x+=step){const uint32_t r=p[x*3],g=p[x*3+1],b0=p[x*3+2];
@@ -131,7 +175,7 @@ extern "C" int iq4_glow_rgb_142(uint32_t cfg,const uint8_t*src,size_t sn,size_t 
  }
  for(uint32_t y=0;y<h;++y){
   if(!(y&31)&&!go(guard))return IQ4_GLOW_CANCEL142;
-  int fy=int(((y<<8)+128)>>z.s)-128;if(fy<0)fy=0;
+  int fy=int(((y<<8)+128+128*py)>>z.s)-128;if(fy<0)fy=0;
   const uint32_t y0=edge(fy>>8,z.sh),y1=edge((fy>>8)+1,z.sh),wy=fy&255;
   uint32_t maxv=0;
   for(uint32_t c=0;c<z.channels;++c)for(uint32_t x=0;x<z.sw;++x){
@@ -139,17 +183,34 @@ extern "C" int iq4_glow_rgb_142(uint32_t cfg,const uint8_t*src,size_t sn,size_t 
    rows[c*z.sw+x]=uint16_t(v);if(v>maxv)maxv=v;
   }
   const uint8_t*in=src+y*ss;uint8_t*out=dst+y*ds;
-  if(in!=out)memcpy(out,in,size_t(w)*3);
   const uint32_t maxidx=(maxv*gain)>>shift;
-  if(!(interpolated?alpha[maxv]:Lift142[z.channels==3?3:0][maxidx]))continue;
-  for(uint32_t x=0;x<w;++x){
-   int fx=int(((x<<8)+128)>>z.s)-128;if(fx<0)fx=0;
-   const uint32_t x0=edge(fx>>8,z.sw),x1=edge((fx>>8)+1,z.sw),wx=fx&255;
-   for(uint32_t c=0;c<3;++c){const uint16_t*row=rows+(z.channels==3?c*z.sw:0);
-    const uint32_t e=(uint32_t(row[x0])*(256-wx)+uint32_t(row[x1])*wx)>>8;
-    const uint32_t idx=(e*gain)>>shift;
-    const uint32_t opacity=interpolated?alpha[(z.channels==3?0:c*65536)+e]:Lift142[z.channels==3?3:c][idx];
-    out[x*3+c]=uint8_t(lift(in[x*3+c],opacity));
+  if(!(interpolated?alpha[maxv]:Lift142[z.channels==3?3:0][maxidx])){
+   if(in!=out)memcpy(out,in,size_t(w)*3);
+   continue;
+  }
+  for(uint32_t start=0;start<w;start+=128){
+   const uint32_t stop=start+128<w?start+128:w;
+   // 0 <= px < z.f. Both x endpoints are within [floor(x/f)-1, floor(x/f)+1].
+   const uint32_t left=start?((start>>z.s)-1):0;
+   const uint32_t right=edge(int(((stop-1)>>z.s)+1),z.sw);
+   bool active=false;
+   for(uint32_t c=0;c<z.channels&&!active;++c){
+    const uint16_t*row=rows+c*z.sw;
+    for(uint32_t i=left;i<=right;++i)if(row[i]){active=true;break;}
+   }
+   if(!active){
+    if(in!=out)memcpy(out+3*start,in+3*start,size_t(stop-start)*3);
+    continue;
+   }
+   for(uint32_t x=start;x<stop;++x){
+    int fx=int(((x<<8)+128+128*px)>>z.s)-128;if(fx<0)fx=0;
+    const uint32_t x0=edge(fx>>8,z.sw),x1=edge((fx>>8)+1,z.sw),wx=fx&255;
+    for(uint32_t c=0;c<3;++c){const uint16_t*row=rows+(z.channels==3?c*z.sw:0);
+     const uint32_t e=(uint32_t(row[x0])*(256-wx)+uint32_t(row[x1])*wx)>>8;
+     const uint32_t idx=(e*gain)>>shift;
+     const uint32_t opacity=interpolated?alpha[(z.channels==3?0:c*65536)+e]:Lift142[z.channels==3?3:c][idx];
+     out[x*3+c]=uint8_t(lift(in[x*3+c],opacity));
+    }
    }
   }
  }

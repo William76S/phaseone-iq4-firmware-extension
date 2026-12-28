@@ -21,11 +21,11 @@ struct Rect { uintptr_t vtable; int32_t x,y,width,height; };
 struct Color { uint8_t alpha,r,g,b; };
 static_assert(sizeof(Rect)==24 && sizeof(Color)==4,"native display ABI");
 enum { Temperature, Tint, Apply, Restore, Items, Trees=3, ShortcutTree=2 };
-enum Status { Unavailable, Edit, Applying, Applied, Failed };
+enum Status { Unavailable, Edit, Applying, Applied, Failed, WriteBlocked157 };
 enum { PickTemperature, PickTint, PickSource, PickStatus, PickItems };
 enum { StepAxes=2, StepChoices=3 };
 struct Tree { void *parent,*original,*menu,*items[Items],*pick_menu,*pick_items[PickItems];
-    void *step_menu,*step_axes[StepAxes],*step_items[StepAxes][StepChoices]; unsigned ready; };
+    void *step_menu,*step_axes[StepAxes],*step_items[StepAxes][StepChoices]; unsigned ready,blocked; };
 /* Editor preferences shared by both native WB trees; default to the original
  * 100 K / 1 tint interaction at each application start. No camera WB write. */
 static unsigned selected_step[StepAxes]={2,2};
@@ -36,7 +36,7 @@ static Tree trees[Trees];
 static Numeric numeric[2];
 static Iq4ManualWbValues84 draft;
 static uintptr_t queue,manager,menu_table[24],item_table[22],pick_menu_table[24],pick_item_table[22],icon_table[46],stepper_table[47],step_menu_table[24],step_item_table[22];
-static unsigned building,held,tables_ready,icon_ready,draft_valid,draft_dirty;
+static unsigned building,tables_ready,icon_ready,draft_valid,draft_dirty;
 static Status status=Unavailable;
 
 #ifdef IQ4_MANUAL_WB_UI_HOST84
@@ -199,7 +199,7 @@ static bool wb_tree(void *p,void *original) {
 }
 static char *copy(char *out,int32_t n,const char *s) { return iq4_l10n_copy_70(out,n,s); }
 static const char *state_text() {
-    switch(status) { case Edit:return "Edit values";case Applying:return "Applying...";case Applied:return "Applied";case Failed:return "Could not apply white balance";default:return "Unavailable"; }
+    switch(status) { case Edit:return "Edit values";case Applying:return "Applying...";case Applied:return "Applied";case Failed:return "Could not apply white balance";case WriteBlocked157:return "Restart required";default:return "Unavailable"; }
 }
 static char *number(char *out,int32_t n,int32_t value,const char *suffix) {
     char reversed[12],forward[32];unsigned c=0,i=0;int64_t v=value;
@@ -207,7 +207,9 @@ static char *number(char *out,int32_t n,int32_t value,const char *suffix) {
     do {reversed[c++]=(char)('0'+v%10);v/=10;} while(v);
     while(c)forward[i++]=reversed[--c];
     while(suffix&&*suffix&&i+1<sizeof forward)forward[i++]=*suffix++;
-    forward[i]=0;return copy(out,n,forward);
+    // These labels contain only digits, sign, decimal point and K.
+    // Keep the bounded copy without rereading the language on every step.
+    forward[i]=0;return iq4_l10n_literal_157(out,n,forward);
 }
 static char *tint_number(char *out,int32_t n,int32_t tenths) {
     // Preserve the minus sign for -0.x without floating point printf support.
@@ -216,42 +218,51 @@ static char *tint_number(char *out,int32_t n,int32_t tenths) {
     if(tenths<0&&tenths>-10) {
         digits[0]='-';number(digits+1,sizeof digits-1,0,fraction);
     } else number(digits,sizeof digits,tenths/10,fraction);
-    return copy(out,n,digits);
+    return iq4_l10n_literal_157(out,n,digits);
 }
 static void poll_result() {
     if(status!=Applying||!on_ui())return;
     const int result=iq4_manual_wb_status_84();
-    if(result==IQ4_MANUAL_WB_PENDING84)return;
+    if(result==IQ4_MANUAL_WB_PENDING84||result==IQ4_MANUAL_WB_POLL_UNAVAILABLE157)return;
     if(result==1) {
         int32_t k,t;
-        /* The backend has verified the transaction. Readback can improve the
-         * displayed inverse approximation, but never starts another write. */
+        /* Only the submitted values were verified by this transaction.
+         * A subsequent edit of Custom 3 is a new, unconfirmed draft. */
+        draft_dirty=0;status=Applied;
         if(iq4_manual_wb_get_84(&k,&t)==1) {
             const Iq4ManualWbValues84 values={k,t};
-            if(iq4_manual_wb_values_valid_84(&values))draft=values;
+            if(iq4_manual_wb_values_valid_84(&values)){
+                if(k!=draft.kelvin||t!=draft.tint_tenths)status=Edit;
+                draft=values;
+            }
         }
-        draft_dirty=0;status=Applied;
-    } else status=Failed;
+    } else status=result==IQ4_MANUAL_WB_UNKNOWN_BACKEND84?WriteBlocked157:Failed;
 }
 static bool refresh_draft() {
-    if(held) {status=Unavailable;return false;}
     poll_result();
+    if(status==WriteBlocked157)return false;
     if(status==Applying)return draft_valid!=0;
     if(draft_dirty)return draft_valid!=0;
     int32_t k,t;
     if(!on_ui()) {status=Unavailable;draft_valid=0;return false;}
-    if(iq4_manual_wb_get_84(&k,&t)!=1) {
-        if(iq4_manual_wb_available_84()!=1) {status=Unavailable;draft_valid=0;return false;}
+    // A transient read failure must never seed a dirty 5000 K draft.
+    // Only a repeatable range rejection permits an editable default.
+    const int first=iq4_manual_wb_get_84(&k,&t);
+    const int result=first==1?1:iq4_manual_wb_get_84(&k,&t);
+    if(result!=1){
+        if(first!=result||(result!=IQ4_MANUAL_WB_VALUE_BACKEND84&&result!=IQ4_MANUAL_WB_CONVERSION_BACKEND84)||
+           iq4_manual_wb_available_84()!=1) {status=Unavailable;draft_valid=0;return false;}
         /* Original C3 may contain an undecodable factory sentinel. This is an
          * unapplied starting draft, never presented as the current camera WB. */
         draft={5000,0};draft_valid=1;draft_dirty=1;status=Edit;return true;
     }
     const Iq4ManualWbValues84 v={k,t};
     if(!iq4_manual_wb_values_valid_84(&v)) {status=Unavailable;draft_valid=0;return false;}
+    if(status==Applied&&(k!=draft.kelvin||t!=draft.tint_tenths))status=Edit;
     draft=v;draft_valid=1;if(status!=Applied&&status!=Failed)status=Edit;return true;
 }
 static unsigned item_axis(void *p) {
-    for(const auto &tree:trees)for(unsigned i=0;i<Items;++i)if(p&&p==tree.items[i])return i;
+    for(const auto &tree:trees)if(!tree.blocked)for(unsigned i=0;i<Items;++i)if(p&&p==tree.items[i])return i;
     return Items;
 }
 static char *menu_name(void*,char *out,int32_t n) {return copy(out,n,"Manual");}
@@ -262,9 +273,10 @@ static char *item_name(void *p,char *out,int32_t n) {
 }
 static char *item_value(void *p,char *out,int32_t n) {
     unsigned a=item_axis(p);if(a>=Items)return copy(out,n,"");
-    if(held||(a<Apply&&numeric[a].blocked))return copy(out,n,"Unavailable");
+    if(a<Apply&&numeric[a].blocked)return copy(out,n,"Unavailable");
     poll_result();
     if(a==Apply)return copy(out,n,state_text());
+    if(status==WriteBlocked157)return copy(out,n,"Unavailable");
     if(a==Restore)return copy(out,n,"5000 K / 0");
     if(!draft_valid&&!refresh_draft())return copy(out,n,"Unavailable");
     return a==Temperature?number(out,n,draft.kelvin," K"):tint_number(out,n,draft.tint_tenths);
@@ -306,7 +318,16 @@ static void refresh_numeric(unsigned axis) {
 }
 static void adjust(void *p,int32_t amount) {
     Adjust *a=(Adjust*)p;
-    if((p!=&numeric[0].adjust&&p!=&numeric[1].adjust)||a->axis>1||!draft_valid||status==Applying||!on_ui())return;
+    if((p!=&numeric[0].adjust&&p!=&numeric[1].adjust)||a->axis>1||!draft_valid||status==Applying||
+       status==WriteBlocked157||!on_ui())return;
+    // Numeric controls are resident. A queued arrow or key can outlive
+    // the popup or arrive while the other axis is on top.
+    uintptr_t tail,dialog,again,priority,override_dialog;
+    if(!word(manager+0x58,&priority)||priority!=manager+0x50||
+       !word(manager+0xc8,&override_dialog)||override_dialog)return;
+    if(!numeric[a->axis].dialog||!word(manager+0x88,&tail)||tail==manager+0x78||
+       tail>UINTPTR_MAX-32||!word(tail+24,&dialog)||dialog!=(uintptr_t)numeric[a->axis].dialog||
+       !word(manager+0x88,&again)||again!=tail)return;
     int64_t v=a->axis==Temperature?draft.kelvin:draft.tint_tenths;
     v+=(int64_t)amount*step_values[a->axis][selected_step[a->axis]];
     const int32_t lo=a->axis==Temperature?IQ4_MANUAL_WB_MIN_K84:IQ4_MANUAL_WB_MIN_TINT84;
@@ -378,8 +399,8 @@ static bool open_numeric(unsigned axis) {
     } catch(...) { status=Unavailable;return false; }
 }
 static uint32_t activate(void *p) {
-    const unsigned axis=item_axis(p);if(axis>=Items||held||!on_ui())return 0;
-    poll_result();if(status==Applying)return 0;
+    const unsigned axis=item_axis(p);if(axis>=Items||!on_ui())return 0;
+    poll_result();if(status==Applying||status==WriteBlocked157)return 0;
     if(axis<Apply) {open_numeric(axis);return 0;}
     if(!draft_valid&&!refresh_draft())return 0;
     if(axis==Restore) {
@@ -393,22 +414,22 @@ static uint32_t activate(void *p) {
     const int result=iq4_manual_wb_apply_84(draft.kelvin,draft.tint_tenths);
     if(result==IQ4_MANUAL_WB_PENDING84)status=Applying;
     else if(result==1) {draft_dirty=0;status=Applied;}
-    else status=Failed;
+    else status=result==IQ4_MANUAL_WB_UNKNOWN_BACKEND84?WriteBlocked157:Failed;
     return 0; /* Retain the manual page so the native popup redraws feedback. */
 }
 static uint32_t enabled(void *p) {
     const unsigned axis=item_axis(p);
-    if(axis>=Items||held||(axis<Apply&&numeric[axis].blocked)||!on_ui())return 0;
+    if(axis>=Items||(axis<Apply&&numeric[axis].blocked)||!on_ui())return 0;
     poll_result();
-    return status!=Applying&&(draft_valid||refresh_draft())?1u:0u;
+    return status!=Applying&&status!=WriteBlocked157&&(draft_valid||refresh_draft())?1u:0u;
 }
 static unsigned step_axis(void *p) {
-    for(const auto &tree:trees)for(unsigned a=0;a<StepAxes;++a)
+    for(const auto &tree:trees)if(!tree.blocked)for(unsigned a=0;a<StepAxes;++a)
         if(p&&p==tree.step_axes[a])return a;
     return StepAxes;
 }
 static bool step_choice(void *p,unsigned &axis,unsigned &choice) {
-    for(const auto &tree:trees)for(unsigned a=0;a<StepAxes;++a)
+    for(const auto &tree:trees)if(!tree.blocked)for(unsigned a=0;a<StepAxes;++a)
         for(unsigned c=0;c<StepChoices;++c)if(p&&p==tree.step_items[a][c]) {
             axis=a;choice=c;return true;
         }
@@ -432,8 +453,9 @@ static char *step_item_name(void *p,char *out,int32_t n) {
 static char *step_item_value(void *p,char *out,int32_t n) {
     unsigned a,c;return copy(out,n,step_choice(p,a,c)&&selected_step[a]==c?"Selected":"");
 }
-static uint32_t step_enabled(void*) {
-    return !held&&on_ui()&&status!=Applying;
+static uint32_t step_enabled(void *p) {
+    unsigned a,c;
+    return step_choice(p,a,c)&&on_ui()&&status!=Applying&&status!=WriteBlocked157;
 }
 static uint32_t select_step(void *p) {
     unsigned a,c;
@@ -466,9 +488,10 @@ static bool construct(void **out,size_t bytes,uintptr_t ctor,uintptr_t *table) {
     put(*out,0,(uintptr_t)&table[2]);return true;
 }
 static bool build_tree(unsigned index) {
-    if(index>=Trees||held||building)return false;
+    if(index>=Trees||building)return false;
     Tree &t=trees[index];
     if(t.ready)return true;
+    if(t.blocked)return false;
     building=1;
     if(!tables()||!construct(&t.menu,0x118,0x4e5744,menu_table))goto fail;
     iq4_l10n_title_bind_70(t.menu,IQ4_L10N_MANUAL_WB84);
@@ -487,25 +510,34 @@ static bool build_tree(unsigned index) {
     if(!iq4_f4_menu_append_03(t.menu,t.step_menu))goto fail;
     if(!construct(t.items+Restore,0x38,0x4e9d30,item_table)||
        !iq4_f4_menu_append_03(t.menu,t.items[Restore]))goto fail;
-    if(!construct(&t.pick_menu,0x118,0x4e5744,pick_menu_table))goto fail;
-    iq4_l10n_title_bind_70(t.pick_menu,IQ4_L10N_WB_PICK88);
-    for(unsigned i=0;i<PickItems;++i)if(!construct(t.pick_items+i,0x38,0x4e9d30,pick_item_table)||
-        !iq4_f4_menu_append_03(t.pick_menu,t.pick_items[i]))goto fail;
+    /* The long-press popup borrows only the editor. The picker is a
+     * sibling submenu only in the Live View and IQ Settings trees. */
+    if(index!=ShortcutTree){
+        if(!construct(&t.pick_menu,0x118,0x4e5744,pick_menu_table))goto fail;
+        iq4_l10n_title_bind_70(t.pick_menu,IQ4_L10N_WB_PICK88);
+        for(unsigned i=0;i<PickItems;++i)if(!construct(t.pick_items+i,0x38,0x4e9d30,pick_item_table)||
+            !iq4_f4_menu_append_03(t.pick_menu,t.pick_items[i]))goto fail;
+    }
     t.ready=1;building=0;return true;
 fail:
     /* No partially built submenu is attached. Objects whose native intrusive
      * ownership cannot be proven after an allocation exception remain resident. */
-    held=1;building=0;status=Unavailable;return false;
+    t.blocked=1;building=0;return false;
 }
 static void append(unsigned index,uintptr_t pc,void *parent,void *original) {
     stock_append(parent,original);
-    if(index>=ShortcutTree||pc!=(index==0?0x4ee924u:0x4f0e74u)||held||building||iq4_extensions_installation_stage_02()!=100||
+    if(index>=ShortcutTree||pc!=(index==0?0x4ee924u:0x4f0e74u)||building||iq4_extensions_installation_stage_02()!=100||
        !pins()||!wb_tree(parent,original)||!capture_ui())return;
     Tree &t=trees[index];if(t.parent||!build_tree(index))return;
-    if(!iq4_f4_menu_append_03(parent,t.menu)||!iq4_f4_menu_append_03(parent,t.pick_menu)) {
-        held=1;status=Unavailable;return;
+    /* A native append can fail after taking ownership. Keep the objects
+     * resident, refuse duplicate attachment and isolate this parent. */
+    if(!iq4_f4_menu_append_03(parent,t.menu)){
+        t.ready=0;t.blocked=1;return;
     }
     t.parent=parent;t.original=original;
+    /* The independent read-only picker must not disable an editor that
+     * has already been attached, even if its own append is uncertain. */
+    (void)iq4_f4_menu_append_03(parent,t.pick_menu);
 }
 
 #include "shortcut_136.inc"
@@ -582,7 +614,7 @@ extern "C" void iq4_manual_wb_grid_ctor_84(void *p,void *dto,uint32_t index,
 }
 
 extern "C" void iq4_manual_wb_refresh_ui_84(void) {
-    if(held||iq4_extensions_installation_stage_02()!=100||!pins()||!on_ui())return;
+    if(iq4_extensions_installation_stage_02()!=100||!pins()||!on_ui())return;
     poll_result();
     for(const auto &t:trees)if(t.ready&&t.menu) {
         try { notify((char*)t.menu+0x60); }

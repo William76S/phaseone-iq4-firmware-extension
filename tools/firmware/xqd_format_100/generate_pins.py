@@ -9,7 +9,7 @@ OUTPUT=Path(__file__).with_name('pins.h')
 SOURCE_SHA='9b611efe64067685b770ba3984ae951684c5a401f73f77a03b316be374032cdb'
 # Each replacement BL is checked separately by the adapter/link verifier.
 # Do not pin a stock opcode at an address replaced in this same extension.
-HOOKS=(0x4f056c,0x4f0604,0x524a7c,0x524fbc,0x901f68,0x46bb1c)
+HOOKS=(0x4f056c,0x4f0604,0x524a7c,0x524fbc,0x901f68,0x46bb1c,0x5245f0)
 WINDOWS=(
  (0x4f052c,0x4f05c4), # XQD dialog factory and exact constructor arguments
  (0x4f05c4,0x4f065c), # SD dialog factory and exact constructor arguments
@@ -78,6 +78,6 @@ def main():
  text=generate(load(a.stock))
  if a.check:
   if not a.output.exists() or a.output.read_text()!=text:raise SystemExit('Runtime format pins differ; regenerate from the exact stock input')
-  print('PASS exact stock format pins, with all six replacement instructions excluded')
+  print('PASS exact stock format pins, with all seven replacement instructions excluded')
  else:a.output.write_text(text);print(a.output)
 if __name__=='__main__':main()

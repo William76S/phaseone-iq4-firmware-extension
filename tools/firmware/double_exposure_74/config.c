@@ -5,7 +5,7 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
-#include <errno.h>
+#include "../../../src/runtime/settings_eof.h"
 #ifdef IQ4_DE_CONFIG_HOST74
 #include <stdio.h>
 extern const char *iq4_de_config_test_root;
@@ -181,14 +181,13 @@ static int readrecord(int d,const char *name,unsigned char *bytes,unsigned *leng
     int result=IQ4_DE_CONFIG_IO74;
     if(!fdstat(f,&held)&&same(&before,&held)){
         unsigned used=0,attempts=0;while(used<nbytes&&attempts++<64){long n=readbytes(f,bytes+used,nbytes-used);if(n<0){if(error_code()==EINTR)continue;break;}if(!n)break;used+=(unsigned)n;}
-        unsigned char extra;long tail=used==nbytes?readbytes(f,&extra,1):-1;
-        if(used==nbytes&&tail==0&&!fdstat(f,&after)&&same(&held,&after)&&unchanged(d,name,&after,0))result=decode(bytes,nbytes,&s)?IQ4_DE_CONFIG_OK74:IQ4_DE_CONFIG_INVALID74;
+        if(used==nbytes&&iq4_settings_eof_157(f,readbytes,error_code,64)&&!fdstat(f,&after)&&same(&held,&after)&&unchanged(d,name,&after,0))result=decode(bytes,nbytes,&s)?IQ4_DE_CONFIG_OK74:IQ4_DE_CONFIG_INVALID74;
     }
     if(closefd(f))result=IQ4_DE_CONFIG_IO74;
     if(result==IQ4_DE_CONFIG_OK74){*identity=before;*length=nbytes;}return result;
 }
 static void hex8(char *p,unsigned n){static const char digit[]="0123456789abcdef";for(unsigned i=0;i<8;++i)p[i]=digit[(n>>(28-4*i))&15];}
-static int publish(int d,const char *name,const unsigned char *bytes,unsigned nbytes,const struct stat *old,int absent){
+static int publish(int d,const char *name,const unsigned char *bytes,unsigned nbytes,const struct stat *old,int absent,int *moved){
     char temporary[]=".iq4-storage55-00000000-00000000.tmp";unsigned pid=process_id();if(!pid)return IQ4_DE_CONFIG_IO74;
     hex8(temporary+16,pid);int f=-1;
     /* A reboot may reuse a PID and leave a former temporary leaf. Skip a
@@ -206,7 +205,10 @@ static int publish(int d,const char *name,const unsigned char *bytes,unsigned nb
     if(ready)ready=!fdstat(f,&finished)&&finished.st_ino==own.st_ino&&finished.st_dev==own.st_dev&&finished.st_size==(off_t)nbytes&&finished.st_nlink==1;
     if(closefd(f))ready=0;
     if(ready)ready=unchanged(d,temporary,&finished,0)&&unchanged(d,name,old,absent);
-    if(ready&&!moveleaf(d,temporary,name,absent))return syncfd(d)?IQ4_DE_CONFIG_IO74:IQ4_DE_CONFIG_OK74;
+    if(ready&&!moveleaf(d,temporary,name,absent)){
+        if(moved)*moved=1;
+        return syncfd(d)?IQ4_DE_CONFIG_IO74:IQ4_DE_CONFIG_OK74;
+    }
     /* Delete only the newly-created file, after exact inode validation. */
     struct stat left;if(own_ok&&!leafstat(d,temporary,&left)&&left.st_dev==own.st_dev&&left.st_ino==own.st_ino)unlinkleaf(d,temporary);
     return IQ4_DE_CONFIG_IO74;
@@ -219,6 +221,7 @@ enum Iq4DeConfigResult74 iq4_de_config_load_74(struct Iq4DeConfig74 *out){
     if(result!=IQ4_DE_CONFIG_OK74)*out=(struct Iq4DeConfig74){6,50,1};return result;
 }
 enum Iq4DeConfigResult74 iq4_de_config_save_74(const struct Iq4DeConfig74 *value){
+    int moved=0;
     if(!values(value))return IQ4_DE_CONFIG_INVALID74;
     int d=rootfd();if(d<0)return IQ4_DE_CONFIG_IO74;
     unsigned char previous[RECORD_SIZE],saved_backup[RECORD_SIZE],next[RECORD_SIZE];unsigned previous_n=0,backup_n=0;struct stat old,bak;
@@ -230,8 +233,9 @@ enum Iq4DeConfigResult74 iq4_de_config_save_74(const struct Iq4DeConfig74 *value
         /* A prior rename can have succeeded while its directory fsync failed.
          * An identical-value retry must complete that sync before success. */
         if(same_bytes)result=syncfd(d)?IQ4_DE_CONFIG_IO74:IQ4_DE_CONFIG_OK74;
-        else if(state==IQ4_DE_CONFIG_ABSENT74||publish(d,backup,previous,previous_n,&bak,bs==IQ4_DE_CONFIG_ABSENT74)==IQ4_DE_CONFIG_OK74)
-            result=publish(d,current,next,RECORD_SIZE,&old,state==IQ4_DE_CONFIG_ABSENT74);
+        else if(state==IQ4_DE_CONFIG_ABSENT74||publish(d,backup,previous,previous_n,&bak,bs==IQ4_DE_CONFIG_ABSENT74,NULL)==IQ4_DE_CONFIG_OK74)
+            result=publish(d,current,next,RECORD_SIZE,&old,state==IQ4_DE_CONFIG_ABSENT74,&moved);
     }
-    if(closefd(d))result=IQ4_DE_CONFIG_IO74;return result;
+    if(closefd(d))result=IQ4_DE_CONFIG_IO74;
+    return moved&&result!=IQ4_DE_CONFIG_OK74?IQ4_DE_CONFIG_UNCERTAIN157:result;
 }

@@ -54,11 +54,12 @@ static void mismatch(bool first_large){
 static void allocation_and_budget(){
  reset();std::vector<uint8_t> input(72080100,9);Iq4DeDerived74 out={};
  auto c1=shot(1);fail_alloc=true;assert(!iq4_de_capture_rgb_worker_74(&c1,input.data(),5660,4245,&out));finish(c1);
- assert(!live_bytes&&!iq4_de_test_full_bytes74());
+ assert(state.error==E_ALLOC&&!live_bytes&&!iq4_de_test_full_bytes74());
  reset();c1=shot(1);assert(!iq4_de_capture_rgb_worker_74(&c1,input.data(),5660,4245,&out));finish(c1);
  (void)shot(2); // first pair remains borrowed by its second worker
  auto c3=shot(3);assert(!iq4_de_capture_rgb_worker_74(&c3,input.data(),5660,4245,&out));
  assert(state.error==E_CAPACITY&&iq4_de_test_full_bytes74()==72080100);finish(c3);
+ assert(state.error==E_CAPACITY);
  iq4_de_cancel_on_ui_74();assert(!live_bytes&&!iq4_de_test_full_bytes74());
  reset();c1=shot(1);
  assert(!iq4_de_capture_rgb_worker_74(&c1,input.data(),5660,5660,&out));

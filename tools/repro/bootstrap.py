@@ -136,7 +136,7 @@ def main():
     fwr = prepare_firmware(args.firmware.resolve())
     zig = prepare_zig(args.zig)
     h264 = prepare_h264()
-    config = {'zig': str(zig), 'openh264': str(h264.relative_to(ROOT)), 'fwr': str(fwr.relative_to(ROOT)), 'camera_accessed': False}
+    config = {'zig': str(zig.relative_to(ROOT)), 'openh264': str(h264.relative_to(ROOT)), 'fwr': str(fwr.relative_to(ROOT)), 'camera_accessed': False}
     output = ROOT / 'build/dependencies/local.json'
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(config, indent=2) + '\n')

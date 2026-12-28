@@ -126,6 +126,9 @@ static void tick(uint64_t now,const Iq4PowerTelemetry116 &sample){
  if(cpu>250){
   quiet_since=0;
   if(reduced&&backend.active_level>0){
+   // Disable and shutdown restore the original tier directly. Do not
+   // issue a stale intermediate request after admission was revoked.
+   if(!get(&requested)||get(&closed)||get(&stop))return;
    if(change_level(backend.active_level-1))put(&reason,(uint32_t)CPU_BUSY);
   }else if(restore())put(&reason,(uint32_t)CPU_BUSY);
   return;
@@ -141,6 +144,9 @@ static void tick(uint64_t now,const Iq4PowerTelemetry116 &sample){
  /* If a new producer races this point, its enter() waits on this same gate,
   * then restores performance BEFORE calling original hardware/compute. */
  if(get(&sequence)!=seq||owners_idle()!=LOW){quiet_since=0;if(restore())put(&reason,(uint32_t)WORK);return;}
+ /* Disable and shutdown revoke admission before waiting on the IO gate.
+  * A late observation cannot authorize a new request after that point. */
+ if(!get(&requested)||get(&closed)||get(&stop))return;
  if(!change_level(reduced?backend.active_level+1:0))return;
  /* A delayed sample never catches up by skipping several frequency levels. */
  quiet_since=now;put(&reason,(uint32_t)LOW);
@@ -199,7 +205,9 @@ static void load_preference(){
  uint32_t value=0;
  const int status=iq4_dvfs_settings_load_117(&value);
  put(&desired,status==IQ4_DVFS_SETTINGS_OK117&&value==1?1u:0u);
- put(&preference_loaded,1u);
+ // Absent has a defined Off default. I/O errors keep the current boot
+ // conservative without asserting which preference will apply next boot.
+ put(&preference_loaded,status==IQ4_DVFS_SETTINGS_OK117||status==IQ4_DVFS_SETTINGS_ABSENT117?1u:2u);
 }
 }
 extern "C" void iq4_dvfs_startup_117(){
@@ -212,6 +220,7 @@ extern "C" void iq4_dvfs_startup_117(){
  put(&preference_control,0u);
 }
 extern "C" unsigned iq4_dvfs_desired_117(){return get(&desired);}
+extern "C" unsigned iq4_dvfs_preference_known_157(){return get(&preference_loaded)==1;}
 extern "C" int iq4_dvfs_set_desired_117(unsigned value){
  if(value>1||get(&closed)||__atomic_exchange_n(&preference_control,1u,__ATOMIC_ACQUIRE))return 0;
  load_preference();
@@ -221,17 +230,21 @@ extern "C" int iq4_dvfs_set_desired_117(unsigned value){
   if(!value){
    iq4_dvfs_disable_117();
    Guard lock;
-   ready=!backend.restore_needed&&!get(&requested);
+   ready=!backend.restore_needed&&backend.status!=IQ4_POWER_BACKEND_RESTORE_FAILED117&&
+         !get(&requested);
   }
-  if(ready&&(!value||get(&requested)||iq4_dvfs_enable_117())){
+  const bool already_running=value&&get(&requested);
+  if(ready&&(!value||already_running||iq4_dvfs_enable_117())){
    /* Persist only after an On request has passed this boot's full userspace
     * admission. Off restores first. No old-session frequency is ever loaded. */
-   if(!get(&closed)&&iq4_dvfs_settings_save_117(value)==IQ4_DVFS_SETTINGS_OK117){
-    put(&desired,value);
+   const int saved=get(&closed)?IQ4_DVFS_SETTINGS_IO117:iq4_dvfs_settings_save_117(value);
+   if(saved==IQ4_DVFS_SETTINGS_UNCERTAIN157)put(&preference_loaded,2u);
+   if(saved==IQ4_DVFS_SETTINGS_OK117){
+    put(&desired,value);put(&preference_loaded,1u);
     /* Shutdown may race a durable user preference write. Retain the saved
      * next-boot choice, but never acknowledge a now-closed runtime as applied. */
     result=!get(&closed)&&(!value||get(&requested));
-   }else if(value)iq4_dvfs_disable_117();
+   }else if(value&&!already_running)iq4_dvfs_disable_117();
   }
  }
  put(&preference_control,0u);return result;

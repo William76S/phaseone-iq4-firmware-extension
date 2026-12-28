@@ -34,20 +34,62 @@ enum F3IoState f4_movie_abort_01(struct F4Movie01*m){if(!m)return F3_IO_FAIL;if(
  int failure=0;if(m->write_fd>=0){struct F3SysResult synced=m->api.fs.sync(m->write_fd);failure=synced.value!=0;if(lost(synced)||!valid(m))return unknown(m);if(close_one(m,&m->write_fd)!=F3_IO_DONE)return F3_IO_UNKNOWN;}if(close_one(m,&m->read_fd)!=F3_IO_DONE)return F3_IO_UNKNOWN;
  m->files_closed=1;m->state=F4_MOVIE_PARTIAL_CLOSED;return failure?F3_IO_FAIL:F3_IO_DONE;}
 static struct F3Io read_at(void*v,uint64_t off,uint8_t*p,uint32_t n){struct F4Movie01*m=v;if(m->read_fd<0||off>m->reviewed_bytes||n>m->reviewed_bytes-off||!valid(m)){unknown(m);return io(F3_IO_UNKNOWN,0);}struct F3SysResult r=m->api.fs.read_at(m->read_fd,p,n,off);if(lost(r)||!valid(m)){unknown(m);return io(F3_IO_UNKNOWN,0);}return r.value==(int64_t)n?io(F3_IO_DONE,n):io(F3_IO_FAIL,0);}
+/* The seal and scan readers restart at the same small header. Later the
+ * duration check peeks one 108-byte moof prefix ahead. Retain that prefix
+ * across block boundaries and hash only bytes newly read from the card. */
+enum { ReviewBlock157=65536, Peek157=108 };
+struct Review157 {
+ struct F4Movie01 *movie;
+ uint8_t *scratch;
+ uint64_t start,end;
+ F4Sha hash;
+};
+static struct F3Io review_read157(void*ctx,uint64_t at,uint8_t*out,uint32_t n){
+ struct Review157 *r=ctx;
+ const uint64_t total=r->movie->reviewed_bytes;
+ if(at<r->start||at>r->end||at>total||n>total-at)return io(F3_IO_FAIL,0);
+ const uint32_t requested=n;
+ while(n){
+  if(at==r->end){
+   const uint32_t kept=r->end?Peek157:0;
+   if(r->end-r->start<kept)return io(F3_IO_FAIL,0);
+   if(kept)memmove(r->scratch,r->scratch+(r->end-r->start-kept),kept);
+   uint32_t fresh=ReviewBlock157-kept;
+   if(total-r->end<fresh)fresh=(uint32_t)(total-r->end);
+   if(!fresh)return io(F3_IO_FAIL,0);
+   struct F3Io result=read_at(r->movie,r->end,r->scratch+kept,fresh);
+   if(result.state!=F3_IO_DONE)return result;
+   if(result.value!=fresh)return io(F3_IO_FAIL,0);
+   f4_sha_update(&r->hash,r->scratch+kept,fresh);
+   r->start=r->end-kept;r->end+=fresh;
+  }
+  const uint32_t bytes=r->end-at<n?(uint32_t)(r->end-at):n;
+  memcpy(out,r->scratch+(at-r->start),bytes);
+  n-=bytes;out+=bytes;at+=bytes;
+ }
+ return io(F3_IO_DONE,requested);
+}
 enum F3IoState f4_movie_finish_01(struct F4Movie01*m,uint8_t*scratch,size_t cap,uint8_t*packet,uint32_t packet_cap){
- if(!m||!scratch||cap<65536||!packet)return F3_IO_FAIL;if(m->state==F4_MOVIE_HOLD)return F3_IO_UNKNOWN;
+ if(!m||!scratch||cap<ReviewBlock157||!packet)return F3_IO_FAIL;if(m->state==F4_MOVIE_HOLD)return F3_IO_UNKNOWN;
  if(m->state!=F4_MOVIE_WRITING||packet_cap<m->mux.max_packet_bytes)return F3_IO_FAIL;
+ /* A scan packet must never overwrite retained readback bytes. */
+ const uintptr_t a=(uintptr_t)scratch,b=(uintptr_t)packet;
+ if(a<=b?b-a<ReviewBlock157:a-b<packet_cap)return F3_IO_FAIL;
  if(iq4_mkv_seal(&m->mux)!=IQ4_MKV_OK)return m->state==F4_MOVIE_HOLD?F3_IO_UNKNOWN:F3_IO_FAIL;
  if(!valid(m))return unknown(m);if(m->mux.file_bytes!=m->accepted_bytes){m->state=F4_MOVIE_FAILED;return F3_IO_FAIL;}
  struct F3SysResult synced=m->api.fs.sync(m->write_fd);if(lost(synced)||!valid(m))return unknown(m);if(synced.value){m->state=F4_MOVIE_FAILED;return F3_IO_FAIL;}
  if(close_one(m,&m->write_fd)!=F3_IO_DONE)return F3_IO_UNKNOWN;if(!valid(m))return unknown(m);
  struct F3SysResult r=m->api.fs.open_leaf(m->card->jpeg_dir,m->part_leaf,0);if(r.value<0)return unknown(m);m->read_fd=(int)r.value;
  if(!pair(m,m->read_fd,m->part_leaf,&m->final)||!same(&m->original,&m->final,0)||m->final.size!=m->accepted_bytes||!valid(m))return unknown(m);m->reviewed_bytes=m->final.size;
- struct Iq4MkvReader sealed_reader={m,read_at};enum Iq4MkvScanStatus sealed=iq4_mp4_validate_seal_67(&m->mux,&sealed_reader,m->reviewed_bytes);if(sealed!=IQ4_MKV_SCAN_PACKET){if(sealed==IQ4_MKV_SCAN_HOLD)return unknown(m);m->state=F4_MOVIE_FAILED;return F3_IO_FAIL;}
- F4Sha sh;f4_sha_init(&sh);for(uint64_t off=0;off<m->reviewed_bytes;){uint32_t n=(uint32_t)(m->reviewed_bytes-off);if(n>65536)n=65536;struct F3Io rr=read_at(m,off,scratch,n);if(rr.state!=F3_IO_DONE){if(rr.state==F3_IO_UNKNOWN)return F3_IO_UNKNOWN;m->state=F4_MOVIE_FAILED;return F3_IO_FAIL;}f4_sha_update(&sh,scratch,n);off+=n;}f4_sha_end(&sh,m->sha256);
- struct Iq4MkvReader reader={m,read_at};struct Iq4MkvScan scan={0};enum Iq4MkvScanStatus rc=iq4_mkv_scan_begin(&scan,&reader,m->reviewed_bytes,m->mux.width,m->mux.height,m->mux.max_packet_bytes);if(rc!=IQ4_MKV_SCAN_PACKET){if(rc==IQ4_MKV_SCAN_HOLD)return unknown(m);m->state=F4_MOVIE_FAILED;return F3_IO_FAIL;}
+ struct Review157 review={.movie=m,.scratch=scratch};f4_sha_init(&review.hash);
+ struct Iq4MkvReader reader={&review,review_read157};
+ enum Iq4MkvScanStatus sealed=iq4_mp4_validate_seal_67(&m->mux,&reader,m->reviewed_bytes);
+ if(sealed!=IQ4_MKV_SCAN_PACKET){if(sealed==IQ4_MKV_SCAN_HOLD)return unknown(m);m->state=F4_MOVIE_FAILED;return F3_IO_FAIL;}
+ struct Iq4MkvScan scan={0};enum Iq4MkvScanStatus rc=iq4_mkv_scan_begin(&scan,&reader,m->reviewed_bytes,m->mux.width,m->mux.height,m->mux.max_packet_bytes);if(rc!=IQ4_MKV_SCAN_PACKET){if(rc==IQ4_MKV_SCAN_HOLD)return unknown(m);m->state=F4_MOVIE_FAILED;return F3_IO_FAIL;}
  for(uint32_t i=0;i<=m->mux.frames;++i){uint32_t n=0;uint64_t ns=0,seq=0;rc=iq4_mkv_scan_next(&scan,packet,packet_cap,&n,&ns,&seq);if(rc==IQ4_MKV_SCAN_END)break;if(rc!=IQ4_MKV_SCAN_PACKET){if(rc==IQ4_MKV_SCAN_HOLD)return unknown(m);m->state=F4_MOVIE_FAILED;return F3_IO_FAIL;}}
  struct F3FdStat after;if(!scan.ended||scan.offset!=m->reviewed_bytes||scan.frames!=m->mux.frames||scan.first_ns!=m->mux.first_observed_ns||scan.last_ns!=m->mux.last_observed_ns||scan.last_local_sequence!=m->mux.last_local_sequence){m->state=F4_MOVIE_FAILED;return F3_IO_FAIL;}
+ if(review.end!=m->reviewed_bytes||review.hash.bytes!=review.end){m->state=F4_MOVIE_FAILED;return F3_IO_FAIL;}
+ f4_sha_end(&review.hash,m->sha256);
  if(!pair(m,m->read_fd,m->part_leaf,&after)||!same(&m->final,&after,1)||!valid(m))return unknown(m);m->structure_checked=1;
  if(close_one(m,&m->read_fd)!=F3_IO_DONE)return F3_IO_UNKNOWN;if(!valid(m))return unknown(m);m->files_closed=1;
  r=m->api.fs.move_noreplace(m->card->jpeg_dir,m->part_leaf,m->final_leaf);if(r.value==-2||lost(r))return unknown(m);if(r.value){if(!valid(m))return unknown(m);m->state=F4_MOVIE_FAILED;return F3_IO_FAIL;}m->published=1;

@@ -11,8 +11,46 @@
 static uint64_t install(const char*s){unsigned err=99;auto*m=iq4_cube_parse_133(s,strlen(s),&err);assert(m&&!err);assert(iq4_lut_install_133(m));return iq4_lut_capture_133();}
 static void bad(const std::string&s){unsigned err=0;auto*m=iq4_cube_parse_133(s.data(),s.size(),&err);assert(!m&&err);}
 static int cancel_count;static int guard(){return ++cancel_count<3;}
+static void narrow_input157(){
+  // Adjacent binary32 numbers on either side of the input 128/255.
+  constexpr double lo=0.50196075439453125, hi=0.501960813999176025390625;
+  static_assert(double(float(lo))==lo && double(float(hi))==hi);
+  std::string text=std::string("LUT_3D_INPUT_RANGE 0.50196075439453125 0.501960813999176025390625\n")+lut_identity133;
+  unsigned err=3;
+  auto*base=iq4_cube_parse_133(text.data(),text.size(),&err);
+  assert(base&&!err);
+  size_t bytes=0;
+  void*blob=iq4_cube_encode_139(base,&bytes);
+  assert(blob&&bytes==212);
+  auto*reload=iq4_cube_decode_139(blob,bytes);
+  assert(reload);
+  free(blob);
+  for(auto*model:{base,reload}){
+    uint64_t token=iq4_lut_reserve_139(model);assert(token&&iq4_lut_commit_139(token,3,100));
+    auto photo=iq4_lut_capture_133(),live=iq4_lut_display_133();
+    assert(photo&&live);
+    uint8_t src[]={127,128,129},rgb[3]={};
+    std::vector<uint8_t> lcd(800*480*4,23);memcpy(lcd.data()+1,src,3);
+    assert(iq4_lut_rgb_133(photo,src,rgb,1,1,nullptr));
+    assert(iq4_lut_lcd_133(live,lcd.data(),0,0,1,1));
+    const uint8_t expected[]={0,128,255};
+    assert(!memcmp(expected,rgb,3)&&!memcmp(expected,lcd.data()+1,3)&&lcd[0]==23);
+    iq4_lut_release_133(photo);iq4_lut_release_133(live);
+  }
+}
+
 int main(){
+ for(const char*limit:{"1000000","1e6","1000000.000000000000000000","00010.000e5"}){
+  std::string file=std::string("LUT_3D_INPUT_RANGE -")+limit+" "+limit+"\n"+lut_identity133;
+  unsigned error=0;auto*model=iq4_cube_parse_133(file.data(),file.size(),&error);
+  assert(model&&!error);iq4_cube_free_133(model);
+ }
+ for(const char*above:{"1000000.000000000001","10000001e-1","1.000000000000000001e6","1e7"}){
+  bad(std::string("LUT_3D_INPUT_RANGE 0 ")+above+"\n"+lut_identity133);
+  bad(std::string("LUT_3D_INPUT_RANGE -")+above+" 1\n"+lut_identity133);
+ }
  assert(!iq4_lut_capture_133()&&!iq4_lut_display_133()&&!iq4_lut_set_mode_133(3));
+ narrow_input157();
  uint64_t inverse=install(lut_invert133);uint8_t in[3]={12,87,203},out[3]={};
  assert(iq4_lut_rgb_133(inverse,in,out,1,1,nullptr));for(unsigned i=0;i<3;++i)assert(out[i]==255-in[i]);
  assert(iq4_lut_set_strength_133(25));uint64_t quarter=iq4_lut_capture_133();

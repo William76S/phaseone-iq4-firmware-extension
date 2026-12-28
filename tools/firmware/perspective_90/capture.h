@@ -10,6 +10,9 @@
  * rotation is frozen once for this job. Never substitute current LV/UI pose;
  * roll is still not corrected. */
 typedef struct {unsigned enabled,focal,error;float pitch;int32_t rotation;} Iq4PcCapture91;
+static inline int iq4_pc_valid_pitch157(float pitch){
+ return __builtin_isfinite(pitch)&&pitch>=-90.f&&pitch<=90.f;
+}
 enum {PC91_NONE,PC91_WORKING,PC91_SAVED,PC91_METADATA,PC91_LENS,
       PC91_RANGE,PC91_SOURCE,PC91_MEMORY,PC91_CANCELLED,PC91_SAVE_FAILED,
       PC92_LEVEL_SAVED,PC92_DISABLED,PC92_NO_CAPTURE,PC104_UNCORRECTED_SAVED};

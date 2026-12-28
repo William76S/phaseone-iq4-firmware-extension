@@ -14,7 +14,14 @@ PINS=[('submenu_vtable',0xb8f9a8,24*8),('item_vtable',0xb90738,22*8),
       ('event_ctor',0x70f12c,0x50),('event_notify',0x70f2f8,0x60),
       ('observer_ctor',0x70fe3c,0x44),('observer_subscribe',0x70fed8,0x30),
       ('current_thread',0x710b0c,0x14),('queue_global_lock',0x71242c,0x50),
-      ('queue_global_unlock',0x40a730,0x10)]
+      ('queue_global_unlock',0x40a730,0x10),
+      ('event_list_member',0x70f17c,0x40),('event_list_ctor',0x70f6d0,0x34),
+      ('list_ctor',0x4cf204,0x34),('list_empty_head',0x70b9f0,0x3c),
+      ('observer_registration',0x710060,0xfc),('listener_ctor',0x710524,0xec),
+      ('listener_attach',0x71068c,0x84),('listener_rebind',0x70fdf8,0x40),
+      ('listener_requeue',0x710880,0x3c),('event_append',0x70f4e4,0x60),
+      ('event_append_list',0x70f760,0x2c),('list_append',0x70bc18,0x2c),
+      ('list_link',0x70bb78,0xa0),('queue_append',0x713bb0,0x58)]
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--write',action='store_true');ap.add_argument('--user',type=Path);a=ap.parse_args()
     data,segments=base.load();records=[dict(name=n,va=hex(v),size=s,bytes=base.span(data,segments,v,s).hex()) for n,v,s in PINS]

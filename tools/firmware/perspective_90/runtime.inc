@@ -71,6 +71,9 @@ void iq4_pc_photo_report_91(unsigned status){
 }
 void iq4_pc_enable_90(unsigned v){
  unsigned old=iq4_pc_config_91();
+ if(v==1&&!(old>>1)){
+  __atomic_store_n(&pc90_status,PC90_LENS,__ATOMIC_RELAXED);return;
+ }
  while(!__atomic_compare_exchange_n(&pc91_config,&old,(old&~1u)|(v==1),0,__ATOMIC_RELAXED,__ATOMIC_RELAXED)){}
  __atomic_store_n(&pc90_status,v==1?PC90_WAIT:PC90_OFF,__ATOMIC_RELAXED);
 }
@@ -96,17 +99,27 @@ static int pc90_pins(void){
 #elif defined(IQ4_F1_DISPLAY16_HOST)
  return 0;
 #else
- static unsigned checked,valid;
- if(!checked){unsigned char b[512];valid=1;
+ static unsigned state;
+ unsigned checked=__atomic_load_n(&state,__ATOMIC_ACQUIRE);
+ if(!checked){unsigned char b[512];int valid=1;
   for(unsigned i=0;i<sizeof pc90_pins_table/sizeof *pc90_pins_table;++i){
    const Pc90Pin *p=&pc90_pins_table[i];
-   if(p->n>sizeof b||!pc90_read(p->va,b,p->n)||memcmp(b,p->bytes,p->n)){valid=0;break;}
-  }checked=1;
+   if(p->n>sizeof b){valid=0;break;}
+   if(!pc90_read(p->va,b,p->n))return 0;
+   if(memcmp(b,p->bytes,p->n)){valid=0;break;}
+  }
   if(valid)for(unsigned i=0;i<sizeof Pc91CapturePins/sizeof *Pc91CapturePins;++i){
    const Pc91CapturePin *p=&Pc91CapturePins[i];
-   if(p->bytes>sizeof b||!pc90_read(p->va,b,p->bytes)||memcmp(b,p->data,p->bytes)){valid=0;break;}
+   if(p->bytes>sizeof b){valid=0;break;}
+   if(!pc90_read(p->va,b,p->bytes))return 0;
+   if(memcmp(b,p->data,p->bytes)){valid=0;break;}
   }
- }return valid;
+  /* A read interruption can recover on a later draw. An actual mismatch
+   * stays disabled even if a concurrent complete pass observed good bytes. */
+  if(!valid)__atomic_store_n(&state,2u,__ATOMIC_RELEASE);
+  else (void)__atomic_compare_exchange_n(&state,&checked,1u,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
+  checked=__atomic_load_n(&state,__ATOMIC_ACQUIRE);
+ }return checked==1;
 #endif
 }
 static void pc90_fill(uintptr_t surface,F1Rect16 *r,const F1Rect16 *clip){
@@ -118,19 +131,23 @@ static void pc90_fill(uintptr_t surface,F1Rect16 *r,const F1Rect16 *clip){
   ((void*)surface,r,clip,&cyan);
 #endif
 }
-/* Run-length rasterisation: one clipped native fill per horizontal/vertical
- * run, not one per pixel. LCD drawing only; no image ownership is acquired. */
+/* One fill per run of identical minor-axis coordinates. For major-axis
+ * distance i, the minor offset is floor(i * steps / length). Solve for
+ * each run's last i directly. A straight line has one run, even at zero
+ * length. Bounds are those of the original 800-pixel LCD surface. */
 static void pc90_line(uintptr_t surface,const F1Rect16 *clip,int x0,int y0,int x1,int y1){
- int dx=x1>x0?x1-x0:x0-x1,dy=y1>y0?y1-y0:y0-y1;
- int major=dx>=dy,n=major?dx:dy;if(n>800)return;
- int beginx=x0,beginy=y0,oldx=x0,oldy=y0;
- for(int i=1;i<=n+1;++i){
-  int x=i<=n?x0+(x1-x0)*i/(n?n:1):oldx,y=i<=n?y0+(y1-y0)*i/(n?n:1):oldy;
-  if(i>n||(major?y!=oldy:x!=oldx)){
-   F1Rect16 r={RECT_VT,beginx<oldx?beginx:oldx,beginy<oldy?beginy:oldy,
-    (beginx<oldx?oldx-beginx:beginx-oldx)+2,(beginy<oldy?oldy-beginy:beginy-oldy)+2};
-   pc90_fill(surface,&r,clip);beginx=x;beginy=y;
-  }oldx=x;oldy=y;
+ const int dx=x1>x0?x1-x0:x0-x1,dy=y1>y0?y1-y0:y0-y1;
+ const int horizontal=dx>=dy,length=horizontal?dx:dy,steps=horizontal?dy:dx;
+ if(length>800)return;
+ const int sx=x1<x0?-1:1,sy=y1<y0?-1:1;
+ int first=0;
+ for(int j=0;j<=steps;++j){
+  const int last=j==steps?length:((j+1)*length-1)/steps;
+  const int x=x0+sx*(horizontal?(sx>0?first:last):j);
+  const int y=y0+sy*(horizontal?j:(sy>0?first:last));
+  const int span=last-first+2;
+  F1Rect16 r={RECT_VT,x,y,horizontal?span:2,horizontal?2:span};
+  pc90_fill(surface,&r,clip);first=last+1;
  }
 }
 static void pc90_draw(uintptr_t lv,uintptr_t surface,const F1Facts16 *f,const Iq4GridGeometry77 *g){

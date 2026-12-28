@@ -73,6 +73,7 @@ extern "C" char *iq4_l10n_copy_70(char *b,int32_t n,const char *s) {
 }
 extern "C" unsigned iq4_standby_mode_96(void) {return backend_mode?1u:0u;}
 extern "C" unsigned iq4_standby_active_103(void) {return backend_mode==1;}
+extern "C" unsigned iq4_standby_status_157(void) {return backend_mode;}
 extern "C" void iq4_standby_set_mode_96(unsigned m) {++backend_writes;if(!reject_mode)backend_mode=m;}
 static void reset() {
     for(const auto &b:blocks)free((void*)b.address);blocks.clear();

@@ -18,7 +18,9 @@ enum Iq4ManualWbBackendStatus84 {
     IQ4_MANUAL_WB_BACKUP_BACKEND84 = -7,
     IQ4_MANUAL_WB_NATIVE_BACKEND84 = -8,
     IQ4_MANUAL_WB_UNKNOWN_BACKEND84 = -9,
-    IQ4_MANUAL_WB_RATE_BACKEND84 = -10
+    IQ4_MANUAL_WB_RATE_BACKEND84 = -10,
+    /* No verdict on the submitted request. The UI can query it again. */
+    IQ4_MANUAL_WB_POLL_UNAVAILABLE157 = -11
 };
 
 /* Exact startup BL replacements: each invokes its original constructor once.
@@ -49,8 +51,12 @@ int iq4_manual_wb_available_84(void);
  * An unverified rollback latches UNKNOWN, preventing subsequent writes. */
 int iq4_manual_wb_apply_84(int32_t kelvin, int32_t tint);
 /* Original UI thread only. 0 means no request yet, 2 means pending/running,
- * 1 means final RAM Applied, negative means final/refused error. */
+ * 1 means final RAM Applied. POLL_UNAVAILABLE leaves the request pending
+ * in the UI. Other negative values are final/refused errors. */
 int iq4_manual_wb_status_84(void);
+/* WbCustomHandler's queued active-to-slot propagation, on SettingsHandlers. */
+uint32_t iq4_manual_wb_active_mode_157(uintptr_t source,uintptr_t getter);
+void iq4_manual_wb_slot_157(uintptr_t target,Iq4ManualWbRgb84 value);
 
 /* Exact picker completion calls. Each executes its native getter once and
  * returns it unchanged; the additional observation never calls a setter. */

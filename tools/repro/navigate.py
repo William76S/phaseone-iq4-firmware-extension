@@ -40,7 +40,7 @@ def recipe_paths(recipe: dict, field: str) -> list[str]:
 
 
 def case_paths(case: dict) -> list[str]:
-    return sorted(set(case.get("sources", []) + case.get("c_sources", [])))
+    return sorted(set(case.get("sources", []) + case.get("c_sources", []) + case.get("included_tests", [])))
 
 
 def resolve_feature(feature: dict, recipes: dict, spec: dict,
@@ -99,6 +99,7 @@ def resolve_feature(feature: dict, recipes: dict, spec: dict,
             tests.append({"name": case["name"],
                           "sources": case.get("sources", []),
                           "c_sources": case.get("c_sources", []),
+                          "included_tests": case.get("included_tests", []),
                           "defines": case.get("defines", []),
                           "c_defines": case.get("c_defines", []),
                           "runs": case.get("runs", [[]]),

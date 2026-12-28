@@ -25,7 +25,7 @@ struct Editor {
     Adapter adjust,observer;
     Leaf *leaf;
     uint32_t draft;
-    unsigned blocked,busy,valid;
+    unsigned blocked,busy,valid,edited;
     Feedback feedback;
     char value[32],action[64];
 };
@@ -159,12 +159,27 @@ static void refresh() {
     iq4_l10n_copy_70(editor.action,sizeof editor.action,editor.feedback==Applied?"Applied":
         editor.feedback==Unavailable?"Unavailable":"Apply");text(editor.button_label,editor.action);
 }
+// Native shutter-mode changes can clear the delay while this page stays
+// open. Follow the live setting until the user starts a new draft.
+static void follow157(uint32_t seconds) {
+    if(editor.edited||seconds==editor.draft)return;
+    editor.draft=seconds;editor.feedback=Edit;
+    editor.busy=1;
+    try {refresh();} catch(...) {editor.valid=0;}
+    editor.busy=0;
+}
 static void adjust(void *p,int32_t amount) {
     if(p!=&editor.adjust||!active())return;
+    if(!editor.edited){
+        uint32_t current;
+        if(!bind(editor.leaf)||iq4_delay_get_98(&current)!=1||current>30)return;
+        follow157(current);
+        if(!active())return;
+    }
     const int64_t sum=(int64_t)editor.draft+amount;
     const uint32_t next=sum<0?0:sum>30?30:(uint32_t)sum;
     if(next==editor.draft)return;
-    editor.draft=next;editor.feedback=Edit;
+    editor.draft=next;editor.feedback=Edit;editor.edited=1;
     try {refresh();} catch(...) {editor.valid=0;}
 }
 static void up(void *p,int32_t n) {if(p==editor.stepper&&n>0)adjust(&editor.adjust,n);}
@@ -177,13 +192,20 @@ static void apply(void *observer,void *sender,void *event,unsigned tag) {
     editor.busy=1;
     try {
         uint32_t current;
-        if(!bind(editor.leaf)||iq4_delay_get_98(&current)!=1)editor.feedback=Unavailable;
-        else if(editor.feedback==Applied&&current==editor.draft) { /* Duplicate released tap. */ }
-        else if(iq4_delay_apply_98(editor.draft)==1)editor.feedback=Applied;
+        if(!bind(editor.leaf)||iq4_delay_get_98(&current)!=1||current>30)editor.feedback=Unavailable;
+        else if(native<uint32_t(*)(void*)>(0x565be0)((void*)editor.leaf->dto)){
+            // Native shutter-mode changes can disable and clear the setting
+            // while this editor is still open. Do not restore its old draft.
+            editor.draft=current;editor.edited=0;
+            editor.feedback=Unavailable;
+        }
+        else if(!editor.edited&&current!=editor.draft){editor.draft=current;editor.feedback=Edit;}
+        else if(!editor.edited&&editor.feedback!=Unavailable)editor.feedback=Applied;
+        else if(iq4_delay_apply_98(editor.draft)==1){editor.feedback=Applied;editor.edited=0;}
         else {
             /* A native notification can throw after RAM changed. Do not claim
              * success: refresh the actual value if the backend can read it. */
-            if(iq4_delay_get_98(&current)==1&&current<=30)editor.draft=current;
+            if(iq4_delay_get_98(&current)==1&&current<=30){editor.draft=current;editor.edited=0;}
             editor.feedback=Unavailable;
         }
         refresh();
@@ -238,7 +260,7 @@ static bool open_editor(void *p) {
     try {
         uint32_t seconds;
         if(!bind(l)||iq4_delay_get_98(&seconds)!=1||seconds>30||!construct_editor())return false;
-        editor.leaf=l;editor.draft=seconds;editor.feedback=Edit;editor.valid=1;
+        editor.leaf=l;editor.draft=seconds;editor.feedback=Edit;editor.valid=1;editor.edited=0;
         refresh();native<void(*)(void*)>(0x4e12c8)(editor.dialog);
         return true;
     } catch(...) {editor.valid=0;return false;}
@@ -249,8 +271,12 @@ static uint32_t activate(void *p) {
 }
 static void *no_children(void*) {return nullptr;}
 static char *menu_value(void *p,char *out,int32_t n) {
-    try {uint32_t seconds;if(on_ui()&&bind(owned(p))&&iq4_delay_get_98(&seconds)==1&&seconds<=30)
-        return value_text(out,n,seconds);} catch(...) {}
+    try {uint32_t seconds;Leaf *l=owned(p);
+        if(on_ui()&&bind(l)&&iq4_delay_get_98(&seconds)==1&&seconds<=30){
+            if(editor.leaf&&l->raw==editor.leaf->raw&&active())follow157(seconds);
+            return value_text(out,n,seconds);
+        }
+    } catch(...) {}
     return iq4_l10n_copy_70(out,n,"Unavailable");
 }
 static void forget(void *p) {
@@ -296,9 +322,17 @@ extern "C" uint32_t iq4_delay_shortpress_107(void *dto) {
     const uint32_t disabled=native<uint32_t(*)(void*)>(0x565be0)(dto);
     if(disabled)return disabled;
     try {
-        if(dto&&pins()&&on_ui())for(auto &l:leaves) {
+        uintptr_t current=0,type=0;
+        // On the first tap there may be no cached manager yet. Identify
+        // the UI queue and our DTO here. Opening the page separately checks
+        // the full manager binding, including the back pointer.
+        const bool known_owner=iq4_f4_native_current_02(&current)&&current&&
+            (queue?current==queue:(word(current,&type)&&type==0xb91f48));
+        if(dto&&pins()&&known_owner)for(auto &l:leaves) {
             if(l.object&&l.dto==(uintptr_t)dto) {
-                open_editor(l.object);
+                // A manager read failure must not fall through to the native
+                // clear/restore action. open_editor still checks the full UI.
+                try{open_editor(l.object);}catch(...){}
                 return 1; // Consume even if the owned editor is already open/unavailable.
             }
         }
@@ -312,12 +346,15 @@ extern "C" void iq4_delay_shortcut_show_105(void *p) {
          * shortcut then calls Show directly, without MenuNavigator::Activate.
          * Preserve the original navigator and its binding for its owner;
          * only substitute the visible page for this exact supported leaf. */
-        if(p&&pins()&&on_ui()&&word((uintptr_t)p,&v)&&v==0xb931b0&&
-           word((uintptr_t)p+0xb0,&back)&&back==manager&&
+        if(p&&pins()&&word((uintptr_t)p,&v)&&v==0xb931b0&&
            word((uintptr_t)p+0x128,&navigator)&&navigator==0xb90020&&
            word((uintptr_t)p+0x140,&root)&&owned((void*)root)) {
-            open_editor((void*)root);
-            return; // Never expose the intentionally childless enum page.
+            // This registered leaf deliberately has no enum children. If
+            // its manager cannot be read, leave the current page visible.
+            try {
+                if(!on_ui()||!word((uintptr_t)p+0xb0,&back))return;
+                if(back==manager){open_editor((void*)root);return;}
+            }catch(...){return;}
         }
     } catch(...) { /* Unrecognized native dialogs retain their own show. */ }
     native<void(*)(void*)>(0x4e12c8)(p);

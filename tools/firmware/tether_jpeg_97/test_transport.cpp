@@ -16,7 +16,11 @@ static const char *borrowed_name;
 static uintptr_t fs(){return (uintptr_t)handler+0x6c0;}
 static void word(size_t o,uintptr_t v){memcpy(handler+o,&v,8);}
 static void num(size_t o,uint32_t v){memcpy(handler+o,&v,4);}
-extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void *out,size_t n){memcpy(out,(void*)p,n);return 1;}
+extern "C" int iq4_native_self_read_01(void*,uintptr_t p,void *out,size_t n){
+ if((scenario=="open_unknown_name"&&p==(uintptr_t)handler+0x8e8)||
+    (scenario=="close_unknown_idle"&&p==(uintptr_t)handler+0x968))return 0;
+ memcpy(out,(void*)p,n);return 1;
+}
 extern "C" int tether97_host_pins(){return scenario!="pins";}
 extern "C" uintptr_t tether97_host_call(uintptr_t pc,uintptr_t a,uintptr_t b,uintptr_t c,uintptr_t d,uintptr_t e,uintptr_t f){
  if(pc==0x41497c){assert(a==(uintptr_t)handler+0x738);return 0;}
@@ -25,7 +29,7 @@ extern "C" uintptr_t tether97_host_call(uintptr_t pc,uintptr_t a,uintptr_t b,uin
   assert(a==fs()&&d==1&&e==1&&f==0);++opens;
   if(scenario=="open_reject")return 0;
   borrowed_name=(char*)c;word(0x8e8,c);num(0x8f4,1);
-  if(scenario=="open_throw")throw std::runtime_error("open");
+  if(scenario=="open_throw"||scenario=="open_unknown_name")throw std::runtime_error("open");
   num(0x8f4,2);*(uintptr_t*)(b+8)=a;*(uint32_t*)(b+0x10)=71;*(unsigned char*)(b+0x14)=1;return 1;
  }
  if(pc==0x8258b8){
@@ -40,7 +44,7 @@ extern "C" uintptr_t tether97_host_call(uintptr_t pc,uintptr_t a,uintptr_t b,uin
  }
  if(pc==0x82580c){
   ++closes;assert(delivered==payload);*(unsigned char*)(a+0x14)=0;num(0x8f4,0);
-  if(scenario=="close_throw")throw std::runtime_error("close");
+  if(scenario=="close_throw"||scenario=="close_unknown_idle")throw std::runtime_error("close");
   return scenario!="close_reject";
  }
  if(pc==0x8611a4){
@@ -60,7 +64,8 @@ int main(int argc,char **argv){
  int result=iq4_tether_send_jpeg_97(fs(),name,payload.data(),payload.size());
  const bool success=scenario=="ok"||scenario=="recursive";
  assert(result==(int)success);
- const bool poisoned=scenario=="write_throw"||scenario=="short"||scenario=="abort_throw"||scenario=="open_throw";
+ const bool poisoned=scenario=="write_throw"||scenario=="short"||scenario=="abort_throw"||
+    scenario=="open_throw"||scenario=="open_unknown_name"||scenario=="close_unknown_idle";
  assert(iq4_tether_transport_state_97()==(poisoned?2u:0u));
  if(success){assert(opens==1&&writes==3&&closes==1&&aborts==0);assert(delivered==payload);}
  if(poisoned){

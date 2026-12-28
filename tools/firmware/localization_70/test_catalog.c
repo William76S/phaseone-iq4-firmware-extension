@@ -11,6 +11,10 @@ static const struct {const char *en,*zh;} entries[]={
 };
 static int utf8(const char*s){unsigned i=0;while(s[i]){unsigned char c=s[i];unsigned n=c<128?1:(c&0xe0)==0xc0?2:(c&0xf0)==0xe0?3:(c&0xf8)==0xf0?4:0;if(!n)return 0;for(unsigned j=1;j<n;++j)if(((unsigned char)s[i+j]&0xc0)!=0x80)return 0;i+=n;}return 1;}
 int main(void){unsigned tests=0;char out[160];
+ chinese=1;
+ assert(!strcmp(iq4_l10n_literal_157(out,32,"Cannot read LUT.cube"),"Cannot read LUT.cube"));
+ assert(!strcmp(iq4_l10n_literal_157(out,32,"Ready"),"Ready"));
+ assert(!strcmp(iq4_l10n_literal_157(out,6,"中文.cube"),"中"));
  for(unsigned language=0;language<3;++language){chinese=language==1;
   for(unsigned i=0;i<sizeof entries/sizeof*entries;++i){const char*expect=chinese?entries[i].zh:entries[i].en;
    assert(!strcmp(iq4_l10n_text_70(entries[i].en),expect));

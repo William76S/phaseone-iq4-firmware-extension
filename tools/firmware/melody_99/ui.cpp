@@ -79,8 +79,10 @@ static bool wake_on_ui(){return wake.tid&&iq4_f4_native_tid_02()==wake.tid&&on_u
 static int wake_registered(){
  uintptr_t p,tail,prev,next,back,vt,entry,event,q,observer,engine;uint32_t kind;
  unsigned count=0,found=0;int result=-1,rc;
- if(!wake_on_ui()||!rd(0xf553d0,&kind,4)||kind!=1||!word(0xf553a8,&engine)||!engine||
-  !iq4_f4_native_queue_lock_05(0xf553c0))return -1;
+ if(!wake_on_ui()||!rd(0xf553d0,&kind,4)||kind!=1||!word(0xf553a8,&engine)||!engine)return -1;
+ // An unknown mutex state is terminal for this resident binding.
+ // Short reads with a verified unlock can still be retried.
+ if(!iq4_f4_native_queue_lock_05(0xf553c0)){wake.attempted=1;return -1;}
  const uintptr_t h=wake.queue+0x78;prev=h;
  if(!word(h+8,&p)||!word(h+16,&tail))goto done;
  while(p!=h){
@@ -93,7 +95,8 @@ static int wake_registered(){
  }
  if(prev==tail)result=found?1:0;
 done:
- if(!iq4_f4_native_mutex_unlock_02(0xf553c0,&rc)||rc)result=-1;return result;
+ if(!iq4_f4_native_mutex_unlock_02(0xf553c0,&rc)||rc){wake.attempted=1;return -1;}
+ return result;
 }
 static void wake_no_dtor(NativeObserver99*){}
 static void wake_notified(NativeObserver99 *observer,void *event){
@@ -101,17 +104,27 @@ static void wake_notified(NativeObserver99 *observer,void *event){
  if(__atomic_exchange_n(&wake.pending,0,__ATOMIC_ACQ_REL))iq4_melody_ui_refresh_99();
 }
 static void bind_wake(){
- if(wake.attempted)return;const uint64_t tid=iq4_f4_native_tid_02();
- if(!tid||!on_ui())return;wake.attempted=1;wake.queue=queue;wake.manager=manager;wake.tid=tid;
- uintptr_t vt;
- if(!iq4_f4_native_event_construct_02(wake.event,"IQ4MelodyStatus99")||
-  !word((uintptr_t)wake.event,&vt)||vt!=0xc237a0||
-  !iq4_f4_native_construct_observer_02(&wake.observer,"IQ4MelodyMenu99",queue)||wake.observer.queue!=queue)return;
- wake.table[0]=0;wake.table[1]=0xc23ab0;wake.table[2]=(uintptr_t)wake_no_dtor;
- wake.table[3]=(uintptr_t)wake_no_dtor;wake.table[4]=(uintptr_t)wake_notified;
- wake.observer.vt=wake.table+2;wake.observer.extension=&wake;
- if(wake_registered()!=0||!iq4_f4_native_subscribe_02(&wake.observer,(uintptr_t)wake.event)||wake_registered()!=1)return;
- __atomic_store_n(&wake.ready,1,__ATOMIC_RELEASE);
+ if(!wake.attempted){
+  const uint64_t tid=iq4_f4_native_tid_02();
+  if(!tid||!on_ui())return;wake.attempted=1;wake.queue=queue;wake.manager=manager;wake.tid=tid;
+  uintptr_t vt;
+  if(!iq4_f4_native_event_construct_02(wake.event,"IQ4MelodyStatus99")||
+   !word((uintptr_t)wake.event,&vt)||vt!=0xc237a0||
+   !iq4_f4_native_construct_observer_02(&wake.observer,"IQ4MelodyMenu99",queue)||wake.observer.queue!=queue)return;
+  wake.table[0]=0;wake.table[1]=0xc23ab0;wake.table[2]=(uintptr_t)wake_no_dtor;
+  wake.table[3]=(uintptr_t)wake_no_dtor;wake.table[4]=(uintptr_t)wake_notified;
+  wake.observer.vt=wake.table+2;wake.observer.extension=&wake;wake.attempted=2;
+ }
+ if(wake.attempted<2||!wake_on_ui())return;
+ int found=wake_registered();
+ if(!found&&wake.attempted==2){
+  /* A failed preflight may be retried. A subscribe with an uncertain
+   * result can only be observed, never repeated. */
+  wake.attempted=3;
+  if(!iq4_f4_native_subscribe_02(&wake.observer,(uintptr_t)wake.event))return;
+  found=wake_registered();
+ }
+ if(found==1)__atomic_store_n(&wake.ready,1,__ATOMIC_RELEASE);
 }
 static int present(void *parent,void *item){
  const uintptr_t h=(uintptr_t)parent+0x28;uintptr_t v,p,tail,prev=h,next,back,value;unsigned count=0,found=0;
@@ -166,8 +179,7 @@ static uint32_t activate(void *p){
  if(i>=Status||!enabled(p)||!active_page(&d))return 0;
  /* A canceled shutdown may leave the resident event subscribed. Only a new
   * action on the original UI owner can reopen its atomic notification gate. */
- if(i<Songs&&!__atomic_load_n(&wake.ready,__ATOMIC_ACQUIRE)&&wake_on_ui()&&wake_registered()==1)
-  __atomic_store_n(&wake.ready,1,__ATOMIC_RELEASE);
+ if(i<Songs&&!__atomic_load_n(&wake.ready,__ATOMIC_ACQUIRE))bind_wake();
  if(i==Stop){iq4_melody_stop_99();owner_dialog=nullptr;}
  else if(iq4_melody_start_99(i)==1)owner_dialog=d;
  try{notify((char*)melody_menu+0x60);}catch(...){}
@@ -222,7 +234,13 @@ extern "C" void iq4_melody_ui_refresh_99(void){
 extern "C" void iq4_melody_ui_post_refresh_99(void){
  if(!__atomic_load_n(&wake.ready,__ATOMIC_ACQUIRE))return;
  __atomic_store_n(&wake.pending,1,__ATOMIC_RELEASE);
- if(__atomic_load_n(&wake.ready,__ATOMIC_ACQUIRE))(void)iq4_f4_native_event_notify_02(wake.event);
+ // A failed post can be the final state transition. Retry once while
+ // still bound. The observer coalesces a late duplicate via pending.
+ for(unsigned attempt=0;attempt!=2;++attempt){
+  if(!__atomic_load_n(&wake.ready,__ATOMIC_ACQUIRE)||
+     !__atomic_load_n(&wake.pending,__ATOMIC_ACQUIRE))return;
+  if(iq4_f4_native_event_notify_02(wake.event)==1)return;
+ }
 }
 extern "C" void iq4_melody_ui_quiesce_99(void){
  __atomic_store_n(&wake.ready,0,__ATOMIC_RELEASE);

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 #include "grain.h"
+#include "settings.h"
 #include <cassert>
 #include <cmath>
 #include <cstdio>
@@ -10,6 +11,7 @@
 #include <atomic>
 static int fail_after=-1,cancel_after=-1,allocations;
 extern "C" int iq4_grain_test_save_fail143;
+extern "C" int iq4_grain_test_load_fail143;
 extern "C" void *iq4_grain_test_alloc143(size_t n){++allocations;if(fail_after==0)return nullptr;if(fail_after>0)--fail_after;return malloc(n);}
 static int guard(){if(cancel_after==0)return 0;if(cancel_after>0)--cancel_after;return 1;}
 static uint64_t cfg(unsigned level=2,unsigned coarse=0,unsigned seed=0x713935){return (uint64_t(seed)<<32)|level|(coarse<<2);}
@@ -39,6 +41,15 @@ int main(){
  auto fine=base,coarse=base;assert(process(fine,w,h,cfg(2,0))==1&&process(coarse,w,h,cfg(2,1))==1&&fine!=coarse);
  auto one=base,two=base,other=base;assert(process(one,w,h,cfg())==1&&process(two,w,h,cfg())==1&&one==two);
  assert(process(other,w,h,cfg(2,0,0x138))==1&&other!=one);
+ // Equal long edges and seeds must give equal lattice coordinates.
+ for(unsigned kind:{0u,1u}){
+  constexpr unsigned length=5660,side=64;
+  std::vector<uint8_t> wide(length*side*3,128),tall=wide;
+  assert(process(wide,length,side,cfg(2,kind))==1);
+  assert(process(tall,side,length,cfg(2,kind))==1);
+  for(unsigned y=0;y<side;++y)
+   assert(!memcmp(wide.data()+3*y*length,tall.data()+3*y*side,3*side));
+ }
  // RGB differences stay exactly fixed, including saturated colors and edges.
  for(size_t i=0;i<base.size();++i)base[i]=uint8_t(i*37+i/29);
  one=base;assert(process(one,w,h,cfg(3,1))==1);
@@ -50,7 +61,15 @@ int main(){
  {Iq4GrainPixels143 g;auto before=base;assert(g.prepare(cfg(),base.data(),w,h,guard)==1);const std::vector<uint8_t>result(g.pixels,g.pixels+base.size());
   assert(g.prepare(cfg(),base.data(),w,h,guard)==1&&!memcmp(g.pixels,result.data(),result.size())&&base==before);
   assert(!g.prepare(cfg(3),base.data(),w,h,guard));}
- iq4_grain_restore_143();assert(iq4_grain_set_143(0,2)&&iq4_grain_set_143(1,1));
+ assert(iq4_grain_store_save_143(6)==IQ4_GRAIN_STORE_OK143);
+ iq4_grain_test_load_fail143=1;iq4_grain_restore_143();
+ assert(!iq4_grain_set_143(0,3)&&!iq4_grain_settings_143());
+ iq4_grain_test_load_fail143=0;
+ iq4_grain_test_save_fail143=1;
+ assert(!iq4_grain_set_143(0,3)&&!iq4_grain_settings_143());
+ iq4_grain_test_save_fail143=0;
+ assert(iq4_grain_set_143(0,3)&&iq4_grain_settings_143()==7);
+ assert(iq4_grain_set_143(0,2)&&iq4_grain_set_143(1,1));
  const auto snap=iq4_grain_capture_143(123);assert(uint32_t(snap)==6&&snap!=iq4_grain_capture_143(124));
  iq4_grain_test_save_fail143=1;assert(!iq4_grain_set_143(0,3)&&iq4_grain_settings_143()==6);iq4_grain_test_save_fail143=0;
  std::atomic<bool>done{false};std::thread setter([&](){for(unsigned n=0;n<1000;++n)iq4_grain_set_143(0,n%4);done=true;});

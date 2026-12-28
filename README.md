@@ -8,9 +8,9 @@
 
 刷机有风险, 固件仅供学习参考, 请自行研究、判断。
 
-当前版本 **7.6.7**，机内版本为 **IQ 7.06.7 / System 9.06.7**。
+当前测试版 **7.6.8**，机内版本为 **IQ 7.06.8 / System 9.06.8**。
 
-[下载固件](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.7/IQ4_7.6.7.fwp) · [完整包与许可](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.7/IQ4_7.6.7_bundle.zip) · [更新日志](CHANGELOG.md) · [English](README.en.md)
+[下载固件](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.8/IQ4_7.6.8.fwp) · [完整包与许可](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.8/IQ4_7.6.8_bundle.zip) · [SHA256SUMS](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.8/SHA256SUMS) · [更新日志](CHANGELOG.md) · [English](README.en.md)
 
 ## 防闪烁状态
 
@@ -34,15 +34,15 @@
 
 ## 安装
 
-将 `.fwp` 文件放到 SD 或 XQD 卡根目录，通过相机原厂固件更新菜单安装。完成后核对 **IQ 7.06.7 / System 9.06.7**。
+将 `.fwp` 文件放到 SD 或 XQD 卡根目录，通过相机原厂固件更新菜单安装。完成后核对 **IQ 7.06.8 / System 9.06.8**。
 
 扩展基于 **XFSystem 8.02.0 / P1Linux 6.03.21**，仅替换 IQ4 的 User 应用。安装到 8.03.3 系统时，其 User 应用同样会被本扩展版本替换。
 
 ## 本版更新
 
-7.6.7 修复首次登记照片时遇到锁竞争，可能只保存 RAW 而没有安排 JPEG 的问题；覆盖单 SD、单 XQD 和双卡，保留每张照片拍摄时的输出参数与效果。
+7.6.8 修复单 SD 与双卡保存、切换格式时卡和联机输出不一致，以及 JPEG Only 设置保存失败后重启可能意外启用的问题。还修复了手动白平衡预设切换、LUT 恢复、延时取消和 Dual EXP 快门回跳。
 
-保留 7.6.6 的 JPEG 重试和单 SD 唤醒修复。本版为测试版，已通过主机回归，尚未完成相机及实际 SD 卡验收。详情见[版本说明](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.6.7)。
+本版为测试版，已通过 104 组共 586 次主机回归。真实相机、SD／XQD 卡和 Capture One 落盘仍待验收。详情见[版本说明](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.6.8)。
 
 ## 源码
 
@@ -50,7 +50,6 @@
 
 ## 许可
 
-第三方许可随完整包提供，详见[组件说明](licenses/THIRD_PARTY_NOTICES.md)与[光晕模块许可](licenses/HALATION_NOTICE.md)
-。
+第三方许可随完整包提供，详见[组件说明](licenses/THIRD_PARTY_NOTICES.md)与[光晕模块许可](licenses/HALATION_NOTICE.md)。
 
 This software is based in part on the work of the Independent JPEG Group.

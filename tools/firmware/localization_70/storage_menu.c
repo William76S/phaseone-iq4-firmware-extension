@@ -1,4 +1,5 @@
 #include "localization.h"
+#include "../double_exposure_74/core.h"
 #include "../stock_storage_router_55/router.h"
 #include "../f4_native_menu_03/native_calls.h"
 #include "../f4_native_source_02/native_calls.h"
@@ -68,6 +69,7 @@ static char *menu_name(void *p,char *b,int32_t n) {
 }
 static char *menu_value(void *p,char *b,int32_t n) {
     uint32_t format;
+    if(p==format_menu&&iq4_storage_format_uncertain_157())return text(b,n,"Confirm storage format");
     if(p!=format_menu||!iq4_stock_xqd_format_get_55(&format))return text(b,n,"");
     for(unsigned i=0;i<3;++i)if(format_values[i]==format)return text(b,n,format_names[i]);
     return text(b,n,"");
@@ -78,6 +80,7 @@ static char *item_name(void *p,char *b,int32_t n) {
 }
 static char *item_value(void *p,char *b,int32_t n) {
     unsigned i=index_of(p,format_items,3);uint32_t format;
+    if(i<3&&iq4_storage_format_uncertain_157())return text(b,n,"Save unconfirmed");
     return text(b,n,i<3&&iq4_stock_xqd_format_get_55(&format)&&format==format_values[i]?"Selected":"");
 }
 static uint32_t activate(void *p) {
@@ -86,6 +89,7 @@ static uint32_t activate(void *p) {
     /* Backend owns admission, persistence and per-capture snapshot. A rejected
      * change does not create UI-only state or claim that an output was written. */
     if(i>=3||iq4_stock_xqd_format_set_55(format_values[i])!=1)return 0;
+    if(format_values[i]==IQ4_STORAGE_IIQ_ONLY_55)iq4_de_iiq_selected_on_ui_157();
     iq4_capacity_ui_refresh_70();return 1;
 }
 static int construct(void **out,size_t bytes,uintptr_t ctor,uintptr_t *table) {

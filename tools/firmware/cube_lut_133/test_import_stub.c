@@ -13,6 +13,8 @@ unsigned iq4_lut_test_ui_count_140(void){return test_ui_count140;}
 void*iq4_lut_test_ui_menu_140(unsigned i){return i<test_ui_count140?test_ui_menus140[i]:0;}
 void iq4_lut_test_library_count_139(unsigned n){test_library_count139=n;}
 unsigned iq4_lut_status_133(void){return IQ4_LUT_EMPTY133;}
+unsigned iq4_lut_recovery_notice_157(void){return 0;}
+int iq4_lut_has_selection_157(void){char title[65]={0};iq4_lut_title_133(title,sizeof title);return !!title[0];}
 int iq4_lut_request_import_133(unsigned card){return card==10||card==11;}
 void iq4_lut_cancel_import_133(void){}
 int iq4_lut_import_pending_133(void){return 0;}

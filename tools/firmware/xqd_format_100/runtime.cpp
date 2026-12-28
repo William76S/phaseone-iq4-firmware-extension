@@ -14,12 +14,22 @@ namespace {
  * dialog pauses extension work; confirmation transfers ownership to the real
  * storage worker. Hide, old FormatDone and UI state are not I/O receipts. */
 enum Phase {Idle,Shown,Confirmed,Formatting,Changing};
-struct Dialog {void *object;uintptr_t manager,group;unsigned card;};
+struct Dialog {void *object;uintptr_t manager,group;unsigned card;uint32_t token;};
 static Dialog dialogs[2];
 static uintptr_t table[67];
 static unsigned table_ready,pin_checked,pin_good;
-static unsigned phase,card;
-static uint32_t standby_token;
+/* Shown can recur between a worker's check and its CAS. Compare the exact
+ * card and standby generation in that same atomic handoff. */
+static uint64_t reservation157;
+static uint64_t reservation_for157(uint32_t token,unsigned card,unsigned phase){
+    return ((uint64_t)token<<32)|((uint64_t)card<<8)|phase;
+}
+static unsigned phase157(uint64_t r){return (unsigned)(r&255);}
+static unsigned card157(uint64_t r){return (unsigned)((r>>8)&255);}
+static uint32_t token157(uint64_t r){return (uint32_t)(r>>32);}
+static bool transition157(uint64_t expected,uint64_t next){
+    return __atomic_compare_exchange_n(&reservation157,&expected,next,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
+}
 
 #ifdef IQ4_FORMAT_HOST100
 extern "C" int format100_read(uintptr_t,void*,size_t);
@@ -39,7 +49,7 @@ template<class T> static T native(uintptr_t p){return (T)p;}
 static uintptr_t hook_target(unsigned i){
     const uintptr_t targets[]={(uintptr_t)&iq4_format_xqd_ctor_100,(uintptr_t)&iq4_format_sd_ctor_100,
         (uintptr_t)&iq4_format_confirm_100,(uintptr_t)&iq4_format_base_dtor_100,
-        (uintptr_t)&iq4_format_xqd_100,(uintptr_t)&iq4_format_sd_100};
+        (uintptr_t)&iq4_format_xqd_100,(uintptr_t)&iq4_format_sd_100,(uintptr_t)&iq4_format_unsaved_157};
     return targets[i];
 }
 static uint64_t clock_ns(){return iq4_f4_native_clock_02();}
@@ -68,8 +78,8 @@ static bool pins(){
             if(!rd(p.va+o,b,n)||memcmp(b,p.bytes+o,n)){ok=false;break;}}
         if(!ok)break;
     }
-    const uintptr_t sites[]={0x4f056c,0x4f0604,0x524a7c,0x524fbc,0x901f68,0x46bb1c};
-    for(unsigned i=0;ok&&i<6;++i)ok=branch(sites[i],hook_target(i));
+    const uintptr_t sites[]={0x4f056c,0x4f0604,0x524a7c,0x524fbc,0x901f68,0x46bb1c,0x5245f0};
+    for(unsigned i=0;ok&&i<7;++i)ok=branch(sites[i],hook_target(i));
     store(&pin_good,ok?1u:0u);store(&pin_checked,1u);return ok;
 }
 static bool on_ui(uintptr_t manager){
@@ -90,41 +100,34 @@ static bool bind(Dialog *d){
         word((uintptr_t)d->object,&v)&&v==(uintptr_t)&table[2]&&
         word((uintptr_t)d->object+0x238,&g)&&g==d->group;
 }
-static bool acquire(unsigned selected,unsigned next){
-    unsigned empty=Idle;
-    if(!__atomic_compare_exchange_n(&phase,&empty,Changing,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return false;
-    if(iq4_stock_card_maintenance_begin_100(selected)!=1){store(&phase,(unsigned)Idle);return false;}
+static uint32_t acquire(unsigned selected,unsigned next){
+    if(!transition157(Idle,Changing))return 0;
+    if(iq4_stock_card_maintenance_begin_100(selected)!=1){store(&reservation157,uint64_t(Idle));return 0;}
     const uint32_t token=iq4_standby_maintenance_begin_100();
-    if(!token){iq4_stock_card_maintenance_end_100(selected,0);store(&phase,(unsigned)Idle);return false;}
-    store(&card,selected);store(&standby_token,token);store(&phase,next);return true;
+    if(!token){iq4_stock_card_maintenance_end_100(selected,0);store(&reservation157,uint64_t(Idle));return 0;}
+    store(&reservation157,reservation_for157(token,selected,next));return token;
 }
-static void release(unsigned selected,unsigned expected,unsigned success){
-    if(load(&card)!=selected||!__atomic_compare_exchange_n(&phase,&expected,(unsigned)Changing,false,
-        __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
-    const uint32_t token=load(&standby_token);
+static void release(unsigned selected,unsigned expected,uint32_t token,unsigned success){
+    if(!token||!transition157(reservation_for157(token,selected,expected),Changing))return;
     iq4_stock_card_maintenance_end_100(selected,success);
     iq4_standby_maintenance_end_100(token);
-    store(&standby_token,0u);store(&card,0u);store(&phase,(unsigned)Idle);
+    store(&reservation157,uint64_t(Idle));
 }
+// The owned Show and its count getter run on the same UI queue.
+static Dialog *showing157;
 static void show(void *object){
     Dialog *d=owned(object);
-    /* Stock Show denies format while UnsavedImages is nonzero. Do not suspend
-     * their normal publication merely because the user opened that warning. */
-    if(bind(d)&&pins()){
-        uintptr_t vt;
-        if(word(d->group+0x388,&vt)&&vt==0xc22df8){
-            const uint32_t unsaved=native<uint32_t(*)(uintptr_t)>(0x414b28)(d->group+0x388);
-            if(!unsaved)(void)acquire(d->card,Shown);
-        }
-    }
+    Dialog *previous=showing157;
+    showing157=bind(d)&&pins()?d:nullptr;
     try{native<void(*)(void*)>(0x5245d8)(object);}
-    catch(...){if(d)release(d->card,Shown,0);throw;}
+    catch(...){showing157=previous;if(d)release(d->card,Shown,d->token,0);throw;}
+    showing157=previous;
 }
 static void hide(void *object){
     Dialog *d=owned(object);
     try{native<void(*)(void*)>(0x524840)(object);}
-    catch(...){if(d)release(d->card,Shown,0);throw;}
-    if(d)release(d->card,Shown,0);
+    catch(...){if(d)release(d->card,Shown,d->token,0);throw;}
+    if(d)release(d->card,Shown,d->token,0);
 }
 static void construct(unsigned selected,void *object,const char *name,void *manager,void *group,const char *label){
     native<void(*)(void*,const char*,void*,void*,const char*)>(0x524060)(object,name,manager,group,label);
@@ -138,61 +141,77 @@ static void construct(unsigned selected,void *object,const char *name,void *mana
             table[2+0x158/8]!=0x5245d8||table[2+0x160/8]!=0x524840)return;
         table[2+0x158/8]=(uintptr_t)&show;table[2+0x160/8]=(uintptr_t)&hide;table_ready=1;
     }
-    d={object,(uintptr_t)manager,(uintptr_t)group,selected};
+    d={object,(uintptr_t)manager,(uintptr_t)group,selected,0};
     const uintptr_t own=(uintptr_t)&table[2];memcpy(object,&own,8);
 }
 struct FormatScope {
-    unsigned selected;bool held;
-    ~FormatScope(){if(held)release(selected,Formatting,0);}
+    unsigned selected;uint32_t token;
+    ~FormatScope(){if(token)release(selected,Formatting,token,0);}
 };
 static int format(unsigned selected,uintptr_t base){
     /* Failure keeps the native cannot-unmount path; it never reports success,
      * clears foreign handles or executes mkfs without extension quiescence. */
     if(!pointer(base)||!pins())return 2;
-    unsigned seen=load(&phase);
-    if(seen==Idle){if(!acquire(selected,Formatting))return 2;}
+    const uint64_t seen=load(&reservation157);uint32_t token=token157(seen);
+    if(seen==Idle){token=acquire(selected,Formatting);if(!token)return 2;}
     else{
-        if(load(&card)!=selected||(seen!=Confirmed&&seen!=Shown)||
-            !__atomic_compare_exchange_n(&phase,&seen,(unsigned)Formatting,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return 2;
+        if(!token||card157(seen)!=selected||(phase157(seen)!=Confirmed&&phase157(seen)!=Shown)||
+            !transition157(seen,reservation_for157(token,selected,Formatting)))return 2;
     }
-    FormatScope scope{selected,true};const uint32_t token=load(&standby_token);
+    FormatScope scope{selected,token};
     const uint64_t start=clock_ns();if(!start)return 2;
+    uint64_t last=start;
+    auto in_time=[&](){
+        const uint64_t now=clock_ns();
+        if(now<last||now-start>=UINT64_C(30000000000))return false;
+        last=now;return true;
+    };
     bool frozen=false;
     for(unsigned attempts=0;attempts<3001;++attempts){
+        if(!in_time())return 2;
         if(iq4_standby_maintenance_ready_100(token)==1){
             int ready=iq4_stock_card_maintenance_commit_100(selected);
             if(ready<0)return 2;if(ready==1){frozen=true;break;}
         }
-        const uint64_t now=clock_ns();
-        if(now<start||now-start>=UINT64_C(30000000000)||!pause())return 2;
+        if(!in_time()||!pause())return 2;
     }
-    if(!frozen)return 2;
+    if(!frozen||!in_time())return 2;
     const int result=native<int(*)(uintptr_t)>(0x900e18)(base);
     /* Match the stock completion classification. In particular native result
      * 3 means erase succeeded but remount failed, not a fabricated full success. */
-    release(selected,Formatting,result==1||result==3);scope.held=false;return result;
+    release(selected,Formatting,token,result==1||result==3);scope.token=0;return result;
 }
 }
 extern "C" void iq4_format_xqd_ctor_100(void *p,const char *n,void *m,void *g,const char *l){construct(11,p,n,m,g,l);}
 extern "C" void iq4_format_sd_ctor_100(void *p,const char *n,void *m,void *g,const char *l){construct(10,p,n,m,g,l);}
+extern "C" uint32_t iq4_format_unsaved_157(uintptr_t dto){
+    // The storage worker can change UnsavedImages between UI reads. Use
+    // exactly the value Show receives, preserving native exceptions.
+    const uint32_t unsaved=native<uint32_t(*)(uintptr_t)>(0x414b28)(dto);
+    Dialog *d=showing157;
+    uintptr_t vt;
+    if(!unsaved&&d&&dto==d->group+0x388&&bind(d)&&word(dto,&vt)&&vt==0xc22df8){
+        if(const uint32_t token=acquire(d->card,Shown))d->token=token;
+    }
+    return unsaved;
+}
 extern "C" void iq4_format_confirm_100(void *dto,unsigned value){
     Dialog *d=request_owner(dto);
     if(value&&bind(d)&&pins()){
-        unsigned expected=Shown;
-        if(load(&card)==d->card)(void)__atomic_compare_exchange_n(&phase,&expected,(unsigned)Confirmed,false,
-            __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
+        if(d->token)(void)transition157(reservation_for157(d->token,d->card,Shown),
+                                       reservation_for157(d->token,d->card,Confirmed));
     }
     try{native<void(*)(void*,unsigned)>(0x4149b0)(dto,value);}
     catch(...){
         /* A setter can enqueue before it throws. Only a validated false DTO
          * permits ending the confirmed gate; a true request belongs to worker. */
-        if(d&&bind(d)&&!native<unsigned(*)(void*)>(0x41497c)(dto))release(d->card,Confirmed,0);
+        if(d&&bind(d)&&!native<unsigned(*)(void*)>(0x41497c)(dto))release(d->card,Confirmed,d->token,0);
         throw;
     }
 }
 extern "C" void iq4_format_base_dtor_100(void *object){
     Dialog *d=owned(object);
-    if(d){release(d->card,Shown,0);d->object=nullptr;}
+    if(d){release(d->card,Shown,d->token,0);d->object=nullptr;}
     native<void(*)(void*)>(0x4f8f60)(object);
 }
 extern "C" int iq4_format_xqd_100(uintptr_t base){return format(11,base);}

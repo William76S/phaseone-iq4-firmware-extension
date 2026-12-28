@@ -6,7 +6,8 @@
 #include <string.h>
 #include <limits.h>
 struct Context67 {void *owner;ISVCEncoder *enc;uint8_t *i420;
- uint32_t width,height,initialized,poisoned,frames;uint64_t first_ns,last_ns;};
+ uint32_t width,height,initialized,poisoned,frames;uint64_t first_ns,last_ns;
+ uint32_t sn,pn;uint8_t sps[256],pps[256];};
 static Context67 c;
 static int nal(const uint8_t*p,int n,const uint8_t**body,uint32_t*size){
  if(!p||n<4||n>32*1024*1024)return 0;
@@ -40,6 +41,8 @@ int iq4_h264_open_67(void *owner,uint32_t w,uint32_t h,uint8_t *avcc,uint32_t ca
   p.fMaxFrameRate=30;p.iTemporalLayerNum=1;p.iSpatialLayerNum=1;
   p.iComplexityMode=LOW_COMPLEXITY;p.iMultipleThreadIdc=(unsigned short)threads;p.bUseLoadBalancing=(threads==2||threads==4);
   p.uiIntraPeriod=30;p.iNumRefFrame=1;p.bEnableFrameSkip=false;
+  /* avc1 describes one immutable SPS/PPS pair for the whole recording. */
+  p.eSpsPpsIdStrategy=CONSTANT_ID;
   p.bEnableDenoise=false;p.bEnableBackgroundDetection=false;p.bEnableAdaptiveQuant=false;
   p.bEnableSceneChangeDetect=false;p.iEntropyCodingModeFlag=0;p.bPrefixNalAddingCtrl=false;p.bEnableSSEI=false;
   SSpatialLayerConfig &l=p.sSpatialLayers[0];l.iVideoWidth=(int)w;l.iVideoHeight=(int)h;
@@ -50,7 +53,7 @@ int iq4_h264_open_67(void *owner,uint32_t w,uint32_t h,uint8_t *avcc,uint32_t ca
   if(c.enc->InitializeExt(&p))return fail_open(IQ4_H264_CODEC_67);c.initialized=1;
   SEncParamExt actual={};if(c.enc->GetOption(ENCODER_OPTION_SVC_ENCODE_PARAM_EXT,&actual))return fail_open(IQ4_H264_CODEC_67);
   const SSpatialLayerConfig &al=actual.sSpatialLayers[0];
-  if(actual.iMultipleThreadIdc!=threads||al.sSliceArgument.uiSliceNum!=threads||
+  if(actual.eSpsPpsIdStrategy!=CONSTANT_ID||actual.iMultipleThreadIdc!=threads||al.sSliceArgument.uiSliceNum!=threads||
     al.sSliceArgument.uiSliceMode!=(threads==1?SM_SINGLE_SLICE:SM_FIXEDSLCNUM_SLICE)||actual.bEnableFrameSkip||actual.iTargetBitrate!=24000000)
    return fail_open(IQ4_H264_CODEC_67);
   SFrameBSInfo info={};if(c.enc->EncodeParameterSets(&info))return fail_open(IQ4_H264_CODEC_67);
@@ -66,6 +69,7 @@ int iq4_h264_open_67(void *owner,uint32_t w,uint32_t h,uint8_t *avcc,uint32_t ca
    }
   }
   if(!sps||!pps||sn<4||sn>256||!pn||pn>256||sn+pn+11>cap||sps[1]!=66)return fail_open(IQ4_H264_CODEC_67);
+  memcpy(c.sps,sps,sn);memcpy(c.pps,pps,pn);c.sn=sn;c.pn=pn;
   uint32_t n=0;avcc[n++]=1;avcc[n++]=sps[1];avcc[n++]=sps[2];avcc[n++]=sps[3];avcc[n++]=255;avcc[n++]=225;
   avcc[n++]=(uint8_t)(sn>>8);avcc[n++]=(uint8_t)sn;memcpy(avcc+n,sps,sn);n+=sn;avcc[n++]=1;
   avcc[n++]=(uint8_t)(pn>>8);avcc[n++]=(uint8_t)pn;memcpy(avcc+n,pps,pn);n+=pn;
@@ -95,6 +99,12 @@ int iq4_h264_encode_67(void *owner,const uint8_t *rgb,uint64_t bytes,uint32_t st
    uint32_t off=0;for(int j=0;j<l.iNalCount;++j){const uint8_t*body=0;uint32_t len=0;int raw=l.pNalLengthInByte[j];
     if(raw<=0||(uint32_t)raw>cap||off>cap-(uint32_t)raw||!nal(l.pBsBuf+off,raw,&body,&len))return IQ4_H264_CODEC_67;
     unsigned type=body[0]&31;if(type!=1&&type!=5&&type!=6&&type!=7&&type!=8&&type!=9)return IQ4_H264_CODEC_67;
+    /* OpenH264 repeats the sets at IDR frames. Keep the verified copy in
+     * avcC only. Never discard a changed set required by later slices. */
+    if(type==7||type==8){
+     if(len!=(type==7?c.sn:c.pn)||memcmp(body,type==7?c.sps:c.pps,len))return IQ4_H264_CODEC_67;
+     off+=(uint32_t)raw;continue;
+    }
     if(type==1||type==5)seen_vcl=1;if(type==5)seen_idr=1;
     if(n>cap-4||len>cap-n-4)return IQ4_H264_CAPACITY_67;
     packet[n++]=(uint8_t)(len>>24);packet[n++]=(uint8_t)(len>>16);packet[n++]=(uint8_t)(len>>8);packet[n++]=(uint8_t)len;

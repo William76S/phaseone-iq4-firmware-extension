@@ -23,6 +23,7 @@ static unsigned ready_after100,commit_after100,pause_calls100;
 static uint64_t now100,pause_advance100;
 static bool pause_good100,standby_begin_good100,throw_show100,throw_hide100,throw_format100,throw_set100,set_then_throw100;
 static std::function<void()> on_pause100;
+static uint64_t commit_delay157;
 static unsigned bit100(unsigned c){assert(c==10||c==11);return 1u<<(c-10);}
 static uintptr_t allocate100(size_t bytes){void *p=calloc(1,bytes);assert(p);memory100.push_back({(uintptr_t)p,bytes});return (uintptr_t)p;}
 template<class T> static void put100(uintptr_t p,T v){memcpy((void*)p,&v,sizeof v);}
@@ -31,7 +32,7 @@ extern "C" int format100_read(uintptr_t p,void *out,size_t n){
     for(const auto &m:memory100)if(p>=m.base&&p+n>=p&&p+n<=m.base+m.bytes){memcpy(out,(void*)p,n);return 1;}
     auto *b=(unsigned char*)out;for(size_t i=0;i<n;++i){auto it=code100.find(p+i);if(it==code100.end())return 0;b[i]=it->second;}return 1;
 }
-extern "C" uintptr_t format100_hook_target(unsigned i){assert(i<6);return 0xa00000+0x100*i;}
+extern "C" uintptr_t format100_hook_target(unsigned i){assert(i<7);return 0xa00000+0x100*i;}
 extern "C" uint64_t format100_clock(){return now100;}
 extern "C" int format100_pause(){
     ++pause_calls100;if(on_pause100){auto f=on_pause100;on_pause100={};f();}
@@ -43,6 +44,7 @@ extern "C" int iq4_stock_card_maintenance_begin_100(uint32_t c){
     ++stock_begin100;if(stock_begin_result100!=1||(stock_mask100&bit100(c)))return 0;stock_mask100|=bit100(c);return 1;
 }
 extern "C" int iq4_stock_card_maintenance_commit_100(uint32_t c){
+    now100+=commit_delay157;
     ++stock_commit100;assert(stock_mask100&bit100(c));
     if(stock_commit100<commit_after100)return 0;
     if(stock_commit_result100==1)stock_frozen100=c;return stock_commit_result100;
@@ -67,10 +69,20 @@ static void constructor100(void *p,const char *name,void *manager,void *group,co
     assert((uintptr_t)group==groups100[0]||(uintptr_t)group==groups100[1]);
     put100<uintptr_t>((uintptr_t)p,0xb9bf98);put100<uintptr_t>((uintptr_t)p+0x238,(uintptr_t)group);
 }
-static void native_show100(void *p){assert(p);++shows100;if(throw_show100)throw std::runtime_error("show100");}
+static unsigned count_reads157,shown_count157;
+static std::function<void()> before_count157,after_count157;
+static void native_show100(void *p){
+    assert(p);++shows100;
+    const auto dto=get100<uintptr_t>((uintptr_t)p+0x238)+0x388;
+    if(before_count157)before_count157();
+    shown_count157=iq4_format_unsaved_157(dto);
+    if(after_count157)after_count157();
+    if(throw_show100)throw std::runtime_error("show100");
+}
 static void native_hide100(void *p){assert(p);++hides100;if(throw_hide100)throw std::runtime_error("hide100");}
 static void native_dtor100(void *p){assert(p);++destructors100;}
 static uint32_t unsaved_get100(uintptr_t dto){
+    ++count_reads157;
     for(unsigned i=0;i<2;++i)if(dto==groups100[i]+0x388)return unsaved100[i];assert(false);return 0;
 }
 static void bool_set100(void *p,unsigned v){
@@ -80,7 +92,7 @@ static void bool_set100(void *p,unsigned v){
 }
 static unsigned bool_get100(void *p){return get100<unsigned char>((uintptr_t)p+0xc0);}
 static int native_format100(uintptr_t base){
-    ++formats100;assert(base==worker_base100&&phase==Formatting&&standby_owned100&&stock_frozen100==card);
+    ++formats100;assert(base==worker_base100&&phase157(reservation157)==Formatting&&standby_owned100&&stock_frozen100==card157(reservation157));
     if(throw_format100)throw std::runtime_error("format100");return native_result100;
 }
 extern "C" uintptr_t format100_target(uintptr_t p){
@@ -97,8 +109,9 @@ extern "C" uintptr_t format100_target(uintptr_t p){
     }
 }
 static void reset100(){
+    commit_delay157=0;
     for(auto m:memory100)free((void*)m.base);memory100.clear();code100.clear();
-    dialogs[0]={};dialogs[1]={};memset(table,0,sizeof table);table_ready=pin_checked=pin_good=phase=card=standby_token=0;
+    dialogs[0]={};dialogs[1]={};memset(table,0,sizeof table);table_ready=pin_checked=pin_good=0;reservation157=0;
     constructors100=shows100=hides100=destructors100=setters100=formats100=0;
     stock_begin100=stock_commit100=stock_end100=standby_begin100=standby_ready100=standby_end100=0;
     stock_mask100=stock_frozen100=successful100=standby_serial100=standby_owned100=0;
@@ -116,8 +129,8 @@ static void reset100(){
         put100<uintptr_t>(groups100[i]+0x388,0xc22df8);
     }
     for(const auto &p:format_pins100)for(unsigned i=0;i<p.size;++i)code100[p.va+i]=p.bytes[i];
-    const uintptr_t sites[]={0x4f056c,0x4f0604,0x524a7c,0x524fbc,0x901f68,0x46bb1c};
-    for(unsigned i=0;i<6;++i){uint32_t op=0x94000000|((uint32_t)(((int64_t)format100_hook_target(i)-(int64_t)sites[i])/4)&0x3ffffff);
+    const uintptr_t sites[]={0x4f056c,0x4f0604,0x524a7c,0x524fbc,0x901f68,0x46bb1c,0x5245f0};
+    for(unsigned i=0;i<7;++i){uint32_t op=0x94000000|((uint32_t)(((int64_t)format100_hook_target(i)-(int64_t)sites[i])/4)&0x3ffffff);
         for(unsigned b=0;b<4;++b)code100[sites[i]+b]=(unsigned char)(op>>(b*8));}
 }
 static void construct_both100(){
@@ -126,10 +139,10 @@ static void construct_both100(){
     assert(constructors100==2&&dialogs[0].object==(void*)objects100[0]&&dialogs[1].object==(void*)objects100[1]);
     assert(get100<uintptr_t>(objects100[0])==(uintptr_t)&table[2]&&get100<uintptr_t>(objects100[1])==(uintptr_t)&table[2]);
     assert(table[2+0x158/8]==(uintptr_t)&show&&table[2+0x160/8]==(uintptr_t)&hide);
-    assert(!stock_begin100&&!standby_begin100&&phase==Idle&&!stock_mask100&&!standby_owned100);
+    assert(!stock_begin100&&!standby_begin100&&phase157(reservation157)==Idle&&!stock_mask100&&!standby_owned100);
 }
 static void clean100(unsigned mode_before){
-    assert(phase==Idle&&!card&&!standby_token&&!standby_owned100&&!stock_frozen100&&selected_mode100==mode_before);
+    assert(phase157(reservation157)==Idle&&!card157(reservation157)&&!token157(reservation157)&&!standby_owned100&&!stock_frozen100&&selected_mode100==mode_before);
 }
 static int run100(unsigned selected){return selected==11?iq4_format_xqd_100(worker_base100):iq4_format_sd_100(worker_base100);}
 static void failures100(){
@@ -153,23 +166,59 @@ static void failures100(){
     }
 }
 int main(){
+    for(unsigned selected:{10u,11u}){
+        for(uint64_t wait:{UINT64_C(29999999999),UINT64_C(30000000000),UINT64_C(31000000000)}){
+            reset100();ready_after100=2;pause_advance100=wait;
+            const bool allowed=wait<UINT64_C(30000000000);
+            assert(run100(selected)==(allowed?1:2)&&formats100==(unsigned)allowed);
+            assert(stock_end100==1&&standby_end100==1&&!stock_mask100);clean100(1);
+        }
+        reset100();commit_delay157=UINT64_C(30000000000);
+        assert(run100(selected)==2&&!formats100&&stock_end100==1&&standby_end100==1);
+        clean100(1);
+    }
+    for(unsigned next:{0u,1u}){
+        reset100();construct_both100();show((void*)objects100[0]);
+        const uint64_t observed=reservation157;
+        assert(phase157(observed)==Shown&&card157(observed)==11);
+        hide((void*)objects100[0]);show((void*)objects100[next]);
+        const uint64_t newer=reservation157;
+        assert(token157(newer)!=token157(observed));
+        assert(!transition157(observed,reservation_for157(token157(observed),11,Formatting)));
+        release(11,Shown,token157(observed),0);
+        assert(reservation157==newer&&stock_mask100==bit100(next?10:11)&&!formats100);
+        hide((void*)objects100[next]);assert(!stock_mask100&&standby_end100==2);clean100(1);
+    }
     reset100();construct_both100();
     for(unsigned i=0;i<2;++i){
-        show((void*)objects100[i]);assert(phase==Shown&&card==(i?10u:11u)&&stock_mask100==bit100(card));
+        show((void*)objects100[i]);assert(phase157(reservation157)==Shown&&card157(reservation157)==(i?10u:11u)&&stock_mask100==bit100(card157(reservation157)));
         hide((void*)objects100[i]);clean100(1);assert(!stock_mask100&&!formats100);
     }
     assert(shows100==2&&hides100==2&&stock_begin100==2&&stock_end100==2);
     reset100();construct_both100();unsaved100[0]=3;
-    show((void*)objects100[0]);assert(shows100==1&&phase==Idle&&!stock_begin100&&!standby_begin100);
+    show((void*)objects100[0]);assert(shows100==1&&phase157(reservation157)==Idle&&!stock_begin100&&!standby_begin100);
     hide((void*)objects100[0]);clean100(1);assert(!stock_end100);
 
+    // Maintenance follows the native branch even if the property changes
+    // again before the original Show returns.
+    for(unsigned i:{0u,1u})for(unsigned before:{0u,1u})for(unsigned during:{0u,1u,2u})for(unsigned after:{0u,1u}){
+        reset100();construct_both100();unsaved100[i]=before;count_reads157=0;
+        before_count157=[&](){unsaved100[i]=during;};
+        after_count157=[&](){unsaved100[i]=after;};
+        show((void*)objects100[i]);
+        assert(shown_count157==during&&count_reads157==1&&!showing157);
+        assert(phase157(reservation157)==(during?Idle:Shown));
+        assert(standby_begin100==!during&&stock_begin100==!during);
+        hide((void*)objects100[i]);clean100(1);assert(!stock_mask100&&!formats100);
+        before_count157={};after_count157={};
+    }
     // Confirmed Hide and stale FormatDone-like UI transitions cannot release
     // card exclusion before the actual worker has finished all I/O.
     reset100();construct_both100();show((void*)objects100[0]);
-    const auto saved_token=standby_token;
+    const auto saved_token=token157(reservation157);
     iq4_format_confirm_100((void*)(groups100[0]+0x7d8),1);
-    assert(phase==Confirmed&&setters100==1&&standby_token==saved_token);
-    hide((void*)objects100[0]);assert(phase==Confirmed&&stock_mask100==bit100(11)&&standby_owned100==saved_token);
+    assert(phase157(reservation157)==Confirmed&&setters100==1&&token157(reservation157)==saved_token);
+    hide((void*)objects100[0]);assert(phase157(reservation157)==Confirmed&&stock_mask100==bit100(11)&&standby_owned100==saved_token);
     ready_after100=3;commit_after100=2;
     assert(run100(11)==1&&formats100==1&&pause_calls100==3&&stock_end100==1&&standby_end100==1&&successful100==1);
     clean100(1);assert(!stock_mask100);
@@ -186,10 +235,10 @@ int main(){
     // releasing the first owner's selected mode or either of its fences.
     reset100();ready_after100=3;
     on_pause100=[](){
-        const uint32_t first=standby_token;
-        assert(phase==Formatting&&card==11&&first&&stock_mask100==bit100(11));
+        const uint32_t first=token157(reservation157);
+        assert(phase157(reservation157)==Formatting&&card157(reservation157)==11&&first&&stock_mask100==bit100(11));
         assert(run100(11)==2&&run100(10)==2&&!formats100);
-        assert(phase==Formatting&&card==11&&standby_token==first&&!stock_end100&&!standby_end100);
+        assert(phase157(reservation157)==Formatting&&card157(reservation157)==11&&token157(reservation157)==first&&!stock_end100&&!standby_end100);
     };
     assert(run100(11)==1&&formats100==1&&stock_begin100==1&&standby_begin100==1);clean100(1);
     failures100();
@@ -198,7 +247,7 @@ int main(){
     reset100();code100[format_pins100[0].va]^=1;
     iq4_format_xqd_ctor_100((void*)objects100[0],"FormatXqd",(void*)manager100,(void*)groups100[0],"XQD");
     assert(constructors100==1&&!dialogs[0].object&&get100<uintptr_t>(objects100[0])==0xb9bf98);
-    show((void*)objects100[0]);assert(shows100==1&&!stock_begin100&&!standby_begin100&&phase==Idle);
+    show((void*)objects100[0]);assert(shows100==1&&!stock_begin100&&!standby_begin100&&phase157(reservation157)==Idle);
 
     // Native exceptions propagate, but unwind only the exact owning format
     // reservation. Another card's exclusion remains untouched.
@@ -218,13 +267,13 @@ int main(){
     for(unsigned enqueued=0;enqueued<2;++enqueued){
         reset100();construct_both100();show((void*)objects100[0]);throw_set100=true;set_then_throw100=enqueued;
         try{iq4_format_confirm_100((void*)(groups100[0]+0x7d8),1);assert(false);}catch(const std::runtime_error&){}
-        if(enqueued){assert(phase==Confirmed&&!stock_end100&&standby_owned100);throw_set100=false;assert(run100(11)==1);}
+        if(enqueued){assert(phase157(reservation157)==Confirmed&&!stock_end100&&standby_owned100);throw_set100=false;assert(run100(11)==1);}
         clean100(1);assert(!stock_mask100&&stock_end100==1&&standby_end100==1);
     }
     reset100();construct_both100();show((void*)objects100[0]);iq4_format_base_dtor_100((void*)objects100[0]);
     clean100(1);assert(!dialogs[0].object&&destructors100==1&&stock_end100==1);
     reset100();construct_both100();show((void*)objects100[0]);iq4_format_confirm_100((void*)(groups100[0]+0x7d8),1);
-    iq4_format_base_dtor_100((void*)objects100[0]);assert(phase==Confirmed&&!dialogs[0].object&&!stock_end100);
+    iq4_format_base_dtor_100((void*)objects100[0]);assert(phase157(reservation157)==Confirmed&&!dialogs[0].object&&!stock_end100);
     assert(run100(11)==1);clean100(1);
     reset100();puts("PASS native format lifecycle: boot/UI/unsaved, dual-owner drain, exact gates, return codes, cancellation and exceptions");
 }

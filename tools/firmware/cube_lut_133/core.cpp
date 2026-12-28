@@ -21,14 +21,30 @@ static bool number(Span s,float*out){
  while(i<s.n&&s.p[i]>='0'&&s.p[i]<='9'){value=value*10+s.p[i++]-'0';++digits;}
  if(i<s.n&&s.p[i]=='.'){++i;while(i<s.n&&s.p[i]>='0'&&s.p[i]<='9'){value=value*10+s.p[i++]-'0';++digits;++frac;}}
  if(!digits)return false;
+ const size_t mantissa_end=i;
  if(i<s.n&&(s.p[i]=='e'||s.p[i]=='E')){
   ++i;if(i<s.n&&(s.p[i]=='+'||s.p[i]=='-')){if(s.p[i++]=='-')es=-1;}
   size_t begin=i;while(i<s.n&&s.p[i]>='0'&&s.p[i]<='9'){exp=exp*10+s.p[i++]-'0';if(exp>100)return false;}
   if(i==begin)return false;
  }
  if(i!=s.n)return false;exp=es*exp-frac;
+ // Only a seven-place decimal can equal the inclusive limit. Check its
+ // significant digits before rounding to double or float.
+ if(value!=0&&digits+exp>=7){
+  int significant=0;bool exactly_one=true;
+  for(size_t k=0;k<mantissa_end;++k){
+   const char c=s.p[k];if(c<'0'||c>'9'||(!significant&&c=='0'))continue;
+   if(c!=(significant?'0':'1'))exactly_one=false;
+   ++significant;
+  }
+  if(significant+exp>7)return false;
+  if(significant+exp==7){
+   if(!exactly_one)return false;
+   *out=sign*1000000.f;return true;
+  }
+ }
  while(exp>0){value*=10;--exp;}while(exp<0){value*=.1;++exp;}
- value*=sign;if(!__builtin_isfinite(value)||value>1000000||value<-1000000)return false;
+ value*=sign;if(!__builtin_isfinite(value))return false;
  *out=(float)value;return __builtin_isfinite(*out);
 }
 static bool triple(Span s,float*out){for(unsigned i=0;i<3;++i)if(!number(token(s),out+i))return false;return !trim(s).n;}
@@ -78,6 +94,46 @@ static void pixel(const Iq4Cube133&m,unsigned percent,const uint8_t*src,uint8_t*
  v=lerp146(original/255.f,v,k)*255.f;
  for(unsigned ch=0;ch<3;++ch)dst[ch]=(uint8_t)(v[ch]<=0?0:v[ch]>=255?255:v[ch]+.5f);
 }
+/* JPEG has no alpha byte or preview memo. Each R interpolation reads
+ * two adjacent RGB triplets. axes() caps the lower index at n-2, so
+ * exactly 16 + 8 bytes are available even at the upper corner. */
+#if defined(__clang__) && !defined(IQ4_LUT_REFERENCE157)
+#if __has_builtin(__builtin_elementwise_min) && __has_builtin(__builtin_elementwise_max) && \
+    __has_builtin(__builtin_convertvector) && __has_builtin(__builtin_shufflevector)
+#define IQ4_LUT_VECTOR157 1
+using RgbUnsigned157 = unsigned __attribute__((vector_size(16)));
+static inline RgbVector146 rgb_pair157(const float*p,float t){
+ RgbVector146 head,tail={};
+ __builtin_memcpy(&head,p,16);
+ __builtin_memcpy(&tail,p+4,8);
+ return lerp146(head,__builtin_shufflevector(head,tail,3,4,5,6),t);
+}
+template<bool Full>
+static int jpeg_pixels157(const Iq4Cube133&m,float mix,const uint8_t*src,uint8_t*dst,
+                          uint32_t w,uint32_t h,int(*guard)(void)){
+ const size_t row=3u*m.n,plane=row*m.n;
+ const RgbVector146 black={},white={255.f,255.f,255.f,255.f};
+ for(uint32_t y=0;y<h;++y){
+  if(guard&&!(y%32)&&!guard())return 0;
+  for(uint32_t x=0;x<w;++x,src+=3,dst+=3){
+   const auto a=m.axis[0][src[0]],b=m.axis[1][src[1]],c=m.axis[2][src[2]];
+   const float*t=m.table+3u*a.index+row*b.index+plane*c.index;
+   const auto low=lerp146(rgb_pair157(t,a.t),rgb_pair157(t+row,a.t),b.t);
+   const auto high=lerp146(rgb_pair157(t+plane,a.t),rgb_pair157(t+plane+row,a.t),b.t);
+   auto value=lerp146(low,high,c.t);
+   if constexpr(!Full){
+    const RgbVector146 original={(float)src[0],(float)src[1],(float)src[2],0.f};
+    value=lerp146(original/255.f,value,mix);
+   }
+   const auto clipped=__builtin_elementwise_min(white,__builtin_elementwise_max(value*255.f,black));
+   const auto channels=__builtin_convertvector(clipped+.5f,RgbUnsigned157);
+   for(unsigned ch=0;ch<3;++ch)dst[ch]=(uint8_t)channels[ch];
+  }
+ }
+ return !guard||guard();
+}
+#endif
+#endif
 /* Precompute exactly the first (R) interpolation, leaving the original G/B
  * order and final quantization intact. No coarser sampling or frame skipping.
  * One 65-point cache plus memo is 13,011,968 bytes; all live models
@@ -124,8 +180,9 @@ static void lcd_pixel149(const Iq4Cube133&m,const float*cache,unsigned percent,c
  const float*t=cache+i;
  RgbVector146 v=lerp146(lerp146(rgb146(t),rgb146(t+y),b.t),
                       lerp146(rgb146(t+z),rgb146(t+y+z),b.t),c.t);
- if(percent==100)v=v*255.f;
- else{const RgbVector146 original={(float)src[0],(float)src[1],(float)src[2],0.f};v=lerp146(original/255.f,v,percent*.01f)*255.f;}
+ const float mix=percent*.01f;
+ if(mix==1.f)v=v*255.f;
+ else{const RgbVector146 original={(float)src[0],(float)src[1],(float)src[2],0.f};v=lerp146(original/255.f,v,mix)*255.f;}
  for(unsigned ch=0;ch<3;++ch)dst[ch]=(uint8_t)(v[ch]<=0?0:v[ch]>=255?255:v[ch]+.5f);
 }
 static Iq4Cube133*held_model(uint64_t key){enter();auto*s=find(key);Iq4Cube133*m=s?s->model:nullptr;leave();return m;}
@@ -138,7 +195,15 @@ static void prepare_selected149(){
 
 static bool axes(Iq4Cube133*m){
  for(unsigned ch=0;ch<3;++ch){float span=m->hi[ch]-m->lo[ch];if(!(span>0)||!__builtin_isfinite(span))return false;
-  for(unsigned x=0;x<256;++x){float t=(x/255.f-m->lo[ch])/span;if(t<0)t=0;if(t>1)t=1;t*=m->n-1;
+  for(unsigned x=0;x<256;++x){
+   // A domain narrower than one input code may straddle x/255 between
+   // adjacent float values. Normalize before rounding the fraction.
+   float t;
+   if(span<1.f/255.f){
+    const double v=(x/255.0-m->lo[ch])/((double)m->hi[ch]-m->lo[ch]);
+    t=v<=0?0.f:v>=1?1.f:(float)v;
+   }else t=(x/255.f-m->lo[ch])/span;
+   if(t<0)t=0;if(t>1)t=1;t*=m->n-1;
    unsigned i=(unsigned)t;if(i>=m->n-1)i=m->n-2;m->axis[ch][x]={i,t-i};}}
  return true;
 }
@@ -159,8 +224,23 @@ extern "C" Iq4Cube133*iq4_cube_parse_133(const char*bytes,size_t length,unsigned
  auto*m=(Iq4Cube133*)calloc(1,sizeof(Iq4Cube133));if(!m){if(error)*error=IQ4_LUT_MEMORY133;return nullptr;}
  m->hi[0]=m->hi[1]=m->hi[2]=1;memcpy(m->title,"LUT.cube",9);
  size_t at=length>=3&&!memcmp(bytes,"\xef\xbb\xbf",3)?3:0,count=0;unsigned seen=0;bool data=false,ok=true;
- while(at<length&&ok){size_t end=at;while(end<length&&bytes[end]!='\n')++end;
+ while(at<length&&ok){
+  while(at<length&&bytes[at]=='\n')++at;
+  if(at==length)break;
+  if(bytes[at]=='\r'&&at+1<length&&bytes[at+1]=='\n'){at+=2;continue;}
+  const size_t limit=length-at>4097?4097:length-at;
+  const char*nl=(const char*)memchr(bytes+at,'\n',limit);
+  const size_t end=nl?(size_t)(nl-bytes):at+limit;
   Span line{bytes+at,end-at};at=end+(end<length);if(line.n>4096||memchr(line.p,0,line.n)){ok=false;break;}
+  // Once the first triple has been accepted, only further numeric
+  // triples and comments are legal. Quoted titles are header-only.
+  if(data){
+   if(const char*hash=(const char*)memchr(line.p,'#',line.n))line.n=(size_t)(hash-line.p);
+   line=trim(line);if(!line.n)continue;
+   ok=count<(size_t)m->n*m->n*m->n&&triple(line,m->table+3*count);
+   if(ok)++count;
+   continue;
+  }
   bool quoted=false,escape=false;for(size_t i=0;i<line.n;++i){char ch=line.p[i];
    if(escape){escape=false;continue;}if(quoted&&ch=='\\'){escape=true;continue;}
    if(ch=='"')quoted=!quoted;else if(ch=='#'&&!quoted){line.n=i;break;}}
@@ -213,9 +293,16 @@ extern "C" int iq4_lut_rgb_133(uint64_t key,const uint8_t*src,uint8_t*dst,uint32
  if(!src||!dst||!w||!h||w>5660||h>5660||(uint64_t)w*h>24026700u)return 0;
  if(!key){if(guard&&!guard())return 0;if(src!=dst)memcpy(dst,src,(size_t)w*h*3);return !guard||guard();}
  Iq4LutLease133 hold(key);if(hold.key!=key)return 0;auto*m=held_model(key);if(!m)return 0;
+#ifdef IQ4_LUT_VECTOR157
+ /* In directed rounding modes even 100 * .01f can be below 1. */
+ const float mix=(unsigned)(key&255u)*.01f;
+ return mix==1.f?jpeg_pixels157<true>(*m,mix,src,dst,w,h,guard):
+                 jpeg_pixels157<false>(*m,mix,src,dst,w,h,guard);
+#else
  for(uint32_t y=0;y<h;++y){if(guard&&!(y%32)&&!guard())return 0;
   for(uint32_t x=0;x<w;++x){size_t at=3u*((size_t)y*w+x);pixel(*m,(unsigned)(key&255),src+at,dst+at);}}
  return !guard||guard();
+#endif
 }
 extern "C" int iq4_lut_lcd_133(uint64_t key,uint8_t*p,int32_t x,int32_t y,int32_t w,int32_t h){
  if(!key||!p||x<0||y<0||w<=0||h<=0||x>800-w||y>480-h)return 0;

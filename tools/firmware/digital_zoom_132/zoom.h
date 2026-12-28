@@ -10,9 +10,13 @@ typedef struct { int32_t x,y,w,h; } Iq4ZoomRect132;
 /* Stage one is a viewfinder mode. These APIs never change capture dimensions. */
 unsigned iq4_digital_zoom_mode_132(void);
 unsigned iq4_digital_zoom_active_132(void);
+/* Preserve the selection but hide an unconfirmed viewfinder crop. */
+void iq4_digital_zoom_suspend_157(void);
 int iq4_digital_zoom_set_on_ui_132(unsigned);
 float iq4_digital_zoom_limit_scale_132(void*,float);
 void iq4_digital_zoom_scale_132(void*,float);
+/* Resolution changes use a checked path, separate from the void stock hook. */
+int iq4_digital_zoom_restore_fit_157(void*,float,float *applied);
 void iq4_digital_zoom_pan_132(void*,uint64_t);
 void iq4_digital_zoom_initial_offset_132(void*,uint64_t);
 #ifdef __cplusplus

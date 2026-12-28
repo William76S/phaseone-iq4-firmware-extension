@@ -14,6 +14,9 @@ extern "C" void iq4_standby_trace_arm_99(unsigned owned);
  * by the UI, and the capture thread never follows a borrowed UI/interface. */
 namespace {
 static unsigned mode,epoch=1,halt,dispatch_state,touched; // 0 Original, 1 active, 2 LV pause
+// The first Always On selection and accepted power-off compete on this
+// single word. Untouched Original keeps its native dispatch/ack behavior.
+static constexpr unsigned Selected157=1u,SelectionClosed157=2u;
 static unsigned transaction; // 0 idle, 1 requested, 2 native plan, 3 completed, 4 rejected
 static uintptr_t requested_cm,requested_interface,requested_db;
 static unsigned requested_epoch,queued_epoch,done_epoch;
@@ -125,8 +128,8 @@ static bool read(uintptr_t p,void *out,size_t n){
         iq4_native_self_read_01(nullptr,p,b,n)==1&&!memcmp(out,b,n);
 }
 static uintptr_t word(uintptr_t p){uintptr_t v=0;return read(p,&v,8)?v:0;}
-static uint32_t number(uintptr_t p){uint32_t v=~0u;read(p,&v,4);return v;}
-static unsigned byte(uintptr_t p){unsigned char v=255;read(p,&v,1);return v;}
+static uint32_t number(uintptr_t p){uint32_t v=0;return read(p,&v,4)?v:UINT32_MAX;}
+static unsigned byte(uintptr_t p){unsigned char v=0;return read(p,&v,1)?v:255u;}
 static bool object(uintptr_t p,uintptr_t vt){return word(p)==vt;}
 static int boolean(uintptr_t p){
     if(!object(p,0x9f18e0))return -1;
@@ -139,11 +142,11 @@ static bool require_bool(uintptr_t p,int wanted,unsigned reason,unsigned field,b
 }
 static bool require_number(uintptr_t p,uint32_t maximum,unsigned reason,unsigned field,bool observe){
     uint32_t value=~0u;const bool valid=read(p,&value,sizeof value);
-    return require(value<=maximum,valid?reason:IQ4_STANDBY_REJECT_INVALID96,field,observe);
+    return require(valid&&value<=maximum,valid?reason:IQ4_STANDBY_REJECT_INVALID96,field,observe);
 }
 static bool require_zero_byte(uintptr_t p,unsigned reason,unsigned field,bool observe=true){
     unsigned char value=255;const bool valid=read(p,&value,sizeof value);
-    return require(value==0,valid?reason:IQ4_STANDBY_REJECT_INVALID96,field,observe);
+    return require(valid&&value==0,valid?reason:IQ4_STANDBY_REJECT_INVALID96,field,observe);
 }
 static bool capture_request_off(uintptr_t dto,unsigned field){
     // ExtendedCaptureSettings and XtCaptureSettings share this native DTO.
@@ -301,7 +304,8 @@ static bool retire_maintenance(uintptr_t i,unsigned completed){
         /* Native CM publishes Done even when the explicitly canceled pre-sync
          * plan exits without an image. Never manufacture that notification. */
         if(get(&done_epoch)!=generation)return false;
-        if(get(&queued_epoch)!=generation&&get(&maintenance_cancel_epoch)!=generation)
+        if(get(&queued_epoch)!=generation&&get(&maintenance_cancel_epoch)!=generation&&
+           get(&lv_cancel_epoch)!=generation)
             cancel(IQ4_STANDBY_STOP_RECEIPT96,0,1u);
     }
     unsigned expected=completed;
@@ -378,9 +382,6 @@ static bool ordinary_plan(uintptr_t cm,unsigned *field=nullptr,unsigned *detail=
 static bool scoped(uintptr_t thread){return thread&&get(&body_cm)==thread;}
 static bool canceled(uintptr_t cm){
     if(scoped(cm)&&!body_waited&&cm_lv_requested(cm))pause_lv(cm);
-    if(get(&maintenance_token)&&body_epoch==get(&requested_epoch)&&
-       !body_waited&&get(&waiting_epoch)==body_epoch)
-        put(&maintenance_cancel_epoch,body_epoch);
     if(!live(body_epoch)){note_scope_failure(51);return true;}
     const uintptr_t offsets[]={0xb48,0x560,0x488};
     for(unsigned n=0;n<3;++n){
@@ -390,12 +391,17 @@ static bool canceled(uintptr_t cm){
     return false;
 }
 static void abort_owned(uintptr_t cm){
+    // An already-arrived synchronization can still win a maintenance race.
+    // Only this confirmed pre-sync abort can waive the RAW queue receipt.
+    if(!body_waited&&get(&maintenance_generation)==body_epoch&&
+       get(&waiting_epoch)==body_epoch)put(&maintenance_cancel_epoch,body_epoch);
     if(get(&mode)==2&&!body_waited&&get(&lv_generation)==body_epoch&&
        get(&waiting_epoch)==body_epoch)put(&lv_cancel_epoch,body_epoch);
     body_canceled=1;setbool(cm+0xb48,true);
 }
-/* CM (1) and interface Done (4) can overlap as in native dispatch. Closing
- * (2) excludes new work atomically and waits for both existing callbacks. */
+/* CM (1), interface Done (4) and RemoteCapture publication (8) can overlap.
+ * Closing (2) excludes new work atomically and defers normal power-off until
+ * all callbacks and any in-flight publication have left. */
 static bool dispatch_enter(unsigned bit){
     unsigned state=get(&dispatch_state);
     do{
@@ -408,6 +414,7 @@ static void dispatch_leave(unsigned bit){__atomic_fetch_and(&dispatch_state,~bit
 
 extern "C" unsigned iq4_standby_mode_96(){return get(&mode)?1u:0u;}
 extern "C" unsigned iq4_standby_active_103(){return get(&mode)==1;}
+extern "C" unsigned iq4_standby_status_157(){return get(&mode);}
 extern "C" uint32_t iq4_standby_maintenance_begin_100(){
     if(get(&halt)||!pins())return 0;
     uint32_t token=__atomic_add_fetch(&maintenance_serial,1u,__ATOMIC_ACQ_REL);
@@ -417,8 +424,6 @@ extern "C" uint32_t iq4_standby_maintenance_begin_100(){
     put(&maintenance_ack,0u);
     const unsigned phase=get(&transaction),generation=get(&requested_epoch);
     if(generation&&(phase==1||phase==2))put(&maintenance_generation,generation);
-    if(generation&&(phase==1||(phase==2&&get(&waiting_epoch)==generation)))
-        put(&maintenance_cancel_epoch,generation);
     __atomic_add_fetch(&epoch,1u,__ATOMIC_ACQ_REL);
     return token;
 }
@@ -487,15 +492,21 @@ extern "C" int iq4_standby_diagnostics_96(iq4_standby_diagnostics96 *out){
     return 1;
 }
 extern "C" void iq4_standby_set_mode_96(unsigned wanted){
-    if(wanted>1||get(&halt))return;
+    if(wanted>1||get(&halt)||(get(&touched)&SelectionClosed157))return;
     if(!pins()){reject(IQ4_STANDBY_REJECT_PINS96,IQ4_STANDBY_FIELD_NONE96);return;}
     if(wanted==(get(&mode)?1u:0u))return;
     /* An old canceled native transaction must finish before a new selection
      * is accepted. Otherwise its abort cleanup can clear the newer mode. */
     if(wanted&&(get(&transaction)||get(&body_cm)))return;
-    if(wanted){put(&stop_record,UINT64_C(0));put(&scope_failure,UINT64_C(0));put(&touched,1u);}
+    if(wanted){
+        unsigned old=0;
+        if(!__atomic_compare_exchange_n(&touched,&old,Selected157,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)
+           &&old!=Selected157)return;
+        put(&stop_record,UINT64_C(0));put(&scope_failure,UINT64_C(0));
+    }
     else {put(&waiting_epoch,0u);put(&lv_generation,0u);}
     __atomic_add_fetch(&epoch,1u,__ATOMIC_ACQ_REL);put(&mode,wanted);
+    if(wanted&&(get(&touched)&SelectionClosed157))put(&mode,0u);
 }
 
 extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
@@ -515,7 +526,9 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
         const unsigned phase=get(&transaction);
         const uint32_t maintenance=get(&maintenance_token);
         const bool cleanup=(phase==3||phase==4)&&get(&requested_interface)==i;
-        const bool maintenance_cleanup=maintenance||get(&maintenance_generation);
+        const unsigned paused_generation=get(&maintenance_generation);
+        const bool maintenance_cleanup=maintenance||
+            (paused_generation&&paused_generation==get(&requested_epoch));
         const bool candidate=!get(&halt)&&
             (((get(&mode)==1||get(&mode)==2)&&!maintenance&&phase==0&&environment(i))||cleanup||maintenance);
         const bool may_request=candidate&&(maintenance_cleanup?maintenance_idle(i):idle(i));
@@ -551,7 +564,8 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
              * a new one. ES/LV/delay/format changes after Off must not retain
              * that token and misattribute later factory captures to it. Keep
              * native Ready/false cleanup and the drained-queue requirement. */
-            if(get(&maintenance_token)||get(&maintenance_generation)){
+            const unsigned paused=get(&maintenance_generation);
+            if(get(&maintenance_token)||(paused&&paused==get(&requested_epoch))){
                 if(!retire_maintenance(i,completed))continue;
             }else if(get(&lv_generation)||get(&lv_cancel_epoch)){
                 if(!retire_lv(i,completed))continue;
@@ -559,7 +573,8 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
         }
         const uint32_t token=get(&maintenance_token);
         if(token){
-            if(!get(&transaction)&&maintenance_idle(i)&&call(0x710b0c)==i&&get(&maintenance_token)==token)
+            if(get(&maintenance_ack)!=token&&!get(&transaction)&&maintenance_idle(i)&&
+               call(0x710b0c)==i&&get(&maintenance_token)==token)
                 put(&maintenance_ack,token);
             continue;
         }
@@ -580,10 +595,29 @@ extern "C" void *iq4_standby_interface_wait_96(void *owner,unsigned timeout){
         put(&queued_epoch,0u);put(&done_epoch,0u);
         put(&requested_cm,word(i+0x670));put(&requested_interface,i);
         put(&requested_db,word(i+0x3a8));put(&requested_epoch,generation);
-        put(&transaction,1u);
-        if(!live(generation)){put(&transaction,0u);continue;}
-        diagnostic_request();
-        setbool(word(i+0x618)+0xe0,true);
+        if(!dispatch_enter(8u))continue;
+        try{
+            put(&transaction,1u);
+            const uintptr_t group=word(i+0x618);
+            if(live(generation))diagnostic_request();
+            // The LV group and the user's selection may change during
+            // diagnostics. Until the setter is called no native work owns
+            // this request, so only that unpublished transaction may unwind.
+            if(group&&word(i+0x618)==group&&object(group,0xbd5758)&&
+               object(group+0xe0,0x9f18e0)&&get(&transaction)==1&&
+               get(&requested_epoch)==generation&&live(generation)){
+                setbool(group+0xe0,true);
+            }else if(get(&requested_epoch)==generation){
+                unsigned pending=1;
+                if(__atomic_compare_exchange_n(&transaction,&pending,0u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){
+                    /* Only retract the pause attached to this unpublished
+                     * generation. A subsequent operation owns its own mark. */
+                    unsigned stale=generation;
+                    (void)__atomic_compare_exchange_n(&maintenance_generation,&stale,0u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
+                }
+            }
+        }catch(...){dispatch_leave(8u);throw;}
+        dispatch_leave(8u);
     }
 }
 
@@ -673,6 +707,17 @@ extern "C" unsigned iq4_standby_capture_body_96(void *owner,unsigned stage){
     return result;
 }
 
+static void accepted_flush157(){
+    // The original observer returned a matching synchronization. Earlier
+    // pre-sync cancellation no longer waives this photograph's RAW receipt.
+    put(&waiting_epoch,0u);
+    unsigned expected=body_epoch;
+    (void)__atomic_compare_exchange_n(&lv_cancel_epoch,&expected,0u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
+    expected=body_epoch;
+    (void)__atomic_compare_exchange_n(&maintenance_cancel_epoch,&expected,0u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
+    body_waited=1;diagnostic_flush();
+}
+
 extern "C" void *iq4_standby_snapshot_wait_96(void *thread,unsigned timeout,void *observer,void *abort_dto,unsigned external,void *props,unsigned flush){
     const uintptr_t cm=(uintptr_t)thread,o=(uintptr_t)observer;
     unsigned mismatch=0;
@@ -694,11 +739,11 @@ extern "C" void *iq4_standby_snapshot_wait_96(void *thread,unsigned timeout,void
         if(canceled(cm)){
             /* A real already-arrived sync wins an Off race. No fabricated
              * completion: drain only this exact native observer once. */
-            if(flush){void *r=(void*)call(0x713a18,cm,1,o);if(r==observer){put(&waiting_epoch,0u);unsigned paused=get(&requested_epoch);(void)__atomic_compare_exchange_n(&lv_cancel_epoch,&paused,0u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);body_waited=1;diagnostic_flush();return r;}}
+            if(flush){void *r=(void*)call(0x713a18,cm,1,o);if(r==observer){accepted_flush157();return r;}}
             abort_owned(cm);return nullptr;
         }
         void *result=(void*)call(0x713a18,cm,100,o);
-        if(result==observer){if(flush){put(&waiting_epoch,0u);unsigned paused=get(&requested_epoch);(void)__atomic_compare_exchange_n(&lv_cancel_epoch,&paused,0u,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);body_waited=1;diagnostic_flush();}return result;}
+        if(result==observer){if(flush)accepted_flush157();return result;}
         if(canceled(cm)){abort_owned(cm);return nullptr;}
         if(result){cancel(IQ4_STANDBY_STOP_WAIT_EVENT96);return result;}
     }
@@ -761,9 +806,9 @@ extern "C" unsigned iq4_standby_power_request_96(unsigned request){
     return request;
 }
 extern "C" unsigned iq4_standby_power_gate_96(){
-    if(!get(&touched))return 1;
-    cancel(IQ4_STANDBY_STOP_POWER96);put(&halt,1u);
-    const unsigned quiet=(__atomic_fetch_or(&dispatch_state,2u,__ATOMIC_ACQ_REL)&5u)==0;
+    if(!(__atomic_fetch_or(&touched,SelectionClosed157,__ATOMIC_ACQ_REL)&Selected157))return 1;
+    put(&halt,1u);cancel(IQ4_STANDBY_STOP_POWER96);
+    const unsigned quiet=(__atomic_fetch_or(&dispatch_state,2u,__ATOMIC_ACQ_REL)&13u)==0;
     put(&power_deferred,quiet?0u:1u);return quiet;
 }
 extern "C" void iq4_standby_emergency_96(){
@@ -772,7 +817,8 @@ extern "C" void iq4_standby_emergency_96(){
     iq4_melody_ui_quiesce_99();
     iq4_melody_interrupt_99();
 #endif
-    cancel(IQ4_STANDBY_STOP_THERMAL96);put(&halt,1u);
+    __atomic_fetch_or(&touched,SelectionClosed157,__ATOMIC_ACQ_REL);
+    put(&halt,1u);cancel(IQ4_STANDBY_STOP_THERMAL96);
 }
 
 /* Manager-thread retry; keep servicing native events, particularly thermal

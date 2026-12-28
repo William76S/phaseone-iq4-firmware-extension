@@ -1,4 +1,5 @@
 #include "../double_exposure_74/core.h"
+#include "../capture_capacity_70/capacity.h"
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -22,7 +23,7 @@ struct Quick {
     Quick *next;
     uintptr_t hold_session;
     uint32_t hold_start;
-    bool hold_seen,constructed,attached,destroying;
+    bool hold_seen,constructed,attached,destroying,checked;
 };
 static Quick *first;
 /* 0xb84c28 contains the native offset-to-top/RTTI followed by 51 slots.
@@ -145,7 +146,11 @@ static void dispose(Quick *q) {
 static void complete_dtor(void *p) {dispose((Quick*)p);}
 static void deleting_dtor(void *p) {dispose((Quick*)p);release(p);}
 static void observer_dtor(void*) {}
-static void refresh(Quick *q) {Iq4DeView74 v={};visible(q->check,iq4_de_view_74(&v)==1 && v.enabled==1);}
+static void refresh(Quick *q) {
+    Iq4DeView74 v={};
+    if(iq4_de_view_74(&v)==1)q->checked=v.enabled==1;
+    visible(q->check,q->checked);
+}
 
 /* Native UiWidget paint returns a 24-byte Rectangle through A64 hidden x8.
  * This C++ return type intentionally preserves that ABI and the native clip. */
@@ -175,7 +180,15 @@ static void notification(void *o,void *sender,void *event,unsigned tag) {
     if(kind==1) {
         /* Native Tap is released before350ms; Hold requires>500ms. The
          * factory recognizer therefore never emits Tap on Hold release. */
-        q->hold_seen=false;iq4_de_toggle_on_ui_74();refresh(q);invalidate(q->button);
+        q->hold_seen=false;
+        // A tap on a checked button requests Off. The core can defer this
+        // explicit cancellation if a capture currently holds the lock.
+        if(q->checked) {
+            iq4_de_cancel_on_ui_74();
+            q->checked=false;
+            iq4_capacity_ui_refresh_70();
+        } else if(iq4_de_toggle_on_ui_74())iq4_capacity_ui_refresh_70();
+        refresh(q);invalidate(q->button);
     } else if(kind==32) {
         const uintptr_t session=get<uintptr_t>(event,8);
         if(!pointer((void*)session))return;
@@ -185,6 +198,7 @@ static void notification(void *o,void *sender,void *event,unsigned tag) {
         if(popup_in_stack(q))return;
         q->root=iq4_de_settings_root_on_ui_74();
         if(!q->root)return;
+        (void)iq4_de_prepare_settings_on_ui_157();
         if(!q->popup) {
             void *p=allocate(0x4b8);
             try {popup_ctor(p,q->manager);} catch(...) {release(p);throw;}
@@ -241,6 +255,7 @@ extern "C" void iq4_de_quick_append_on_ui_74(void *stack,void *stock,void *lv) {
 
 extern "C" void iq4_de_quick_cleanup_on_ui_74(void *lv) {
     iq4_de_cancel_on_ui_74();
+    iq4_capacity_ui_refresh_70();
     Quick *q=first;
     while(q) {Quick *next=q->next;if(q->lv==lv) {dispose(q);release(q);}q=next;}
 }

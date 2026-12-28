@@ -70,6 +70,7 @@ static unsigned index(void *p){
 }
 static char *menu_name(void *,char *b,int32_t n){return copy(b,n,"Dynamic Frequency");}
 static char *menu_value(void *,char *b,int32_t n){
+ if(!iq4_dvfs_preference_known_157())return copy(b,n,"Settings Unavailable");
  return copy(b,n,iq4_dvfs_desired_117()?"On":"Off");
 }
 static char *item_name(void *p,char *b,int32_t n){
@@ -77,7 +78,7 @@ static char *item_name(void *p,char *b,int32_t n){
 }
 static char *item_value(void *p,char *b,int32_t n){
  const unsigned i=index(p);
- return copy(b,n,i<Items&&i==iq4_dvfs_desired_117()?"Selected":"");
+ return copy(b,n,i<Items&&iq4_dvfs_preference_known_157()&&i==iq4_dvfs_desired_117()?"Selected":"");
 }
 static uint32_t enabled(void *p){
  return !held&&index(p)<Items&&active_page()?1u:0u;

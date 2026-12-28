@@ -18,6 +18,12 @@ void iq4_tether_admit_97(uintptr_t node,uintptr_t raw,uintptr_t meta,
 void iq4_tether_admit_114(uintptr_t node,uintptr_t raw,uintptr_t meta,
  uintptr_t payload,uint32_t capture_number,const struct Iq4NewRawPolicy55*,
  const Iq4PcCapture91*,uint32_t capture_seconds,uint64_t status_id);
+/* Bind the capture to its node lifetime before native enqueue. Only the
+ * returned IQP serial may be cancelled on rejection of that enqueue. */
+uint64_t iq4_tether_admit_owned_157(uintptr_t node,uintptr_t raw,uintptr_t meta,
+ uintptr_t payload,uint32_t capture_number,const struct Iq4NewRawPolicy55*,
+ const Iq4PcCapture91*,uint32_t capture_seconds,uint64_t status_id,uint64_t epoch);
+void iq4_tether_cancel_157(uintptr_t node,uint64_t serial);
 void iq4_tether_invalidate_97(uintptr_t node);
 int iq4_tether_store_97(uintptr_t device,uintptr_t node,uintptr_t fs,
  uintptr_t constants,uintptr_t identity,uintptr_t firmware,const char* pattern);

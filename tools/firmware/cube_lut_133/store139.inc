@@ -94,7 +94,7 @@ static int read_record139(int d,const char*name,size_t max,uint8_t**out,size_t*n
  size_t at=0;unsigned retries=0;
  while(ok&&at<size){size_t want=size-at;if(want>65536)want=65536;long got=read_file(fd,(char*)bytes+at,want);
   if(got<0&&error_code()==EINTR&&retries++<16)continue;if(got<=0||(size_t)got>want){ok=false;break;}at+=(size_t)got;}
- char tail=0;ok=ok&&read_file(fd,&tail,1)==0&&!stat_file(fd,&after)&&same(held,after)&&unchanged139(d,name,after,false);
+ ok=ok&&iq4_settings_eof_157(fd,read_file,error_code,16)&&!stat_file(fd,&after)&&same(held,after)&&unchanged139(d,name,after,false);
  if(close_file(fd))ok=false;if(!ok){free(bytes);return -1;}*out=bytes;*n=size;if(id)*id=before;return 1;
 }
 static void encode_config139(const Cache139&c,uint8_t out[ConfigBytes139]){
@@ -193,27 +193,59 @@ static bool pair139(const Record139&cfg,const Cache139&value,const Record139 blo
  return cfg.state==1&&value.slot<3&&blobs[value.slot].state==1&&
   blobs[value.slot].count==value.bytes&&blobs[value.slot].hash==value.hash;
 }
-static bool cache_save139(Cache139&next,const uint8_t*new_blob,unsigned live_slot=3u){
+static bool cache_save139(Cache139&next,const uint8_t*new_blob,unsigned live_slot=3u,
+                          bool*split_slots=nullptr){
+ if(split_slots)*split_slots=false;
  int d=cache_root139();if(d<0)return false;
  struct Close139 {int d;~Close139(){if(d>=0)close_file(d);}}close{d};
  Record139 cfg[2],blobs[3];Cache139 values[2];
  const char*names[]={config_name139,backup_name139};
  for(unsigned i=0;i<2;++i){probe_record139(d,names[i],ConfigBytes139,cfg[i]);if(cfg[i].state<0)return false;
   if(cfg[i].state==1&&!decode_config139(cfg[i].bytes,cfg[i].count,&values[i]))cfg[i].state=2;}
- for(unsigned i=0;i<3;++i){probe_record139(d,cache_names139[i],CacheMax139,blobs[i]);
-  if(blobs[i].state==1&&!valid_blob139(blobs[i].bytes,blobs[i].count))blobs[i].state=2;}
+ for(unsigned i=0;i<3;++i){
+  // Editing display scope or strength never replaces a model. Validate
+  // every referenced slot, including the prior backup and the live choice
+  // after an unconfirmed directory sync. Imports still compare all bytes.
+  if(!new_blob&&i!=next.slot&&!(cfg[0].state==1&&values[0].slot==i)&&
+     !(cfg[1].state==1&&values[1].slot==i))continue;
+  auto&blob=blobs[i];
+  probe_record139(d,cache_names139[i],CacheMax139,blob);
+  if(blob.state==1&&!valid_blob139(blob.bytes,blob.count))blob.state=2;
+  if(!new_blob){free(blob.bytes);blob.bytes=nullptr;}
+ }
  bool valid[2]={};
  for(unsigned i=0;i<2;++i)if(cfg[i].state==1){
   if(blobs[values[i].slot].state<0)return false; /* unreadable is not corrupt */
   valid[i]=pair139(cfg[i],values[i],blobs);if(!valid[i])cfg[i].state=2;
  }
  if(new_blob){
+  // After a failed startup read, a new selection may still have a saved
+  // scope and strength. Only trust a verified configuration/model pair.
+  if(live_slot==3u){
+   if(valid[0]||valid[1]){
+    const auto&saved=values[valid[0]?0:1];
+    if(next.mode)next.mode=saved.mode;
+    next.strength=saved.strength;
+   }else if(cfg[0].state||cfg[1].state)next.mode=0;
+  }
   if(next.bytes>CacheMax139||!valid_blob139(new_blob,next.bytes)||hash139(new_blob,next.bytes)!=next.hash)return false;
   unsigned slot=3;
   /* Identical bytes may reuse even a referenced slot without changing it. */
   for(unsigned i=0;i<3;++i)if(blobs[i].state==1&&blobs[i].count==next.bytes&&blobs[i].hash==next.hash&&!memcmp(blobs[i].bytes,new_blob,next.bytes)){slot=i;break;}
-  if(slot==3)for(unsigned i=0;i<3;++i)if(i!=live_slot&&(!valid[0]||values[0].slot!=i)&&(!valid[1]||values[1].slot!=i)&&blobs[i].state>=0){slot=i;break;}
-  if(slot==3)return false;next.slot=slot;
+  // A damaged slot can have an older quarantine record already. Prefer
+  // a usable slot before attempting to quarantine any unreferenced blob.
+  for(unsigned pass=0;pass<2&&slot==3;++pass)for(unsigned i=0;i<3;++i){
+   if(i==live_slot||(valid[0]&&values[0].slot==i)||(valid[1]&&values[1].slot==i))continue;
+   const int state=blobs[i].state;
+   if(state>=0&&(state==2)==(pass==1)){slot=i;break;}
+  }
+  if(slot==3){
+   if(split_slots&&live_slot<3&&blobs[live_slot].state==1&&valid[0]&&valid[1]&&
+      values[0].slot!=values[1].slot&&values[0].slot!=live_slot&&values[1].slot!=live_slot)
+    *split_slots=true;
+   return false;
+  }
+  next.slot=slot;
   Record139&target=blobs[slot];
   if(target.state!=1||target.count!=next.bytes||target.hash!=next.hash||memcmp(target.bytes,new_blob,next.bytes)){
    if(!clear_invalid139(d,cache_names139[slot],target)||!publish139(d,cache_names139[slot],new_blob,next.bytes,target.id,target.state==0))return false;

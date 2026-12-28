@@ -40,7 +40,8 @@ int iq4_pc_test_read(uintptr_t p,void*out,size_t n){
  void*start[]={lv,control,group};size_t sizes[]={sizeof lv,sizeof control,sizeof group};
  for(unsigned i=0;i<3;++i)if(p>=(uintptr_t)start[i]&&p-(uintptr_t)start[i]<=sizes[i]&&n<=sizes[i]-(p-(uintptr_t)start[i])){
   memcpy(out,(void*)p,n);if(torn&&p==(uintptr_t)group+0x1a8)++group[0x1a8];return 1;
- }return 0;
+ }
+ return 0;
 }
 static void sample_tests(void){
  setptr(lv,0,LV_VT);setptr(lv,0x1300,(uintptr_t)control);setptr(control,0,0xba73f0);
@@ -103,7 +104,8 @@ static void ingress(void){
  call.args[0]=(uintptr_t)surface;call.args[1]=(uintptr_t)stack+0x110;call.args[4]=(uintptr_t)stack+0xc0;call.args[6]=(uintptr_t)stack+0x128;call.args[8]=(uintptr_t)stack+0xf8;
  assert(!iq4_pc_enabled_90()&&!iq4_pc_focal_90());mode=0;iq4_f1_after_stock_draw_16(&call);assert(draws==0);
  iq4_pc_enable_90(1);iq4_f1_after_stock_draw_16(&call);assert(iq4_pc_view_90().status==PC90_LENS&&draws==0);
- iq4_pc_set_focal_90(50);pose(3,12);iq4_f1_after_stock_draw_16(&call);assert(iq4_pc_view_90().status==PC90_READY&&draws>4);
+ assert(!iq4_pc_enabled_90());iq4_pc_set_focal_90(50);assert(!iq4_pc_enabled_90());iq4_pc_enable_90(1);
+ pose(3,12);iq4_f1_after_stock_draw_16(&call);assert(iq4_pc_view_90().status==PC90_READY&&draws>4);
  unsigned char expected[sizeof screen];memcpy(expected,screen,sizeof screen);
  memset(screen,0,sizeof screen);pose(-25,12);iq4_f1_after_stock_draw_16(&call);
  assert(!memcmp(expected,screen,sizeof screen)); // Minor roll never levels the horizon.

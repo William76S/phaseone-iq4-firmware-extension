@@ -105,9 +105,38 @@ static int mount_(int fd,uint64_t*out){
 static int same(const struct stat*a,const struct stat*b){return a->st_dev==b->st_dev&&a->st_ino==b->st_ino&&a->st_mode==b->st_mode;}
 static int valid_leaf(const char*p,size_t n){if(!n||n>128||p[0]=='.')return 0;for(size_t i=0;i<n;++i){unsigned char c=(unsigned char)p[i];if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-'||c=='.'))return 0;}return n>=5&&!memcmp(p+n-4,".JPG",4);}
 static int guard_(int(*g)(void)){return g&&g()==1;}
-int iq4_stock_jpeg_publish_01(const char*root,const char*relative,const void*jpeg,uint32_t bytes,int(*guard)(void)){
+/* A held directory remains valid after a rename. Re-resolve the live path
+ * before commit and after sync so the old directory cannot count as saved. */
+static int current_path157(const char*root,const char*folder,const char*leaf,
+                           const struct stat*rs,const struct stat*ds,const struct stat*fs,
+                           uint64_t mount,uint32_t bytes,struct stat*out){
+ const int flags=O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC;
+ int r=-1,dcim=-1,dir=-1,ok=0;struct stat cur;uint64_t now=0;
+ r=op(AT_FDCWD,root,flags);
+ if(r<0||st(r,&cur)||!same(rs,&cur)||mount_(r,&now)!=1||now!=mount)goto done;
+ dcim=op(r,"DCIM",flags);if(dcim<0)goto done;
+ dir=op(dcim,folder,flags);
+ if(dir<0||st(dir,&cur)||!same(ds,&cur)||lst(dir,leaf,&cur)||!same(fs,&cur)||
+    cur.st_nlink!=1||cur.st_size!=bytes)goto done;
+ *out=cur;ok=1;
+ done:
+ if(!close_(&dir))ok=0;
+ if(!close_(&dcim))ok=0;
+ if(!close_(&r))ok=0;
+ return ok;
+}
+static Iq4JpegFileId157 file_id157(uint64_t mount,const struct stat*ds,const struct stat*fs){
+#if defined(__APPLE__) && defined(IQ4_STOCK_JPEG_PUBLISH_HOST)
+ const struct timespec t=fs->st_mtimespec;
+#else
+ const struct timespec t=fs->st_mtim;
+#endif
+ return (Iq4JpegFileId157){mount,(uint64_t)fs->st_dev,ds->st_ino,fs->st_ino,(uint64_t)fs->st_size,t.tv_sec,t.tv_nsec};
+}
+int iq4_stock_jpeg_publish_identified_157(const char*root,const char*relative,const void*jpeg,uint32_t bytes,int(*guard)(void),Iq4JpegFileId157*id){
  int r=-1,parent=-1,dcim=-1,dir=-1,file=-1,probe=-1;int outcome=0,created=0,committed=0;uint64_t mount=0,pmount=0;struct stat rs,ds,fs,current;
  char folder[16],leaf[129],temp[80],root_path[256];
+ if(id)*id=(Iq4JpegFileId157){0};
  if(!root||!relative||!jpeg||bytes<4||bytes>104857600u||!guard_(guard))return 0;
  size_t root_n=strnlen(root,256);if(!root_n||root_n>=256)return 0;memcpy(root_path,root,root_n+1);if(root_n>1&&root_path[root_n-1]=='/')root_path[root_n-1]=0;
  size_t n=strnlen(relative,256);if(n>=256||n<18||memcmp(relative,"DCIM/",5)||relative[13]!='/')return 0;
@@ -134,20 +163,27 @@ int iq4_stock_jpeg_publish_01(const char*root,const char*relative,const void*jpe
 #else
  {long pid=iq4_f3_original_syscall_03(SYS_getpid);if(pid<=0)goto done;k+=decimal(temp+k,(uint64_t)pid);}
 #endif
- temp[k++]='-';k+=decimal(temp+k,__atomic_add_fetch(&serial,1,__ATOMIC_RELAXED));memcpy(temp+k,".tmp",5);
- file=op(dir,temp,O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC);if(file<0)goto done;created=1;
+ temp[k++]='-';
+ /* PID and sequence can repeat after power loss. Only a collision with
+  * our temporary name is retryable. Never open or remove the old file. */
+ for(unsigned attempt=0;attempt<32;++attempt){
+  size_t end=k+decimal(temp+k,__atomic_add_fetch(&serial,1,__ATOMIC_RELAXED));
+  memcpy(temp+end,".tmp",5);
+  file=op(dir,temp,O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC);
+  if(file>=0){created=1;break;}
+  if(err()!=EEXIST)goto done;
+  if(!guard_(guard)){outcome=-1;goto done;}
+ }
+ if(!created)goto done;
  if(st(file,&fs)||!S_ISREG(fs.st_mode)||fs.st_nlink!=1||fs.st_size!=0||fs.st_dev!=rs.st_dev){outcome=-1;goto done;}
  {size_t off=0;unsigned interrupted=0;while(off<bytes){if(!guard_(guard)){outcome=-1;goto done;}size_t amount=bytes-off;if(amount>1048576)amount=1048576;long q=wr(file,(const char*)jpeg+off,amount);if(q<0&&err()==EINTR&&++interrupted<=8)continue;if(q<=0||(size_t)q>amount)goto done;interrupted=0;off+=(size_t)q;}}
  if(sync_(file)||st(file,&current)||!same(&fs,&current)||current.st_nlink!=1||current.st_size!=bytes)goto done;
  if(!close_(&file)){outcome=-1;goto done;}
  if(!guard_(guard)||st(r,&current)||!same(&rs,&current)){outcome=-1;goto done;}
  {uint64_t now=0;int a=mount_(r,&now);if(a!=1||now!=mount){outcome=-1;goto done;}}
- /* Re-open the currently mounted root before committing to the held directory. */
- probe=op(AT_FDCWD,root_path,flags);if(probe<0||st(probe,&current)||!same(&rs,&current)){outcome=-1;goto done;}
- {uint64_t now=0;if(mount_(probe,&now)!=1||now!=mount){outcome=-1;goto done;}}if(!close_(&probe)){outcome=-1;goto done;}
- if(!guard_(guard)||lst(dir,temp,&current)||!same(&fs,&current)||current.st_size!=bytes||current.st_nlink!=1){outcome=-1;goto done;}
+ if(!guard_(guard)||!current_path157(root_path,folder,temp,&rs,&ds,&fs,mount,bytes,&current)){outcome=-1;goto done;}
  {int q=publish_(dir,temp,leaf);if(q==2){committed=1;outcome=-1;goto done;}if(q)goto done;committed=1;created=0;}
- if(sync_(dir)||lst(dir,leaf,&current)||!same(&fs,&current)||current.st_size!=bytes||current.st_nlink!=1||!guard_(guard)){outcome=-1;goto done;}
+ if(sync_(dir)||!guard_(guard)||!current_path157(root_path,folder,leaf,&rs,&ds,&fs,mount,bytes,&current)||!guard_(guard)){outcome=-1;goto done;}
  outcome=1;
  done:
  if(!close_(&file))outcome=-1;
@@ -156,7 +192,63 @@ int iq4_stock_jpeg_publish_01(const char*root,const char*relative,const void*jpe
   else if(unlink_(dir,temp)||sync_(dir))outcome=-1;
  }
  if(!close_(&probe))outcome=-1;if(!close_(&dir))outcome=-1;if(!close_(&dcim))outcome=-1;if(!close_(&parent))outcome=-1;if(!close_(&r))outcome=-1;
+ if(outcome==1&&id)*id=file_id157(mount,&ds,&current);
  return outcome;
+}
+int iq4_stock_jpeg_publish_01(const char*root,const char*relative,const void*jpeg,uint32_t bytes,int(*guard)(void)){
+ return iq4_stock_jpeg_publish_identified_157(root,relative,jpeg,bytes,guard,NULL);
+}
+int iq4_stock_jpeg_identify_157(const char*path,Iq4JpegFileId157*out){
+ if(!out)return 0;
+ memset(out,0,sizeof *out);
+ if(!path||strnlen(path,260)>=260)return 0;
+ const char*leaf=strrchr(path,'/');
+ if(!leaf||leaf==path)return 0;
+ ++leaf;
+ const size_t n=strlen(leaf);
+ if(n<5||n>12||memcmp(leaf+n-4,".JPG",4))return 0;
+ char parent[260];const size_t len=(size_t)(leaf-path)-1;
+ memcpy(parent,path,len);parent[len]=0;
+ int d=op(AT_FDCWD,parent,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
+ if(d<0)return 0;
+ uint64_t mount=0;struct stat ds,fs;
+ int ok=!st(d,&ds)&&mount_(d,&mount)==1&&mount&&
+     !lst(d,leaf,&fs)&&S_ISREG(fs.st_mode)&&fs.st_nlink==1&&
+     fs.st_dev==ds.st_dev&&fs.st_ino&&fs.st_size>0;
+ if(!close_(&d))ok=0;
+ if(ok)*out=file_id157(mount,&ds,&fs);
+ return ok;
+}
+int iq4_stock_jpeg_matches_157(const char*root,const char*relative,const Iq4JpegFileId157*id,int open_fd){
+ if(!root||!relative||!id||!id->mount||!id->inode||!id->bytes)return 0;
+ const size_t n=strnlen(relative,256),rn=strnlen(root,256);
+ if(!rn||rn>=256||n<19||n>=256||memcmp(relative,"DCIM/",5)||relative[13]!='/'||
+    relative[5]<'1'||relative[5]>'9'||relative[6]<'0'||relative[6]>'9'||
+    relative[7]<'0'||relative[7]>'9'||memcmp(relative+8,"PHASE",5)||!valid_leaf(relative+14,n-14))return 0;
+ const int flags=O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC;
+ char path[256],folder[9];memcpy(path,root,rn+1);memcpy(folder,relative+5,8);folder[8]=0;
+ if(rn>1&&path[rn-1]=='/')path[rn-1]=0;
+ int r=-1,dcim=-1,dir=-1,ok=0;struct stat ds,fs;uint64_t mount=0;
+ r=op(AT_FDCWD,path,flags);if(r<0)goto done;
+ dcim=op(r,"DCIM",flags);if(dcim<0)goto done;
+ dir=op(dcim,folder,flags);
+ if(dir<0||st(dir,&ds)||mount_(dir,&mount)!=1||mount!=id->mount||
+    lst(dir,relative+14,&fs)||!S_ISREG(fs.st_mode)||fs.st_nlink!=1||ds.st_dev!=fs.st_dev)goto done;
+ {const Iq4JpegFileId157 found=file_id157(mount,&ds,&fs);
+  if(memcmp(id,&found,sizeof found))goto done;}
+ if(open_fd>=0){
+  struct stat opened;
+  if(st(open_fd,&opened)||!same(&fs,&opened)||opened.st_nlink!=1||
+     mount_(open_fd,&mount)!=1||mount!=id->mount)goto done;
+  const Iq4JpegFileId157 held=file_id157(mount,&ds,&opened);
+  if(memcmp(id,&held,sizeof held))goto done;
+ }
+ ok=1;
+ done:
+ if(!close_(&dir))ok=0;
+ if(!close_(&dcim))ok=0;
+ if(!close_(&r))ok=0;
+ return ok;
 }
 /* Read-only mounted-card check used before native catalog clear/rescan.
  * This is private to the core; no product/debug menu surface is added. */

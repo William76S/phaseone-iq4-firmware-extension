@@ -34,7 +34,8 @@
         "tools/firmware/tether_jpeg_97/render.cpp",
         "tools/firmware/tether_jpeg_97/transport.cpp",
         "tools/firmware/jpeg_metadata_97/metadata.c",
-        "tools/firmware/jpeg_crop_112/settings.c"
+        "tools/firmware/jpeg_crop_112/settings.c",
+        "tools/firmware/stock_storage_router_55/delete_lookup.S"
       ],
       "headers": [
         "tools/firmware/stock_storage_router_55/plan.h",
@@ -73,7 +74,15 @@
         "tools/firmware/tether_jpeg_97/test_transport.cpp",
         "tools/firmware/jpeg_metadata_97/test_metadata.c",
         "tools/firmware/jpeg_crop_112/test_settings.c",
-        "tools/firmware/jpeg_crop_112/test_crop.cpp"
+        "tools/firmware/jpeg_crop_112/test_crop.cpp",
+        "tools/firmware/stock_jpeg_decode_55_memory/test_stream146.c",
+        "tools/firmware/tether_jpeg_97/test_share146.cpp",
+        "tools/firmware/f3_stock_jpeg_xqd_01/test_publish157.c",
+        "tools/firmware/double_exposure_replay_native_77/test_receipt_ports157.cpp",
+        "tools/firmware/double_exposure_replay_native_77/test_worker_receipt157.cpp",
+        "tools/firmware/double_exposure_replay_native_77/test_storage_restart157.cpp",
+        "tools/firmware/stock_jpeg_gallery_55/test_exif.c",
+        "tools/firmware/stock_jpeg_gallery_55/test_geometry.c"
       ],
       "symbol_prefixes": [
         "iq4_stock_jpeg_",
@@ -87,7 +96,9 @@
         "iq4_jpeg_timing_",
         "iq4_tether_",
         "iq4_jpeg_metadata_",
-        "iq4_jpeg_crop_"
+        "iq4_jpeg_crop_",
+        "iq4_stock_delete_lookup_wrapper_55",
+        "iq4_jpeg_replay_cancel_120"
       ],
       "host_commands": [
         "python3 tests/run_current.py"
@@ -166,7 +177,8 @@
         "tools/firmware/ratio_grid_77/hooks.S",
         "tools/firmware/display_pin_compat_77/ratio_quick.cpp",
         "src/runtime/ratio_mask_settings.c",
-        "tools/firmware/localization_70/ratio_menu.c"
+        "tools/firmware/localization_70/ratio_menu.c",
+        "tools/firmware/recording_remove_56/lv_settings_wrapper.S"
       ],
       "headers": [
         "src/runtime/ratio_mask_settings.h",
@@ -182,7 +194,8 @@
       ],
       "symbol_prefixes": [
         "iq4_ratio_",
-        "iq4_f1_"
+        "iq4_f1_",
+        "iq4_extensions_lv_menu_wrapper_01"
       ],
       "host_commands": [
         "python3 tests/run_current.py"
@@ -249,11 +262,18 @@
         "tools/firmware/double_exposure_gallery_78/test_gallery.cpp",
         "tools/firmware/double_exposure_74/test_config.c",
         "tools/firmware/double_exposure_capture_74/test_native.cpp",
-        "tools/firmware/double_exposure_core_75/test_24mp.cpp"
+        "tools/firmware/double_exposure_core_75/test_24mp.cpp",
+        "tools/firmware/double_exposure_display_74/test_display.c",
+        "tools/firmware/double_exposure_core_75/test_settings_ports157.cpp",
+        "tools/firmware/double_exposure_core_75/test_settings157.c",
+        "tools/firmware/double_exposure_core_75/test_setting_race157.cpp",
+        "tools/firmware/display_pin_compat_77/test_de_button157.cpp",
+        "tools/firmware/double_exposure_mix_74/test_mix.c"
       ],
       "symbol_prefixes": [
         "iq4_de_",
-        "iq4_double_"
+        "iq4_double_",
+        "iq4_jpeg_preview_load_entry_78"
       ],
       "host_commands": [
         "python3 tests/run_current.py"
@@ -295,13 +315,22 @@
       "tests": [
         "tools/firmware/f4_video_clean_77/test_control.c",
         "tools/firmware/f4_video_clean_77/test_session.c",
-        "tools/firmware/f4_video_clean_77/test_worker.cpp"
+        "tools/firmware/f4_video_clean_77/test_worker.cpp",
+        "tools/firmware/f4_video_clean_77/test_control_session146.c",
+        "tools/firmware/display_pin_compat_77/test_border157.c",
+        "tools/firmware/f4_card_acquire_64/test_power157.c",
+        "tools/firmware/f4_video_clean_77/test_source_throw157.cpp",
+        "tools/firmware/f4_video_clean_77/test_source_lock157.c",
+        "tools/firmware/f4_h264_mp4_67/test_readback157.c",
+        "tools/firmware/f4_video_clean_77/test_source_release157.c"
       ],
       "symbol_prefixes": [
         "iq4_f4_",
         "iq4_movie_"
       ],
-      "host_commands": [],
+      "host_commands": [
+        "python3 tests/run_current.py"
+      ],
       "limitations": [
         "764p/480p, H.264/MP4 and no audio; actual throughput determines frame rate.",
         "1080p60, dedicated hardware encoding and in-camera movie replay are not provided.",
@@ -375,7 +404,9 @@
       ],
       "tests": [
         "tools/firmware/localization_70/test_catalog.c",
-        "tools/firmware/localization_70/test_language.c"
+        "tools/firmware/localization_70/test_language.c",
+        "tools/firmware/double_exposure_core_75/test_settings_ports157.cpp",
+        "tools/firmware/double_exposure_core_75/test_settings157.c"
       ],
       "symbol_prefixes": [
         "iq4_l10n_"
@@ -402,7 +433,8 @@
         "tools/firmware/capture_capacity_70/capacity.h"
       ],
       "tests": [
-        "tools/firmware/capture_capacity_70/test_capacity.c"
+        "tools/firmware/capture_capacity_70/test_capacity.c",
+        "tools/firmware/capture_capacity_70/test_runtime.cpp"
       ],
       "symbol_prefixes": [
         "iq4_capacity_"
@@ -554,7 +586,9 @@
         "tools/firmware/perspective_90/test_resample.c",
         "tools/firmware/jpeg_only_retire_75/test_receipt.cpp",
         "tools/firmware/double_exposure_replay_native_77/test_runtime.cpp",
-        "tools/firmware/tether_jpeg_97/test_router.cpp"
+        "tools/firmware/tether_jpeg_97/test_router.cpp",
+        "tools/firmware/perspective_90/test_pins157.c",
+        "tools/firmware/perspective_90/test_photo_status.c"
       ],
       "symbol_prefixes": [
         "iq4_pc_",
@@ -884,7 +918,9 @@
         "tools/firmware/tether_jpeg_97/test_router.cpp",
         "tools/firmware/double_exposure_replay_native_77/test_runtime.cpp",
         "tools/firmware/cube_lut_133/test_ui140.cpp",
-        "tools/firmware/cube_lut_133/test_persistence140.cpp"
+        "tools/firmware/cube_lut_133/test_persistence140.cpp",
+        "tools/firmware/cube_lut_133/test_lcd149.cpp",
+        "tools/firmware/cube_lut_133/test_merged150.cpp"
       ],
       "symbol_prefixes": [
         "iq4_lut_",
@@ -955,7 +991,10 @@
       "tests": [
         "tools/firmware/halation_142/test_core.cpp",
         "tools/firmware/halation_142/validate.py",
-        "analysis/firmware/halation_142/target_check.py"
+        "analysis/firmware/halation_142/target_check.py",
+        "tools/firmware/halation_142/test_settings151.c",
+        "tools/firmware/halation_142/test_restart151.cpp",
+        "tools/firmware/film_grain_143/test_effect_settings157.cpp"
       ],
       "symbol_prefixes": [
         "iq4_glow_"
@@ -995,7 +1034,8 @@
       "tests": [
         "tools/firmware/film_grain_143/test_core.cpp",
         "tools/firmware/film_grain_143/test_settings.c",
-        "tools/firmware/film_grain_143/validate.py"
+        "tools/firmware/film_grain_143/validate.py",
+        "tools/firmware/film_grain_143/test_effect_settings157.cpp"
       ],
       "symbol_prefixes": [
         "iq4_grain_"

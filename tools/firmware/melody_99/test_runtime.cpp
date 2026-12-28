@@ -11,12 +11,14 @@
 #include <vector>
 using Pair=std::pair<uint32_t,uint32_t>;
 static std::atomic<unsigned> refreshes{0},idle_waits{0};
+static std::atomic<bool> fail_wait157{false};
 static std::mutex event_mutex;
 static std::condition_variable event_cv;
 extern "C" void iq4_f4_thread_wake_02(uint32_t*p){
  std::lock_guard<std::mutex> lock(event_mutex);__atomic_fetch_add(p,1,__ATOMIC_RELEASE);event_cv.notify_all();
 }
 extern "C" int iq4_f4_thread_wait_idle_146(uint32_t*p,uint32_t mark){
+ if(fail_wait157.exchange(false))return 0;
  std::unique_lock<std::mutex> lock(event_mutex);++idle_waits;
  event_cv.wait(lock,[=]{return __atomic_load_n(p,__ATOMIC_ACQUIRE)!=mark;});return 1;
 }
@@ -31,7 +33,14 @@ struct Host {
     std::mutex mutex;
     std::condition_variable cv;
     std::vector<Pair> tones;
-    static int available(void*p){return ((Host*)p)->ready.load();}
+    std::atomic<unsigned> cancel_ready157{0};
+    static int available(void*p){
+        Host &h=*(Host*)p;
+        const unsigned action=h.cancel_ready157.exchange(0);
+        if(action==1)iq4_melody_stop_99();
+        if(action==2)iq4_melody_interrupt_99();
+        return h.ready.load();
+    }
     static int tone(void*p,uint32_t pitch,uint32_t ms,uint32_t epoch){
         Host &h=*(Host*)p;
         if(h.block_tone) {
@@ -122,6 +131,17 @@ int main(){
         wait([]{return iq4_melody_status_99()==IQ4_MELODY_READY99;});
         assert(h.launches==2&&iq4_melody_shutdown_99());
     }
+    for(unsigned action:{1u,2u}){
+        Host h;auto b=h.binding();assert(iq4_melody_bind_99(&b));
+        for(unsigned i=0;i<2;i++){
+            h.cancel_ready157=action;
+            assert(!iq4_melody_start_99(i));
+            assert(!h.calls&&h.launches==1&&!h.cancel_ready157);
+            assert(!iq4_melody_interruptible_157());
+            assert(iq4_melody_status_99()==(action==1?IQ4_MELODY_STOPPED99:IQ4_MELODY_INTERRUPTED99));
+        }
+        assert(iq4_melody_shutdown_99()&&!h.calls&&h.joins==1);
+    }
     for(unsigned interrupted=0;interrupted<2;++interrupted){
         Host h;h.block_tone=true;auto b=h.binding();assert(iq4_melody_bind_99(&b));
         assert(iq4_melody_start_99(0));wait([&]{return h.entered.load();});
@@ -161,11 +181,20 @@ int main(){
         std::atomic<int> start_result{-1};std::atomic<bool> finished{false};
         std::thread start([&]{start_result=iq4_melody_start_99(0);});
         wait([&]{return h.launch_entered.load();});
+        assert(iq4_melody_interruptible_157());
         const unsigned previous_rest=h.rests;
         std::thread stop([&]{assert(iq4_melody_shutdown_99());finished=true;});
         wait([&]{return h.rests.load()>previous_rest;});assert(!finished);
         h.launch_permit=true;h.cv.notify_all();start.join();stop.join();
         assert(start_result==0&&finished&&h.joins==1&&!h.calls&&!h.thread.joinable());
+    }
+    {
+        Host h;auto b=h.binding();assert(iq4_melody_bind_99(&b));
+        fail_wait157=true;assert(iq4_melody_start_99(0));iq4_melody_stop_99();
+        wait([]{return iq4_melody_status_99()==IQ4_MELODY_ERROR99;});
+        assert(!iq4_melody_available_99()&&!iq4_melody_start_99(0));
+        assert(iq4_melody_shutdown_99()&&h.joins==1&&!h.thread.joinable());
+        assert(iq4_melody_bind_99(&b)&&iq4_melody_available_99()&&iq4_melody_shutdown_99());
     }
     {
         Host h;auto b=h.binding();assert(iq4_melody_bind_99(&b));

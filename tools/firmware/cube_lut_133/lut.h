@@ -11,6 +11,8 @@ enum { IQ4_LUT_EMPTY133,IQ4_LUT_READY133,IQ4_LUT_WAIT133,IQ4_LUT_READING133,
 unsigned iq4_lut_mode_133(void);
 unsigned iq4_lut_strength_133(void);
 unsigned iq4_lut_status_133(void);
+unsigned iq4_lut_recovery_notice_157(void);
+int iq4_lut_has_selection_157(void);
 int iq4_lut_set_mode_133(unsigned);
 int iq4_lut_set_strength_133(unsigned);
 int iq4_lut_request_import_133(unsigned card);

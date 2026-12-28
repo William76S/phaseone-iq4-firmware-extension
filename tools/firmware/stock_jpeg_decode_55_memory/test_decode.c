@@ -19,5 +19,9 @@ int main(int argc,char**argv){unsigned groups=0;unsigned long n;unsigned char*p=
  calls=0;assert(iq4_stock_jpeg_decode_crop_rgb_55(p,n,0,0,3551,5326,out,cap,stride,500,750,guard,(void*)0x1234,&r)==1);assert(r.width==500&&r.height==749&&r.rows==749);for(unsigned y=0;y<r.height;++y)assert(out[y*stride+240*3]>out[y*stride+240*3+2]+150);++groups;
  calls=0;assert(iq4_stock_jpeg_decode_crop_rgb_55(p,n,3551,0,3551,5326,out,cap,stride,500,750,guard,(void*)0x1234,&r)==1);for(unsigned y=0;y<r.height;++y)assert(out[y*stride+240*3+2]>out[y*stride+240*3]+150);++groups;
  memset(out,0x55,cap);calls=0;assert(iq4_stock_jpeg_decode_crop_rgb_55(p,n,7100,0,10,10,out,cap,stride,500,750,guard,(void*)0x1234,&r)==0);for(size_t i=0;i<cap;++i)assert(out[i]==0x55);assert(!memcmp(copy,p,n));++groups;
+ assert(r.source_width==7102&&r.source_height==5326&&!r.width&&!r.height&&!r.rows);
+ calls=0;stop=2;
+ assert(iq4_stock_jpeg_decode_crop_rgb_55(p,n,7100,0,10,10,out,cap,stride,500,750,guard,(void*)0x1234,&r)==IQ4_JPEG_DECODE_CANCEL55);
+ assert(!r.source_width&&!r.source_height&&!r.rows);stop=0;++groups;
  free(copy);free(p);p=fixture(640,480,&n);calls=0;assert(iq4_stock_jpeg_decode_rgb_55(p,n,out,cap,stride,800,480,guard,(void*)0x1234,&r)==1&&r.width==640&&r.height==480);free(p);free(out);++groups;
  printf("{\"groups\":%u,\"half_source\":[7102,5326],\"actual_entropy_decode\":true,\"camera_accessed\":false}\n",groups);return 0;}

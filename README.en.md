@@ -8,7 +8,7 @@ Adds in-camera JPEG output, color LUTs, film effects, composition tools and vide
 
 Do your own research, this repo is just for study use.
 
-Prerelease **7.6.8** displays **IQ 7.06.8 / System 9.06.8** on the camera.
+Version **7.6.8** displays **IQ 7.06.8 / System 9.06.8** on the camera.
 
 [Download firmware](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.8/IQ4_7.6.8.fwp) · [Bundle and licenses](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.8/IQ4_7.6.8_bundle.zip) · [SHA256SUMS](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.8/SHA256SUMS) · [Changelog](CHANGELOG.md) · [中文](README.md)
 
@@ -42,7 +42,7 @@ Based on **XFSystem 8.02.0 / P1Linux 6.03.21**, the package replaces only the IQ
 
 7.6.8 improves SD-only and dual-card saves, card and tethered output during format changes, and recovery after an interrupted JPEG Only setting change. It also fixes preset changes in manual white balance, LUT recovery, timer cancellation and repeated Dual EXP shutter adjustments.
 
-All 586 host scenarios passed. Physical SD and XQD cards, the camera and Capture One file saving still need validation. See the [release notes](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.6.8).
+See the [release notes](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.6.8).
 
 ## Source
 

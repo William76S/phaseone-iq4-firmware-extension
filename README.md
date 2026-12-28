@@ -8,7 +8,7 @@
 
 刷机有风险, 固件仅供学习参考, 请自行研究、判断。
 
-当前测试版 **7.6.8**，机内版本为 **IQ 7.06.8 / System 9.06.8**。
+当前版本 **7.6.8**，机内版本为 **IQ 7.06.8 / System 9.06.8**。
 
 [下载固件](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.8/IQ4_7.6.8.fwp) · [完整包与许可](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.8/IQ4_7.6.8_bundle.zip) · [SHA256SUMS](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/download/v7.6.8/SHA256SUMS) · [更新日志](CHANGELOG.md) · [English](README.en.md)
 
@@ -42,7 +42,7 @@
 
 7.6.8 修复单 SD 与双卡保存、切换格式时卡和联机输出不一致，以及 JPEG Only 设置保存失败后重启可能意外启用的问题。还修复了手动白平衡预设切换、LUT 恢复、延时取消和 Dual EXP 快门回跳。
 
-本版为测试版，已通过 104 组共 586 次主机回归。真实相机、SD／XQD 卡和 Capture One 落盘仍待验收。详情见[版本说明](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.6.8)。
+详情见[版本说明](https://github.com/William76S/phaseone-iq4-firmware-extension/releases/tag/v7.6.8)。
 
 ## 源码
 
